@@ -13,6 +13,7 @@ import yaml
 from context_fixtures import FakeContext
 from wait_helpers import set_defaults
 
+import first_message_records
 import input_records
 import input_watch
 import notify
@@ -22,6 +23,7 @@ import state
 from claude_input import InputTargets
 from claude_screen import PaneScreen
 from errors import SchemaMismatchError
+from first_message_records import FirstMessageRecord
 from input_records import CommentSend, InputRecord, LastInput
 from input_watch import InputWatcher
 from migration_gate import MigrationGate
@@ -34,6 +36,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from first_message_records import FirstMessageStatus
     from input_records import Send
     from response_state import InputOutcome
 
@@ -68,6 +71,13 @@ EMPTY = ResponseCheck(phase="idle", screen=_box(), alive=True)
 DRAFT = ResponseCheck(phase="idle", screen=_box("あとで書く"), alive=True)
 DIALOG = ResponseCheck(phase="idle", screen=_box(visible=False), alive=True)
 UNREADABLE = ResponseCheck(phase="idle", screen=None, alive=True)
+FIRST_MESSAGE = ResponseCheck(
+    phase="idle", screen=_box("[mindstella] MindStella のセッションを起動しました"), alive=True
+)
+FIRST_MESSAGE_WITH_TEXT = ResponseCheck(
+    phase="idle", screen=_box("[mindstella] MindStella のセッションを起動しました 確認中"), alive=True
+)
+RESPONDING_FIRST_MESSAGE = replace(FIRST_MESSAGE, phase="responding")
 RESPONDING = ResponseCheck(phase="responding", screen=_box(), alive=True)
 RESPONDING_DIALOG = ResponseCheck(phase="responding", screen=_box(visible=False), alive=True)
 RESPONDING_UNREADABLE = ResponseCheck(phase="responding", screen=None, alive=True)
@@ -87,9 +97,12 @@ class _Watch:
     # 入力した時刻と、通知したワークスペースと理由
     retried: list[float] = field(default_factory=list)
     retried_roots: list[Path] = field(default_factory=list)
+    # 起動メッセージを確定した時刻
+    confirmed: list[float] = field(default_factory=list)
     notices: list[tuple[str, str]] = field(default_factory=list)
-    # 通知の理由に添えたエラーの種類
+    # 通知の理由に添えたエラーの種類と、送信の有無
     errors: list[str | None] = field(default_factory=list)
+    has_sends: list[bool] = field(default_factory=list)
     # 許可の確認画面が開いているかと、確認画面への対応を呼ばれた順の記録
     dialog_open: bool = False
     dialog_calls: list[str] = field(default_factory=list)
@@ -135,6 +148,20 @@ class _Watch:
     def write_record(self, record: InputRecord) -> None:
         """入力の状況を書き込む。"""
         input_records.update_input_record(self.root, WORKSPACE, self.session(), lambda _record: record)
+
+    def first_message(self) -> FirstMessageRecord | None:
+        """今の起動メッセージの状況を返却する。"""
+        return first_message_records.read_first_message_record(self.root, WORKSPACE, self.session())
+
+    def write_first_message(self, *statuses: FirstMessageStatus, notified: bool = False) -> None:
+        """起動メッセージの状況を順に書き込む（無ければ書き込まない）。"""
+        for status in statuses:
+            record = FirstMessageRecord(
+                session=SESSION, status=status, prompt_id=None, input_failed_notified=notified
+            )
+            first_message_records.update_first_message_record(
+                self.root, WORKSPACE, self.session(), lambda _record, value=record: value
+            )
 
     def write_response(self, record: ResponseRecord | None) -> None:
         """応答の記録を書き込む（None なら削除する）。"""
@@ -202,6 +229,18 @@ class _Targets(InputTargets):
             )
         return outcome
 
+    @override
+    def confirm_first_message(self, root: Path) -> InputOutcome:
+        """確定した時刻を記録し、決めた結果（無ければ delivered）を返却する。"""
+        watch = self._watch
+        assert root == watch.folder
+        watch.confirmed.append(watch.now)
+        outcome = watch.outcomes.pop(0) if watch.outcomes else "delivered"
+        # 届いた場合は、起動メッセージが届いたことを記録する
+        if outcome == "delivered":
+            watch.write_first_message("delivered")
+        return outcome
+
 
 def _settings(tmp_path: Path, **folders: Path) -> Path:
     """ワークスペースの ID ごとの配信元の行を、端末の設定のファイルに書き込む。"""
@@ -230,11 +269,17 @@ def watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Watch:
     prepared = _Watch(root=tmp_path / "state", folder=folder)
 
     def _notify_blocked(
-        workspace_id: str, reason: str, _describe: object, *, error: str | None = None
+        workspace_id: str,
+        reason: str,
+        _describe: object,
+        *,
+        error: str | None = None,
+        has_sends: bool = True,
     ) -> None:
-        """通知したワークスペースと理由と、エラーの種類を記録する。"""
+        """通知したワークスペースと理由と、エラーの種類と送信の有無を記録する。"""
         prepared.notices.append((workspace_id, reason))
         prepared.errors.append(error)
+        prepared.has_sends.append(has_sends)
 
     def _check_response(*_args: object) -> ResponseCheck:
         """決めた応答の段階と画面を返却する。"""
@@ -693,6 +738,210 @@ def test_watch_when_screen_unreadable(
     # 検証
     assert watch.retried == []
     assert watch.notices == expected
+
+
+@pytest.mark.parametrize(
+    "sends", [pytest.param((), id="no_sends"), pytest.param((SEND,), id="sends")]
+)
+def test_watch_when_first_message_remains(watch: _Watch, sends: tuple[Send, ...]) -> None:
+    """残った起動メッセージを、判定するまでの時間の後に 1 回確定する（正常系）。"""
+    # 準備
+    watch.write_first_message("pending")
+    watch.sends = sends
+    # 実行
+    watch.at((0.0, FIRST_MESSAGE), (69.0, FIRST_MESSAGE))
+    before = list(watch.confirmed)
+    watch.at((71.0, FIRST_MESSAGE), (80.0, RESPONDING))
+    # 検証
+    assert before == []
+    assert watch.confirmed == [71.0]
+    assert (watch.retried, watch.notices) == ([], [])
+
+
+@pytest.mark.parametrize(
+    ("statuses", "check", "sends", "expected"),
+    [
+        pytest.param(["delivered"], FIRST_MESSAGE, (), "interrupted", id="returned"),
+        pytest.param(["delivered"], FIRST_MESSAGE, (SEND,), "interrupted", id="returned-sends"),
+        pytest.param(["interrupted"], FIRST_MESSAGE, (SEND,), "interrupted", id="interrupted"),
+        pytest.param(["interrupted"], EMPTY, (SEND,), "interrupted", id="interrupted-empty"),
+        pytest.param(["interrupted"], UNREADABLE, (SEND,), "interrupted", id="interrupted-unreadable"),
+        pytest.param(["interrupted"], DIALOG, (SEND,), "interrupted", id="interrupted-dialog"),
+        pytest.param([], FIRST_MESSAGE, (SEND,), None, id="no_record"),
+        pytest.param([], FIRST_MESSAGE, (), None, id="no_record-no_sends"),
+    ],
+)
+def test_watch_when_first_message_not_confirmed(
+    watch: _Watch,
+    statuses: list[FirstMessageStatus],
+    check: ResponseCheck,
+    sends: tuple[Send, ...],
+    expected: str | None,
+) -> None:
+    """利用者が止めたか、記録が無ければ、入力も通知もしない（正常系）。"""
+    # 準備（割り込みの前の送信は、記録済み）
+    watch.write_first_message(*statuses)
+    watch.write_record(
+        _record(
+            last_input=LastInput(
+                claude_session_id="c1", sends=(SEND,), newlines=0, delivered=False, prompt_id=None
+            )
+        )
+    )
+    watch.sends = sends
+    # 実行
+    watch.until(240, check)
+    # 検証
+    assert (watch.confirmed, watch.retried, watch.notices) == ([], [], [])
+    record = watch.first_message()
+    assert (None if record is None else record.status) == expected
+
+
+def test_watch_when_first_message_interrupted_with_delivered(watch: _Watch) -> None:
+    """割り込みの後に通知が届いていれば、通知の見回りをする（正常系）。"""
+    # 準備
+    watch.write_first_message("interrupted")
+    watch.write_record(_record())
+    watch.write_response(_response(STOP))
+    # 実行
+    watch.until(120, EMPTY)
+    # 検証
+    assert watch.notices == [(WORKSPACE, "reply_missing")]
+
+
+@pytest.mark.parametrize(
+    ("status", "check", "confirmed", "retried"),
+    [
+        pytest.param("interrupted", FIRST_MESSAGE, [90.0], [], id="interrupted-remains"),
+        pytest.param("interrupted", EMPTY, [], [90.0], id="interrupted-empty"),
+        pytest.param("delivered", FIRST_MESSAGE, [90.0], [], id="delivered-remains"),
+    ],
+)
+def test_watch_when_first_message_with_new_send(
+    watch: _Watch,
+    status: FirstMessageStatus,
+    check: ResponseCheck,
+    confirmed: list[float],
+    retried: list[float],
+) -> None:
+    """割り込みの後の新規の送信で再開する（正常系）。"""
+    # 準備
+    watch.write_first_message(status)
+    watch.write_record(_record())
+    watch.sends = (SEND, NEW_SEND)
+    # 実行
+    watch.until(90, check)
+    # 検証
+    assert (watch.confirmed, watch.retried) == (confirmed, retried)
+    record = watch.record()
+    assert record is not None
+    assert record.last_input.sends == (SEND, NEW_SEND)
+
+
+def test_watch_when_first_message_unreadable_with_new_send(watch: _Watch) -> None:
+    """画面を参照できない間の送信も、画面が戻った後に再開する（正常系）。"""
+    # 準備
+    watch.write_first_message("interrupted")
+    watch.write_record(_record())
+    watch.sends = (SEND, NEW_SEND)
+    # 実行
+    watch.at((0.0, UNREADABLE), (30.0, FIRST_MESSAGE), (101.0, FIRST_MESSAGE))
+    # 検証
+    assert watch.confirmed == [101.0]
+
+
+@pytest.mark.parametrize(
+    "check",
+    [
+        pytest.param(DRAFT, id="draft"),
+        pytest.param(FIRST_MESSAGE_WITH_TEXT, id="with_text"),
+        pytest.param(DIALOG, id="dialog"),
+        pytest.param(UNREADABLE, id="unreadable"),
+        pytest.param(EMPTY, id="empty"),
+        pytest.param(RESPONDING_FIRST_MESSAGE, id="responding"),
+        pytest.param(ENDED, id="ended"),
+    ],
+)
+def test_watch_when_no_sends(watch: _Watch, check: ResponseCheck) -> None:
+    """送信が無く、起動メッセージのみが残っていなければ、何もしない（正常系）。"""
+    # 準備
+    watch.write_first_message("pending")
+    watch.sends = ()
+    # 実行
+    watch.until(240, check)
+    # 検証
+    assert (watch.confirmed, watch.retried, watch.notices) == ([], [], [])
+    record = watch.first_message()
+    assert record is not None
+    assert record.status == "pending"
+
+
+def test_watch_when_first_message_submitted_while_reading(watch: _Watch) -> None:
+    """画面を参照した後に届いた起動メッセージを、割り込みと判定しない（正常系）。"""
+    # 準備（届いたことの記録は、応答の途中の記録より後に書き込まれる）
+    watch.write_session(responding=True)
+    watch.write_first_message("delivered")
+    # 実行
+    watch.at((0.0, FIRST_MESSAGE))
+    # 検証
+    record = watch.first_message()
+    assert record is not None
+    assert record.status == "delivered"
+
+
+@pytest.mark.parametrize(
+    ("sends", "has_sends", "is_first_message"),
+    [
+        pytest.param((), False, True, id="no_sends"),
+        pytest.param((SEND,), True, False, id="sends"),
+    ],
+)
+def test_watch_when_first_message_failed(
+    watch: _Watch, sends: tuple[Send, ...], *, has_sends: bool, is_first_message: bool
+) -> None:
+    """確定できない間はやり直し、1 回だけ通知する（異常系）。"""
+    # 準備
+    watch.write_first_message("pending")
+    watch.sends = sends
+    watch.outcomes = ["failed"] * 20
+    # 実行
+    watch.until(300, FIRST_MESSAGE)
+    # 検証
+    assert watch.confirmed == [90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0]
+    assert watch.notices == [(WORKSPACE, "input_failed")]
+    assert watch.has_sends == [has_sends]
+    record = watch.first_message()
+    assert record is not None
+    assert record.input_failed_notified is is_first_message
+    entered = watch.record()
+    assert (entered is not None and "input_failed" in entered.notified) is not is_first_message
+
+
+@pytest.mark.parametrize(
+    "check", [pytest.param(FIRST_MESSAGE, id="remains"), pytest.param(UNREADABLE, id="unreadable")]
+)
+def test_watch_when_sent_after_first_message_notified(watch: _Watch, check: ResponseCheck) -> None:
+    """通知の後に送信が届いても、同じ理由の通知を重ねない（正常系）。"""
+    # 準備
+    watch.write_first_message("pending", notified=True)
+    watch.outcomes = ["failed"] * 20
+    # 実行
+    watch.until(300, check)
+    # 検証
+    assert watch.notices == []
+
+
+def test_watch_when_first_message_unconfirmed(watch: _Watch) -> None:
+    """届いたことを確認できなければ、時間を測定し直してやり直す（異常系）。"""
+    # 準備
+    watch.write_first_message("pending")
+    watch.sends = ()
+    watch.outcomes = ["unconfirmed", "delivered"]
+    # 実行
+    watch.at((0.0, FIRST_MESSAGE), (71.0, FIRST_MESSAGE), (140.0, FIRST_MESSAGE), (142.0, FIRST_MESSAGE))
+    # 検証
+    assert watch.confirmed == [71.0, 142.0]
+    assert watch.notices == []
 
 
 def test_watch_when_ended(watch: _Watch) -> None:

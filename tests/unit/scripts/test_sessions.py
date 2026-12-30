@@ -25,6 +25,7 @@ from wait_helpers import set_defaults, set_waits
 
 import claude_input
 import commands
+import first_message_records
 import input_records
 import notify
 import project_index
@@ -40,6 +41,7 @@ from claude_input import InputTargets
 from claude_screen import PaneScreen
 from errors import ApiError, SchemaMismatchError, WriteFailedError
 from fakes import fake_like, ignoring_args
+from first_message_records import FirstMessageRecord
 from home_settings import HomeSettings
 from input_records import CommentSend, InputRecord, LastInput
 from json_values import as_dict, as_dicts, as_list, as_str
@@ -58,11 +60,15 @@ if TYPE_CHECKING:
 
     from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
 
+    from first_message_records import FirstMessageStatus
     from response_state import InputKind
     from server_context import ResidentContext
 
 # テストのワークスペースの ID
 WORKSPACE_ID = "mindstella-家計簿-3f2a9c"
+
+# 起動の後に入力する起動メッセージ
+FIRST_MESSAGE = "[mindstella] MindStella のセッションを起動しました"
 
 # fixture ctx が差し替える前の、まとめていない変更を読む本物の関数
 REAL_RUN_PENDING = commands.run_pending
@@ -689,7 +695,7 @@ def test_create_session(ctx: SessionsContext, clock: FakeClock) -> None:
     first_input = next(
         entry[2] for entry in ctx.tmux.log if entry[0] == "tmux" and as_list(entry[1])[0] == "load-buffer"
     )
-    assert first_input == sessions.FIRST_INPUT.encode("utf-8")
+    assert first_input == FIRST_MESSAGE.encode("utf-8")
     current = _session(ctx)
     assert (current.session, current.status, current.close_pending) == (
         body["session"],
@@ -4429,7 +4435,7 @@ def _observing_paste(
 
     def _paste(_tmux: object, _pane: str, text: str) -> None:
         """/exit は記録せずに、貼ったことにする。"""
-        if text != sessions.FIRST_INPUT:
+        if text != FIRST_MESSAGE:
             ctx.tmux.run(["load-buffer"], text.encode())
             return
         observed.append(_observe(ctx))
@@ -4530,7 +4536,7 @@ def test_restart_session_when_recording_result(
 
     def _paste(tmux: object, pane: str, text: str) -> None:
         """最初の入力の時点の status を記録する。"""
-        if text == sessions.FIRST_INPUT:
+        if text == FIRST_MESSAGE:
             statuses.append(_session(ctx).status)
         paste(tmux, pane, text)
 
@@ -4561,7 +4567,7 @@ def test_restart_session_when_session_replaced(
 
     def _paste(tmux: object, pane: str, text: str) -> None:
         """最初の入力の時点で、記録を置き換える。"""
-        if text == sessions.FIRST_INPUT:
+        if text == FIRST_MESSAGE:
             replaced.append(_replace_session(ctx))
         paste(tmux, pane, text)
 
@@ -4927,7 +4933,7 @@ def test_paste_when_concurrent() -> None:
     tmux = SharedBufferTmux()
     pastes = [
         threading.Thread(target=sessions._paste, args=(tmux, pane, text))
-        for pane, text in (("%3", "/exit"), ("%5", sessions.FIRST_INPUT))
+        for pane, text in (("%3", "/exit"), ("%5", FIRST_MESSAGE))
     ]
     # 実行
     for thread in pastes:
@@ -4935,7 +4941,7 @@ def test_paste_when_concurrent() -> None:
     for thread in pastes:
         thread.join(timeout=10)
     # 検証
-    assert tmux.pasted == {"%3": b"/exit", "%5": sessions.FIRST_INPUT.encode()}
+    assert tmux.pasted == {"%3": b"/exit", "%5": FIRST_MESSAGE.encode()}
 
 
 # 起動元と異なる Claude Code のプロセスの PID
@@ -5347,3 +5353,204 @@ def test_screen_session_status_when_waiting(
     body = sessions.screen_session_status(WORKSPACE_ID, ctx)
     # 検証
     assert (body["background_tasks"], body["session_crons"], body["unidentified"]) == expected
+
+
+def _write_first_message(
+    ctx: SessionsContext, status: FirstMessageStatus, prompt_id: str | None = None
+) -> None:
+    """起動メッセージの状況を書き込む。"""
+    record = FirstMessageRecord(
+        session=SESSION_ID, status=status, prompt_id=prompt_id, input_failed_notified=False
+    )
+    first_message_records.update_first_message_record(
+        ctx.state_root, WORKSPACE_ID, _session(ctx), lambda _record: record
+    )
+
+
+def _first_message(ctx: SessionsContext) -> tuple[str, str | None] | None:
+    """今の起動メッセージの状況と、応答の ID を返却する。"""
+    record = first_message_records.read_first_message_record(
+        ctx.state_root, WORKSPACE_ID, _session(ctx)
+    )
+    return None if record is None else (record.status, record.prompt_id)
+
+
+def test_create_session_when_first_message_recorded(
+    ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """起動メッセージを貼る前に、届いていないことを記録する（正常系）。"""
+    # 準備
+    _register_on_sleep(ctx, clock)
+    observed: list[tuple[str, str | None] | None] = []
+    monkeypatch.setattr(
+        sessions, "_paste", ignoring_args(lambda: observed.append(_first_message(ctx)))
+    )
+    # 実行
+    sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert observed == [("pending", None)]
+
+
+def test_restart_session_when_first_message_interrupted(
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    fixed_prompt_hash: None,
+) -> None:
+    """再起動で、前の起動の記録を置き換える（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    _write_session(ctx)
+    _write_first_message(ctx, "interrupted", "p1")
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    monkeypatch.setattr(sessions, "_paste", _observing_paste(ctx, [], []))
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+    # 検証
+    assert _first_message(ctx) == ("pending", None)
+
+
+# 取り込んでいない送信
+UNTAKEN = (CommentSend(id="TH-9-1"),)
+
+
+@pytest.fixture
+def untaken(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch) -> None:
+    """取り込んでいない送信が 1 件ある、起動中の MindStella のセッションにする。"""
+    _write_session(ctx)
+    monkeypatch.setattr(sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row))
+    monkeypatch.setattr(input_records, "pending_sends", ignoring_args(lambda: UNTAKEN))
+    monkeypatch.setattr(sessions, "_start_thread", ignoring_args(lambda: None))
+
+
+@pytest.mark.parametrize(
+    ("status", "event", "expected", "is_recorded"),
+    [
+        pytest.param(
+            "pending",
+            {"event": "prompt_submit", "prompt_head": FIRST_MESSAGE, "prompt_id": "p1"},
+            ("delivered", "p1"),
+            True,
+            id="delivered",
+        ),
+        pytest.param(
+            "delivered",
+            {"event": "interrupt", "source": "user", "prompt_id": "p0"},
+            ("interrupted", "p0"),
+            True,
+            id="interrupted",
+        ),
+        pytest.param(
+            "pending",
+            {"event": "prompt_submit", "prompt_head": "別の文", "prompt_id": "p1"},
+            ("pending", "p0"),
+            False,
+            id="other_text",
+        ),
+        pytest.param(
+            "delivered",
+            {"event": "interrupt", "source": "user", "prompt_id": "p9"},
+            ("delivered", "p0"),
+            False,
+            id="other_response",
+        ),
+    ],
+)
+def test_record_event_when_first_message(
+    ctx: SessionsContext,
+    untaken: None,
+    status: FirstMessageStatus,
+    event: dict[str, object],
+    expected: tuple[str, str],
+    *,
+    is_recorded: bool,
+) -> None:
+    """起動メッセージの応答の出来事で、状況と今の送信を記録する（正常系）。"""
+    # 準備
+    _write_first_message(ctx, status, "p0")
+    # 実行
+    sessions.record_event(SESSION_ID, {"claude_session_id": "c1", **event}, ctx)
+    # 検証
+    assert _first_message(ctx) == expected
+    record = _input_record(ctx)
+    assert (record is not None) is is_recorded
+    recorded = [(item.last_input.sends, item.last_input.delivered) for item in [record] if item]
+    assert recorded == [(UNTAKEN, False)] * is_recorded
+
+
+@pytest.mark.parametrize(
+    ("sends", "expected"),
+    [
+        pytest.param(UNTAKEN, (UNTAKEN, False), id="new"),
+        pytest.param((CommentSend(id="TH-1-1"),), ((CommentSend(id="TH-1-1"),), True), id="same"),
+    ],
+)
+def test_record_event_when_first_message_with_record(
+    ctx: SessionsContext,
+    untaken: None,
+    monkeypatch: pytest.MonkeyPatch,
+    sends: tuple[CommentSend, ...],
+    expected: tuple[tuple[CommentSend, ...], bool],
+) -> None:
+    """前の記録に無い送信がある場合のみ、入力の状況を初期化する（正常系）。"""
+    # 準備
+    _write_input_record(ctx)
+    _write_first_message(ctx, "pending")
+    monkeypatch.setattr(input_records, "pending_sends", ignoring_args(lambda: sends))
+    # 実行
+    sessions.record_event(
+        SESSION_ID,
+        {"event": "prompt_submit", "claude_session_id": "c1", "prompt_head": FIRST_MESSAGE, "prompt_id": "p1"},
+        ctx,
+    )
+    # 検証
+    record = _input_record(ctx)
+    assert record is not None
+    assert (record.last_input.sends, record.last_input.delivered) == expected
+
+
+def test_record_event_when_first_message_without_sends(
+    ctx: SessionsContext, untaken: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """送信が無ければ、入力の状況を作らない（正常系）。"""
+    # 準備
+    _write_first_message(ctx, "pending")
+    monkeypatch.setattr(input_records, "pending_sends", ignoring_args(lambda: ()))
+    # 実行
+    sessions.record_event(
+        SESSION_ID,
+        {"event": "prompt_submit", "claude_session_id": "c1", "prompt_head": FIRST_MESSAGE, "prompt_id": "p1"},
+        ctx,
+    )
+    # 検証
+    assert _first_message(ctx) == ("delivered", "p1")
+    assert _input_record(ctx) is None
+
+
+def test_record_event_when_first_message_sends_unreadable(
+    ctx: SessionsContext,
+    untaken: None,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """送信を参照できなくても、届いたことを記録する（異常系）。"""
+    # 準備
+    _write_first_message(ctx, "pending")
+
+    def _raise(_folder: Path) -> None:
+        """記録を参照できない。"""
+        raise SchemaMismatchError(["threads.yaml: 壊れている"])
+
+    monkeypatch.setattr(input_records, "pending_sends", _raise)
+    # 実行
+    result = sessions.record_event(
+        SESSION_ID,
+        {"event": "prompt_submit", "claude_session_id": "c1", "prompt_head": FIRST_MESSAGE, "prompt_id": "p1"},
+        ctx,
+    )
+    # 検証
+    assert result.outcome == "recorded"
+    assert _first_message(ctx) == ("delivered", "p1")
+    assert _input_record(ctx) is None
+    assert "mindstella.session.sends_read_failed" in caplog.text

@@ -325,7 +325,7 @@ scenarios:
 
         APP->>API: 5 件の再起動を、前の完了を待たずに依頼する（POST /workspaces/{id}/sessions/{session}/restart）
         API-->>APP: 5 件とも受け付けた
-        MGR->>CC: それぞれのペインに終了のコマンドを入力し、起動した後に最初の入力をする
+        MGR->>CC: それぞれのペインに終了のコマンドを入力し、起動した後に起動メッセージを入力する
         APP->>API: MindStella のセッションの一覧を取得する（GET /workspaces/{id}/sessions）
         API-->>APP: 5 件とも起動中
       ```
@@ -333,7 +333,7 @@ scenarios:
       <!-- /map -->
     expected:
       - 5 件のセッションが全て起動中になり、セッションの ID が再起動の前と同じで、再起動の失敗が状態に記録されていない
-      - どのセッションも、起動した後に受けた入力が最初の入力の 1 回のみで、終了のコマンドを受けていない
+      - どのセッションも、起動した後に受けた入力が起動メッセージの 1 回のみで、終了のコマンドを受けていない
     test: test_normal_when_restarted_concurrently
 refs:
   - to: SC-531-1

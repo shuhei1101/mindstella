@@ -70,10 +70,10 @@ layers:
     name: 結合テスト（バック）
     run_all: |-
       ```bash
-      pytest tests/integration
+      pytest tests/integration/server tests/integration/plugin -n {並列数} --dist loadfile
       ```
     description: |-
-      pytest で、インターフェース定義の流れを確かめる。
+      pytest と pytest-xdist で、ファイルの単位（`--dist loadfile`）でプロセスに分けて、インターフェース定義の流れを確かめる。
       プラグインは実際の Claude Code の CLI（`claude plugin ...`）を呼ぶ。
       サーバーの MCP のツールは、実際の `server.py` を常駐サーバーとして子プロセスで立て、テストごとに選んだ空きポートを `MINDSTELLA_PORT` で渡す。
       Streamable HTTP の `/mcp` に MCP のクライアントでつないでツールを呼んで、結果・エラーの本文とワークスペースのファイルを確かめる。
@@ -83,9 +83,9 @@ layers:
       起動スクリプトは実際の `bin/mindstella` を動かし、`claude` は偽物を、`tmux` は専用のソケット（`-L`）を使うラッパーを `PATH` に置く。
       依存の確認（`check_env.py`）は子プロセスで起動する。
     prerequisites:
-      - Python 3.12 以上と pytest
+      - Python 3.12 以上と、pytest・pytest-xdist
       - |-
-        プラグインのテスト（`tests/integration/plugin/`・`tests/integration/skill/`）: Claude Code 2.1.287 以上（`claude` が PATH にある）。
+        プラグインのテスト（`tests/integration/plugin/`）: Claude Code 2.1.287 以上（`claude` が PATH にある）。
         サーバーのテスト（`tests/integration/server/`）は実際の `claude` を使わない
       - |-
         サーバーのテスト: 次の依存が、テストを動かす Python に入っている（`requirements-dev.txt`）。
@@ -107,7 +107,7 @@ layers:
       - 実行はリポジトリの直下で行う。設定のフォルダは conftest が `CLAUDE_CONFIG_DIR` にテストごとの空の一時フォルダを渡して差し替えるため、利用者の環境を汚さない
       - |-
         `pytest tests/unit tests/integration` を 1 回で流せる。
-        `tests/integration/` と `tests/integration/server/` と `tests/integration/skill/` は `__init__.py` を置いてパッケージにする。
+        `tests/integration/` と `tests/integration/server/` と `tests/integration/plugin/` は `__init__.py` を置いてパッケージにする。
         `server.py` など単体テストが読むモジュールの名前と、同じ名前のテストファイル（`test_check_env.py`）が衝突しないようにしている
       - |-
         エージェントフローのテスト: project-index のクローンに `uv sync` 済みの `.venv/bin/project-index` がある。
@@ -131,15 +131,20 @@ layers:
       label: ファイル
       command: |-
         ```bash
-        pytest {テストファイルパス}
+        pytest {結合テストのパス} -n {並列数} --dist loadfile
         ```
+    parallel: true
+    parallelism:
+      enabled: true
+      memory_per_process_gb: 0.4
+      fixed_memory_gb: 0
+      max: 4
   - id: TL-4
     name: 結合テスト（フロント）
     description: |-
       pytest-playwright と pytest-xdist で、ファイルの単位（`--dist loadfile`）でプロセスに分けて確かめる。
       常駐サーバーの fixture `mcp_server` は、1 ファイル 1 回だけ起動する。
       共有の資源を取り合うテストは `pytest.ini` に登録したマーカー `serial_integration` を付け、並列の後に並列数 1 で実行する。
-      並列数 4 の全件実行で実測したメモリは最大約 4.4GB（1 並列あたり約 1.1GB）。
       インターフェース定義『プレビューを開く』と画面設計は、`make_workspace` で作ったワークスペースで確かめる。
       MCP サーバー（`preview_url`）が配る URL を search 付きで開く（`tests/integration/preview/`）。
       配る書き出しは `export` で書き出した HTML を file:// で開き、描画のライブラリの配信元を失敗させるときは `page.route` で要求を abort する。
@@ -218,6 +223,11 @@ layers:
         reason: 配る書き出しのビルドの出力で、配る書き出しを開く全てのテストがこれを開く
       - path: .storybook-react/**
         reason: Storybook の共通の設定と Provider で、`tests/integration/storybook_react/` の全てのテストが開くストーリーが変わる
+    parallelism:
+      enabled: true
+      memory_per_process_gb: 1.1
+      fixed_memory_gb: 0
+      max: 4
   - id: TL-5
     name: E2E テスト
     run_all: |-

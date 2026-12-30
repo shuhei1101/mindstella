@@ -980,7 +980,7 @@ scenarios:
       participant C2 as W2 のセッション
 
       APP->>API: W1 の作成と W2 の停止を同時に依頼する
-      MGR->>C1: 起動した後に、最初の入力をする
+      MGR->>C1: 起動した後に、起動メッセージを入力する
       MGR->>C2: 終了のコマンドを入力する
       API-->>APP: W1 の MindStella のセッションの ID と画面の URL
       C2->>MGR: 停止済み（SessionEnd のフック）
@@ -988,7 +988,7 @@ scenarios:
 
     <!-- /map -->
   expected:
-  - W1 のセッションが起動中で、受けた入力が最初の入力の 1 回のみである
+  - W1 のセッションが起動中で、受けた入力が起動メッセージの 1 回のみである
   - W2 のセッションが停止済みで、受けた入力が終了のコマンドの 1 回のみである
   test: test_normal_when_created_while_another_stops
 - name: 異常シナリオ（止めた後の作成に失敗し、再度作成する）

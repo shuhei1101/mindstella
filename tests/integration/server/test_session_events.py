@@ -14,7 +14,7 @@ import yaml
 
 from claude_pane_fixtures import started_at
 from json_values import as_dict, as_list, as_str
-from session_fixtures import SessionWorld, wait_until
+from session_fixtures import FIRST_INPUT, SessionWorld, wait_until
 from workspace_fixtures import (
     MDMARK_COMMAND_ENV,
     NOOP_MDMARK_COMMAND,
@@ -49,10 +49,13 @@ from .response_helpers import (
     STOP,
     TASK,
     TASK_STARTED_AT,
+    first_message_record,
+    read_first_message,
     read_response,
     replace_json,
     response_file,
     response_record,
+    write_first_message,
 )
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 from .thread_helpers import find_thread, only_item
@@ -253,6 +256,93 @@ def test_normal_when_interrupted(
     # 応答の終わりのまとめをしない
     time.sleep(NO_SEND_WAIT_SEC)
     assert (changes.read_bytes() if changes.exists() else None) == changes_before
+
+
+def _event(kind: str, prompt_id: str, **values: object) -> dict[str, object]:
+    """応答の ID を持つ出来事を作る。"""
+    return {"event": kind, "claude_session_id": "c-1", "prompt_id": prompt_id, **values}
+
+
+def _last_input(path: Path) -> tuple[object, object] | None:
+    """入力の状況の、最後の入力の送信と、届いたか（ファイルが無ければ None）。"""
+    record = _read_json(path)
+    if record is None:
+        return None
+    last_input = as_dict(as_dict(record)["last_input"])
+    return last_input["sends"], last_input["delivered"]
+
+
+# 起動メッセージで始まる応答 p1 の始まりと、利用者の割り込み
+FIRST_SUBMIT = _event("prompt_submit", "p1", prompt_head=FIRST_INPUT)
+USER_INTERRUPT = _event("interrupt", "p1", source="user", reason="stop")
+
+# スレッド TH-1 の書き込み 1 件の送信を、届いていない入力として記録した値
+NOT_DELIVERED = ([{"type": "comment", "comment": {"id": "TH-1-1"}}], False)
+
+# 別の書き込みの通知が届いた入力の状況
+OTHER_INPUT_WATCH: dict[str, object] = {
+    **INPUT_WATCH,
+    "last_input": {
+        **as_dict(INPUT_WATCH["last_input"]),
+        "sends": [{"type": "comment", "comment": {"id": "TH-0-1"}}],
+    },
+}
+
+
+@pytest.mark.parametrize(
+    ("before", "events", "status", "response", "last_input"),
+    [
+        pytest.param(
+            None, [FIRST_SUBMIT, USER_INTERRUPT], "interrupted", {"prompt_id": "p1"}, NOT_DELIVERED, id="interrupted"
+        ),
+        pytest.param(
+            None,
+            [FIRST_SUBMIT, {**USER_INTERRUPT, "prompt_id": "p2"}],
+            "delivered",
+            {"prompt_id": "p1"},
+            NOT_DELIVERED,
+            id="other-response",
+        ),
+        pytest.param(
+            None,
+            [_event("prompt_submit", "p1", prompt_head="予定を確認して"), USER_INTERRUPT],
+            "pending",
+            None,
+            None,
+            id="other-prompt",
+        ),
+        pytest.param(
+            OTHER_INPUT_WATCH, [FIRST_SUBMIT], "delivered", {"prompt_id": "p1"}, NOT_DELIVERED, id="new-send"
+        ),
+    ],
+)
+def test_normal_when_first_message_responded(
+    session_world: SessionWorld,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    before: dict[str, object] | None,
+    events: list[dict[str, object]],
+    status: str,
+    response: dict[str, object] | None,
+    last_input: tuple[object, object] | None,
+) -> None:
+    """起動メッセージの応答の始まりと割り込みを記録する（正常系）。"""
+    # 準備
+    world = session_world
+    workspace_id = _prepare(world)
+    session_file = world.session_file(workspace_id)
+    write_first_message(session_file, first_message_record(SESSION_ID, "pending"))
+    path = _input_watch_file(world, workspace_id)
+    _write_json(path, before)
+    write_threads(world.folder(), make_thread("TH-1"))
+    # 実行
+    results = [_send(world, event) for event in events]
+    # 検証
+    recorded = {"recorded": True, "child_claude": False, "block_reason": None}
+    assert all(result == (200, recorded) for result in results), results
+    record = read_first_message(session_file)
+    assert (record["status"], record["response"]) == (status, response)
+    assert _last_input(path) == last_input
 
 
 def _write_json(path: Path, value: dict[str, object] | None) -> None:
@@ -962,6 +1052,9 @@ def _notify(
     # 待ち行列に入る画面: 実行中の応答の ID で、通知の UserPromptSubmit が届く
     if view.answer == "queue":
         notified.claude.send_hook("prompt-submit", prompt_id="p0")
+    # 通知が届いたことは会話の記録から先に記録されるため、応答の始まりのフックも待つ
+    else:
+        notified.claude.wait_response()
     wait_until(lambda: notified.is_delivered() is True)
     return notified
 

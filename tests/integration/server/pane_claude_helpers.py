@@ -161,7 +161,8 @@ def confirm(screen):
         append({{"type": "user", "cwd": os.getcwd(), "promptId": prompt_id, "message": {{"role": "user", "content": text}}}})
         if screen["answer"] == "respond":
             time.sleep(screen["answer_delay"])
-            send("prompt-submit", prompt_id=prompt_id)
+            send("prompt-submit", prompt_id=prompt_id, prompt=text)
+            note("start")
             stop_due = time.monotonic() + screen["answer_sec"]
     return None
 
@@ -348,11 +349,15 @@ class PaneClaude:
 
     def events(self) -> list[tuple[str, str]]:
         """受けた入力（paste・enter・escape・key）と文字列を、受けた順に返却する。"""
-        return [(kind, text) for kind, text, _at in self._events() if kind != "stop"]
+        return [(kind, text) for kind, text, _at in self._events() if kind not in ("start", "stop")]
 
     def entered(self) -> list[tuple[str, float]]:
         """確定した入力の文字列と、確定した時刻（巻き戻らない時計の秒）を、受けた順に返却する。"""
         return [(text, at) for kind, text, at in self._events() if kind == "enter"]
+
+    def wait_response(self) -> None:
+        """確定した入力の応答の始まりを、常駐サーバーが記録し終えるまで待つ。"""
+        wait_until(lambda: any(kind == "start" for kind, _text, _at in self._events()))
 
     def stopped(self) -> list[float]:
         """応答を終えた時刻（巻き戻らない時計の秒）を、終えた順に返却する。"""
@@ -402,7 +407,7 @@ class PaneClaude:
         self._path("events").unlink()
 
     def _events(self) -> list[tuple[str, str, float]]:
-        """受けた入力と、応答を終えた時点の記録を返却する。"""
+        """受けた入力と、応答を始めた時点・終えた時点の記録を返却する。"""
         path = self._path("events")
         if not path.exists():
             return []

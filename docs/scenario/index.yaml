@@ -119,7 +119,7 @@ items:
   - page: SC-1065-1.yaml
     summary: 使用できなくなった MCP サーバーへの接続を、MindStella のセッションが自身のセッションのみを対象にやり直す
   - page: SC-1086-1.yaml
-    summary: 取り込んでいないコメントがあるのに動いていない MindStella のセッションを見回りで動かし、動かせない場合は Discord に通知する
+    summary: 送信か起動メッセージが残ったまま動いていない MindStella のセッションを見回りで動かし、動かせない場合は Discord に通知する
   - page: SC-587-1.yaml
     summary: 動画・音声・画像をワークスペースのファイルのフォルダに配置し、資料に埋め込んで画面で再生する
   - page: SC-649-1.yaml

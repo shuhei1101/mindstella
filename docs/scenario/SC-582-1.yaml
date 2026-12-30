@@ -81,7 +81,7 @@ scenarios:
         CB->>CC: アカウント B で前の会話を引き継いで起動する
         CC->>HK: SessionStart（resume）
         HK->>MGR: 新しい session_id・tmux のペイン・アカウント B を登録する
-        MGR->>CC: 最初の入力を貼る
+        MGR->>CC: 起動メッセージを貼る
       ```
     expected:
       - Mock の claude-balancer が `exec` を 2 回受け、2 回目の引数に `--resume` と 1 回目の Claude Code の `session_id` がある
@@ -303,7 +303,7 @@ scenarios:
         MGR->>CB: tmux のペインの中で exec を起動する（claude --resume {前の session_id}）
         CB->>CC: しきい値以上のアカウント A を除き、アカウント B で前の会話を引き継いで起動する
         CC->>MGR: SessionStart（resume）で新しい session_id・アカウント B を登録する
-        MGR->>CC: 最初の入力を貼る
+        MGR->>CC: 起動メッセージを貼る
       ```
     expected:
       - Mock の Claude Code が Stop のフックを叩いた後に `/exit` を受けている

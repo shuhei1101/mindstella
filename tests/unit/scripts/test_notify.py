@@ -593,6 +593,34 @@ def test_build_blocked_content_when_response_failed(error: str, text: str) -> No
     assert content == f"家計簿: 送信したコメントを処理できません（{text}）\n{PAGE_URL}"
 
 
+def test_build_blocked_content_when_no_sends() -> None:
+    """送信が無ければ、起動後の作業の文言にする（正常系）。"""
+    # 実行
+    content = notify.build_blocked_content("家計簿", "input_failed", PAGE_URL, has_sends=False)
+    # 検証
+    assert content == f"家計簿: 起動後の作業を始められません（端末へ入力できない）\n{PAGE_URL}"
+
+
+def test_notify_blocked_when_no_sends(webhook_file: Path) -> None:
+    """送信が無い場合の文言で送信する（正常系）。"""
+    # 準備
+    sent: list[tuple[str, str]] = []
+    # 実行
+    thread = notify.notify_blocked(
+        WORKSPACE_ID,
+        "input_failed",
+        lambda: ("家計簿", PAGE_URL),
+        has_sends=False,
+        environ={"MINDSTELLA_DISCORD_WEBHOOK_FILE": str(webhook_file)},
+        send=_recording_send(sent),
+    )
+    _join(thread)
+    # 検証
+    assert sent == [
+        (WEBHOOK_URL, f"家計簿: 起動後の作業を始められません（端末へ入力できない）\n{PAGE_URL}")
+    ]
+
+
 @pytest.mark.parametrize(
     ("configured", "expected", "logs"),
     [

@@ -1,0 +1,1619 @@
+$ pytest tests/unit/scripts/test_claude_input.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-first-input-confirmation
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 174 items
+
+tests/unit/scripts/test_claude_input.py::test_remember PASSED            [  0%]
+tests/unit/scripts/test_claude_input.py::test_enter PASSED               [  1%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_turn_prompt[common] PASSED [  1%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_turn_prompt[both] PASSED [  2%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_turn_prompt[session_only] PASSED [  2%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_pane_lock PASSED [  3%]
+tests/unit/scripts/test_claude_input.py::test_parse_session PASSED       [  4%]
+tests/unit/scripts/test_claude_input.py::test_parse_session_when_partial[cwd_only] PASSED [  4%]
+tests/unit/scripts/test_claude_input.py::test_parse_session_when_partial[empty_and_string_pid] PASSED [  5%]
+tests/unit/scripts/test_claude_input.py::test_parse_session_when_partial[bool_pid] PASSED [  5%]
+tests/unit/scripts/test_claude_input.py::test_parse_session_when_invalid[none] PASSED [  6%]
+tests/unit/scripts/test_claude_input.py::test_parse_session_when_invalid[empty] PASSED [  6%]
+tests/unit/scripts/test_claude_input.py::test_parse_session_when_invalid[relative_cwd] PASSED [  7%]
+tests/unit/scripts/test_claude_input.py::test_parse_session_when_invalid[cwd_not_string] PASSED [  8%]
+tests/unit/scripts/test_claude_input.py::test_input_target PASSED        [  8%]
+tests/unit/scripts/test_claude_input.py::test_input_target_when_missing[no_tmux] PASSED [  9%]
+tests/unit/scripts/test_claude_input.py::test_input_target_when_missing[no_pane] PASSED [  9%]
+tests/unit/scripts/test_claude_input.py::test_input_target_when_missing[no_pid] PASSED [ 10%]
+tests/unit/scripts/test_claude_input.py::test_input_target_when_missing[no_started_at] PASSED [ 10%]
+tests/unit/scripts/test_claude_input.py::test_is_session_alive[descendant] PASSED [ 11%]
+tests/unit/scripts/test_claude_input.py::test_is_session_alive[pane_process] PASSED [ 12%]
+tests/unit/scripts/test_claude_input.py::test_is_session_alive_when_ended[process_missing] PASSED [ 12%]
+tests/unit/scripts/test_claude_input.py::test_is_session_alive_when_ended[pid_reused] PASSED [ 13%]
+tests/unit/scripts/test_claude_input.py::test_is_session_alive_when_ended[pane_missing] PASSED [ 13%]
+tests/unit/scripts/test_claude_input.py::test_is_session_alive_when_ended[reached_init] PASSED [ 14%]
+tests/unit/scripts/test_claude_input.py::test_is_session_alive_when_ended[depth_limit] PASSED [ 14%]
+tests/unit/scripts/test_claude_input.py::test_is_session_alive_when_ended[deadline_passed] PASSED [ 15%]
+tests/unit/scripts/test_claude_input.py::test_transcript_dirs[symbols] PASSED [ 16%]
+tests/unit/scripts/test_claude_input.py::test_transcript_dirs[japanese] PASSED [ 16%]
+tests/unit/scripts/test_claude_input.py::test_transcript_dirs[surrogate_pair] PASSED [ 17%]
+tests/unit/scripts/test_claude_input.py::test_transcript_dirs_when_long[prefixed_folders] PASSED [ 17%]
+tests/unit/scripts/test_claude_input.py::test_transcript_dirs_when_long[no_projects] PASSED [ 18%]
+tests/unit/scripts/test_claude_input.py::test_input_text PASSED          [ 18%]
+tests/unit/scripts/test_claude_input.py::test_input_text_when_choices[mixed] PASSED [ 19%]
+tests/unit/scripts/test_claude_input.py::test_input_text_when_choices[choices_only] PASSED [ 20%]
+tests/unit/scripts/test_claude_input.py::test_input_text_when_turn_prompt PASSED [ 20%]
+tests/unit/scripts/test_claude_input.py::test_snapshot_sizes PASSED      [ 21%]
+tests/unit/scripts/test_claude_input.py::test_snapshot_sizes_when_missing[missing_folder] PASSED [ 21%]
+tests/unit/scripts/test_claude_input.py::test_snapshot_sizes_when_missing[no_folders] PASSED [ 22%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery[user_line_text] PASSED [ 22%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery[user_line_blocks] PASSED [ 23%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery[enqueue] PASSED [ 24%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery[new_file] PASSED [ 24%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery_when_not_found[only_before_snapshot] PASSED [ 25%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery_when_not_found[other_cwd] PASSED [ 25%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery_when_not_found[other_text] PASSED [ 26%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery_when_not_found[dequeue] PASSED [ 27%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery_when_not_found[partial_line] PASSED [ 27%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery_when_not_found[unreadable_line] PASSED [ 28%]
+tests/unit/scripts/test_claude_input.py::test_find_delivery_when_not_found[no_folder] PASSED [ 28%]
+tests/unit/scripts/test_claude_input.py::test_new_buffer_name PASSED     [ 29%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane PASSED       [ 29%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_failed[exit_code] PASSED [ 30%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_failed[timeout] PASSED [ 31%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_failed[os_error] PASSED [ 31%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_failed[deadline_passed] PASSED [ 32%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_deadline_passed_after_paste[deadline_passed] PASSED [ 32%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_deadline_passed_after_paste[paste_timeout] PASSED [ 33%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_delete_failed[exit_code] PASSED [ 33%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_delete_failed[timeout] PASSED [ 34%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_delete_failed[os_error] PASSED [ 35%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_delete_failed[no_time_left] PASSED [ 35%]
+tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_concurrent PASSED [ 36%]
+tests/unit/scripts/test_claude_input.py::test_press_enter[success] PASSED [ 36%]
+tests/unit/scripts/test_claude_input.py::test_press_enter[exit_code] PASSED [ 37%]
+tests/unit/scripts/test_claude_input.py::test_press_enter[timeout] PASSED [ 37%]
+tests/unit/scripts/test_claude_input.py::test_read_screen[success] PASSED [ 38%]
+tests/unit/scripts/test_claude_input.py::test_read_screen[exit_code] PASSED [ 39%]
+tests/unit/scripts/test_claude_input.py::test_read_screen[timeout] PASSED [ 39%]
+tests/unit/scripts/test_claude_input.py::test_read_screen[broken] PASSED [ 40%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[empty] PASSED [ 40%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[faint_hint] PASSED [ 41%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[comments] PASSED [ 41%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[choices] PASSED [ 42%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[mixed] PASSED [ 43%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[wrapped] PASSED [ 43%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[notice_with_text] PASSED [ 44%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[first_message] PASSED [ 44%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[first_message_with_text] PASSED [ 45%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[draft] PASSED [ 45%]
+tests/unit/scripts/test_claude_input.py::test_classify_input[dialog] PASSED [ 46%]
+tests/unit/scripts/test_claude_input.py::test_classify_input_when_collapsed[no_record] PASSED [ 47%]
+tests/unit/scripts/test_claude_input.py::test_classify_input_when_collapsed[not_delivered] PASSED [ 47%]
+tests/unit/scripts/test_claude_input.py::test_classify_input_when_collapsed[interrupted] PASSED [ 48%]
+tests/unit/scripts/test_claude_input.py::test_classify_input_when_collapsed[delivered] PASSED [ 48%]
+tests/unit/scripts/test_claude_input.py::test_classify_input_when_collapsed[other_lines] PASSED [ 49%]
+tests/unit/scripts/test_claude_input.py::test_find_notice_prompt_id[waiting] PASSED [ 50%]
+tests/unit/scripts/test_claude_input.py::test_find_notice_prompt_id[dequeued] PASSED [ 50%]
+tests/unit/scripts/test_claude_input.py::test_find_notice_prompt_id[taken_while_responding] PASSED [ 51%]
+tests/unit/scripts/test_claude_input.py::test_find_notice_prompt_id[queued] PASSED [ 51%]
+tests/unit/scripts/test_claude_input.py::test_find_notice_prompt_id[pasted_content] PASSED [ 52%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude PASSED     [ 52%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_turn_prompt PASSED [ 53%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_outside_tmux PASSED [ 54%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_session_ended PASSED [ 54%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_paste_failed PASSED [ 55%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_not_delivered PASSED [ 55%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_paste_slow PASSED [ 56%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_concurrent PASSED [ 56%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_in_mode PASSED [ 57%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_notice_remains PASSED [ 58%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_first_message_remains[delivered] FAILED [ 58%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_first_message_remains[unconfirmed] FAILED [ 59%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_first_message_not_accepted PASSED [ 59%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_first_message_only[remains] PASSED [ 60%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_first_message_only[empty] PASSED [ 60%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_first_message_only[notice] PASSED [ 61%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_first_message_only[draft] PASSED [ 62%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_blocked[draft] FAILED [ 62%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_blocked[dialog] FAILED [ 63%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_blocked[unreadable] PASSED [ 63%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_plan_changed PASSED [ 64%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_entering[success] PASSED [ 64%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_entering[exit_code] PASSED [ 65%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_entering[timeout] PASSED [ 66%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_mindstella_session[managed] FAILED [ 66%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_mindstella_session[remembered] PASSED [ 67%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_records_unreadable[sends] PASSED [ 67%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_records_unreadable[record] PASSED [ 68%]
+tests/unit/scripts/test_claude_input.py::test_retry PASSED               [ 68%]
+tests/unit/scripts/test_claude_input.py::test_retry_when_changed_while_waiting[delivered] PASSED [ 69%]
+tests/unit/scripts/test_claude_input.py::test_retry_when_changed_while_waiting[taken] PASSED [ 70%]
+tests/unit/scripts/test_claude_input.py::test_retry_when_changed_while_waiting[responding] PASSED [ 70%]
+tests/unit/scripts/test_claude_input.py::test_retry_when_changed_while_waiting[confirmed] PASSED [ 71%]
+tests/unit/scripts/test_claude_input.py::test_retry_when_changed_while_waiting[closing] PASSED [ 71%]
+tests/unit/scripts/test_claude_input.py::test_enter_text[empty] PASSED   [ 72%]
+tests/unit/scripts/test_claude_input.py::test_enter_text[notice] PASSED  [ 72%]
+tests/unit/scripts/test_claude_input.py::test_enter_recorded[empty] FAILED [ 73%]
+tests/unit/scripts/test_claude_input.py::test_enter_recorded[notice] FAILED [ 74%]
+tests/unit/scripts/test_claude_input.py::test_enter_recorded[draft] FAILED [ 74%]
+tests/unit/scripts/test_claude_input.py::test_enter_recorded_when_write_failed FAILED [ 75%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_remains[pending] PASSED [ 75%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_remains[interrupted] PASSED [ 76%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_remains[no_record] PASSED [ 77%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_returned_while_responding[not_showing] FAILED [ 77%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_returned_while_responding[showing] PASSED [ 78%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_interrupted[empty] FAILED [ 78%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_interrupted[dialog] FAILED [ 79%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_interrupted[draft] FAILED [ 79%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_unwritable FAILED [ 80%]
+tests/unit/scripts/test_claude_input.py::test_retry_when_first_message_remains PASSED [ 81%]
+tests/unit/scripts/test_claude_input.py::test_confirm_first_message[success] PASSED [ 81%]
+tests/unit/scripts/test_claude_input.py::test_confirm_first_message[failed] PASSED [ 82%]
+tests/unit/scripts/test_claude_input.py::test_confirm_first_message_when_changed[delivered] PASSED [ 82%]
+tests/unit/scripts/test_claude_input.py::test_confirm_first_message_when_changed[responding] PASSED [ 83%]
+tests/unit/scripts/test_claude_input.py::test_confirm_first_message_when_changed[confirmed] PASSED [ 83%]
+tests/unit/scripts/test_claude_input.py::test_confirm_first_message_when_changed[closing] PASSED [ 84%]
+tests/unit/scripts/test_claude_input.py::test_confirm_first_message_when_not_managed PASSED [ 85%]
+tests/unit/scripts/test_claude_input.py::test_enter_recorded_when_entering[success] PASSED [ 85%]
+tests/unit/scripts/test_claude_input.py::test_enter_recorded_when_entering[exit_code] PASSED [ 86%]
+tests/unit/scripts/test_claude_input.py::test_enter_recorded_when_entering[started_while_entering] PASSED [ 86%]
+tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id[position] FAILED [ 87%]
+tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id[no_position] FAILED [ 87%]
+tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id[known] FAILED [ 88%]
+tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id_when_not_entered[draft] FAILED [ 89%]
+tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id_when_not_entered[dialog] FAILED [ 89%]
+tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id_when_not_entered[failed] FAILED [ 90%]
+tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id_when_record_changed FAILED [ 90%]
+tests/unit/scripts/test_claude_input.py::test_mindstella_session_target[running] PASSED [ 91%]
+tests/unit/scripts/test_claude_input.py::test_mindstella_session_target[close_pending] PASSED [ 91%]
+tests/unit/scripts/test_claude_input.py::test_mindstella_session_target[stopped] PASSED [ 92%]
+tests/unit/scripts/test_claude_input.py::test_mindstella_session_target[no_record] PASSED [ 93%]
+tests/unit/scripts/test_claude_input.py::test_enter_or_restart[running] PASSED [ 93%]
+tests/unit/scripts/test_claude_input.py::test_enter_or_restart[running-dead] PASSED [ 94%]
+tests/unit/scripts/test_claude_input.py::test_enter_or_restart[restarting-ready] PASSED [ 94%]
+tests/unit/scripts/test_claude_input.py::test_enter_or_restart[restarting-timeout] PASSED [ 95%]
+tests/unit/scripts/test_claude_input.py::test_enter_or_restart[crashed-restarted] PASSED [ 95%]
+tests/unit/scripts/test_claude_input.py::test_enter_or_restart[crashed-failed] PASSED [ 96%]
+tests/unit/scripts/test_claude_input.py::test_enter_or_restart[close-pending] PASSED [ 97%]
+tests/unit/scripts/test_claude_input.py::test_pane_lock PASSED           [ 97%]
+tests/unit/scripts/test_claude_input.py::test_read_appended PASSED       [ 98%]
+tests/unit/scripts/test_claude_input.py::test_message_text[text] PASSED  [ 98%]
+tests/unit/scripts/test_claude_input.py::test_message_text[blocks] PASSED [ 99%]
+tests/unit/scripts/test_claude_input.py::test_message_text[no_message] PASSED [100%]
+
+=================================== FAILURES ===================================
+__________ test_enter_to_claude_when_first_message_remains[delivered] __________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_to_claude_when_firs0')
+delivered = [False, False, True], expected = 'delivered'
+
+    @pytest.mark.parametrize(
+        ("delivered", "expected"),
+        [
+            pytest.param([False, False, True], "delivered", id="delivered"),
+            pytest.param([], "unconfirmed", id="unconfirmed"),
+        ],
+    )
+    def test_enter_to_claude_when_first_message_remains(
+        tmp_path: Path, delivered: list[bool], expected: InputOutcome
+    ) -> None:
+        """残った起動メッセージは Enter だけで確定し、届いたかを確認する（正常系）。"""
+        # 準備
+        run = _Runner(screens=[_screen(FIRST_MESSAGE)])
+        states: list[str] = []
+        answers = iter(delivered)
+        # 実行
+>       result = _enter(
+            _target(tmp_path),
+            run,
+            _FakeTime(),
+            on_judged=lambda box, _screen: states.append(box),
+            is_first_message_delivered=lambda: next(answers, False),
+        )
+
+tests/unit/scripts/test_claude_input.py:1454: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_claude_input.py:1233: in _enter
+    return claude_input.enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_to_claude_when_firs0/cfg'), cwd=PosixPath('/work/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function _plan.<locals>.<lambda> at 0x7f8f039c5120>
+pane_lock = <unlocked _thread.lock object at 0x7f8f039d8e40>
+accepts_notice = True
+is_first_message_delivered = <function test_enter_to_claude_when_first_message_remains.<locals>.<lambda> at 0x7f8f039c4ea0>
+on_judged = <function test_enter_to_claude_when_first_message_remains.<locals>.<lambda> at 0x7f8f039c4c20>
+on_entering = None, on_enter_failed = None
+run = <test_claude_input._Runner object at 0x7f8f039bc9e0>
+clock = <bound method _FakeTime.clock of <test_claude_input._FakeTime object at 0x7f8f039bd580>>
+sleep = <bound method _FakeTime.sleep of <test_claude_input._FakeTime object at 0x7f8f039bd580>>
+proc_dir = PosixPath('/nonexistent/proc')
+
+    def enter_to_claude(
+        target: InputTarget | None,
+        plan: Callable[[], InputPlan | None],
+        *,
+        pane_lock: threading.Lock | None,
+        accepts_notice: bool = True,
+        is_first_message_delivered: Callable[[], bool] | None = None,
+        on_judged: Callable[[BoxState], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        on_enter_failed: Callable[[], None] | None = None,
+        run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        proc_dir: Path = PROC_DIR,
+    ) -> InputOutcome:
+        """宛先が生きていて入力できる画面なら、文字列を貼るか、残っている通知を確定し、会話の記録に入ったかまでの結果を返却する。
+    
+        `plan` は、ペインの入力の鍵を取った後に入力の内容を決める関数で、None を返却したら入力しない。
+        `is_first_message_delivered` は、残っている起動メッセージの確定の後に、届いたかを確認する関数で、None なら書きかけの文として扱う。
+        `on_judged` は画面を分類した後、`on_entering` は `Enter` を送信する直前、`on_enter_failed` は `Enter` を送信できなかったことが確かな場合に呼ぶ。
+        """
+        # 宛先が無い（セッションを受けていないか tmux の外）: ps・tmux を呼ばない
+        if target is None or pane_lock is None:
+            logger.info("宛先のセッションが無いか tmux の外のため、Claude Code へ入力しません")
+            return "ended"
+        # 同じペインへ同時に送信された入力と確認を重ねない
+        with pane_lock:
+            planned = plan()
+            # 鍵を待つ間に、入力しなくてよい状況に変わった
+            if planned is None:
+                return "skipped"
+            deadline = clock() + wait_limits.sec("claude_input.paste")
+            ended = is_session_alive(target, deadline=deadline, run=run, clock=clock, proc_dir=proc_dir)
+            # 宛先のセッションが終わったか、確認できない: 別のプロセスへ貼らない
+            if ended is not None:
+                logger.warning(
+                    "宛先のセッションが終わったか確認できないため、Claude Code へ入力しません（%s）",
+                    _with_limit(ended, "claude_input.paste"),
+                )
+                return "failed" if ended == TIMEOUT_REASON else "ended"
+            screen = _input_screen(target, deadline=deadline, run=run, clock=clock)
+            if isinstance(screen, str):
+                logger.warning("Claude Code へ入力できません（%s）", _with_limit(screen, "claude_input.paste"))
+                return "failed"
+            box = classify_input(screen, planned.record)
+            # 通知でない文を、残っている通知と一緒に確定しない
+            if box == "notice" and not accepts_notice:
+                box = "draft"
+            # 起動メッセージの確定のみをする: 残っていなければ入力しない
+            if planned.confirms_first_message_only and box != "first_message":
+                return "skipped"
+            # 届いたことを確認できない入力では、残っている起動メッセージを確定しない
+            if box == "first_message" and is_first_message_delivered is None:
+                box = "draft"
+            if on_judged is not None:
+>               on_judged(box)
+E               TypeError: test_enter_to_claude_when_first_message_remains.<locals>.<lambda>() missing 1 required positional argument: '_screen'
+
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:1111: TypeError
+_________ test_enter_to_claude_when_first_message_remains[unconfirmed] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_to_claude_when_firs1')
+delivered = [], expected = 'unconfirmed'
+
+    @pytest.mark.parametrize(
+        ("delivered", "expected"),
+        [
+            pytest.param([False, False, True], "delivered", id="delivered"),
+            pytest.param([], "unconfirmed", id="unconfirmed"),
+        ],
+    )
+    def test_enter_to_claude_when_first_message_remains(
+        tmp_path: Path, delivered: list[bool], expected: InputOutcome
+    ) -> None:
+        """残った起動メッセージは Enter だけで確定し、届いたかを確認する（正常系）。"""
+        # 準備
+        run = _Runner(screens=[_screen(FIRST_MESSAGE)])
+        states: list[str] = []
+        answers = iter(delivered)
+        # 実行
+>       result = _enter(
+            _target(tmp_path),
+            run,
+            _FakeTime(),
+            on_judged=lambda box, _screen: states.append(box),
+            is_first_message_delivered=lambda: next(answers, False),
+        )
+
+tests/unit/scripts/test_claude_input.py:1454: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_claude_input.py:1233: in _enter
+    return claude_input.enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_to_claude_when_firs1/cfg'), cwd=PosixPath('/work/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function _plan.<locals>.<lambda> at 0x7f8f03a4c720>
+pane_lock = <unlocked _thread.lock object at 0x7f8f0286f100>
+accepts_notice = True
+is_first_message_delivered = <function test_enter_to_claude_when_first_message_remains.<locals>.<lambda> at 0x7f8f03a4c9a0>
+on_judged = <function test_enter_to_claude_when_first_message_remains.<locals>.<lambda> at 0x7f8f039c4f40>
+on_entering = None, on_enter_failed = None
+run = <test_claude_input._Runner object at 0x7f8f039bfc80>
+clock = <bound method _FakeTime.clock of <test_claude_input._FakeTime object at 0x7f8f03a30080>>
+sleep = <bound method _FakeTime.sleep of <test_claude_input._FakeTime object at 0x7f8f03a30080>>
+proc_dir = PosixPath('/nonexistent/proc')
+
+    def enter_to_claude(
+        target: InputTarget | None,
+        plan: Callable[[], InputPlan | None],
+        *,
+        pane_lock: threading.Lock | None,
+        accepts_notice: bool = True,
+        is_first_message_delivered: Callable[[], bool] | None = None,
+        on_judged: Callable[[BoxState], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        on_enter_failed: Callable[[], None] | None = None,
+        run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        proc_dir: Path = PROC_DIR,
+    ) -> InputOutcome:
+        """宛先が生きていて入力できる画面なら、文字列を貼るか、残っている通知を確定し、会話の記録に入ったかまでの結果を返却する。
+    
+        `plan` は、ペインの入力の鍵を取った後に入力の内容を決める関数で、None を返却したら入力しない。
+        `is_first_message_delivered` は、残っている起動メッセージの確定の後に、届いたかを確認する関数で、None なら書きかけの文として扱う。
+        `on_judged` は画面を分類した後、`on_entering` は `Enter` を送信する直前、`on_enter_failed` は `Enter` を送信できなかったことが確かな場合に呼ぶ。
+        """
+        # 宛先が無い（セッションを受けていないか tmux の外）: ps・tmux を呼ばない
+        if target is None or pane_lock is None:
+            logger.info("宛先のセッションが無いか tmux の外のため、Claude Code へ入力しません")
+            return "ended"
+        # 同じペインへ同時に送信された入力と確認を重ねない
+        with pane_lock:
+            planned = plan()
+            # 鍵を待つ間に、入力しなくてよい状況に変わった
+            if planned is None:
+                return "skipped"
+            deadline = clock() + wait_limits.sec("claude_input.paste")
+            ended = is_session_alive(target, deadline=deadline, run=run, clock=clock, proc_dir=proc_dir)
+            # 宛先のセッションが終わったか、確認できない: 別のプロセスへ貼らない
+            if ended is not None:
+                logger.warning(
+                    "宛先のセッションが終わったか確認できないため、Claude Code へ入力しません（%s）",
+                    _with_limit(ended, "claude_input.paste"),
+                )
+                return "failed" if ended == TIMEOUT_REASON else "ended"
+            screen = _input_screen(target, deadline=deadline, run=run, clock=clock)
+            if isinstance(screen, str):
+                logger.warning("Claude Code へ入力できません（%s）", _with_limit(screen, "claude_input.paste"))
+                return "failed"
+            box = classify_input(screen, planned.record)
+            # 通知でない文を、残っている通知と一緒に確定しない
+            if box == "notice" and not accepts_notice:
+                box = "draft"
+            # 起動メッセージの確定のみをする: 残っていなければ入力しない
+            if planned.confirms_first_message_only and box != "first_message":
+                return "skipped"
+            # 届いたことを確認できない入力では、残っている起動メッセージを確定しない
+            if box == "first_message" and is_first_message_delivered is None:
+                box = "draft"
+            if on_judged is not None:
+>               on_judged(box)
+E               TypeError: test_enter_to_claude_when_first_message_remains.<locals>.<lambda>() missing 1 required positional argument: '_screen'
+
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:1111: TypeError
+___________________ test_enter_to_claude_when_blocked[draft] ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_to_claude_when_bloc0')
+screen = '1 2 0\n会話\n────────────────────────────────────────\n❯\xa0あとで書く\n────────────────────────────────────────\n  状態'
+outcomes = {}, expected = 'draft', judged = ['draft']
+
+    @pytest.mark.parametrize(
+        ("screen", "outcomes", "expected", "judged"),
+        [
+            pytest.param(_screen("あとで書く"), {}, "draft", ["draft"], id="draft"),
+            pytest.param(_screen(visible=False), {}, "dialog", ["dialog"], id="dialog"),
+            pytest.param(_screen(), {"display-message": 1}, "failed", [], id="unreadable"),
+        ],
+    )
+    def test_enter_to_claude_when_blocked(
+        tmp_path: Path,
+        screen: str,
+        outcomes: dict[str, int | Exception],
+        expected: InputOutcome,
+        judged: list[str],
+    ) -> None:
+        """入力できない画面では何も送信しない（正常系）。"""
+        # 準備
+        run = _Runner(screens=[screen], outcomes=outcomes)
+        states: list[str] = []
+        entering: list[object] = []
+        # 実行
+>       result = _enter(
+            _target(tmp_path), run, _FakeTime(), on_judged=lambda box, _screen: states.append(box), on_entering=entering.append
+        )
+
+tests/unit/scripts/test_claude_input.py:1530: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_claude_input.py:1233: in _enter
+    return claude_input.enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_to_claude_when_bloc0/cfg'), cwd=PosixPath('/work/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function _plan.<locals>.<lambda> at 0x7f8f03a4efc0>
+pane_lock = <unlocked _thread.lock object at 0x7f8f02798f00>
+accepts_notice = True, is_first_message_delivered = None
+on_judged = <function test_enter_to_claude_when_blocked.<locals>.<lambda> at 0x7f8f03a4ef20>
+on_entering = <built-in method append of list object at 0x7f8f0237c740>
+on_enter_failed = None
+run = <test_claude_input._Runner object at 0x7f8f03b045c0>
+clock = <bound method _FakeTime.clock of <test_claude_input._FakeTime object at 0x7f8f03b04620>>
+sleep = <bound method _FakeTime.sleep of <test_claude_input._FakeTime object at 0x7f8f03b04620>>
+proc_dir = PosixPath('/nonexistent/proc')
+
+    def enter_to_claude(
+        target: InputTarget | None,
+        plan: Callable[[], InputPlan | None],
+        *,
+        pane_lock: threading.Lock | None,
+        accepts_notice: bool = True,
+        is_first_message_delivered: Callable[[], bool] | None = None,
+        on_judged: Callable[[BoxState], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        on_enter_failed: Callable[[], None] | None = None,
+        run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        proc_dir: Path = PROC_DIR,
+    ) -> InputOutcome:
+        """宛先が生きていて入力できる画面なら、文字列を貼るか、残っている通知を確定し、会話の記録に入ったかまでの結果を返却する。
+    
+        `plan` は、ペインの入力の鍵を取った後に入力の内容を決める関数で、None を返却したら入力しない。
+        `is_first_message_delivered` は、残っている起動メッセージの確定の後に、届いたかを確認する関数で、None なら書きかけの文として扱う。
+        `on_judged` は画面を分類した後、`on_entering` は `Enter` を送信する直前、`on_enter_failed` は `Enter` を送信できなかったことが確かな場合に呼ぶ。
+        """
+        # 宛先が無い（セッションを受けていないか tmux の外）: ps・tmux を呼ばない
+        if target is None or pane_lock is None:
+            logger.info("宛先のセッションが無いか tmux の外のため、Claude Code へ入力しません")
+            return "ended"
+        # 同じペインへ同時に送信された入力と確認を重ねない
+        with pane_lock:
+            planned = plan()
+            # 鍵を待つ間に、入力しなくてよい状況に変わった
+            if planned is None:
+                return "skipped"
+            deadline = clock() + wait_limits.sec("claude_input.paste")
+            ended = is_session_alive(target, deadline=deadline, run=run, clock=clock, proc_dir=proc_dir)
+            # 宛先のセッションが終わったか、確認できない: 別のプロセスへ貼らない
+            if ended is not None:
+                logger.warning(
+                    "宛先のセッションが終わったか確認できないため、Claude Code へ入力しません（%s）",
+                    _with_limit(ended, "claude_input.paste"),
+                )
+                return "failed" if ended == TIMEOUT_REASON else "ended"
+            screen = _input_screen(target, deadline=deadline, run=run, clock=clock)
+            if isinstance(screen, str):
+                logger.warning("Claude Code へ入力できません（%s）", _with_limit(screen, "claude_input.paste"))
+                return "failed"
+            box = classify_input(screen, planned.record)
+            # 通知でない文を、残っている通知と一緒に確定しない
+            if box == "notice" and not accepts_notice:
+                box = "draft"
+            # 起動メッセージの確定のみをする: 残っていなければ入力しない
+            if planned.confirms_first_message_only and box != "first_message":
+                return "skipped"
+            # 届いたことを確認できない入力では、残っている起動メッセージを確定しない
+            if box == "first_message" and is_first_message_delivered is None:
+                box = "draft"
+            if on_judged is not None:
+>               on_judged(box)
+E               TypeError: test_enter_to_claude_when_blocked.<locals>.<lambda>() missing 1 required positional argument: '_screen'
+
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:1111: TypeError
+__________________ test_enter_to_claude_when_blocked[dialog] ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_to_claude_when_bloc1')
+screen = '0 2 0\n会話\n────────────────────────────────────────\n❯\xa0\n────────────────────────────────────────\n  状態'
+outcomes = {}, expected = 'dialog', judged = ['dialog']
+
+    @pytest.mark.parametrize(
+        ("screen", "outcomes", "expected", "judged"),
+        [
+            pytest.param(_screen("あとで書く"), {}, "draft", ["draft"], id="draft"),
+            pytest.param(_screen(visible=False), {}, "dialog", ["dialog"], id="dialog"),
+            pytest.param(_screen(), {"display-message": 1}, "failed", [], id="unreadable"),
+        ],
+    )
+    def test_enter_to_claude_when_blocked(
+        tmp_path: Path,
+        screen: str,
+        outcomes: dict[str, int | Exception],
+        expected: InputOutcome,
+        judged: list[str],
+    ) -> None:
+        """入力できない画面では何も送信しない（正常系）。"""
+        # 準備
+        run = _Runner(screens=[screen], outcomes=outcomes)
+        states: list[str] = []
+        entering: list[object] = []
+        # 実行
+>       result = _enter(
+            _target(tmp_path), run, _FakeTime(), on_judged=lambda box, _screen: states.append(box), on_entering=entering.append
+        )
+
+tests/unit/scripts/test_claude_input.py:1530: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_claude_input.py:1233: in _enter
+    return claude_input.enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_to_claude_when_bloc1/cfg'), cwd=PosixPath('/work/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function _plan.<locals>.<lambda> at 0x7f8f03a4f9c0>
+pane_lock = <unlocked _thread.lock object at 0x7f8f0236b740>
+accepts_notice = True, is_first_message_delivered = None
+on_judged = <function test_enter_to_claude_when_blocked.<locals>.<lambda> at 0x7f8f03a4f060>
+on_entering = <built-in method append of list object at 0x7f8f02588380>
+on_enter_failed = None
+run = <test_claude_input._Runner object at 0x7f8f03a33050>
+clock = <bound method _FakeTime.clock of <test_claude_input._FakeTime object at 0x7f8f03a30ce0>>
+sleep = <bound method _FakeTime.sleep of <test_claude_input._FakeTime object at 0x7f8f03a30ce0>>
+proc_dir = PosixPath('/nonexistent/proc')
+
+    def enter_to_claude(
+        target: InputTarget | None,
+        plan: Callable[[], InputPlan | None],
+        *,
+        pane_lock: threading.Lock | None,
+        accepts_notice: bool = True,
+        is_first_message_delivered: Callable[[], bool] | None = None,
+        on_judged: Callable[[BoxState], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        on_enter_failed: Callable[[], None] | None = None,
+        run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        proc_dir: Path = PROC_DIR,
+    ) -> InputOutcome:
+        """宛先が生きていて入力できる画面なら、文字列を貼るか、残っている通知を確定し、会話の記録に入ったかまでの結果を返却する。
+    
+        `plan` は、ペインの入力の鍵を取った後に入力の内容を決める関数で、None を返却したら入力しない。
+        `is_first_message_delivered` は、残っている起動メッセージの確定の後に、届いたかを確認する関数で、None なら書きかけの文として扱う。
+        `on_judged` は画面を分類した後、`on_entering` は `Enter` を送信する直前、`on_enter_failed` は `Enter` を送信できなかったことが確かな場合に呼ぶ。
+        """
+        # 宛先が無い（セッションを受けていないか tmux の外）: ps・tmux を呼ばない
+        if target is None or pane_lock is None:
+            logger.info("宛先のセッションが無いか tmux の外のため、Claude Code へ入力しません")
+            return "ended"
+        # 同じペインへ同時に送信された入力と確認を重ねない
+        with pane_lock:
+            planned = plan()
+            # 鍵を待つ間に、入力しなくてよい状況に変わった
+            if planned is None:
+                return "skipped"
+            deadline = clock() + wait_limits.sec("claude_input.paste")
+            ended = is_session_alive(target, deadline=deadline, run=run, clock=clock, proc_dir=proc_dir)
+            # 宛先のセッションが終わったか、確認できない: 別のプロセスへ貼らない
+            if ended is not None:
+                logger.warning(
+                    "宛先のセッションが終わったか確認できないため、Claude Code へ入力しません（%s）",
+                    _with_limit(ended, "claude_input.paste"),
+                )
+                return "failed" if ended == TIMEOUT_REASON else "ended"
+            screen = _input_screen(target, deadline=deadline, run=run, clock=clock)
+            if isinstance(screen, str):
+                logger.warning("Claude Code へ入力できません（%s）", _with_limit(screen, "claude_input.paste"))
+                return "failed"
+            box = classify_input(screen, planned.record)
+            # 通知でない文を、残っている通知と一緒に確定しない
+            if box == "notice" and not accepts_notice:
+                box = "draft"
+            # 起動メッセージの確定のみをする: 残っていなければ入力しない
+            if planned.confirms_first_message_only and box != "first_message":
+                return "skipped"
+            # 届いたことを確認できない入力では、残っている起動メッセージを確定しない
+            if box == "first_message" and is_first_message_delivered is None:
+                box = "draft"
+            if on_judged is not None:
+>               on_judged(box)
+E               TypeError: test_enter_to_claude_when_blocked.<locals>.<lambda>() missing 1 required positional argument: '_screen'
+
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:1111: TypeError
+_________________ test_enter_when_mindstella_session[managed] __________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_mindstella_ses0/state'), folder=P...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f03a32000>
+is_managed = True, recorded = True
+
+    @pytest.mark.parametrize(
+        ("is_managed", "recorded"), [pytest.param(True, True, id="managed"), pytest.param(False, False, id="remembered")]
+    )
+    def test_enter_when_mindstella_session(
+        managed: _Managed, monkeypatch: pytest.MonkeyPatch, *, is_managed: bool, recorded: bool
+    ) -> None:
+        """MindStella のセッションでは入力の状況を記録する（正常系）。"""
+        # 準備
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+        other = claude_input.InputTargets()
+        other.remember(managed.folder, _tmux_session(PANE))
+        targets = {True: managed.targets, False: other}[is_managed]
+        # 実行
+>       result = targets.enter(managed.folder, 2, choices=1)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_claude_input.py:1765: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_mindstella_ses0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f03a4e980>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f03a4e840>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f03a4ea20>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f024b1bc0>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f03a4eac0>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f03a4eb60>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+__________________________ test_enter_recorded[empty] __________________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_recorded_empty_0/state'), folder=Posix...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f02873d70>
+judged = 'empty', outcome = 'delivered', enters = True, newlines = 4
+delivered = True, started = 'notice'
+
+    @pytest.mark.parametrize(
+        ("judged", "outcome", "enters", "newlines", "delivered", "started"),
+        [
+            pytest.param("empty", "delivered", True, 4, True, "notice", id="empty"),
+            pytest.param("notice", "unconfirmed", True, 9, False, "notice", id="notice"),
+            pytest.param("draft", "draft", False, 9, False, None, id="draft"),
+        ],
+    )
+    def test_enter_recorded(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        judged: BoxState,
+        outcome: InputOutcome,
+        *,
+        enters: bool,
+        newlines: int,
+        delivered: bool,
+        started: str | None,
+    ) -> None:
+        """画面の状態ごとに記録する（正常系）。"""
+        # 準備（ターンプロンプト 1 行で、改行が 4 つの文字列になる）
+        _write_prompt(managed.folder / ".mindstella" / "turn-prompts.md", "一行目")
+        managed.write_record(_record(newlines=9, delivered=True))
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=enters))
+        # 実行
+>       managed.targets.enter(managed.folder, 2, choices=1)
+
+tests/unit/scripts/test_claude_input.py:1936: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_recorded_empty_0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02883420>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02880860>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f028804a0>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f025810c0>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02881300>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02882200>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+_________________________ test_enter_recorded[notice] __________________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_recorded_notice_0/state'), folder=Posi...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f02872720>
+judged = 'notice', outcome = 'unconfirmed', enters = True, newlines = 9
+delivered = False, started = 'notice'
+
+    @pytest.mark.parametrize(
+        ("judged", "outcome", "enters", "newlines", "delivered", "started"),
+        [
+            pytest.param("empty", "delivered", True, 4, True, "notice", id="empty"),
+            pytest.param("notice", "unconfirmed", True, 9, False, "notice", id="notice"),
+            pytest.param("draft", "draft", False, 9, False, None, id="draft"),
+        ],
+    )
+    def test_enter_recorded(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        judged: BoxState,
+        outcome: InputOutcome,
+        *,
+        enters: bool,
+        newlines: int,
+        delivered: bool,
+        started: str | None,
+    ) -> None:
+        """画面の状態ごとに記録する（正常系）。"""
+        # 準備（ターンプロンプト 1 行で、改行が 4 つの文字列になる）
+        _write_prompt(managed.folder / ".mindstella" / "turn-prompts.md", "一行目")
+        managed.write_record(_record(newlines=9, delivered=True))
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=enters))
+        # 実行
+>       managed.targets.enter(managed.folder, 2, choices=1)
+
+tests/unit/scripts/test_claude_input.py:1936: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_recorded_notice_0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02882020>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02882160>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02881440>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f028db080>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02881620>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f028822a0>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+__________________________ test_enter_recorded[draft] __________________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_recorded_draft_0/state'), folder=Posix...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f02873230>
+judged = 'draft', outcome = 'draft', enters = False, newlines = 9
+delivered = False, started = None
+
+    @pytest.mark.parametrize(
+        ("judged", "outcome", "enters", "newlines", "delivered", "started"),
+        [
+            pytest.param("empty", "delivered", True, 4, True, "notice", id="empty"),
+            pytest.param("notice", "unconfirmed", True, 9, False, "notice", id="notice"),
+            pytest.param("draft", "draft", False, 9, False, None, id="draft"),
+        ],
+    )
+    def test_enter_recorded(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        judged: BoxState,
+        outcome: InputOutcome,
+        *,
+        enters: bool,
+        newlines: int,
+        delivered: bool,
+        started: str | None,
+    ) -> None:
+        """画面の状態ごとに記録する（正常系）。"""
+        # 準備（ターンプロンプト 1 行で、改行が 4 つの文字列になる）
+        _write_prompt(managed.folder / ".mindstella" / "turn-prompts.md", "一行目")
+        managed.write_record(_record(newlines=9, delivered=True))
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=enters))
+        # 実行
+>       managed.targets.enter(managed.folder, 2, choices=1)
+
+tests/unit/scripts/test_claude_input.py:1936: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_recorded_draft_0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02881580>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f028818a0>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02881940>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f0254a340>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02881760>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02881800>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+____________________ test_enter_recorded_when_write_failed _____________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_recorded_when_write0/state'), folder=P...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f03a33890>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7f8f03a30c20>
+
+    def test_enter_recorded_when_write_failed(
+        managed: _Managed, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """記録の失敗で入力を止めない（異常系）。"""
+        # 準備
+        def _raise(*_args: object) -> None:
+            """記録を書き込めない。"""
+            msg = "書き込めません"
+            raise OSError(msg)
+    
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+        monkeypatch.setattr(input_records, "update_input_record", _raise)
+        # 実行
+>       result = managed.targets.enter(managed.folder, 2, choices=1)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_claude_input.py:1959: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_recorded_when_write0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02880fe0>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02880180>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02882340>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f028fb480>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02883a60>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02880540>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+_____ test_enter_when_first_message_returned_while_responding[not_showing] _____
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_first_message_3/state'), folder=P...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f028b3620>
+rows = '会話', expected = (False, 'pending')
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            # 割り込みの後に応答の途中の記録が残っている: 今回の確定が届いたかを確認する
+            pytest.param("会話", (False, "pending"), id="not_showing"),
+            pytest.param("✻ Mustering… (5s)", (True, "delivered"), id="showing"),
+        ],
+    )
+    def test_enter_when_first_message_returned_while_responding(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        rows: str,
+        expected: tuple[bool, FirstMessageStatus],
+    ) -> None:
+        """応答の途中の記録が残っていても、画面に応答中の表示が無ければ、届いていない状況にする（正常系）。"""
+        # 準備
+        managed.write_session(responding=True)
+        managed.write_first_message("delivered")
+        run = _Runner(screens=[_screen(FIRST_MESSAGE).replace("会話", rows)])
+        _use_runner(monkeypatch, run)
+        # 実行
+        result = managed.targets.enter(managed.folder, 2, choices=1)
+        # 検証
+>       assert (result, managed.first_message()) == expected
+E       AssertionError: assert (True, 'delivered') == (False, 'pending')
+E         
+E         At index 0 diff: True != False
+E         
+E         Full diff:
+E           (
+E         -     False,
+E         -     'pending',...
+E         
+E         ...Full output truncated (3 lines hidden), use '-vv' to show
+
+tests/unit/scripts/test_claude_input.py:2027: AssertionError
+_______________ test_enter_when_first_message_interrupted[empty] _______________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_first_message_5/state'), folder=P...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f03a339e0>
+judged = 'empty', outcome = 'delivered', expected = 'delivered'
+
+    @pytest.mark.parametrize(
+        ("judged", "outcome", "expected"),
+        [
+            pytest.param("empty", "delivered", "delivered", id="empty"),
+            pytest.param("dialog", "dialog", "pending", id="dialog"),
+            pytest.param("draft", "draft", "delivered", id="draft"),
+        ],
+    )
+    def test_enter_when_first_message_interrupted(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        judged: BoxState,
+        outcome: InputOutcome,
+        expected: FirstMessageStatus,
+    ) -> None:
+        """割り込みの後の送信で、止めた状況を解除する（正常系）。"""
+        # 準備
+        managed.write_first_message("interrupted")
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=False))
+        # 実行
+>       managed.targets.enter(managed.folder, 2, choices=1)
+
+tests/unit/scripts/test_claude_input.py:2051: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_first_message_5/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02880a40>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02876c00>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02876ca0>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f03b696c0>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02875940>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02874400>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+______________ test_enter_when_first_message_interrupted[dialog] _______________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_first_message_6/state'), folder=P...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f028b0e30>
+judged = 'dialog', outcome = 'dialog', expected = 'pending'
+
+    @pytest.mark.parametrize(
+        ("judged", "outcome", "expected"),
+        [
+            pytest.param("empty", "delivered", "delivered", id="empty"),
+            pytest.param("dialog", "dialog", "pending", id="dialog"),
+            pytest.param("draft", "draft", "delivered", id="draft"),
+        ],
+    )
+    def test_enter_when_first_message_interrupted(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        judged: BoxState,
+        outcome: InputOutcome,
+        expected: FirstMessageStatus,
+    ) -> None:
+        """割り込みの後の送信で、止めた状況を解除する（正常系）。"""
+        # 準備
+        managed.write_first_message("interrupted")
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=False))
+        # 実行
+>       managed.targets.enter(managed.folder, 2, choices=1)
+
+tests/unit/scripts/test_claude_input.py:2051: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_first_message_6/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02882a20>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02880220>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02883380>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f025d7000>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f028832e0>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02881da0>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+_______________ test_enter_when_first_message_interrupted[draft] _______________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_first_message_7/state'), folder=P...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f028b0920>
+judged = 'draft', outcome = 'draft', expected = 'delivered'
+
+    @pytest.mark.parametrize(
+        ("judged", "outcome", "expected"),
+        [
+            pytest.param("empty", "delivered", "delivered", id="empty"),
+            pytest.param("dialog", "dialog", "pending", id="dialog"),
+            pytest.param("draft", "draft", "delivered", id="draft"),
+        ],
+    )
+    def test_enter_when_first_message_interrupted(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        judged: BoxState,
+        outcome: InputOutcome,
+        expected: FirstMessageStatus,
+    ) -> None:
+        """割り込みの後の送信で、止めた状況を解除する（正常系）。"""
+        # 準備
+        managed.write_first_message("interrupted")
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=False))
+        # 実行
+>       managed.targets.enter(managed.folder, 2, choices=1)
+
+tests/unit/scripts/test_claude_input.py:2051: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_first_message_7/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02883740>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02876ac0>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02875800>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f02561980>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02877380>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02877420>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+___________________ test_enter_when_first_message_unwritable ___________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_first_message_8/state'), folder=P...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f028b3410>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7f8f028b1790>
+
+    def test_enter_when_first_message_unwritable(
+        managed: _Managed, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """起動メッセージの記録の失敗で入力を止めない（異常系）。"""
+        # 準備
+        def _raise(*_args: object) -> None:
+            """記録を書き込めない。"""
+            msg = "書き込めません"
+            raise OSError(msg)
+    
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+        monkeypatch.setattr(first_message_records, "update_first_message_record", _raise)
+        # 実行
+>       result = managed.targets.enter(managed.folder, 2, choices=1)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_claude_input.py:2069: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_enter_when_first_message_8/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02882a20>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02880220>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02881da0>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f028eb4c0>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f028832e0>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f028802c0>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+_______________________ test_resolve_prompt_id[position] _______________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_positio0/state'), folder=P...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f02871460>
+enters = True, known = None, expected = 'p1', reads = 1
+
+    @pytest.mark.parametrize(
+        ("enters", "known", "expected", "reads"),
+        [
+            pytest.param(True, None, "p1", 1, id="position"),
+            pytest.param(False, None, None, 0, id="no_position"),
+            pytest.param(True, "p0", "p0", 0, id="known"),
+        ],
+    )
+    def test_resolve_prompt_id(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        *,
+        enters: bool,
+        known: str | None,
+        expected: str | None,
+        reads: int,
+    ) -> None:
+        """位置がある場合だけ求める（正常系）。"""
+        # 準備
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered", enters=enters))
+>       managed.targets.enter(managed.folder, 2, choices=1)
+
+tests/unit/scripts/test_claude_input.py:2233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_positio0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02882de0>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f028811c0>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02880fe0>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f022ce180>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f028837e0>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02883ba0>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+_____________________ test_resolve_prompt_id[no_position] ______________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_no_posi0/state'), folder=P...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f03a308c0>
+enters = False, known = None, expected = None, reads = 0
+
+    @pytest.mark.parametrize(
+        ("enters", "known", "expected", "reads"),
+        [
+            pytest.param(True, None, "p1", 1, id="position"),
+            pytest.param(False, None, None, 0, id="no_position"),
+            pytest.param(True, "p0", "p0", 0, id="known"),
+        ],
+    )
+    def test_resolve_prompt_id(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        *,
+        enters: bool,
+        known: str | None,
+        expected: str | None,
+        reads: int,
+    ) -> None:
+        """位置がある場合だけ求める（正常系）。"""
+        # 準備
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered", enters=enters))
+>       managed.targets.enter(managed.folder, 2, choices=1)
+
+tests/unit/scripts/test_claude_input.py:2233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_no_posi0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02875da0>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02874ae0>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02877ec0>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f028ea1c0>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02875bc0>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02874a40>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+________________________ test_resolve_prompt_id[known] _________________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_known_0/state'), folder=Po...sends=(CommentSend(id='TH-1-1'), CommentSend(id='TH-2-1'), ChoiceSend(decision='D-1', at='2026-12-27T04:23:00+00:00')))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f03a33c50>
+enters = True, known = 'p0', expected = 'p0', reads = 0
+
+    @pytest.mark.parametrize(
+        ("enters", "known", "expected", "reads"),
+        [
+            pytest.param(True, None, "p1", 1, id="position"),
+            pytest.param(False, None, None, 0, id="no_position"),
+            pytest.param(True, "p0", "p0", 0, id="known"),
+        ],
+    )
+    def test_resolve_prompt_id(
+        managed: _Managed,
+        monkeypatch: pytest.MonkeyPatch,
+        *,
+        enters: bool,
+        known: str | None,
+        expected: str | None,
+        reads: int,
+    ) -> None:
+        """位置がある場合だけ求める（正常系）。"""
+        # 準備
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered", enters=enters))
+>       managed.targets.enter(managed.folder, 2, choices=1)
+
+tests/unit/scripts/test_claude_input.py:2233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_known_0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02875620>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02874d60>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02874fe0>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f02931b80>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02877ba0>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02877e20>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+________________ test_resolve_prompt_id_when_not_entered[draft] ________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_when_no0/state'), folder=P...ompt_id_when_no0/ws'), targets=<claude_input.InputTargets object at 0x7f8f02937a10>, sends=(CommentSend(id='TH-1-1'),))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f03a32ea0>
+judged = 'draft', outcome = 'draft'
+
+    @pytest.mark.parametrize(
+        ("judged", "outcome"),
+        [
+            pytest.param("draft", "draft", id="draft"),
+            pytest.param("dialog", "dialog", id="dialog"),
+            pytest.param("empty", "failed", id="failed"),
+        ],
+    )
+    def test_resolve_prompt_id_when_not_entered(
+        managed: _Managed, monkeypatch: pytest.MonkeyPatch, judged: BoxState, outcome: InputOutcome
+    ) -> None:
+        """前の通知の応答の ID を、入力しなかった新規の送信に使用しない（正常系）。"""
+        # 準備（前の通知は届き、応答 p1 が始まっている。新規の送信は Enter を送信しない）
+        monkeypatch.setattr(
+            claude_input, "read_appended", ignoring_args(lambda: [_user_row("p1", INPUT_TEXT_2)])
+        )
+        managed.sends = SENDS[:1]
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+>       managed.targets.enter(managed.folder, 1)
+
+tests/unit/scripts/test_claude_input.py:2272: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_when_no0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f028772e0>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f028771a0>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02876d40>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f025284c0>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f028740e0>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02874f40>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+_______________ test_resolve_prompt_id_when_not_entered[dialog] ________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_when_no1/state'), folder=P...ompt_id_when_no1/ws'), targets=<claude_input.InputTargets object at 0x7f8f029369c0>, sends=(CommentSend(id='TH-1-1'),))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f028739b0>
+judged = 'dialog', outcome = 'dialog'
+
+    @pytest.mark.parametrize(
+        ("judged", "outcome"),
+        [
+            pytest.param("draft", "draft", id="draft"),
+            pytest.param("dialog", "dialog", id="dialog"),
+            pytest.param("empty", "failed", id="failed"),
+        ],
+    )
+    def test_resolve_prompt_id_when_not_entered(
+        managed: _Managed, monkeypatch: pytest.MonkeyPatch, judged: BoxState, outcome: InputOutcome
+    ) -> None:
+        """前の通知の応答の ID を、入力しなかった新規の送信に使用しない（正常系）。"""
+        # 準備（前の通知は届き、応答 p1 が始まっている。新規の送信は Enter を送信しない）
+        monkeypatch.setattr(
+            claude_input, "read_appended", ignoring_args(lambda: [_user_row("p1", INPUT_TEXT_2)])
+        )
+        managed.sends = SENDS[:1]
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+>       managed.targets.enter(managed.folder, 1)
+
+tests/unit/scripts/test_claude_input.py:2272: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_when_no1/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02876020>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02876340>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02875e40>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f0250aac0>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02875b20>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02876fc0>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+_______________ test_resolve_prompt_id_when_not_entered[failed] ________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_when_no2/state'), folder=P...ompt_id_when_no2/ws'), targets=<claude_input.InputTargets object at 0x7f8f029357f0>, sends=(CommentSend(id='TH-1-1'),))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f02937530>
+judged = 'empty', outcome = 'failed'
+
+    @pytest.mark.parametrize(
+        ("judged", "outcome"),
+        [
+            pytest.param("draft", "draft", id="draft"),
+            pytest.param("dialog", "dialog", id="dialog"),
+            pytest.param("empty", "failed", id="failed"),
+        ],
+    )
+    def test_resolve_prompt_id_when_not_entered(
+        managed: _Managed, monkeypatch: pytest.MonkeyPatch, judged: BoxState, outcome: InputOutcome
+    ) -> None:
+        """前の通知の応答の ID を、入力しなかった新規の送信に使用しない（正常系）。"""
+        # 準備（前の通知は届き、応答 p1 が始まっている。新規の送信は Enter を送信しない）
+        monkeypatch.setattr(
+            claude_input, "read_appended", ignoring_args(lambda: [_user_row("p1", INPUT_TEXT_2)])
+        )
+        managed.sends = SENDS[:1]
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+>       managed.targets.enter(managed.folder, 1)
+
+tests/unit/scripts/test_claude_input.py:2272: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_when_no2/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02877c40>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f028742c0>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02875ee0>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f02626680>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f028768e0>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02877100>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+__________________ test_resolve_prompt_id_when_record_changed __________________
+
+managed = _Managed(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_when_re0/state'), folder=P...ompt_id_when_re0/ws'), targets=<claude_input.InputTargets object at 0x7f8f028b15e0>, sends=(CommentSend(id='TH-1-1'),))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f8f029378c0>
+
+    def test_resolve_prompt_id_when_record_changed(
+        managed: _Managed, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """会話の記録の参照中に最後の入力が変われば書き込まない（正常系）。"""
+        # 準備
+        managed.sends = SENDS[:1]
+        monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+>       managed.targets.enter(managed.folder, 1)
+
+tests/unit/scripts/test_claude_input.py:2295: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:244: in enter
+    return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:466: in _enter_recorded
+    outcome = self._enter(
+plugins/mindstella/skills/mindmap/scripts/claude_input.py:369: in _enter
+    return enter_to_claude(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_target = InputTarget(socket='/s', pane='%3', config_dir=PosixPath('/home/shuhei2441/.claude'), cwd=PosixPath('/tmp/pytest-of-shuhei2441/pytest-8664/test_resolve_prompt_id_when_re0/ws'), claude_pid=40, claude_started_at='Mon Nov 2 10:00:00 2026')
+plan = <function InputTargets._enter_recorded.<locals>.plan at 0x7f8f02874a40>
+on_judged = <function InputTargets._enter_recorded.<locals>.on_judged at 0x7f8f02875a80>
+on_entering = <function InputTargets._enter_recorded.<locals>.on_entering at 0x7f8f02875940>
+_kwargs = {'pane_lock': <unlocked _thread.lock object at 0x7f8f02896200>, 'accepts_notice': True, 'is_first_message_delivered': ...da> at 0x7f8f02877060>, 'on_enter_failed': <function InputTargets._enter_recorded.<locals>.<lambda> at 0x7f8f02876f20>}
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+>           on_judged(judged, parse_screen(_screen()))
+E           TypeError: InputTargets._enter_recorded.<locals>.on_judged() takes 1 positional argument but 2 were given
+
+tests/unit/scripts/test_claude_input.py:1744: TypeError
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_first_message_remains[delivered]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_first_message_remains[unconfirmed]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_blocked[draft]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_blocked[dialog]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_mindstella_session[managed]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_recorded[empty] - ...
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_recorded[notice]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_recorded[draft] - ...
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_recorded_when_write_failed
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_returned_while_responding[not_showing]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_interrupted[empty]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_interrupted[dialog]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_interrupted[draft]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_first_message_unwritable
+FAILED tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id[position]
+FAILED tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id[no_position]
+FAILED tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id[known]
+FAILED tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id_when_not_entered[draft]
+FAILED tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id_when_not_entered[dialog]
+FAILED tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id_when_not_entered[failed]
+FAILED tests/unit/scripts/test_claude_input.py::test_resolve_prompt_id_when_record_changed
+======================== 21 failed, 153 passed in 2.18s ========================
+終了コード: 1

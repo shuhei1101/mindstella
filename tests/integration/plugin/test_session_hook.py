@@ -566,11 +566,12 @@ def test_normal_when_stop_blocked(recorder: _Recorder) -> None:
 def test_normal_when_prompt_submitted(
     recorder: _Recorder, prompt: str, finished: dict[str, object]
 ) -> None:
-    """終了した作業の ID と、プロンプトの先頭の 1000 文字を送信する（正常系）。"""
+    """終了した作業の ID・プロンプトの先頭の 1000 文字・応答の ID を送信する（正常系）。"""
     # 実行
-    completed = _run("prompt-submit", recorder.port, extra_input={"prompt": prompt})
+    completed = _run("prompt-submit", recorder.port, extra_input={"prompt": prompt, "prompt_id": "p1"})
     # 検証
     assert (completed.returncode, completed.stdout) == (0, ""), completed.stderr
     body = as_dict(recorder.body_of("events"))
     assert {key: body[key] for key in ("finished_task_id",) if key in body} == finished
     assert body["prompt_head"] == prompt[:1000]
+    assert body["prompt_id"] == "p1"

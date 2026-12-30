@@ -193,7 +193,7 @@ constraints:
     Claude Code が作業の一覧を参照できない場合は、`background_tasks` と `session_crons` の項目が無い。無いことと空の並びを区別するため、空の並びで補わない
 - item: 応答の始まりの送信
   constraint: |-
-    `prompt-submit` で、標準入力の `prompt` から次の 2 つを求めて送信する。
+    `prompt-submit` で、標準入力の `prompt` から次の①②を求めて送信する。標準入力の `prompt_id`（入力を処理する応答の ID）も送信する。
     ① `finished_task_id`: `prompt` が `<task-notification>` で始まり、`<summary>` より前に `<status>` を持つ場合は、最初の `<task-id>` の値。
     `prompt` が `<agent-message from="{ID}">` で始まり、次の行が `[Subagent hand-back]` で始まる場合は、`{ID}`。どちらでもなければ送信しない。
     ② `prompt_head`: 先頭の 1000 文字。`prompt` の全文は送信しない。
@@ -701,14 +701,14 @@ flows:
       participant SV as 常駐サーバー（Mock）
 
       CC->>HK: prompt-submit
-      HK->>SV: POST /_admin/sessions/{session}/events（finished_task_id・prompt_head）
+      HK->>SV: POST /_admin/sessions/{session}/events（finished_task_id・prompt_head・prompt_id）
       HK-->>CC: 何も出さない
     ```
 
     <!-- /map -->
   expected:
   - '`finished_task_id` が、完了の通知とサブエージェントの報告では、先頭にある作業の ID で、`<status>` の無い通知と通常の文では要求に無い'
-  - '`prompt_head` が、プロンプトの先頭の 1000 文字以内'
+  - '`prompt_head` が、プロンプトの先頭の 1000 文字以内で、`prompt_id` が標準入力の値と同じ'
   - 標準出力が空で、終了コードが 0
   test: test_normal_when_prompt_submitted
 refs:

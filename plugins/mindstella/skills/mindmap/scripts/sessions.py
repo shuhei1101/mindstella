@@ -27,6 +27,7 @@ import claude_input
 import claude_screen
 import commands
 import config_defaults
+import first_message_records
 import input_records
 import notify
 import project_index
@@ -84,9 +85,6 @@ NO_ACCOUNT_EXIT = 125
 
 # シェルがシグナルで終わったコマンドの終了コードに足す値（終了コード = 128 + シグナルの番号）
 _SIGNAL_EXIT_BASE = 128
-
-# 準備ができた後にペインへ入力する 1 行
-FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
 
 # /exit の入力
 _EXIT_INPUT = "/exit"
@@ -616,7 +614,7 @@ def create_session(
             account = registered.claude_config_dir if registered else None
             # フックが登録したペイン（`TMUX_PANE`）へ貼る。無ければセッションの今のペイン
             _paste_first_input(
-                ctx, session_id, (registered.pane if registered else None) or _window(workspace_id)
+                ctx, workspace_id, session_id, (registered.pane if registered else None) or _window(workspace_id)
             )
         except Exception as error:
             # 起動できなかった: ペインを閉じて session.json を書き換える前の記録に戻す（記録が無かった場合は削除する）
@@ -910,7 +908,7 @@ def _apply_event(
             response_records.write_response_record(ctx.state_root, workspace_id, updated_record)
         return _changed_by_event(current, kind, event)
 
-    # 起動した: 登録を見た見回りが止めないよう、登録を書き込む前から、続けて貼る最初の入力の応答を待つ
+    # 起動した: 登録を見た見回りが止めないよう、登録を書き込む前から、続けて貼る起動メッセージの応答を待つ
     launched = kind == "session_start" and event.get("source") in response_records.LAUNCH_SOURCES
     if launched:
         responses.input_confirmed(session_id, "other")
@@ -1023,11 +1021,12 @@ def _record_response(
     by_waiting: bool,
 ) -> None:
     """応答の始まりと割り込みを、応答の途中の判定と入力の状況に記録する（`session.json` を書き換えた後に呼ぶ）。"""
-    # 応答の始まり（会話の切り替え・終了も、入力した応答を待つのをやめる。起動は、最初の入力の応答を待ち続ける）
+    # 応答の始まり（会話の切り替え・終了も、入力した応答を待つのをやめる。起動は、起動メッセージの応答を待ち続ける）
     # 待っている作業による始まりでは、確定した入力の応答を待ち続ける
     started = None
     if kind in ("prompt_submit", "session_start", "session_end") and not launched and not by_waiting:
         started = ctx.input_targets.responses.response_started(current.session)
+    _record_first_message(ctx, workspace_id, current, kind, event)
     if kind == "prompt_submit":
         _change_input_record(
             ctx,
@@ -1052,6 +1051,52 @@ def _record_response(
             current,
             lambda record: replace(record, interrupted_prompt_id=prompt_id),
         )
+
+
+def _record_first_message(
+    ctx: ResidentContext,
+    workspace_id: str,
+    current: SessionState,
+    kind: str,
+    event: dict[str, object],
+) -> None:
+    """起動メッセージの到達と割り込みを記録する。新規の送信があれば、状況を変える前に入力の状況を初期化する。"""
+    root = ctx.state_root
+    record = first_message_records.read_first_message_record(root, workspace_id, current)
+    # 起動メッセージの応答の出来事でない
+    if record is None or first_message_records.next_for_event(record, kind, event) == record:
+        return
+    try:
+        row = _find_workspace_row(ctx, workspace_id)
+        # 記録の参照には時間がかかるため、session.json の鍵を取る前に求める
+        sends = () if row is None else input_records.pending_sends(project_index.workspace_folder(row))
+    except Exception:
+        # 送信を参照できない: 起動メッセージの状況の記録を優先する
+        logger.warning(
+            "mindstella.session.sends_read_failed",
+            extra={"workspace_id": workspace_id, "session_id": current.session},
+            exc_info=True,
+        )
+    else:
+        # 割り込みの前の送信を、割り込みの後の新規の送信と区別するため、先に記録する
+        input_records.update_input_record(
+            root,
+            workspace_id,
+            current,
+            lambda latest: (
+                input_records.reset_for_sends(latest, current, sends)
+                if input_records.has_new_send(latest, sends)
+                else latest
+            ),
+        )
+    first_message_records.update_first_message_record(
+        root,
+        workspace_id,
+        current,
+        lambda latest: (
+            None if latest is None else first_message_records.next_for_event(latest, kind, event)
+        ),
+    )
 
 
 def _change_input_record(
@@ -1467,7 +1512,7 @@ def _relaunch(
         _launch_again(ctx, workspace_id, session_id, folder, options, current, system_prompt, resume=resume)
     registered = state.read_session(ctx.state_root, workspace_id)
     _paste_first_input(
-        ctx, session_id, (registered.pane if registered else None) or _window(workspace_id)
+        ctx, workspace_id, session_id, (registered.pane if registered else None) or _window(workspace_id)
     )
     # 結果の記録は、ほかの操作を全て終えた後の最後の書き換えにする
     state.update_session(
@@ -1893,12 +1938,15 @@ def check_response(ctx: ResidentContext, workspace_id: str, current: SessionStat
     return ResponseCheck(phase="idle", screen=screen, alive=alive)
 
 
-def _paste_first_input(ctx: ResidentContext, session_id: str, pane: str) -> None:
-    """起動の最初の入力を貼る。応答の始まりが届くまでを、応答の途中と判定させる。"""
+def _paste_first_input(
+    ctx: ResidentContext, workspace_id: str, session_id: str, pane: str
+) -> None:
+    """起動メッセージを貼る。届いたかの記録を始め、応答の始まりが届くまでを、応答の途中と判定させる。"""
+    first_message_records.start_first_message(ctx.state_root, workspace_id, session_id)
     responses = ctx.input_targets.responses
     responses.input_confirmed(session_id, "other")
     try:
-        _paste(ctx.tmux, pane, FIRST_INPUT)
+        _paste(ctx.tmux, pane, first_message_records.FIRST_MESSAGE)
     except BaseException:
         # 入力できなかった: 応答は始まらない
         responses.input_cancelled(session_id)

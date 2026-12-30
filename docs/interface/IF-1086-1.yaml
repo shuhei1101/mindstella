@@ -3,17 +3,19 @@ title: 動いていないセッションの見回り
 entry:
   kind: trigger
   value: 常駐サーバーが待ち受けを始めてから、非機能要件『動いていないセッションを見回る間隔』ごと
-lead: 取り込んでいない送信があるのに動いていない MindStella のセッションを一定の間隔で見つけ、届いた件数の通知を入力し直して動かす。動かせない場合は、理由を利用者の Discord の Webhook へ通知する。
+lead: 取り込んでいない送信か残った起動メッセージがあるのに動いていない MindStella のセッションを一定の間隔で見つけて動かし、動かせない場合は理由を Discord の Webhook へ通知する。
 idempotent: false
 side_effects: |-
   対象のペインへ入力する。状態のフォルダの `input-watch.json` を書き換え、取り込んでいない送信が無くなれば削除する。
+  `first-message.json` の `status`・`response`・`notifications` を書き換える。
   応答の終わりのフックが届かなかった `session.json` の `responding` を偽にする。動かせない場合と、止まった理由が利用者の対応を要する場合は、Discord の Webhook へ 1 件の `POST`。
   止まった理由を特定できない場合は、標準エラーに 1 行記録する。ワークスペースの記録と `response.json` は書き換えない。許可の確認画面が開いている場合の副作用は、『許可の確認画面への対応』に従う
 exclusivity: |-
   『落ちたことの見回り』とは別の、常駐サーバーの中の 1 本の `daemon` のスレッドで、ワークスペースを順に見回る。
   画面の確認から到達の確認までは、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で行い、鍵を取った後に、取り込んでいない送信・`session.json`・`input-watch.json` を参照し直す。
   待つ間に応答が始まったか、別の入力が行われていれば、入力せずに次の見回りで判定し直す。
-  `input-watch.json` は `session.json` ごとの書き込みの鍵を取って書き換え、tmux と会話の記録を待つ間はこの鍵を持たない。Webhook への送信は別の `daemon` のスレッドで行う
+  `input-watch.json` と `first-message.json` は、`session.json` ごとの書き込みの鍵を取って書き換える。
+  tmux と会話の記録を待つ間は、この鍵を持たない。Webhook への送信は別の `daemon` のスレッドで行う
 exceptions:
   - name: なし（正常終了）
     condition: |-
@@ -27,7 +29,8 @@ constraints:
     constraint: |-
       状態のフォルダのワークスペースの ID の一覧のうち、`session.json` の `status` が `running`・`close_pending` が偽で、記録の移し替えを終えているもの。
       画面を参照し、許可の確認画面が開いているか、`permission-dialog.json` があれば、先に『許可の確認画面への対応』を実行する。
-      許可の確認画面が開いている間は、取り込んでいない送信の有無によらず、入力も `dialog` の通知もせずに次へ進む。開いておらず、取り込んでいない送信が無ければ、`input-watch.json` を削除して次へ進む。
+      許可の確認画面が開いている間は、取り込んでいない送信の有無によらず、入力も `dialog` の通知もせずに次へ進む。
+      開いておらず、取り込んでいない送信が無ければ、`input-watch.json` を削除し、制約「起動メッセージの判定」のみを適用して次へ進む。
       ペインかプロセスが無いものは、『落ちたことの見回り』に任せる。
 
       `permission-dialog.json` があれば、次のものにも『許可の確認画面への対応』の制約「画面が閉じた場合」の処理を実行する。
@@ -40,7 +43,9 @@ constraints:
     constraint: 取り込み待ちの利用者の書き込みと、利用者が案を選んだ未決定の検討事項（『利用者が案を選んだ検討事項の一覧』と同じ）。`last_input.sends` に無いものが 1 件でもあれば、新規の送信が届いたとする
   - item: 判定の順
     constraint: |-
-      許可の確認画面が開いていない場合に、次の順に判定し、該当した行で終える。「届いた通知」は、新規の送信が無く、`last_input.delivered` が真であることを指す。
+      許可の確認画面が開いておらず、取り込んでいない送信がある場合に、次の順に判定し、該当した行で終える。
+      2 の前に、制約「起動メッセージの判定」を適用する。
+      「届いた通知」は、新規の送信が無く、`last_input.delivered` が真であることを指す。
 
       <!-- table: {"kind": "data"} -->
 
@@ -69,14 +74,18 @@ constraints:
       許可の確認画面を全ての判定より先に扱うのは、割り込みか応答の失敗の後でも、バックグラウンドのサブエージェントの確認画面が残っていれば作業が止まるため（LIB-489-4 の動作確認）
   - item: 新規の送信が届いたときの初期化
     constraint: |-
-      『コメントをまとめて送信する』が送信を受けた場合（入力したかによらない）と、見回りが新規の送信を見つけた場合に、同じ初期化をする。
+      次の場合に、同じ初期化をする。
+      - 『コメントをまとめて送信する』が送信を受けた（入力したかによらない）
+      - 見回りが新規の送信を見つけた
+      - 『MindStella のセッションの出来事の受け取り』が、起動メッセージの到達か割り込みを記録する時点で、新規の送信がある
+
       `last_input.sends` を今の取り込んでいない送信に、`last_input.delivered` を偽に、`last_input.prompt_id` と `last_interrupt` を `null` にする。
       `notifications` から `reply_missing`・`response_failed`・`unidentified` を取り除く。
       `last_input.newlines` は変えない。`input-watch.json` が無ければ、`newlines` を 0 として作る。1 回の書き込みで行い、一部のみを書き換えない。
       `sends` のみを書き換えると、割り込みで止めた後か、止まった理由を通知した後の送信を、見回りが新規の送信と判定できず、入力も通知もしない。初期化の後は `delivered` が偽のため、割り込みで戻った通知も、前の通知と判定できる
   - item: 動いていない時間
     constraint: |-
-      常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。
+      常駐サーバーが、応答の途中でなく取り込んでいない送信か、届いていない起動メッセージが入力欄にある状態を最初に見つけてからの時間。
       応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）と、`prompt_submit`・`stop`・`stop_failure`・`interrupt` を受信した時点で測定し直す。
       `Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。
       環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる。
@@ -117,6 +126,10 @@ constraints:
   - item: 通知の本文
     constraint: '`{ワークスペースの名前}: 送信したコメントを処理できません（{理由の文言}）` と `{画面の URL}` の 2 行。理由の文言は次の表のとおり。
 
+      取り込んでいない送信が無く、起動メッセージを確定できない場合の 1 行目は、次の文にする。
+
+      `{ワークスペースの名前}: 起動後の作業を始められません（端末へ入力できない）`
+
 
       <!-- table: {"kind": "data"} -->
 
@@ -156,6 +169,31 @@ constraints:
 
 
       名前・URL・2000 文字を超える場合の扱い・送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。Webhook の設定が無ければ送信せず、理由を標準エラーに 1 行記録する'
+  - item: 起動メッセージの判定
+    constraint: |-
+      応答の途中でない場合に適用する。入力欄を確認する行は、画面を参照できた場合のみ適用する。
+      先に、新規の送信が届いていれば、『起動メッセージの状況』の状態の遷移を適用する。
+      続けて、次の表の該当した行の動作をして、次のワークスペースへ進む。
+      該当しなければ、取り込んでいない送信がある場合のみ、制約「判定の順」の 2 へ進む。
+
+      | `first-message.json` の `status` | 入力欄 | 動作 |
+      | --- | --- | --- |
+      | `pending` | 起動メッセージがある | 動いていない時間が、判定するまでの時間に達していれば、Enter のみを送信する |
+      | `delivered` | 起動メッセージがある | `interrupted` に変え、入力も通知もしない |
+      | `interrupted` | 問わない（画面を参照できない場合を含む） | 入力も通知もしない。ただし、`last_input.delivered` が真なら該当しないものとする |
+      | 記録が無い | 起動メッセージがある | 入力も通知もしない |
+
+      起動メッセージがあるかの判定と、Enter の後の到達の確認は、『コメントをまとめて送信する』の制約「起動メッセージが残っている場合」と同じ
+  - item: 起動メッセージを確定できないことの通知
+    constraint: |-
+      Enter に失敗した場合と、到達を確認できなかった場合は、`input_failed` として扱い、制約「動かせないことの通知」と同じ条件で通知する。
+      取り込んでいない送信があれば `input-watch.json`、無ければ `first-message.json` の `notifications` へ、送信の前に記録する。
+      `input_failed` は、どちらかの `notifications` にあれば通知も記録もしない。
+      通知の後にコメントが送信されても、同じ理由の通知を重ねないためである。
+      取り込んでいない送信が無い場合は、次のことを通知しない。
+      - 入力欄に利用者の文がある
+      - 入力欄が無い
+      - 画面を参照できない
 flows:
   - name: 正常系
     summary: 確定されずに残った通知を、Enter のみで確定する
@@ -828,6 +866,176 @@ flows:
       - どの状態でも、救助エージェントが 1 回起動されている
       - 応答の途中の場合は、確認画面が閉じて応答が終わった後に、通知を 1 回のみ受けている
     test: test_normal_when_permission_dialog_open
+  - name: 正常系（起動メッセージが残っている）
+    summary: 取り込んでいない送信の有無によらず、残った起動メッセージを Enter のみで確定する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。入力欄に起動メッセージが残っている。その応答ではスレッドを取り込まない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、`status` が `pending` の `first-message.json`'
+      - name: ワークスペース
+        description: 取り込んでいない送信が無い / 取り込み待ちのスレッドが 1 件ある
+        notes: '`parametrize` で 2 つを分ける'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        WT->>ST: 取り込んでいない送信と first-message.json を確認する
+        WT-->>CC: 画面を参照する（起動メッセージが残っている）
+        WT->>CC: Enter のみ
+        CC->>ST: prompt_submit（status が delivered になる）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 判定するまでの時間が過ぎた後に、貼り付けを受けずに、起動メッセージを 1 回だけ確定している
+      - '`first-message.json` の `status` が `delivered` になる'
+      - スレッドがある場合は、応答の終了の後に、件数 1 の通知を 1 回受ける
+      - Webhook の Mock が要求を受けていない
+    test: test_normal_when_first_message_remains
+  - name: 正常系（起動メッセージの応答を割り込みで止めた）
+    summary: 割り込みの前の送信があっても入力せず、新規の送信が届いた後に再開する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+      - name: 状態の補足
+        description: '`last_input.sends` が今の送信と同じで、`last_input.delivered` が偽'
+      - name: 起動メッセージの状況
+        description: '`delivered` で入力欄にある / `interrupted` で入力欄にある'
+        notes: '`parametrize` で、次の 2 行の 3 つと合わせて 5 つを分ける'
+      - name: 起動メッセージの状況の補足
+        description: '`interrupted` で入力欄が空 / 記録が無く入力欄にある'
+      - name: 起動メッセージの状況の補足 2
+        description: '`interrupted` で入力欄にあり、2 件目の書き込みの後まで画面を参照できない'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        WT->>ST: first-message.json を参照する
+        WT-->>CC: 画面を参照する
+        WT->>WT: 利用者が止めたため入力しない
+        Note over ST: 新規のコメントを送信する
+        WT->>CC: 起動メッセージがあれば Enter のみ、空なら通知を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 判定するまでの時間を過ぎても、画面を参照できない場合を含めて、入力も Webhook への要求も無い
+      - '`delivered` で入力欄にある場合は、`status` が `interrupted` になる'
+      - 2 件目の書き込みを追加すると、入力欄にある場合は、貼り付けを受けずに起動メッセージを確定する
+      - 2 件目の書き込みを追加すると、入力欄が空の場合は、件数 2 の通知を受ける
+    test: test_normal_when_first_message_interrupted
+  - name: 正常系（送信が無く利用者の文がある）
+    summary: 起動メッセージに利用者の文が続く場合も、入力も確定も通知もしない
+    setup:
+      - name: Mock
+        description: '正常系と同じ。入力欄の場合: 起動メッセージの後ろに「確認中」が続く / 「確認中」のみ'
+        notes: '`parametrize` で 2 つを分ける'
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status` が `pending` の `first-message.json`。取り込んでいない送信は無い'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant CC as Claude Code（Mock）
+        WT-->>CC: 画面を参照する（利用者の文がある）
+        WT->>WT: 入力しない
+      ```
+
+      <!-- /map -->
+    expected:
+      - 判定するまでの時間を過ぎても、貼り付けもキーも受けていない
+      - '`status` が `pending` のままで、Webhook の Mock が要求を受けていない'
+    test: test_normal_when_user_text_without_send
+  - name: 異常系（起動メッセージを確定できない・なし）
+    summary: 失敗が続く間はやり直し、送信が届いた後も含めて 1 件だけ通知する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。テストが指示するまで `send-keys` を失敗させる代わりの `tmux` を配置する
+        notes: 入力欄に起動メッセージが残っている
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status` が `pending` の `first-message.json`。取り込んでいない送信は無い'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        WT-xCC: Enter が失敗する（見回りのたびにやり直す）
+        WT->>ST: first-message.json の notifications に input_failed を記録する
+        WT->>DC: POST（1 件）
+        Note over ST: 新規のコメントを送信する
+        WT->>WT: 通知済みのため送信しない
+        Note over CC: tmux が正常に戻る
+        WT->>CC: Enter のみ
+      ```
+
+      <!-- /map -->
+    expected:
+      - Webhook の Mock が、「起動後の作業を始められません（端末へ入力できない）」の要求を 1 件だけ受けている
+      - コメントを送信した後も、要求が 1 件のままである
+      - 正常に戻った後に起動メッセージを 1 回だけ確定し、`status` が `delivered`、`notifications` が空になる
+    test: test_error_when_first_message_not_confirmed
+  - name: 正常系（起動メッセージの直後の割り込みが届かない）
+    summary: Interrupt が届かず、割り込みの前の送信の記録が無くても、止めた応答を再開しない
+    setup:
+      - name: Mock
+        description: 正常系と同じ。起動メッセージが、割り込みで止めた後の入力欄に戻っている
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`responding` が真の `session.json` と、`status` が `pending` の `first-message.json`'
+        notes: 見回りが、到達の前に送信を記録しないようにする
+      - name: ワークスペース
+        description: 取り込み待ちのスレッド 1 件
+        notes: '`input-watch.json` は無い'
+      - name: 出来事
+        description: 最初の見回りの前に、起動メッセージの `prompt_submit` を送信する。`interrupt` は送信しない
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        CC->>ST: prompt_submit（delivered になり、今の送信を記録する）
+        Note over CC: 利用者が止め、起動メッセージが入力欄に戻っている
+        WT-->>CC: 画面を参照する（応答中の表示が無く、起動メッセージがある）
+        WT->>ST: interrupted に変える
+        Note over ST: 新規のコメントを送信する
+        WT->>CC: Enter のみ
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 件目の書き込みを追加するまで、判定するまでの時間を過ぎても、貼り付けもキーも受けていない
+      - '`status` が `interrupted` になり、Webhook の Mock が要求を受けていない'
+      - 2 件目の書き込みを追加すると、貼り付けを受けずに起動メッセージを確定する
+    test: test_normal_when_first_message_interrupt_lost
 refs:
   - to: IF-489-6
     type: references
@@ -838,9 +1046,6 @@ refs:
   - to: IF-570-1
     type: references
     when: 『停止の通知』の入出力とフローを確認する場合
-  - to: IF-582-2
-    type: references
-    when: 『落ちたことの見回り』の入出力とフローを確認する場合
   - to: CFG-489-1
     type: references
     when: 『サーバー』の設定のキーを確認する場合
@@ -853,6 +1058,9 @@ refs:
   - to: IF-1118-1
     type: references
     when: 『許可の確認画面への対応』の入出力とフローを確認する場合
+  - to: DATA-1128-1
+    type: references
+    when: 『起動メッセージの状況』のキーを確認する場合
 callers:
   - SC-1086-1#
 test_file: tests/integration/server/test_input_watch.py

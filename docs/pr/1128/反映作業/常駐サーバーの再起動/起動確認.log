@@ -1,0 +1,17 @@
+$ python3 docs/pr/1128/反映作業/常駐サーバーの再起動/疎通確認.py
+常駐サーバーの状態: ok（待ち受けている）
+インストールしたプラグイン: ok（e6f452b55143）
+変更を含むプラグイン: ok（更新が必要。実行が次のコマンドで更新する）
+  claude plugin marketplace update mindstella
+  claude plugin update mindstella@mindstella --scope user --yes
+ユニットの設定: ok
+終了コード: 0
+
+$ python3 docs/pr/1128/反映作業/常駐サーバーの再起動/確認.py
+待ち受け: ok
+動いているコード: failed
+/home/shuhei2441/.claude/plugins/cache/mindstella/mindstella/e6f452b55143 が変更を含みません
+終了コード: 1
+
+$ python3 docs/pr/1128/反映作業/常駐サーバーの再起動/切り戻し-import.py
+終了コード: 0

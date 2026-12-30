@@ -1,0 +1,771 @@
+$ pytest tests/integration/plugin/test_session_hook.py tests/integration/server/test_change_detection.py tests/integration/server/test_comments_send.py tests/integration/server/test_crash_watch.py tests/integration/server/test_create_session.py tests/integration/server/test_input_watch.py tests/integration/server/test_permission_dialog.py tests/integration/server/test_preview_session.py tests/integration/server/test_preview_session_restart.py tests/integration/server/test_reconnect_mcp.py tests/integration/server/test_restart_session.py tests/integration/server/test_session_events.py tests/integration/server/test_stop_notify.py tests/integration/server/test_stop_session.py tests/integration/server/test_usage_watch.py -n 4 --dist loadfile
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-first-input-confirmation
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [378 items]
+
+scheduling tests via LoadFileScheduling
+
+tests/integration/server/test_permission_dialog.py::test_normal[subagent] 
+tests/integration/server/test_input_watch.py::test_normal 
+tests/integration/server/test_comments_send.py::test_normal 
+tests/integration/server/test_session_events.py::test_normal 
+[gw1] [  0%] PASSED tests/integration/server/test_comments_send.py::test_normal 
+tests/integration/server/test_comments_send.py::test_normal_when_reply 
+[gw1] [  0%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_reply 
+tests/integration/server/test_comments_send.py::test_error_when_ids_empty 
+[gw1] [  0%] PASSED tests/integration/server/test_comments_send.py::test_error_when_ids_empty 
+tests/integration/server/test_comments_send.py::test_error_when_origin_mismatch 
+[gw3] [  1%] PASSED tests/integration/server/test_session_events.py::test_normal 
+[gw1] [  1%] PASSED tests/integration/server/test_comments_send.py::test_error_when_origin_mismatch 
+tests/integration/server/test_comments_send.py::test_error_when_comment_not_found 
+[gw1] [  1%] PASSED tests/integration/server/test_comments_send.py::test_error_when_comment_not_found 
+tests/integration/server/test_comments_send.py::test_error_when_location_stale 
+[gw1] [  1%] PASSED tests/integration/server/test_comments_send.py::test_error_when_location_stale 
+tests/integration/server/test_comments_send.py::test_error_when_html_body_location_stale 
+[gw1] [  2%] PASSED tests/integration/server/test_comments_send.py::test_error_when_html_body_location_stale 
+tests/integration/server/test_comments_send.py::test_error_when_thread_closed 
+[gw1] [  2%] PASSED tests/integration/server/test_comments_send.py::test_error_when_thread_closed 
+tests/integration/server/test_comments_send.py::test_error_when_not_json 
+[gw1] [  2%] PASSED tests/integration/server/test_comments_send.py::test_error_when_not_json 
+tests/integration/server/test_comments_send.py::test_error_when_write_fails 
+[gw1] [  2%] PASSED tests/integration/server/test_comments_send.py::test_error_when_write_fails 
+tests/integration/server/test_comments_send.py::test_normal_when_entered_to_claude_code 
+tests/integration/server/test_session_events.py::test_normal_when_responding 
+[gw1] [  3%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_entered_to_claude_code 
+tests/integration/server/test_comments_send.py::test_normal_when_queued 
+[gw3] [  3%] PASSED tests/integration/server/test_session_events.py::test_normal_when_responding 
+[gw0] [  3%] PASSED tests/integration/server/test_input_watch.py::test_normal 
+tests/integration/server/test_session_events.py::test_normal_when_cleared 
+[gw1] [  3%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_queued 
+tests/integration/server/test_input_watch.py::test_normal_when_notice_not_entered[comment] 
+[gw3] [  4%] PASSED tests/integration/server/test_session_events.py::test_normal_when_cleared 
+[gw2] [  4%] PASSED tests/integration/server/test_permission_dialog.py::test_normal[subagent] 
+tests/integration/server/test_comments_send.py::test_normal_when_not_entered 
+tests/integration/server/test_session_events.py::test_normal_when_unknown_session 
+tests/integration/server/test_permission_dialog.py::test_normal[countdown] 
+[gw3] [  4%] PASSED tests/integration/server/test_session_events.py::test_normal_when_unknown_session 
+tests/integration/server/test_session_events.py::test_normal_when_interrupted[user] 
+[gw0] [  5%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_notice_not_entered[comment] 
+tests/integration/server/test_input_watch.py::test_normal_when_notice_not_entered[choice] 
+[gw3] [  5%] PASSED tests/integration/server/test_session_events.py::test_normal_when_interrupted[user] 
+tests/integration/server/test_session_events.py::test_normal_when_interrupted[system] 
+[gw2] [  5%] PASSED tests/integration/server/test_permission_dialog.py::test_normal[countdown] 
+tests/integration/server/test_permission_dialog.py::test_normal[edit] 
+[gw3] [  5%] PASSED tests/integration/server/test_session_events.py::test_normal_when_interrupted[system] 
+tests/integration/server/test_session_events.py::test_normal_when_interrupted[no-file] 
+[gw1] [  6%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_not_entered 
+tests/integration/server/test_comments_send.py::test_normal_when_two_sessions 
+[gw0] [  6%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_notice_not_entered[choice] 
+[gw1] [  6%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_two_sessions 
+[gw3] [  6%] PASSED tests/integration/server/test_session_events.py::test_normal_when_interrupted[no-file] 
+tests/integration/server/test_comments_send.py::test_normal_when_panes_entered_concurrently 
+tests/integration/server/test_input_watch.py::test_normal_when_responding[responding] 
+tests/integration/server/test_session_events.py::test_normal_when_first_message_responded[interrupted] 
+[gw1] [  7%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_panes_entered_concurrently 
+[gw2] [  7%] PASSED tests/integration/server/test_permission_dialog.py::test_normal[edit] 
+[gw3] [  7%] PASSED tests/integration/server/test_session_events.py::test_normal_when_first_message_responded[interrupted] 
+tests/integration/server/test_comments_send.py::test_normal_when_other_pane_not_entered 
+tests/integration/server/test_session_events.py::test_normal_when_first_message_responded[other-response] 
+tests/integration/server/test_permission_dialog.py::test_normal[link] 
+[gw3] [  7%] PASSED tests/integration/server/test_session_events.py::test_normal_when_first_message_responded[other-response] 
+tests/integration/server/test_session_events.py::test_normal_when_first_message_responded[other-prompt] 
+[gw3] [  8%] PASSED tests/integration/server/test_session_events.py::test_normal_when_first_message_responded[other-prompt] 
+tests/integration/server/test_session_events.py::test_normal_when_first_message_responded[new-send] 
+[gw0] [  8%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_responding[responding] 
+[gw3] [  8%] PASSED tests/integration/server/test_session_events.py::test_normal_when_first_message_responded[new-send] 
+tests/integration/server/test_session_events.py::test_normal_when_stopped_without_commit 
+tests/integration/server/test_input_watch.py::test_normal_when_responding[start-not-received] 
+[gw3] [  8%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stopped_without_commit 
+[gw2] [  9%] PASSED tests/integration/server/test_permission_dialog.py::test_normal[link] 
+tests/integration/server/test_session_events.py::test_normal_when_docs_completed_after_stop 
+tests/integration/server/test_permission_dialog.py::test_normal[mcp] 
+[gw1] [  9%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_other_pane_not_entered 
+tests/integration/server/test_comments_send.py::test_normal_when_session_ended 
+[gw1] [  9%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_session_ended 
+tests/integration/server/test_comments_send.py::test_normal_when_mindstella_session 
+[gw1] [ 10%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_mindstella_session 
+[gw3] [ 10%] PASSED tests/integration/server/test_session_events.py::test_normal_when_docs_completed_after_stop 
+tests/integration/server/test_comments_send.py::test_normal_when_choices_sent 
+[gw1] [ 10%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_choices_sent 
+tests/integration/server/test_comments_send.py::test_normal_when_turn_point_recorded 
+tests/integration/server/test_session_events.py::test_normal_when_stopped_during_work[open_task] 
+[gw1] [ 10%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_turn_point_recorded 
+tests/integration/server/test_comments_send.py::test_normal_when_ai_close_unpublished 
+[gw1] [ 11%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_ai_close_unpublished 
+tests/integration/server/test_comments_send.py::test_normal_when_turn_prompts[readable] 
+[gw2] [ 11%] PASSED tests/integration/server/test_permission_dialog.py::test_normal[mcp] 
+tests/integration/server/test_permission_dialog.py::test_normal[hidden] 
+[gw1] [ 11%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_turn_prompts[readable] 
+tests/integration/server/test_comments_send.py::test_normal_when_turn_prompts[not-utf8] 
+[gw3] [ 11%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stopped_during_work[open_task] 
+tests/integration/server/test_session_events.py::test_normal_when_stopped_during_work[stop_failure] 
+[gw1] [ 12%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_turn_prompts[not-utf8] 
+tests/integration/server/test_comments_send.py::test_normal_when_copy_mode 
+[gw3] [ 12%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stopped_during_work[stop_failure] 
+[gw1] [ 12%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_copy_mode 
+tests/integration/server/test_session_events.py::test_normal_when_docs_completed_after_screen_save 
+tests/integration/server/test_comments_send.py::test_normal_when_paste_exceeds_limit 
+[gw2] [ 12%] PASSED tests/integration/server/test_permission_dialog.py::test_normal[hidden] 
+[gw3] [ 13%] PASSED tests/integration/server/test_session_events.py::test_normal_when_docs_completed_after_screen_save 
+tests/integration/server/test_permission_dialog.py::test_normal_when_dialog_changed_during_judgement[input] 
+tests/integration/server/test_session_events.py::test_normal_when_only_keep_unpublished 
+[gw1] [ 13%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_paste_exceeds_limit 
+tests/integration/server/test_comments_send.py::test_normal_when_paste_fails[exit-1] 
+[gw3] [ 13%] PASSED tests/integration/server/test_session_events.py::test_normal_when_only_keep_unpublished 
+tests/integration/server/test_session_events.py::test_normal_when_undecided_thread_remains 
+[gw0] [ 14%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_responding[start-not-received] 
+tests/integration/server/test_input_watch.py::test_normal_when_permission_dialog_open[responding] 
+[gw1] [ 14%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_paste_fails[exit-1] 
+tests/integration/server/test_comments_send.py::test_normal_when_paste_fails[never-ends] 
+[gw3] [ 14%] PASSED tests/integration/server/test_session_events.py::test_normal_when_undecided_thread_remains 
+[gw2] [ 14%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_dialog_changed_during_judgement[input] 
+tests/integration/server/test_session_events.py::test_normal_when_stopped_with_body_warnings 
+tests/integration/server/test_permission_dialog.py::test_normal_when_dialog_changed_during_judgement[other-dialog] 
+[gw3] [ 15%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stopped_with_body_warnings 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude[session_start] 
+[gw3] [ 15%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude[session_start] 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude[session_end] 
+[gw1] [ 15%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_paste_fails[never-ends] 
+tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[line] 
+[gw3] [ 15%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude[session_end] 
+[gw0] [ 16%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_permission_dialog_open[responding] 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude[prompt_submit] 
+[gw2] [ 16%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_dialog_changed_during_judgement[other-dialog] 
+tests/integration/server/test_input_watch.py::test_normal_when_permission_dialog_open[interrupted] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_dialog_changed_during_judgement[stopped] 
+[gw1] [ 16%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[line] 
+tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[collapsed-not-entered] 
+[gw3] [ 16%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude[prompt_submit] 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude[stop] 
+[gw3] [ 17%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude[stop] 
+[gw1] [ 17%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[collapsed-not-entered] 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude[stop_failure] 
+tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[collapsed-interrupted] 
+[gw0] [ 17%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_permission_dialog_open[interrupted] 
+tests/integration/server/test_input_watch.py::test_normal_when_permission_dialog_open[failed] 
+[gw3] [ 17%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude[stop_failure] 
+[gw1] [ 18%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[collapsed-interrupted] 
+[gw2] [ 18%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_dialog_changed_during_judgement[stopped] 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude[interrupt] 
+tests/integration/server/test_comments_send.py::test_normal_when_first_message_remains[pending] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_same_operation_repeated 
+[gw3] [ 18%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude[interrupt] 
+[gw1] [ 19%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_first_message_remains[pending] 
+tests/integration/server/test_session_events.py::test_normal_when_registered_process_ended 
+tests/integration/server/test_comments_send.py::test_normal_when_first_message_remains[interrupted] 
+[gw0] [ 19%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_permission_dialog_open[failed] 
+[gw3] [ 19%] PASSED tests/integration/server/test_session_events.py::test_normal_when_registered_process_ended 
+tests/integration/server/test_input_watch.py::test_normal_when_end_hook_lost 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude_during_restart[session_start] 
+[gw1] [ 19%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_first_message_remains[interrupted] 
+tests/integration/server/test_comments_send.py::test_normal_when_first_message_remains[no-file] 
+[gw3] [ 20%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude_during_restart[session_start] 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude_during_restart[session_end] 
+[gw2] [ 20%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_same_operation_repeated 
+tests/integration/server/test_permission_dialog.py::test_normal_when_not_permission_dialog[mcp-panel] 
+[gw3] [ 20%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude_during_restart[session_end] 
+[gw1] [ 20%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_first_message_remains[no-file] 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude_during_restart[prompt_submit] 
+tests/integration/server/test_comments_send.py::test_normal_when_first_message_remains[interrupt-lost] 
+[gw3] [ 21%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude_during_restart[prompt_submit] 
+tests/integration/server/test_session_events.py::test_normal_when_child_claude_during_restart[stop] 
+[gw0] [ 21%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_end_hook_lost 
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted[same] 
+[gw1] [ 21%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_first_message_remains[interrupt-lost] 
+[gw3] [ 21%] PASSED tests/integration/server/test_session_events.py::test_normal_when_child_claude_during_restart[stop] 
+tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[draft] 
+[gw2] [ 22%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_not_permission_dialog[mcp-panel] 
+tests/integration/server/test_session_events.py::test_normal_when_ended_while_stopping 
+tests/integration/server/test_permission_dialog.py::test_normal_when_not_permission_dialog[question] 
+[gw3] [ 22%] PASSED tests/integration/server/test_session_events.py::test_normal_when_ended_while_stopping 
+[gw1] [ 22%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[draft] 
+tests/integration/server/test_session_events.py::test_normal_when_response_ended[waiting] 
+tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[other-paste] 
+[gw3] [ 23%] PASSED tests/integration/server/test_session_events.py::test_normal_when_response_ended[waiting] 
+tests/integration/server/test_session_events.py::test_normal_when_response_ended[nothing-waiting] 
+[gw1] [ 23%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[other-paste] 
+[gw3] [ 23%] PASSED tests/integration/server/test_session_events.py::test_normal_when_response_ended[nothing-waiting] 
+tests/integration/server/test_session_events.py::test_normal_when_response_ended[lists-missing] 
+[gw0] [ 23%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_interrupted[same] 
+tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[selection] 
+[gw2] [ 24%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_not_permission_dialog[question] 
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted[changed] 
+[gw3] [ 24%] PASSED tests/integration/server/test_session_events.py::test_normal_when_response_ended[lists-missing] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_not_permission_dialog[plan] 
+tests/integration/server/test_session_events.py::test_normal_when_response_ended[stop_failure] 
+[gw1] [ 24%] PASSED tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[selection] 
+[gw3] [ 24%] PASSED tests/integration/server/test_session_events.py::test_normal_when_response_ended[stop_failure] 
+tests/integration/plugin/test_session_hook.py::test_normal 
+tests/integration/server/test_session_events.py::test_normal_when_response_ended[user] 
+[gw1] [ 25%] PASSED tests/integration/plugin/test_session_hook.py::test_normal 
+tests/integration/plugin/test_session_hook.py::test_normal_when_config_dir_not_set 
+[gw1] [ 25%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_config_dir_not_set 
+[gw3] [ 25%] PASSED tests/integration/server/test_session_events.py::test_normal_when_response_ended[user] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_ordinary_session 
+[gw1] [ 25%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_ordinary_session 
+tests/integration/server/test_session_events.py::test_normal_when_response_ended[system] 
+tests/integration/plugin/test_session_hook.py::test_error_when_server_down 
+[gw1] [ 26%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_server_down 
+tests/integration/plugin/test_session_hook.py::test_normal_when_resumed 
+[gw1] [ 26%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_resumed 
+[gw2] [ 26%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_not_permission_dialog[plan] 
+[gw3] [ 26%] PASSED tests/integration/server/test_session_events.py::test_normal_when_response_ended[system] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_resume_unavailable 
+tests/integration/server/test_permission_dialog.py::test_normal_when_not_permission_dialog[conversation] 
+tests/integration/server/test_session_events.py::test_normal_when_started_by_background[task] 
+[gw0] [ 27%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_interrupted[changed] 
+[gw1] [ 27%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_resume_unavailable 
+tests/integration/plugin/test_session_hook.py::test_error_when_resume_timeout 
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted[last-end] 
+[gw1] [ 27%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_resume_timeout 
+tests/integration/plugin/test_session_hook.py::test_error_when_session_end_timeout 
+[gw2] [ 28%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_not_permission_dialog[conversation] 
+[gw1] [ 28%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_session_end_timeout 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[dangerous] 
+tests/integration/plugin/test_session_hook.py::test_error_when_workspace_unresolved 
+[gw0] [ 28%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_interrupted[last-end] 
+[gw1] [ 28%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_workspace_unresolved 
+tests/integration/plugin/test_session_hook.py::test_error_when_session_prompts_unavailable 
+[gw1] [ 29%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_session_prompts_unavailable 
+tests/integration/plugin/test_session_hook.py::test_normal_when_changes_overflow 
+tests/integration/server/test_input_watch.py::test_normal_when_background_waiting[task] 
+[gw1] [ 29%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_changes_overflow 
+tests/integration/plugin/test_session_hook.py::test_normal_when_interrupted 
+[gw1] [ 29%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_interrupted 
+tests/integration/plugin/test_session_hook.py::test_normal_when_child_claude 
+[gw1] [ 29%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_child_claude 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-start] 
+[gw1] [ 30%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-start] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-end] 
+[gw1] [ 30%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-end] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[prompt-submit] 
+[gw1] [ 30%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[prompt-submit] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop] 
+[gw1] [ 30%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop] 
+[gw3] [ 31%] PASSED tests/integration/server/test_session_events.py::test_normal_when_started_by_background[task] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop-failure] 
+[gw1] [ 31%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop-failure] 
+tests/integration/server/test_session_events.py::test_normal_when_started_by_background[long-cron] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[interrupt] 
+[gw2] [ 31%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[dangerous] 
+[gw1] [ 32%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[interrupt] 
+tests/integration/plugin/test_session_hook.py::test_error_when_event_response_unavailable 
+[gw1] [ 32%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_event_response_unavailable 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[unknown] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[waiting] 
+[gw1] [ 32%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[waiting] 
+[gw0] [ 32%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_background_waiting[task] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[empty] 
+[gw1] [ 33%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[empty] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[missing] 
+tests/integration/server/test_input_watch.py::test_normal_when_background_waiting[cron] 
+[gw1] [ 33%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[missing] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_stop_blocked 
+[gw1] [ 33%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_stop_blocked 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[shell] 
+[gw1] [ 33%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[shell] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[no-status] 
+[gw1] [ 34%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[no-status] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-message] 
+[gw1] [ 34%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-message] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-notification] 
+[gw1] [ 34%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-notification] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[long] 
+[gw1] [ 34%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[long] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[quoted] 
+[gw2] [ 35%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[unknown] 
+[gw1] [ 35%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[quoted] 
+tests/integration/server/test_change_detection.py::test_normal 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[targets-unresolved] 
+[gw0] [ 35%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_background_waiting[cron] 
+tests/integration/server/test_input_watch.py::test_normal_when_response_starts_after_stop 
+[gw3] [ 35%] PASSED tests/integration/server/test_session_events.py::test_normal_when_started_by_background[long-cron] 
+[gw1] [ 36%] PASSED tests/integration/server/test_change_detection.py::test_normal 
+tests/integration/server/test_change_detection.py::test_normal_when_page_connected 
+tests/integration/server/test_session_events.py::test_normal_when_started_by_background[same-prompt] 
+[gw1] [ 36%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_page_connected 
+tests/integration/server/test_change_detection.py::test_normal_when_external_doc_slow 
+[gw2] [ 36%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[targets-unresolved] 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[workspace] 
+[gw0] [ 37%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_response_starts_after_stop 
+tests/integration/server/test_input_watch.py::test_normal_when_short_response_ends_after_wait 
+[gw1] [ 37%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_external_doc_slow 
+tests/integration/server/test_change_detection.py::test_normal_when_responding 
+[gw3] [ 37%] PASSED tests/integration/server/test_session_events.py::test_normal_when_started_by_background[same-prompt] 
+[gw1] [ 37%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_responding 
+tests/integration/server/test_session_events.py::test_normal_when_started_by_background[recurring] 
+tests/integration/server/test_change_detection.py::test_normal_when_background_waiting[task] 
+[gw2] [ 38%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[workspace] 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[mounted] 
+[gw1] [ 38%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_background_waiting[task] 
+tests/integration/server/test_change_detection.py::test_normal_when_background_waiting[cron] 
+[gw1] [ 38%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_background_waiting[cron] 
+tests/integration/server/test_change_detection.py::test_normal_when_background_waiting[other-session] 
+[gw2] [ 38%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[mounted] 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[home-link] 
+[gw1] [ 39%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_background_waiting[other-session] 
+[gw3] [ 39%] PASSED tests/integration/server/test_session_events.py::test_normal_when_started_by_background[recurring] 
+tests/integration/server/test_change_detection.py::test_normal_when_session_crashed 
+tests/integration/server/test_session_events.py::test_normal_when_stop_blocked[responding] 
+[gw1] [ 39%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_session_crashed 
+tests/integration/server/test_change_detection.py::test_normal_when_screen_save 
+[gw2] [ 39%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[home-link] 
+[gw3] [ 40%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_blocked[responding] 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[file-link] 
+tests/integration/server/test_session_events.py::test_normal_when_stop_blocked[start-hook-lost] 
+[gw1] [ 40%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_screen_save 
+tests/integration/server/test_change_detection.py::test_normal_when_git_checkout 
+[gw0] [ 40%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_short_response_ends_after_wait 
+tests/integration/server/test_input_watch.py::test_normal_when_nothing_to_do[no-sends] 
+[gw3] [ 41%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_blocked[start-hook-lost] 
+tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[task] 
+[gw1] [ 41%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_git_checkout 
+tests/integration/server/test_change_detection.py::test_normal_when_duplicate_ids 
+[gw3] [ 41%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[task] 
+[gw2] [ 41%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[file-link] 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[folder-link] 
+tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[cron] 
+[gw0] [ 42%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_nothing_to_do[no-sends] 
+[gw1] [ 42%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_duplicate_ids 
+tests/integration/server/test_input_watch.py::test_normal_when_nothing_to_do[close-pending] 
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_exceeded 
+[gw3] [ 42%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[cron] 
+tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[lists-missing] 
+[gw1] [ 42%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_history_limit_exceeded 
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_zero 
+[gw3] [ 43%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[lists-missing] 
+[gw0] [ 43%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_nothing_to_do[close-pending] 
+[gw2] [ 43%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[folder-link] 
+tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[taken] 
+[gw1] [ 43%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_history_limit_zero 
+tests/integration/server/test_input_watch.py::test_error_when_draft_in_input 
+tests/integration/server/test_change_detection.py::test_normal_when_unread 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[edit-link] 
+[gw3] [ 44%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[taken] 
+[gw1] [ 44%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_unread 
+tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[not-delivered] 
+tests/integration/server/test_change_detection.py::test_normal_when_server_was_stopped 
+[gw1] [ 44%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_server_was_stopped 
+[gw3] [ 44%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[not-delivered] 
+tests/integration/server/test_change_detection.py::test_normal_when_partial_write 
+tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[queued] 
+[gw2] [ 45%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[edit-link] 
+[gw1] [ 45%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_partial_write 
+tests/integration/server/test_change_detection.py::test_normal_when_files_folder_written 
+tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[long-reason] 
+[gw3] [ 45%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[queued] 
+tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[interrupted] 
+[gw0] [ 46%] PASSED tests/integration/server/test_input_watch.py::test_error_when_draft_in_input 
+tests/integration/server/test_input_watch.py::test_error_when_dialog_open[idle] 
+[gw3] [ 46%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[interrupted] 
+[gw1] [ 46%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_files_folder_written 
+tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[close-pending] 
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_registered 
+[gw3] [ 46%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stop_not_blocked[close-pending] 
+tests/integration/server/test_session_events.py::test_normal_when_session_boundary[startup] 
+[gw2] [ 47%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_not_safe[long-reason] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[root] 
+[gw1] [ 47%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_registered 
+[gw3] [ 47%] PASSED tests/integration/server/test_session_events.py::test_normal_when_session_boundary[startup] 
+tests/integration/server/test_session_events.py::test_normal_when_session_boundary[resume] 
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_removed 
+[gw3] [ 47%] PASSED tests/integration/server/test_session_events.py::test_normal_when_session_boundary[resume] 
+tests/integration/server/test_session_events.py::test_normal_when_session_boundary[start-clear] 
+[gw0] [ 48%] PASSED tests/integration/server/test_input_watch.py::test_error_when_dialog_open[idle] 
+[gw3] [ 48%] PASSED tests/integration/server/test_session_events.py::test_normal_when_session_boundary[start-clear] 
+tests/integration/server/test_input_watch.py::test_error_when_dialog_open[responding] 
+tests/integration/server/test_session_events.py::test_normal_when_session_boundary[compact] 
+[gw1] [ 48%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_removed 
+[gw3] [ 48%] PASSED tests/integration/server/test_session_events.py::test_normal_when_session_boundary[compact] 
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_renamed 
+tests/integration/server/test_session_events.py::test_normal_when_session_boundary[exit] 
+[gw2] [ 49%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[root] 
+[gw3] [ 49%] PASSED tests/integration/server/test_session_events.py::test_normal_when_session_boundary[exit] 
+tests/integration/server/test_session_events.py::test_normal_when_session_boundary[end-clear] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[home] 
+[gw3] [ 49%] PASSED tests/integration/server/test_session_events.py::test_normal_when_session_boundary[end-clear] 
+tests/integration/server/test_session_events.py::test_normal_when_stopped_with_background_task[task] 
+[gw1] [ 50%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_renamed 
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_write_conflicts 
+[gw3] [ 50%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stopped_with_background_task[task] 
+[gw0] [ 50%] PASSED tests/integration/server/test_input_watch.py::test_error_when_dialog_open[responding] 
+tests/integration/server/test_session_events.py::test_normal_when_stopped_with_background_task[cron] 
+tests/integration/server/test_input_watch.py::test_error_when_dialog_open[background] 
+[gw2] [ 50%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[home] 
+[gw1] [ 51%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_glossary_write_conflicts 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[workspace] 
+[gw3] [ 51%] PASSED tests/integration/server/test_session_events.py::test_normal_when_stopped_with_background_task[cron] 
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_column_missing 
+tests/integration/server/test_session_events.py::test_error_when_block_undecidable 
+[gw3] [ 51%] PASSED tests/integration/server/test_session_events.py::test_error_when_block_undecidable 
+tests/integration/server/test_restart_session.py::test_normal 
+[gw1] [ 51%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_column_missing 
+[gw0] [ 52%] PASSED tests/integration/server/test_input_watch.py::test_error_when_dialog_open[background] 
+tests/integration/server/test_input_watch.py::test_error_when_reply_missing 
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_create_id_conflicts 
+[gw2] [ 52%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[workspace] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[home-link] 
+[gw3] [ 52%] PASSED tests/integration/server/test_restart_session.py::test_normal 
+tests/integration/server/test_restart_session.py::test_normal_when_responding 
+[gw1] [ 52%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_glossary_create_id_conflicts 
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_keeps_failing 
+[gw3] [ 53%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_responding 
+tests/integration/server/test_restart_session.py::test_normal_when_transcript_missing 
+[gw2] [ 53%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[home-link] 
+[gw3] [ 53%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_transcript_missing 
+[gw0] [ 53%] PASSED tests/integration/server/test_input_watch.py::test_error_when_reply_missing 
+tests/integration/server/test_restart_session.py::test_error_when_plugin_dir_missing 
+tests/integration/server/test_input_watch.py::test_error_when_response_failed[authentication] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[drive] 
+[gw3] [ 54%] PASSED tests/integration/server/test_restart_session.py::test_error_when_plugin_dir_missing 
+tests/integration/server/test_restart_session.py::test_error_when_no_account 
+[gw1] [ 54%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_glossary_keeps_failing 
+tests/integration/server/test_change_detection.py::test_normal_when_open_decisions_created 
+[gw3] [ 54%] PASSED tests/integration/server/test_restart_session.py::test_error_when_no_account 
+tests/integration/server/test_restart_session.py::test_error_when_closed 
+[gw1] [ 55%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_open_decisions_created 
+tests/integration/server/test_change_detection.py::test_normal_when_body_check_waiting[history] 
+[gw3] [ 55%] PASSED tests/integration/server/test_restart_session.py::test_error_when_closed 
+tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold 
+[gw0] [ 55%] PASSED tests/integration/server/test_input_watch.py::test_error_when_response_failed[authentication] 
+[gw1] [ 55%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_body_check_waiting[history] 
+tests/integration/server/test_change_detection.py::test_normal_when_body_check_waiting[no-history] 
+[gw2] [ 56%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[drive] 
+tests/integration/server/test_input_watch.py::test_error_when_response_failed[background] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[mounted-drive] 
+[gw1] [ 56%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_body_check_waiting[no-history] 
+tests/integration/server/test_change_detection.py::test_normal_when_external_keeps_waiting 
+[gw3] [ 56%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold 
+tests/integration/server/test_restart_session.py::test_normal_when_background_waiting_after_response 
+[gw1] [ 56%] PASSED tests/integration/server/test_change_detection.py::test_normal_when_external_keeps_waiting 
+tests/integration/server/test_create_session.py::test_normal 
+[gw0] [ 57%] PASSED tests/integration/server/test_input_watch.py::test_error_when_response_failed[background] 
+[gw2] [ 57%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[mounted-drive] 
+[gw1] [ 57%] PASSED tests/integration/server/test_create_session.py::test_normal 
+tests/integration/server/test_input_watch.py::test_error_when_response_failed[unknown] 
+tests/integration/server/test_create_session.py::test_normal_when_no_balancer 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[ask-rule] 
+[gw1] [ 57%] PASSED tests/integration/server/test_create_session.py::test_normal_when_no_balancer 
+tests/integration/server/test_create_session.py::test_normal_when_account_specified 
+[gw3] [ 58%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_background_waiting_after_response 
+[gw1] [ 58%] PASSED tests/integration/server/test_create_session.py::test_normal_when_account_specified 
+tests/integration/server/test_create_session.py::test_error_when_session_exists 
+tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold_before_response 
+[gw0] [ 58%] PASSED tests/integration/server/test_input_watch.py::test_error_when_response_failed[unknown] 
+[gw2] [ 58%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[ask-rule] 
+tests/integration/server/test_input_watch.py::test_error_when_unidentified[no-file] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[hook] 
+[gw1] [ 59%] PASSED tests/integration/server/test_create_session.py::test_error_when_session_exists 
+tests/integration/server/test_create_session.py::test_error_when_workspace_closed 
+[gw1] [ 59%] PASSED tests/integration/server/test_create_session.py::test_error_when_workspace_closed 
+tests/integration/server/test_create_session.py::test_error_when_no_account 
+[gw1] [ 59%] PASSED tests/integration/server/test_create_session.py::test_error_when_no_account 
+tests/integration/server/test_create_session.py::test_error_when_specified_account_unavailable 
+[gw3] [ 60%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold_before_response 
+tests/integration/server/test_restart_session.py::test_normal_with_specified_account 
+[gw1] [ 60%] PASSED tests/integration/server/test_create_session.py::test_error_when_specified_account_unavailable 
+[gw0] [ 60%] PASSED tests/integration/server/test_input_watch.py::test_error_when_unidentified[no-file] 
+[gw2] [ 60%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[hook] 
+tests/integration/server/test_create_session.py::test_error_when_launch_exits 
+tests/integration/server/test_input_watch.py::test_error_when_unidentified[no-end] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[mcp] 
+[gw1] [ 61%] PASSED tests/integration/server/test_create_session.py::test_error_when_launch_exits 
+tests/integration/server/test_create_session.py::test_error_when_session_not_ready 
+[gw3] [ 61%] PASSED tests/integration/server/test_restart_session.py::test_normal_with_specified_account 
+tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable 
+[gw3] [ 61%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable 
+tests/integration/server/test_restart_session.py::test_error_when_rate_limited_with_release_off 
+[gw1] [ 61%] PASSED tests/integration/server/test_create_session.py::test_error_when_session_not_ready 
+tests/integration/server/test_create_session.py::test_normal_with_kept_account 
+[gw0] [ 62%] PASSED tests/integration/server/test_input_watch.py::test_error_when_unidentified[no-end] 
+[gw2] [ 62%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[mcp] 
+tests/integration/server/test_input_watch.py::test_error_when_unidentified[other-session] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask] 
+[gw3] [ 62%] PASSED tests/integration/server/test_restart_session.py::test_error_when_rate_limited_with_release_off 
+[gw1] [ 62%] PASSED tests/integration/server/test_create_session.py::test_normal_with_kept_account 
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched 
+tests/integration/server/test_create_session.py::test_error_when_claude_json_missing 
+[gw1] [ 63%] PASSED tests/integration/server/test_create_session.py::test_error_when_claude_json_missing 
+tests/integration/server/test_create_session.py::test_normal_when_system_prompt_files_given 
+[gw1] [ 63%] PASSED tests/integration/server/test_create_session.py::test_normal_when_system_prompt_files_given 
+[gw3] [ 63%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_account_switched 
+tests/integration/server/test_create_session.py::test_normal_when_launch_record_missing 
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched_with_resume 
+[gw0] [ 64%] PASSED tests/integration/server/test_input_watch.py::test_error_when_unidentified[other-session] 
+[gw2] [ 64%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask] 
+tests/integration/server/test_input_watch.py::test_error_when_input_failed 
+[gw1] [ 64%] PASSED tests/integration/server/test_create_session.py::test_normal_when_launch_record_missing 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask-all] 
+tests/integration/server/test_create_session.py::test_error_when_system_prompt_file_missing 
+[gw1] [ 64%] PASSED tests/integration/server/test_create_session.py::test_error_when_system_prompt_file_missing 
+tests/integration/server/test_create_session.py::test_normal_when_workspace_rule_linked 
+[gw3] [ 65%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_account_switched_with_resume 
+[gw1] [ 65%] PASSED tests/integration/server/test_create_session.py::test_normal_when_workspace_rule_linked 
+tests/integration/server/test_restart_session.py::test_error_when_account_missing 
+tests/integration/server/test_create_session.py::test_normal_when_other_sessions_operated 
+[gw3] [ 65%] PASSED tests/integration/server/test_restart_session.py::test_error_when_account_missing 
+[gw0] [ 65%] PASSED tests/integration/server/test_input_watch.py::test_error_when_input_failed 
+tests/integration/server/test_restart_session.py::test_error_when_switch_account_unavailable 
+[gw2] [ 66%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask-all] 
+tests/integration/server/test_input_watch.py::test_error_when_webhook_not_configured 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask-wildcard] 
+[gw3] [ 66%] PASSED tests/integration/server/test_restart_session.py::test_error_when_switch_account_unavailable 
+[gw1] [ 66%] PASSED tests/integration/server/test_create_session.py::test_normal_when_other_sessions_operated 
+tests/integration/server/test_restart_session.py::test_normal_when_no_balancer 
+tests/integration/server/test_create_session.py::test_error_when_recreated_after_failure 
+[gw3] [ 66%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_no_balancer 
+tests/integration/server/test_restart_session.py::test_error_when_claude_json_missing 
+[gw3] [ 67%] PASSED tests/integration/server/test_restart_session.py::test_error_when_claude_json_missing 
+[gw2] [ 67%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask-wildcard] 
+tests/integration/server/test_restart_session.py::test_normal_when_new_conversation 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask-repository] 
+[gw0] [ 67%] PASSED tests/integration/server/test_input_watch.py::test_error_when_webhook_not_configured 
+tests/integration/server/test_input_watch.py::test_error_when_records_unreadable 
+[gw1] [ 67%] PASSED tests/integration/server/test_create_session.py::test_error_when_recreated_after_failure 
+tests/integration/server/test_create_session.py::test_error_when_crashed_session_recreated 
+[gw3] [ 68%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_new_conversation 
+[gw1] [ 68%] PASSED tests/integration/server/test_create_session.py::test_error_when_crashed_session_recreated 
+tests/integration/server/test_restart_session.py::test_normal_when_system_prompt_changed 
+tests/integration/server/test_create_session.py::test_error_when_stopping 
+[gw0] [ 68%] PASSED tests/integration/server/test_input_watch.py::test_error_when_records_unreadable 
+[gw3] [ 69%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_system_prompt_changed 
+[gw2] [ 69%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask-repository] 
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted_while_queued 
+tests/integration/server/test_restart_session.py::test_error_when_system_prompt_unreadable 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask-remote] 
+[gw3] [ 69%] PASSED tests/integration/server/test_restart_session.py::test_error_when_system_prompt_unreadable 
+tests/integration/server/test_restart_session.py::test_normal_when_workspace_rule_linked 
+[gw2] [ 69%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-ask-remote] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-broken-setting] 
+[gw3] [ 70%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_workspace_rule_linked 
+tests/integration/server/test_restart_session.py::test_normal_when_workspace_rule_not_linkable 
+[gw0] [ 70%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_interrupted_while_queued 
+tests/integration/server/test_input_watch.py::test_error_when_delivery_unconfirmed 
+[gw1] [ 70%] PASSED tests/integration/server/test_create_session.py::test_error_when_stopping 
+tests/integration/server/test_create_session.py::test_error_when_restarting 
+[gw3] [ 70%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_workspace_rule_not_linkable 
+tests/integration/server/test_restart_session.py::test_normal_when_restarted_concurrently 
+[gw2] [ 71%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[edit-broken-setting] 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[create-hidden] 
+[gw1] [ 71%] PASSED tests/integration/server/test_create_session.py::test_error_when_restarting 
+tests/integration/server/test_reconnect_mcp.py::test_normal 
+[gw3] [ 71%] PASSED tests/integration/server/test_restart_session.py::test_normal_when_restarted_concurrently 
+tests/integration/server/test_restart_session.py::test_error_when_stopping 
+[gw1] [ 71%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal 
+[gw2] [ 72%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[create-hidden] 
+tests/integration/server/test_reconnect_mcp.py::test_normal_when_idle 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[two-calls] 
+[gw1] [ 72%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal_when_idle 
+tests/integration/server/test_reconnect_mcp.py::test_normal_when_not_needed 
+[gw1] [ 72%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal_when_not_needed 
+[gw3] [ 73%] PASSED tests/integration/server/test_restart_session.py::test_error_when_stopping 
+tests/integration/server/test_reconnect_mcp.py::test_normal_when_reconnect_failed 
+tests/integration/server/test_stop_session.py::test_normal 
+[gw1] [ 73%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal_when_reconnect_failed 
+[gw2] [ 73%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[two-calls] 
+tests/integration/server/test_reconnect_mcp.py::test_normal_when_unconfirmed 
+tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[no-call] 
+[gw3] [ 73%] PASSED tests/integration/server/test_stop_session.py::test_normal 
+tests/integration/server/test_stop_session.py::test_normal_when_waiting_last_write 
+[gw1] [ 74%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal_when_unconfirmed 
+tests/integration/server/test_reconnect_mcp.py::test_normal_when_mcp_screen_open 
+[gw3] [ 74%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_waiting_last_write 
+tests/integration/server/test_stop_session.py::test_normal_when_session_crashed 
+[gw1] [ 74%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal_when_mcp_screen_open 
+tests/integration/server/test_reconnect_mcp.py::test_normal_when_suggestion_shown 
+[gw3] [ 74%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_session_crashed 
+tests/integration/server/test_stop_session.py::test_normal_when_forced 
+[gw2] [ 75%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_user_confirmation_required[no-call] 
+[gw1] [ 75%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal_when_suggestion_shown 
+tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[no-account] 
+tests/integration/server/test_reconnect_mcp.py::test_normal_when_previous_notice_shown 
+[gw3] [ 75%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_forced 
+tests/integration/server/test_stop_session.py::test_error_when_wait_exceeds_limit 
+[gw1] [ 75%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal_when_previous_notice_shown 
+tests/integration/server/test_reconnect_mcp.py::test_normal_when_pane_narrow 
+[gw3] [ 76%] PASSED tests/integration/server/test_stop_session.py::test_error_when_wait_exceeds_limit 
+[gw1] [ 76%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal_when_pane_narrow 
+tests/integration/server/test_stop_session.py::test_normal_when_end_hook_lost[no-display] 
+tests/integration/server/test_reconnect_mcp.py::test_normal_when_mcp_tool 
+[gw1] [ 76%] PASSED tests/integration/server/test_reconnect_mcp.py::test_normal_when_mcp_tool 
+tests/integration/server/test_reconnect_mcp.py::test_error_when_input_not_empty 
+[gw2] [ 76%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[no-account] 
+[gw1] [ 77%] PASSED tests/integration/server/test_reconnect_mcp.py::test_error_when_input_not_empty 
+tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[exit-1] 
+tests/integration/server/test_reconnect_mcp.py::test_error_when_screen_blocks_input 
+[gw3] [ 77%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_end_hook_lost[no-display] 
+tests/integration/server/test_stop_session.py::test_normal_when_end_hook_lost[working] 
+[gw1] [ 77%] PASSED tests/integration/server/test_reconnect_mcp.py::test_error_when_screen_blocks_input 
+tests/integration/server/test_reconnect_mcp.py::test_error_when_reconnecting 
+[gw0] [ 78%] PASSED tests/integration/server/test_input_watch.py::test_error_when_delivery_unconfirmed 
+tests/integration/server/test_input_watch.py::test_normal_when_sent_with_draft_after_interrupt[interrupted] 
+[gw1] [ 78%] PASSED tests/integration/server/test_reconnect_mcp.py::test_error_when_reconnecting 
+tests/integration/server/test_reconnect_mcp.py::test_error_when_not_running 
+[gw1] [ 78%] PASSED tests/integration/server/test_reconnect_mcp.py::test_error_when_not_running 
+[gw3] [ 78%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_end_hook_lost[working] 
+[gw2] [ 79%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[exit-1] 
+tests/integration/server/test_reconnect_mcp.py::test_error_when_process_ended 
+tests/integration/server/test_stop_session.py::test_normal_when_start_hook_missing 
+tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[timeout] 
+[gw1] [ 79%] PASSED tests/integration/server/test_reconnect_mcp.py::test_error_when_process_ended 
+tests/integration/server/test_reconnect_mcp.py::test_error_when_session_unknown 
+[gw1] [ 79%] PASSED tests/integration/server/test_reconnect_mcp.py::test_error_when_session_unknown 
+tests/integration/server/test_reconnect_mcp.py::test_error_when_paste_fails 
+[gw0] [ 79%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_sent_with_draft_after_interrupt[interrupted] 
+tests/integration/server/test_input_watch.py::test_normal_when_sent_with_draft_after_interrupt[reply-missing] 
+[gw1] [ 80%] PASSED tests/integration/server/test_reconnect_mcp.py::test_error_when_paste_fails 
+[gw3] [ 80%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_start_hook_missing 
+tests/integration/server/test_stop_session.py::test_normal_when_child_claude_ended_before_response 
+tests/integration/server/test_preview_session.py::test_normal 
+[gw1] [ 80%] PASSED tests/integration/server/test_preview_session.py::test_normal 
+tests/integration/server/test_preview_session.py::test_normal_when_restart_failed 
+[gw1] [ 80%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_restart_failed 
+tests/integration/server/test_preview_session.py::test_normal_when_launch_record_missing 
+[gw1] [ 81%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_launch_record_missing 
+tests/integration/server/test_preview_session.py::test_normal_when_closed 
+[gw1] [ 81%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_closed 
+[gw3] [ 81%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_child_claude_ended_before_response 
+tests/integration/server/test_stop_session.py::test_normal_when_child_claude_started_while_idle 
+tests/integration/server/test_preview_session.py::test_normal_when_background_waiting[waiting] 
+[gw1] [ 82%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_background_waiting[waiting] 
+[gw0] [ 82%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_sent_with_draft_after_interrupt[reply-missing] 
+tests/integration/server/test_preview_session.py::test_normal_when_background_waiting[responding] 
+tests/integration/server/test_input_watch.py::test_normal_when_first_message_remains[no-sends] 
+[gw3] [ 82%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_child_claude_started_while_idle 
+tests/integration/server/test_stop_session.py::test_normal_when_stopped_concurrently 
+[gw2] [ 82%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[timeout] 
+tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[not-json] 
+[gw1] [ 83%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_background_waiting[responding] 
+tests/integration/server/test_preview_session.py::test_normal_when_background_waiting[other-session] 
+[gw1] [ 83%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_background_waiting[other-session] 
+tests/integration/server/test_preview_session.py::test_normal_when_unidentified[unidentified] 
+[gw1] [ 83%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_unidentified[unidentified] 
+tests/integration/server/test_preview_session.py::test_normal_when_unidentified[responding] 
+[gw3] [ 83%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_stopped_concurrently 
+tests/integration/server/test_stop_session.py::test_normal_when_process_exits_late 
+[gw1] [ 84%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_unidentified[responding] 
+tests/integration/server/test_preview_session.py::test_normal_when_unidentified[draft] 
+[gw0] [ 84%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_first_message_remains[no-sends] 
+tests/integration/server/test_input_watch.py::test_normal_when_first_message_remains[send] 
+[gw1] [ 84%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_unidentified[draft] 
+[gw2] [ 84%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[not-json] 
+tests/integration/server/test_preview_session.py::test_normal_when_source_unreachable 
+tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[no-verdict] 
+[gw1] [ 85%] PASSED tests/integration/server/test_preview_session.py::test_normal_when_source_unreachable 
+tests/integration/server/test_preview_session.py::test_error_when_host_rejected 
+[gw3] [ 85%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_process_exits_late 
+[gw1] [ 85%] PASSED tests/integration/server/test_preview_session.py::test_error_when_host_rejected 
+tests/integration/server/test_stop_session.py::test_normal_when_forced_while_stopping 
+tests/integration/server/test_stop_notify.py::test_normal 
+[gw1] [ 85%] PASSED tests/integration/server/test_stop_notify.py::test_normal 
+[gw3] [ 86%] PASSED tests/integration/server/test_stop_session.py::test_normal_when_forced_while_stopping 
+tests/integration/server/test_stop_notify.py::test_normal_when_forced 
+tests/integration/server/test_stop_session.py::test_error_when_restarting 
+[gw2] [ 86%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_judgement_unavailable[no-verdict] 
+[gw1] [ 86%] PASSED tests/integration/server/test_stop_notify.py::test_normal_when_forced 
+tests/integration/server/test_permission_dialog.py::test_error_when_dialog_not_closed 
+tests/integration/server/test_stop_notify.py::test_normal_when_session_crashed 
+[gw0] [ 87%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_first_message_remains[send] 
+tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[delivered] 
+[gw1] [ 87%] PASSED tests/integration/server/test_stop_notify.py::test_normal_when_session_crashed 
+[gw3] [ 87%] PASSED tests/integration/server/test_stop_session.py::test_error_when_restarting 
+tests/integration/server/test_usage_watch.py::test_normal 
+tests/integration/server/test_stop_notify.py::test_normal_when_session_ended 
+[gw1] [ 87%] PASSED tests/integration/server/test_stop_notify.py::test_normal_when_session_ended 
+tests/integration/server/test_stop_notify.py::test_normal_when_cleared 
+[gw3] [ 88%] PASSED tests/integration/server/test_usage_watch.py::test_normal 
+tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account 
+[gw1] [ 88%] PASSED tests/integration/server/test_stop_notify.py::test_normal_when_cleared 
+[gw0] [ 88%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[delivered] 
+tests/integration/server/test_stop_notify.py::test_normal_when_webhook_not_configured 
+tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[interrupted] 
+[gw3] [ 88%] PASSED tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account 
+tests/integration/server/test_usage_watch.py::test_normal_when_release_off 
+[gw1] [ 89%] PASSED tests/integration/server/test_stop_notify.py::test_normal_when_webhook_not_configured 
+tests/integration/server/test_stop_notify.py::test_normal_when_closed_while_stopping 
+[gw2] [ 89%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_dialog_not_closed 
+tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[judging] 
+[gw3] [ 89%] PASSED tests/integration/server/test_usage_watch.py::test_normal_when_release_off 
+[gw0] [ 89%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[interrupted] 
+tests/integration/server/test_usage_watch.py::test_normal_when_balancer_unreachable 
+tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[empty-input] 
+[gw1] [ 90%] PASSED tests/integration/server/test_stop_notify.py::test_normal_when_closed_while_stopping 
+tests/integration/server/test_stop_notify.py::test_error_when_stop_failed 
+[gw3] [ 90%] PASSED tests/integration/server/test_usage_watch.py::test_normal_when_balancer_unreachable 
+tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[task] 
+[gw2] [ 90%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[judging] 
+[gw0] [ 91%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[empty-input] 
+tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[selected-open] 
+tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[no-record] 
+[gw1] [ 91%] PASSED tests/integration/server/test_stop_notify.py::test_error_when_stop_failed 
+tests/integration/server/test_stop_notify.py::test_error_when_stop_failed_but_alive 
+[gw3] [ 91%] PASSED tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[task] 
+tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[cron] 
+[gw0] [ 91%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[no-record] 
+[gw2] [ 92%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[selected-open] 
+[gw1] [ 92%] PASSED tests/integration/server/test_stop_notify.py::test_error_when_stop_failed_but_alive 
+tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[screen-unreadable] 
+tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[selected-closed] 
+tests/integration/server/test_stop_notify.py::test_error_when_send_failed 
+[gw3] [ 92%] PASSED tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[cron] 
+tests/integration/server/test_preview_session_restart.py::test_normal 
+[gw3] [ 92%] PASSED tests/integration/server/test_preview_session_restart.py::test_normal 
+tests/integration/server/test_preview_session_restart.py::test_error_when_restarting 
+[gw3] [ 93%] PASSED tests/integration/server/test_preview_session_restart.py::test_error_when_restarting 
+[gw1] [ 93%] PASSED tests/integration/server/test_stop_notify.py::test_error_when_send_failed 
+tests/integration/server/test_preview_session_restart.py::test_error_when_origin_rejected 
+tests/integration/server/test_crash_watch.py::test_normal 
+[gw3] [ 93%] PASSED tests/integration/server/test_preview_session_restart.py::test_error_when_origin_rejected 
+tests/integration/server/test_preview_session_restart.py::test_normal_when_account_switched 
+[gw0] [ 93%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupted[screen-unreadable] 
+tests/integration/server/test_input_watch.py::test_normal_when_user_text_without_send[after-first-message] 
+[gw3] [ 94%] PASSED tests/integration/server/test_preview_session_restart.py::test_normal_when_account_switched 
+tests/integration/server/test_preview_session_restart.py::test_error_when_account_missing 
+[gw2] [ 94%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[selected-closed] 
+[gw3] [ 94%] PASSED tests/integration/server/test_preview_session_restart.py::test_error_when_account_missing 
+tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[confirmation-unsent] 
+[gw1] [ 94%] PASSED tests/integration/server/test_crash_watch.py::test_normal 
+tests/integration/server/test_crash_watch.py::test_normal_when_restarting 
+[gw0] [ 95%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_user_text_without_send[after-first-message] 
+tests/integration/server/test_input_watch.py::test_normal_when_user_text_without_send[only-user-text] 
+[gw1] [ 95%] PASSED tests/integration/server/test_crash_watch.py::test_normal_when_restarting 
+[gw2] [ 95%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[confirmation-unsent] 
+[gw0] [ 96%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_user_text_without_send[only-user-text] 
+tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[confirmation-sent] 
+tests/integration/server/test_input_watch.py::test_error_when_first_message_not_confirmed 
+[gw2] [ 96%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_server_restarted[confirmation-sent] 
+tests/integration/server/test_permission_dialog.py::test_error_when_webhook_not_configured[safe] 
+[gw0] [ 96%] PASSED tests/integration/server/test_input_watch.py::test_error_when_first_message_not_confirmed 
+tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupt_lost 
+[gw2] [ 96%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_webhook_not_configured[safe] 
+tests/integration/server/test_permission_dialog.py::test_error_when_webhook_not_configured[dangerous] 
+[gw0] [ 97%] PASSED tests/integration/server/test_input_watch.py::test_normal_when_first_message_interrupt_lost 
+[gw2] [ 97%] PASSED tests/integration/server/test_permission_dialog.py::test_error_when_webhook_not_configured[dangerous] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_watched_during_notification[input] 
+[gw2] [ 97%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_watched_during_notification[input] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_watched_during_notification[stopped] 
+[gw2] [ 97%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_watched_during_notification[stopped] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[judging-stopped] 
+[gw2] [ 98%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[judging-stopped] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[judging-crashed] 
+[gw2] [ 98%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[judging-crashed] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[judging-close-pending] 
+[gw2] [ 98%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[judging-close-pending] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[judging-other-session] 
+[gw2] [ 98%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[judging-other-session] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[selected-stopped] 
+[gw2] [ 99%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[selected-stopped] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[selected-crashed] 
+[gw2] [ 99%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[selected-crashed] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[selected-close-pending] 
+[gw2] [ 99%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[selected-close-pending] 
+tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[selected-other-session] 
+[gw2] [100%] PASSED tests/integration/server/test_permission_dialog.py::test_normal_when_session_not_watched[selected-other-session] 
+
+======================= 378 passed in 589.57s (0:09:49) ========================
+終了コード: 0

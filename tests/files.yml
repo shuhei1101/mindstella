@@ -387,7 +387,7 @@ files:
   - topic:確認画面
 - path: integration/server/response_helpers.py
   name: 応答の記録の結合テストの補助
-  description: 応答の記録（response.json）と、待っている作業の値を作る・読み書きする補助。応答の終わりや、待っている作業を使用する結合テストの準備を変更する際に参照する。
+  description: 応答の記録（response.json）・起動メッセージの状況（first-message.json）と、待っている作業の値を作る・読み書きする補助。応答の終わりや、待っている作業を使用する結合テストの準備を変更する際に参照する。
   tags:
   - tool:pytest
   - topic:ヘルパー
@@ -588,7 +588,7 @@ files:
   - topic:結合テスト
 - path: integration/server/test_input_watch.py
   name: 動いていないセッションの見回りの結合テスト
-  description: 動いていないセッションの見回り（取り込んでいない送信の通知の入力のやり直しと、動かせないことの通知）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  description: 動いていないセッションの見回り（取り込んでいない送信の通知の入力のやり直し・残った起動メッセージの確定と、動かせないことの通知）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
   - tool:pytest
   - topic:結合テスト
@@ -1338,6 +1338,18 @@ files:
   - topic:ID
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/ids.py
+    type: tests
+- path: unit/scripts/test_first_message_records.py
+  name: 起動メッセージの状況の記録の単体テスト
+  description: first_message_records.py（起動メッセージの状況の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:入力
+  - topic:起動
+  - topic:状態
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/first_message_records.py
     type: tests
 - path: unit/scripts/test_input_records.py
   name: 入力の状況の記録の単体テスト

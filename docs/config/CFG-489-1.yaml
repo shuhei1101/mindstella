@@ -640,7 +640,7 @@ settings:
     type: str
     required: false
     description: 動いていないセッションと、許可の確認画面で止まったセッションを見回る間隔の秒数を上書きする
-    missing: 取り込んでいない送信があるのに動いていない MindStella のセッションと、許可の確認画面で止まった MindStella のセッションを見回る間隔の秒数を上書きする
+    missing: 取り込んでいない送信か残った起動メッセージがあるのに動いていない MindStella のセッションと、許可の確認画面で止まった MindStella のセッションを見回る間隔の秒数を上書きする
     env_var: MINDSTELLA_INPUT_WATCH_INTERVAL
     refs:
       - to: IF-1086-1
@@ -668,7 +668,7 @@ settings:
     file: 環境変数
     type: str
     required: false
-    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数を上書きする
+    description: 応答が止まってから、届いていない通知か起動メッセージの確定と、止まった理由の特定を始めるまでの秒数を上書きする
     missing: |-
       `claude_input.stall.timeout_sec` の値を使用する。
       許可の確認画面が開いてから、判断を始めるまでの秒数にも使用する
@@ -1300,7 +1300,7 @@ settings:
     file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
-    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数
+    description: 応答が止まってから、届いていない通知か起動メッセージの確定と、止まった理由の特定を始めるまでの秒数
     missing: 許可の確認画面（自動の拒否の秒読みがあるものを除く）が開いてから、判断を始めるまでの秒数にも使用する
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     reload: restart

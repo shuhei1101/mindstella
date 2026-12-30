@@ -6509,3 +6509,21 @@ files:
   tags:
   - topic:pr
   - pr:1122
+- path: 1128/README.md
+  name: 'PR #1128 目次と概要'
+  description: 'PR #1128「現在の Sprint の 2 件の束（結合テストの層への parallelism の追加・入力欄に残った起動メッセージの確定）」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1128
+- path: 1128/要件.mark.md
+  name: 'PR #1128 要件と変更箇所の由来'
+  description: 'PR #1128「現在の Sprint の 2 件の束（結合テストの層への parallelism の追加・入力欄に残った起動メッセージの確定）」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1128
+- path: 1128/サーバー.mark.md
+  name: 'PR #1128 サーバーの計画書'
+  description: 'PR #1128「現在の Sprint の 2 件の束（結合テストの層への parallelism の追加・入力欄に残った起動メッセージの確定）」のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1128

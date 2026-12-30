@@ -1,0 +1,103 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: changed
+    detail: 送信の有無によらず、入力欄に残った起動メッセージを見つけて確定し、作業を始める場面を追加
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: following
+    detail: 起動の後の入力の呼び名を「起動メッセージ」に統一。手順と結果は変わらない
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: following
+    detail: 再起動の後の入力の呼び名を「起動メッセージ」に統一。手順と結果は変わらない
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 送信したコメントの届き方と、書きかけの文がある場合に入力しないことは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1118-1.yaml
+    impact: run_only
+    detail: 許可の確認画面が開いている間に入力しないことは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1065-1.yaml
+    impact: run_only
+    detail: 接続のやり直しの手順と結果は変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: none
+    detail: 話し合いの流れの連鎖は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-604-1.yaml
+    impact: following
+    detail: 起動の後の入力の呼び名を「起動メッセージ」に統一。手順と結果は変わらない
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
+docs:
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: TL-3・TL-4 に parallelism を追加し、TL-3 の run_one のプレースホルダと run_all の対象フォルダを変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T19:45:00.189643+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 見回る間隔と、動いていないと判定するまでの時間の説明に、起動メッセージの確定の遅れ（最大約 150 秒）と内訳を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T19:45:00.189643+00:00'
+  - page: docs/library/LIB-489-4.yaml
+    new: false
+    change: 割り込みで入力欄に戻った 1 行の起動メッセージの表示の動作確認の結果を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:51:03.276465+00:00'
+  - page: docs/glossary/GLO-1076-1.yaml
+    new: false
+    change: 起動メッセージの用語を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:39:12.141429+00:00'
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    new: false
+    change: 起動メッセージを確定できない場合の通知の説明を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T19:45:00.189643+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 『入力できなかったコメントのやり直し』に、起動メッセージが入力欄に残った場合の動きを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T19:45:00.189643+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 環境変数 `MINDSTELLA_DISCORD_WEBHOOK_FILE` の説明に、起動後の作業を始められないことの通知を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T19:45:04.978523+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: 見回る間隔と、動いていないと判定するまでの時間の説明に、起動メッセージの確定を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T20:01:19.229732+00:00'
+scope_out:
+  - item: テスト実行方法の lint 以外の層への limits（メモリと時間の上限）の追加
+    reason: 対象が lint 以外の全ての層に及び、#1034 の報告と別の事象のため（論点の記録 DP-3717）
+    plan: '#1123'
+  - item: テスト実行方法の層ごとの実行場所の記載
+    reason: '#1034 の完了後に対応する別の Issue のため'
+    plan: '#530'
+  - item: 起動メッセージが Enter で確定されなかった理由の特定
+    reason: 残っている記録から特定できず、要望は理由によらず作業が始まることのため
+    plan: none

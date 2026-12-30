@@ -7,6 +7,7 @@ lead: MindStella のセッションのフックが送信する出来事（起動
 idempotent: true
 side_effects: |-
   `interrupt` と `prompt_submit` で、`input-watch.json` の `last_input`・`last_interrupt`・`notifications` を書き換える。
+  `interrupt` と `prompt_submit` で、`first-message.json` の `status`・`response`・`notifications` を書き換える。
   `response.json` を、作成・書き換え・削除する（制約「応答の終わりと待っている作業の記録」）。
   `session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。
   `session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。
@@ -87,7 +88,7 @@ request:
     required: false
     default: なし（記録しない）
     location: body
-    description: Interrupt のフックの入力の `prompt_id`（止めた応答の ID）
+    description: UserPromptSubmit と Interrupt のフックの入力の `prompt_id`（始まる応答か、止めた応答の ID）
   - name: balancer_account
     type: str | None
     required: false
@@ -283,6 +284,22 @@ constraints:
       プロンプトファイル `content/prompts/session-stop.yaml` から描く。
       まだ取り込んでいないコメントの件数と、利用者が案を選んだ検討事項の件数（0 件の種類は省く）、それぞれの取得に使用するツール（`threads`・`user_choices`）、返信か取り込みをしてから終えることの指示を持つ。
       件数は、制約「応答の終了を止める判定」の ⑥ に該当する送信の件数にする
+  - item: 起動メッセージの状況の記録
+    constraint: |-
+      `first-message.json` がある場合のみ、`session.json` の鍵の中で、次の表のとおり書き換える。
+
+      | 出来事 | 条件 | 書き換え |
+      | --- | --- | --- |
+      | `prompt_submit` | `status` が `pending` で、`prompt_head` が起動メッセージで始まる | `status` を `delivered`、`response.prompt_id` を送信された `prompt_id` にする |
+      | `interrupt` | `status` が `delivered`、`source` が `user` で、`prompt_id` が `response.prompt_id` と同じ | `status` を `interrupted` にする |
+
+      どちらの行でも、新規の送信があれば、『動いていないセッションの見回り』の制約「新規の送信が届いたときの初期化」を適用する。
+      `input-watch.json` が無く、取り込んでいない送信がある場合も、新規の送信に該当する。
+      割り込みの前の送信を記録し、Interrupt が届かない場合も、割り込みの後の送信と区別するためである。
+      取り込んでいない送信は、`session.json` の鍵を取る前に求める。
+      参照できない場合は、`input-watch.json` を書き換えず、失敗をログに記録する。
+      `prompt_submit` に `prompt_id` が無ければ、`response` は `null` のままにする。
+      `status` を変える場合は、`notifications` を空にする
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -1012,13 +1029,53 @@ flows:
       - '`responding` が偽で、`last_end.type` が `stop`'
       - 常駐サーバーのログに、判定に失敗したことの行がある
     test: test_error_when_block_undecidable
+  - name: 正常系（起動メッセージの応答）
+    summary: 起動メッセージの応答の始まりと割り込みを、first-message.json に記録する
+    setup:
+      - name: Mock
+        description: なし（HTTP のクライアントで送信する）
+      - name: 常駐サーバー
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 状態
+        description: '`status` が `pending` の `first-message.json` と、取り込み待ちのスレッド 1 件'
+        notes: '`input-watch.json` は無い（場合 4 を除く）'
+      - name: 出来事
+        description: '場合 1: 起動メッセージの `prompt_submit` の後に、同じ `prompt_id` の `interrupt`'
+        notes: '`parametrize` で 4 つを分ける。`interrupt` の `source` は `user`'
+      - name: 出来事の補足
+        description: '場合 2: 起動メッセージの `prompt_submit` の後に、別の `prompt_id` の `interrupt`'
+      - name: 出来事の補足 2
+        description: '場合 3: ほかの文の `prompt_submit` の後に、同じ `prompt_id` の `interrupt`'
+      - name: 出来事の補足 3
+        description: '場合 4: 起動メッセージの `prompt_submit` のみ'
+        notes: '`input-watch.json` があり、`last_input.sends` は別の書き込み、`last_input.delivered` は真'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        participant ST as 状態のフォルダ
+        クライアント->>API: prompt_submit（prompt_head・prompt_id）
+        API->>ST: first-message.json と input-watch.json を書き換える
+        クライアント->>API: interrupt（source: user・prompt_id）
+        API->>ST: 同じ応答なら first-message.json を書き換える
+        API-->>クライアント: 200 recorded: true
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`status` が、場合 1 は `interrupted`、場合 2 と場合 4 は `delivered`、場合 3 は `pending` になる'
+      - 場合 1 と場合 2 の `response.prompt_id` が、`prompt_submit` で送信した値になる
+      - 場合 3 を除き、`last_input.sends` がスレッドの書き込み 1 件を持ち、`last_input.delivered` が偽になる
+      - 場合 3 では、`input-watch.json` が作成されない
+    test: test_normal_when_first_message_responded
 refs:
   - to: IF-531-7
     type: references
     when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
-  - to: IF-568-1
-    type: references
-    when: 『作業の完了の通知』の入出力とフローを確認する場合
   - to: IF-570-1
     type: references
     when: 『停止の通知』の入出力とフローを確認する場合
@@ -1037,6 +1094,9 @@ refs:
   - to: IF-1086-1
     type: references
     when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
+  - to: DATA-1128-1
+    type: references
+    when: 『起動メッセージの状況』のキーを確認する場合
 callers:
   - IF-531-7#
 test_file: tests/integration/server/test_session_events.py

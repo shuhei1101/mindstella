@@ -18,6 +18,8 @@ from launch_fixtures import PLUGIN_DIR
 from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, write_original
 from session_fixtures import FIRST_INPUT, SessionWorld, wait_until
 
+from .response_helpers import read_first_message
+
 # 進め方の文書
 FLOW = {"source": "aituber", "doc": "flow-script"}
 
@@ -184,6 +186,7 @@ def test_normal(session_world: SessionWorld) -> None:
     )
     assert body["account"] == session["claude_config_dir"] == expected_account
     wait_until(lambda: FIRST_INPUT in world.inputs())
+    assert read_first_message(world.session_file(workspace_id))["session"] == body["session"]
     assert {path: path.read_bytes() for path in claude_jsons} == claude_jsons
 
 
