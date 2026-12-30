@@ -682,14 +682,14 @@ tables:
     datastore: JSON
     summary: MindStella のセッションで開いている許可の確認画面 1 つについての、判断の進み具合の記録。見回りが、判断と選択と通知を重ねて実行しないかの判定に使用する
     scale: ワークスペースごとに 0〜1 件
-    deletion: 記録した確認画面が閉じたことを見回りが確認し、`notice` が `null` か、`notice.finished` が真になった時点で削除する。`confirmation_requested` では、送信を終えていなくても、画面が閉じたら通知せずに削除する。別の確認画面に変わった場合は、同じ条件で、新規の記録に置き換える
+    deletion: 記録した確認画面が閉じたことを、見回りか判断のスレッドが確認し、`notice` が `null` か、`notice.finished` が真になった時点で削除する。`confirmation_requested` では、送信を終えていなくても、画面が閉じたら通知せずに削除する。MindStella のセッションが見回る対象でなくなった場合と、`session` が `session.json` と違う場合も、画面が閉じた場合と同じ扱いにする。別の確認画面に変わった場合は、同じ条件で、新規の記録に置き換える
     access: キー（ワークスペースの ID）
     columns:
       - name: session
         title: MindStella のセッションの ID
         type: string
         not_null: true
-        description: 記録の対象の MindStella のセッション。`session.json` の `session` と違う場合は、記録が無いものとして扱う
+        description: 記録の対象の MindStella のセッション。`session.json` の `session` と違う場合は、残っている救助エージェントの終了と、送信を終えていない許可の通知を済ませて削除し、今の画面の記録としては使用しない
         example: S-3f2a9c1e8b7d
       - name: dialog
         title: 確認画面
