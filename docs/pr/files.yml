@@ -6491,3 +6491,9 @@ files:
   tags:
   - topic:pr
   - pr:1121
+- path: 1122/README.md
+  name: 'PR #1122 目次と概要'
+  description: 'PR #1122「AI Monitor v0.4.0 の配布物へ追従する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1122
