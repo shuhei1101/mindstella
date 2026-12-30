@@ -19,6 +19,7 @@ direct_commit:
     - interface
     - agent
     - launch
+    - layout
     - screen
     - component
     - data
@@ -188,6 +189,21 @@ documents:
     metadata:
       name: title
       description: lead
+      visibility: visibility
+  - id: layout
+    title: フォルダ構成
+    paths: ["docs/layout/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/layout.schema.yaml
+      ref: design-schemas/v17.0.0
+    metadata:
+      name: title
+      description: lead
+      tags: tags[].name
+      main_tags: tags[main].name
+      related: refs
       visibility: visibility
   - id: rule
     title: 規約
@@ -359,6 +375,7 @@ nav:
           items:
             - auto: {document: architecture, filter: {not: {field: kind, op: eq, values: [index]}}}
             - auto: {document: nonfunctional, filter: {not: {field: kind, op: eq, values: [index]}}}
+            - auto: {document: layout, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: シナリオ
           items:
             - auto: {document: scenario, filter: {not: {field: kind, op: eq, values: [index]}}}

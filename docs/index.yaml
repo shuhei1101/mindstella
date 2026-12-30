@@ -19,6 +19,8 @@ items:
     summary: ワークスペースと常駐サーバーの状態のファイルが持つキー
   - page: architecture/
     summary: システム全体構成（サブシステムと外部システムとの境界）
+  - page: layout/
+    summary: リポジトリのフォルダとファイルの構成
   - page: nonfunctional/
     summary: 外部の制約から逆算したアプリ側の決定値（非機能要件テストの元）
   - page: external-api/

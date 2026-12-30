@@ -1,0 +1,4 @@
+summary: リポジトリのフォルダとファイルの構成
+items:
+- page: LAY-1131-1.yaml
+  summary: リポジトリのフォルダとファイルの構成と、git で管理しないもの
