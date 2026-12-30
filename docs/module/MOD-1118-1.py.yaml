@@ -2,6 +2,8 @@ id: MOD-1118-1
 title: サーバー / 確認画面への対応 / dialog_screen.py
 lead: ペインの画面が許可の確認画面かを判定し、操作の内容・理由・選択肢・識別値を求める。会話の記録と設定は参照しない。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_dialog_screen.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -54,7 +56,7 @@ data_models:
         description: 自動の拒否の秒読みがあるか
       - name: text
         type: str
-        description: 確認画面の表示の範囲を、空白 1 つでつないだ文字列。秒読みの文を除く。理由の文言の検索に使用する
+        description: 確認画面の表示の範囲を、空白 1 つでつないだ文字列。秒読みの文と、選択中の選択肢のマーカーを除く。理由の文言の検索に使用する
       - name: fingerprint
         type: str
         description: '`text` の SHA-256 の先頭 16 桁'
@@ -128,10 +130,10 @@ functions:
         expected: '`hidden_lines` が 12、`has_heading` が偽'
       - name: test_parse_dialog_when_countdown
         case: 正常
-        summary: 秒読みの文を識別値と理由に含めない
-        condition: '`parametrize`: 同じ操作の `1:59` と `0:31` / 秒読みの文がある画面と無い画面 / 折り返した秒読みの文 / 別のコマンド'
+        summary: 秒読みの文と選択中のマーカーを、識別値と理由に含めない
+        condition: '`parametrize`: 同じ操作の `1:59` と `0:31` / 秒読みの文がある画面と無い画面 / 折り返した秒読みの文 / 別の選択肢に移動した画面 / 別のコマンド'
         mock: なし
-        expected: '識別値が同じ / 識別値と `reason` が同じで、`has_countdown` のみが異なる / 識別値が同じ / 識別値が異なる'
+        expected: '識別値が同じ / 識別値と `reason` が同じで、`has_countdown` のみが異なる / 識別値が同じ / 識別値が同じ / 識別値が異なる'
 refs:
   - IF-1118-1#
   - LIB-489-4#

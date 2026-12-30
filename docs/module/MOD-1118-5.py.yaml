@@ -2,6 +2,8 @@ id: MOD-1118-5
 title: サーバー / 確認画面への対応 / dialog_records.py
 lead: 許可の確認画面についての判断の進み具合（`permission-dialog.json`）を、型を付けて読み書きする。画面とプロセスは扱わない。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_dialog_records.py
 data_models:
   - name: DialogId
     title: 確認画面の識別

@@ -2,6 +2,8 @@ id: MOD-1118-8
 title: サーバー / 確認画面への対応 / dialog_rescue.py
 lead: 見回りごとに、確認画面と記録から次の動作を決め、判断・通知・後始末のスレッドを始める。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_dialog_rescue.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -63,11 +65,11 @@ classes:
             passing: injected
             description: 今の時刻
           - name: home
-            type: Path
+            type: Path | None
             required: false
-            default: Path.home()
+            default: None
             passing: injected
-            description: 利用者のホームのフォルダ
+            description: 利用者のホームのフォルダ。省いた場合は `Path.home()`
         returns:
           type: None
           description: なし
@@ -196,6 +198,35 @@ classes:
         returns:
           type: None
           description: なし
+functions:
+  - name: _target_of
+    title: 画面と会話の記録の場所を作る
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_rescue.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: internal
+    summary: '`session.json` の値から宛先を作る。`socket`・`claude_config_dir` が無ければ、既定の場所にする'
+    args:
+      - name: current
+        type: SessionState
+        required: true
+        passing: positional
+        description: 今の `session.json` の値
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+    returns:
+      type: InputTarget
+      description: 宛先
+    unit_tests:
+      - name: test_target_of
+        case: 正常
+        summary: 設定のフォルダとソケットが無ければ、既定の場所にする
+        condition: '`parametrize`: どちらもある / どちらも無い'
+        mock: なし
+        expected: 記録の値 / `DEFAULT_CONFIG_DIR` と `default_socket` の値
 refs:
   - IF-1118-1#
   - IF-1086-1#

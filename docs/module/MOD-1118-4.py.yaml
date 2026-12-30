@@ -2,6 +2,8 @@ id: MOD-1118-4
 title: サーバー / 確認画面への対応 / dialog_guard.py
 lead: 確認画面の操作について、必ず利用者に確認する操作かと、変更の対象が許可できる場所にあるかを、救助エージェントを使用せずに判定する。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_dialog_guard.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -112,7 +114,9 @@ functions:
            - 変更先を特定できないか、今あるフォルダでない
            - `cd` が、括弧・ループ・条件分岐の中か、`|`・`&` で区切られた区間にある
            - `cd` の前が `&&`・`||` で、削除のコマンドが同じ `&&` の並びの中に無い
-           - `pushd`・`popd` がある
+           - `pushd`・`popd`・`eval`・`source`・`.` がある
+           - ヒアドキュメントがある（本文の行を、コマンドと区別できない）
+         - `..` を含むパスは、シンボリックリンクを解決したフォルダからたどる
          - `rm`・`rmdir` の場合、オプションとリダイレクトを除いた引数を対象にする。`~`・`$HOME`・`${HOME}` は展開する。末尾に `/` があるパスは `unknown`、ほかは `delete` にする
       3. `Bash` で次のどれかに該当すれば、`resolved` を偽にする
          - コマンドを解析できない（引用符が閉じていない など）
@@ -123,15 +127,27 @@ functions:
       - name: test_find_targets
         case: 正常
         summary: 削除先と編集の対象を絶対パスにする
-        condition: '`parametrize`: `rm -f a b` / `cd sub && rm x` / `rm -rf ~/x $HOME/y` / `rm -rf dir/*` / `sudo rm /x; rmdir y` / `/bin/rm x` / `X=1 command rm x` / `for d in a b; do rm -rf x; done` / `if true; then rm x; else rmdir y; fi` / `rm x 2>/dev/null` / `rm link/` / `Write` / `NotebookEdit` / MCP のツール'
+        condition: '`parametrize`: `rm -f a b` / `cd sub && rm x` / `rm -rf ~/x $HOME/y` / `rm -rf dir/*` / `sudo rm /x; rmdir y` / `/bin/rm x` / `X=1 command rm x` / `for d in a b; do rm -rf x; done` / `if true; then rm x; else rmdir y; fi` / `rm x 2>/dev/null` / `rm x > log 2>&1` / `rm link/` / `rm -- -x`'
         mock: なし
         expected: 絶対パスと種類が期待どおりで、`resolved` が真
+      - name: test_find_targets_when_not_bash
+        case: 正常
+        summary: 編集の対象を絶対パスにする
+        condition: '`parametrize`: `Write` / `NotebookEdit` / MCP のツール'
+        mock: なし
+        expected: 入力のパス / 入力のパス / 空。どれも `resolved` が真
       - name: test_find_targets_when_unresolved
         case: 正常
         summary: 特定できない削除先を示す
-        condition: '`parametrize`: `rm $X` / `rm $(ls)` / `rm {a,b}` / `cd $D && rm x` / `find . -exec rm {} +` / `ls | xargs rm` / `bash -c ''rm x''` / `(cd /tmp/x && rm a); rm -rf *` / `cd /tmp/x & rm -rf *` / `if false; then cd /tmp/x; fi; rm -rf *` / `for d in a b; do cd $d; rm -rf *; done` / `false && cd /tmp/x; rm -rf *` / 無いフォルダへの `cd /tmp/none; rm -rf *` / `pushd /tmp/x; rm -rf a` / `rm "a` / `while read f; do rm; done`'
+        condition: '`parametrize`: `rm $X` / `rm $(ls)` / `rm {a,b}` / `cd $D && rm x` / `find . -exec rm {} +` / `ls | xargs rm` / `bash -c ''rm x''` / `(cd /tmp/x && rm a); rm -rf *` / `cd /tmp/x & rm -rf *` / `if false; then cd /tmp/x; fi; rm -rf *` / `for d in a b; do cd $d; rm -rf *; done` / `false && cd /tmp/x; rm -rf *` / 無いフォルダへの `cd /tmp/none; rm -rf *` / `pushd /tmp/x; rm -rf a` / `eval ''cd /tmp''; rm -rf a` / 本文に `cd /tmp` を含むヒアドキュメントの後の `rm -rf a` / `rm "a` / `while read f; do rm; done`'
         mock: なし
         expected: '`resolved` が偽'
+      - name: test_find_targets_when_parent
+        case: 正常
+        summary: '`..` は、リンクを解決したフォルダからたどる'
+        condition: 外のフォルダを指すリンクへ `cd` した後の `rm ../x`
+        mock: なし
+        expected: リンク先の親のフォルダの `x`
   - name: is_critical_path
     title: 重要なパスかを判定する
     kind: 関数
@@ -194,9 +210,15 @@ functions:
       - name: test_is_in_scope
         case: 正常
         summary: リンクを解決した場所で判定する
-        condition: '`parametrize`: ワークスペースの中 / 一時フォルダの中 / まだ無いファイル / `/dev/null` / ワークスペース自体がリンク / 外 / 外へのリンクの編集 / 外へのリンクの下への作成 / 外へのリンク自体の削除 / 外へのリンクの種類が `unknown` / 外へのリンクに一致する `*` の編集 / 循環するリンク'
+        condition: '`parametrize`: ワークスペースの中 / 一時フォルダの中 / まだ無いファイル / `/dev/null` / 外 / 外へのリンクの編集 / 外へのリンクの下への作成 / 外へのリンク自体の削除 / 外へのリンクの種類が `unknown` / 外へのリンクに一致する `*` の編集 / 外へのリンクの下の `*` の削除 / 循環するリンク'
         mock: なし
-        expected: 真 / 真 / 真 / 真 / 真 / 偽 / 偽 / 偽 / 真 / 偽 / 偽 / 偽
+        expected: 真 / 真 / 真 / 真 / 偽 / 偽 / 偽 / 真 / 偽 / 偽 / 偽 / 偽
+      - name: test_is_in_scope_when_workspace_is_link
+        case: 正常
+        summary: ワークスペース自体がリンクでも、解決してから比べる
+        condition: ワークスペースのパスがリンクで、対象は解決後のパス
+        mock: なし
+        expected: 真
   - name: confirmation_reason
     title: 必ず利用者に確認する理由を求める
     kind: 関数

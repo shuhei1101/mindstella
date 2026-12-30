@@ -2,6 +2,8 @@ id: MOD-1118-2
 title: サーバー / 確認画面への対応 / tool_calls.py
 lead: 今の会話の記録とサブエージェントの記録から、結果がまだ無いツールの呼び出しを集め、確認画面の内容と一致するものを求める。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_tool_calls.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -21,6 +23,11 @@ diagrams:
 
       <!-- /map -->
 data_models:
+  - name: TranscriptSignature
+    title: 会話の記録の値
+    container: plugins/mindstella/skills/mindmap/scripts/tool_calls.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: 会話の記録が前回から変わったかを見分ける値。ファイルごとのパス・大きさ・更新時刻（ナノ秒）の並び（`tuple[tuple[Path, int, int], ...]` の型エイリアス）
   - name: ToolCall
     title: ツールの呼び出し
     container: plugins/mindstella/skills/mindmap/scripts/tool_calls.py
@@ -98,7 +105,7 @@ functions:
         passing: positional
         description: '`transcript_files` の結果'
     returns:
-      type: tuple[tuple[Path, int, int], ...]
+      type: TranscriptSignature
       description: パス・バイト数・更新時刻（ナノ秒）の並び
     unit_tests:
       - name: test_transcript_signature

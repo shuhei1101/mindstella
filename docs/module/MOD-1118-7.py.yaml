@@ -2,6 +2,8 @@ id: MOD-1118-7
 title: サーバー / 確認画面への対応 / dialog_run.py
 lead: 確認画面 1 つについての判断・選択・通知・後始末を、見回りとは別のスレッドで実行する。どの処理を始めるかは決めない。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_dialog_run.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -51,7 +53,7 @@ data_models:
         type: DialogId
         description: 確認画面の識別
       - name: signature
-        type: tuple[tuple[Path, int, int], ...]
+        type: TranscriptSignature
         description: 呼び出しを求めた時点の会話の記録の値（`transcript_signature`）
   - name: DialogCase
     title: 対応する確認画面
@@ -79,6 +81,12 @@ data_models:
         type: GuardScope
         description: 許可できる範囲
 constants:
+  - name: logger
+    title: ロガー
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 共通
+    summary: このモジュールの記録
+    value: logging.getLogger("mindstella.dialog_run")
   - name: COUNTDOWN_JUDGE_LIMIT_SEC
     title: 秒読みがある画面で判断を待つ上限
     container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
@@ -151,6 +159,12 @@ classes:
             condition: '`parametrize`: `after` が無い / `after` が実行中 / `after` を待つ間に取り消す'
             mock: なし
             expected: すぐに呼ばれる / 前の処理の後に呼ばれ、同時に実行されない / 呼ばれない
+          - name: test_start_when_failed
+            case: 正常
+            summary: 処理の例外を記録して終える
+            condition: '`work` が例外を送出する'
+            mock: なし
+            expected: '`ERROR` の記録が 1 行で、スレッドが終わる'
       - name: is_running
         title: 実行中かを返却する
         kind: メソッド
@@ -330,11 +344,11 @@ functions:
         required: true
         passing: positional
         description: '`judging` の記録'
-      - name: reason
-        type: str
+      - name: judgement
+        type: Judgement
         required: true
         passing: positional
-        description: 救助エージェントの理由
+        description: 判断の結果
       - name: cancelled
         type: threading.Event
         required: true
@@ -364,6 +378,12 @@ functions:
         condition: キーの送信の時点で記録を参照する
         mock: 同上
         expected: '`selected` で、`notice.finished` が偽'
+      - name: test_send_yes_when_timeout
+        case: 正常
+        summary: tmux の時間切れは、送信できなかったものとする
+        condition: '`ctx.tmux` が時間切れを送出する'
+        mock: '`ctx.tmux`'
+        expected: 選択できなかったものとして、偽を返却する
   - name: request_confirmation
     title: 確認を求める
     kind: 関数
@@ -397,7 +417,7 @@ functions:
       type: None
       description: なし
     process: |-
-      1. 画面を再取得し、`case.observed.id` と違えば、同じ画面の記録を削除し、通知せずに終える。画面を参照できない場合は続ける
+      1. 画面を再取得し、`case.observed.id` と違えば、同じ画面の記録を `close_dialog` で処理し、確認を求めずに終える（選択の後に閉じた画面は、許可したことを通知する）。画面を参照できない場合は続ける
       2. 操作の内容（`describe_operation`）と理由を、通知の上限に収め（『notify.py』の `fit_dialog_text`）、`confirmation_requested` と `notice` を書き込む。`previous` があり、`change_dialog_record` が偽を返却すれば、通知せずに終える
       3. 通知する（`send_notice`）
     unit_tests:
@@ -407,6 +427,12 @@ functions:
         condition: '`parametrize`: 記録が無い / `judging` から / 画面を参照できない / 画面が変わっている / 記録が別の画面に変わっている'
         mock: '`read_screen`・`notify_dialog`'
         expected: 通知が 1 回 / 1 回 / 1 回 / 0 回 / 0 回。通知の時点で記録が `confirmation_requested`
+      - name: test_request_confirmation_when_closed_after_key
+        case: 正常
+        summary: 選択の後に閉じていた画面は、許可したことを通知する
+        condition: '`selected` の記録があり、画面が閉じている'
+        mock: '`read_screen`・`notify_dialog`'
+        expected: 許可の通知が 1 回で、記録が無くなる
   - name: close_dialog
     title: 閉じた画面の後始末をする
     kind: 関数

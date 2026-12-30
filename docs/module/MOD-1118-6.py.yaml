@@ -2,6 +2,8 @@ id: MOD-1118-6
 title: サーバー / 確認画面への対応 / dialog_judge.py
 lead: 救助エージェントに引き渡す材料を組み立て、起動し、判断の結果を受け取り、プロセスを終了する。許可するかの決定・画面・記録は扱わない。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_dialog_judge.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -133,6 +135,12 @@ enums:
         title: 判断できない
         description: 対象か作成元を確認できない
 constants:
+  - name: logger
+    title: ロガー
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 共通
+    summary: このモジュールの記録
+    value: logging.getLogger("mindstella.dialog_judge")
   - name: JUDGE_MODEL
     title: 救助エージェントのモデル
     container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py

@@ -703,9 +703,15 @@ functions:
       - name: test_build_dialog_content
         case: 正常
         summary: 種類ごとの文言を使用する
-        condition: '`parametrize`: 3 つの種類 / URL が無い / 名前が 2,000 文字'
+        condition: '`parametrize`: 3 つの種類 / URL が無い'
         mock: なし
-        expected: 4 行で 1 行目が種類の文言 / 3 行 / 2,000 文字以内で、操作と理由が残る
+        expected: 4 行で 1 行目が種類の文言 / 3 行
+      - name: test_build_dialog_content_when_too_long
+        case: 正常
+        summary: 名前を切り詰め、操作と理由を残す
+        condition: 名前が 2,000 文字、操作と理由がそれぞれ 500 文字
+        mock: なし
+        expected: 2,000 文字以内で、操作と理由がそれぞれ 400 文字
   - name: notify_dialog
     title: 確認画面の通知を送信する
     kind: 関数
