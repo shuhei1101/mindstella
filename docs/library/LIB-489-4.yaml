@@ -276,7 +276,7 @@ adoption: 採用
 upstream: anthropics/claude-code
 verification:
   state: 済
-  date: '2026-12-30'
+  date: '2026-12-31'
   detail: |-
     2026-12-29 に、[PoC](https://github.com/shuhei1101/mindstella/pull/1115) で、2.1.358 を対話の起動で動かした。
     起動には、専用の tmux、記録用のフックのみを持つプラグイン、一時フォルダを使用した。
@@ -397,7 +397,14 @@ verification:
     マウントされたドライブの直下の削除は、理由が `Dangerous rm operation on mounted drive path` になった。
     変数を経由した `D=/mnt/{名前}; rm -rf "$D"/*` と、`sh -c` の中でも同じだった。
     確認は、存在しないパスで各 1 回。
-    組織が `ask` に設定したコネクターのツールの画面は確認していない
+    組織が `ask` に設定したコネクターのツールの画面は確認していない。
+    2026-12-31 に 2.1.358 で、claude-balancer で借りたアカウントの対話の Claude Code を専用のソケットの tmux で動かした（PR #1128）。
+    1 行の文を貼って Enter で確定し、出力が始まる前に Esc で止める操作を、7 回確認した。
+    7 回とも、文の全体が省略されずに入力欄に戻った。文字の装飾は 3 回で確認し、無かった。
+    戻った文に Enter のみを送信すると、文が別の `promptId` の user の行として記録され、応答が始まった（1 回）。
+    フックを記録した 4 回では、UserPromptSubmit は全て届いた。
+    Interrupt は、Enter の 0.3 秒後に止めた 1 回では届かず、0.6 秒・1.0 秒・1.5 秒後に止めた 3 回では届いた。
+    止めた入力は、会話の記録に user の行が残らない場合があった
 license: 独自の利用規約（npm のライセンス欄は `SEE LICENSE IN README.md`）。このプラグインは同梱せず、利用者が入れたものを使う
 docs_url: https://code.claude.com/docs/en/plugins/marketplace-reference
 visibility: internal
