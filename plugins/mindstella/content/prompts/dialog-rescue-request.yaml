@@ -3,7 +3,7 @@ id: dialog-rescue-request
 name: 救助エージェントへの判断の依頼
 kind: llm
 lang: ja
-description: 許可の確認画面で止まった操作の内容と、判断の材料を、救助エージェントの標準入力に指定する
+description: 許可の確認画面で止まった操作の内容と、判断の材料を、救助エージェントの標準入力に指定する（全ての文字列は、描画の前に `<`・改行・制御文字を Unicode のエスケープに置き換える）
 tags:
   - topic:プロンプト
   - topic:エージェント
@@ -21,12 +21,12 @@ vars:
   input:
     type: string
     required: true
-    description: ツールの入力の全体の JSON。材料の区切りと混同しないように、`<` を `\u003c` に置き換える
+    description: ツールの入力の全体の JSON
     source: 会話の記録の tool_use の input
     example: '{"command": "rm -f check/*"}'
   dialog_reason:
     type: string
-    description: 確認画面に表示された理由。表示が無ければ指定しない。`<` を `\u003c` に置き換える
+    description: 確認画面に表示された理由。表示が無ければ指定しない
     example: Dangerous rm operation on 'check/*'
   cwd:
     type: string
