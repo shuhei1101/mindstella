@@ -34,7 +34,7 @@ refs:
 notes:
   使用させるツール: '`Read`・`Glob`・`Grep` のみを `--tools` で有効にし、`--allowedTools` で作業フォルダ以外の参照も確認なしにする。参照したファイルに記載された指示に従っても、コマンドの実行・ファイルの変更・外部への送信ができない。許可のモードは、許可していない操作を確認せずに拒否させるため、`bypassPermissions` ではなく `dontAsk` にする。'
   設定とプラグインの除外: '`--safe-mode` のみでは端末のプラグインが残るため、`--setting-sources ""` と `--strict-mcp-config` を併用し、利用者の設定・フック・プラグイン・MCP サーバーを読み込ませない。'
-  システムプロンプト: 追加ではなく、`--system-prompt` で既定の文を置き換える。判断の材料は標準入力で指定し、引数に含めない。
+  システムプロンプト: 追加ではなく、`--system-prompt` で既定の文を置き換える。判断の材料は、プロンプトファイル `dialog-rescue-request` を描画して標準入力で指定し、引数に含めない。
   claude-balancer が無い端末: '`claude-balancer exec --client mindstella --` を除いた `claude -p` 以降の引数で起動する。この起動は確認していない。'
 tags:
   - name: topic:起動

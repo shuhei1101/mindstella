@@ -60,7 +60,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T08:01:13.119086+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
-    status: todo
+    status: done
+    note: プロンプト dialog-rescue・dialog-rescue-request。エージェントフローは設けない（理由は AG-1118-1）
+    updated_by: planner
+    updated_at: '2026-12-30T09:22:34.161942+00:00'
   - process: 精度評価設計
     status: skipped
     reason: 対象は Claude Code のエージェントで、テストでは Mock にするため対象外（判定フローチャート『精度評価をするか』）
