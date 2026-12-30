@@ -69,15 +69,21 @@ docs:
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: 確認画面の操作を自動で許可した場合と、利用者の確認が必要な場合の通知の説明を追加し、『入力できない画面が開いている』の説明を修正
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T10:00:32.814440+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 『入力できなかったコメントのやり直し』の表の選択を待つ画面の行に、確認画面の扱いを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T10:00:32.814440+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 待ちの上限の表に、確認画面の判断・画面が閉じるまで・救助エージェントの終了を待つ上限を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T10:00:32.814440+00:00'
   - page: plugins/mindstella/content/prompts/dialog-rescue.yaml
     new: true
     change: 確認画面の操作を判断する救助エージェントのプロンプトファイルを新設

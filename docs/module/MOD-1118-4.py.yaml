@@ -112,6 +112,7 @@ functions:
            - 変更先を特定できないか、今あるフォルダでない
            - `cd` が、括弧・ループ・条件分岐の中か、`|`・`&` で区切られた区間にある
            - `cd` の前が `&&`・`||` で、削除のコマンドが同じ `&&` の並びの中に無い
+           - `pushd`・`popd` がある
          - `rm`・`rmdir` の場合、オプションとリダイレクトを除いた引数を対象にする。`~`・`$HOME`・`${HOME}` は展開する。末尾に `/` があるパスは `unknown`、ほかは `delete` にする
       3. `Bash` で次のどれかに該当すれば、`resolved` を偽にする
          - コマンドを解析できない（引用符が閉じていない など）
@@ -128,7 +129,7 @@ functions:
       - name: test_find_targets_when_unresolved
         case: 正常
         summary: 特定できない削除先を示す
-        condition: '`parametrize`: `rm $X` / `rm $(ls)` / `rm {a,b}` / `cd $D && rm x` / `find . -exec rm {} +` / `ls | xargs rm` / `bash -c ''rm x''` / `(cd /tmp/x && rm a); rm -rf *` / `cd /tmp/x & rm -rf *` / `if false; then cd /tmp/x; fi; rm -rf *` / `for d in a b; do cd $d; rm -rf *; done` / `false && cd /tmp/x; rm -rf *` / 無いフォルダへの `cd /tmp/none; rm -rf *` / `rm "a` / `while read f; do rm; done`'
+        condition: '`parametrize`: `rm $X` / `rm $(ls)` / `rm {a,b}` / `cd $D && rm x` / `find . -exec rm {} +` / `ls | xargs rm` / `bash -c ''rm x''` / `(cd /tmp/x && rm a); rm -rf *` / `cd /tmp/x & rm -rf *` / `if false; then cd /tmp/x; fi; rm -rf *` / `for d in a b; do cd $d; rm -rf *; done` / `false && cd /tmp/x; rm -rf *` / 無いフォルダへの `cd /tmp/none; rm -rf *` / `pushd /tmp/x; rm -rf a` / `rm "a` / `while read f; do rm; done`'
         mock: なし
         expected: '`resolved` が偽'
   - name: is_critical_path
