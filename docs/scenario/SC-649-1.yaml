@@ -19,9 +19,13 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: '資料 A-1（タグ: 画面）、A-2（タグ: 画面・廃止）、A-3（タグ: データ）、A-4（タグ無し）'
-        notes: '作成する式は、`tags` が `画面` を持ち、`廃止` を持たない条件の `and`'
+        notes: 作成する式と更新する式は、`and` で 2 つの条件をまとめる
       - name: 記録の補足
-        description: 更新する式は、`画面`・`データ` のどれかを持ち、`廃止` を持たない条件の `and`
+        description: '作成する式の 1 つ目の条件: `{field: tags, op: eq, values: [画面]}`'
+      - name: 記録の補足 2
+        description: '更新する式の 1 つ目の条件: `{field: tags, op: eq, values: [画面, データ]}`'
+      - name: 記録の補足 3
+        description: '2 つの式の 2 つ目の条件: `{field: tags, op: ne, values: [廃止]}`'
     flow: |-
       ```mermaid
       sequenceDiagram

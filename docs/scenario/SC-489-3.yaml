@@ -193,13 +193,21 @@ scenarios:
   - name: 正常シナリオ（Claude Code へ入力する）
     setup:
       - name: Mock
-        description: モデルを呼ばない。貼られた文字列を会話の記録に書く偽のコマンドを、tmux のペインで動かす
-        notes: Claude Code の代わり。1 件の user のメッセージを書き、`cwd` はワークスペースのフォルダにする
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: jsonl は、設定のフォルダの `projects` の下の、作業フォルダに当たるフォルダに置く。MCP サーバーを立て、プレビューの URL の取得
-        notes: PreToolUse のフックが入れるセッションの値として、そのペインの値を MCP のクライアントが引数に入れる
-      - name: Mockの補足（2）
-        description: '`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR`・作業フォルダ。サーバーが配るプレビューを実際のブラウザで開く'
+        description: Claude Code の代わりに、貼られた文字列を会話の記録に書く偽のコマンドを、tmux のペインで動かす
+      - name: Mockの補足 2
+        description: 偽のコマンドは、1 件の user のメッセージとして書く。`cwd` はワークスペースのフォルダ
+      - name: Mockの補足 3
+        description: 会話の記録（jsonl）は、設定のフォルダの `projects` の下の、作業フォルダに当たるフォルダに置く
+      - name: Mockの補足 4
+        description: MCP サーバーを立て、MCP のクライアントがセッションの値を引数に入れて、プレビューの URL を取得する
+      - name: Mockの補足 5
+        description: セッションの値は、偽のコマンドのペインの `TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR`・作業フォルダ
+      - name: Mockの補足 6
+        description: セッションの値は、実際には PreToolUse のフックが入れる
+      - name: Mockの補足 7
+        description: サーバーが配るプレビューを実際のブラウザで開く
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー
         notes: 利用者の tmux のセッションに触れない
@@ -239,8 +247,9 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない。貼られた文字列を受けても会話の記録へ何も書かない偽のコマンドを tmux のペインで動かす
-        notes: MCP サーバーを立て、プレビューの URL の取得で、そのペインのセッションの値を MCP のクライアントが引数に入れる
       - name: Mockの補足
+        description: MCP サーバーを立て、プレビューの URL の取得で、そのペインのセッションの値を MCP のクライアントが引数に入れる
+      - name: Mockの補足 2
         description: サーバーが配るプレビューを実際のブラウザで開く
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー
@@ -275,9 +284,14 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオ（Claude Code へ入力する）と同じ偽のコマンドを、tmux の 2 つのペインで、それぞれ別の設定のフォルダで動かす
-        notes: MCP サーバーを 1 つ立てる。A・B のプレビューの URL を、それぞれペイン 1・2 のセッションの値で取得する
       - name: Mockの補足
-        description: セッションの値は、MCP のクライアントが引数に入れる。サーバーが配る 2 つのプレビューを実際のブラウザで開く
+        description: MCP サーバーを 1 つ立て、MCP のクライアントがセッションの値を引数に入れて URL を取得する
+      - name: Mockの補足 2
+        description: ワークスペース A の URL の取得には、ペイン 1 のセッションの値を入れる
+      - name: Mockの補足 3
+        description: ワークスペース B の URL の取得には、ペイン 2 のセッションの値を入れる
+      - name: Mockの補足 4
+        description: サーバーが配る 2 つのプレビューを実際のブラウザで開く
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー
         notes: 利用者の tmux のセッションに触れない
@@ -943,7 +957,4 @@ refs:
   - to: SC-1086-1
     type: references
     when: 『動いていないセッションを見回りで動かす』のシナリオの流れを確認する場合
-  - to: SC-489-45
-    type: references
-    when: 『音声でコメントする』のシナリオの流れを確認する場合
 visibility: internal

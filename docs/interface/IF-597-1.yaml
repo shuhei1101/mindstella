@@ -137,11 +137,13 @@ flows:
       - name: Mock
         description: Claude Code（『MindStella のセッションの作成』の正常系と同じ。UserPromptSubmit のフックを叩き、応答の途中のまま待つ）
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
-        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: '常駐サーバー: テストを動かす Python で子プロセスとして起動する'
       - name: 常駐サーバーの補足
-        description: '`PROJECT_INDEX_CONFIG` はテストごとの一時ファイルのグローバルの設定のファイル'
-        notes: '`MINDSTELLA_CRASH_WATCH_INTERVAL` はテストの間に見回らない長さ'
+        description: '常駐サーバー: `MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: '常駐サーバー: `PROJECT_INDEX_CONFIG` はテストごとの一時ファイルのグローバルの設定のファイル'
+      - name: 常駐サーバーの補足 3
+        description: '常駐サーバー: `MINDSTELLA_CRASH_WATCH_INTERVAL` はテストの間に見回らない長さ'
       - name: ワークスペース
         description: MindStella のセッションが起動している。スレッドに `seen` が偽の AI の書き込みが 2 件、取り込み待ちの利用者の書き込みが 1 件ある
     flow: |-
@@ -345,9 +347,12 @@ refs:
   - to: IF-531-1
     type: references
     when: 『ワークスペースの作成』の入出力とフローを確認する場合
-  - to: DATA-1121-16
+  - to: DATA-1121-1
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『設定』のキーを確認する場合
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
   - to: IF-489-43
     type: references
     when: 『書き換えのまとまり』の入出力とフローを確認する場合

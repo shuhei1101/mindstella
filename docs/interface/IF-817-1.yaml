@@ -106,15 +106,19 @@ flows:
         description: 作成を済ませたワークスペース
       - name: 範囲の外を指すパス
         description: '`docs/outside.md` をワークスペースの外部のファイルへのシンボリックリンクにする'
-        notes: '`/w/{workspace}/text/docs/missing.md`'
+        notes: 'GET するパス: `/w/{workspace}/text/docs/missing.md`'
       - name: 範囲の外を指すパスの補足
-        description: '`/w/{workspace}/text/.mindstella/decisions.yaml`'
-        notes: '`/w/{workspace}/text/docs/../.mindstella/decisions.yaml`（`..` を正規化せずに送信する）'
-      - name: 範囲の外を指すパスの補足（2）
-        description: '`/w/{workspace}/text/docs/%2e%2e/%2e%2e/outside.txt`'
-        notes: '`/w/{workspace}/text/docs/outside.md`・`/w/{workspace}/text/README.md`'
-      - name: 範囲の外を指すパスの補足（3）
-        description: '`/w/{workspace}/text/docs/`（フォルダそのもの）を GET する'
+        description: 'GET するパス: `/w/{workspace}/text/.mindstella/decisions.yaml`'
+      - name: 範囲の外を指すパスの補足 2
+        description: 'GET するパス: `/w/{workspace}/text/docs/../.mindstella/decisions.yaml`'
+      - name: 範囲の外を指すパスの補足 3
+        description: '`..` は正規化せずに送信する'
+      - name: 範囲の外を指すパスの補足 4
+        description: 'GET するパス: `/w/{workspace}/text/docs/%2e%2e/%2e%2e/outside.txt`'
+      - name: 範囲の外を指すパスの補足 5
+        description: 'GET するパス: `/w/{workspace}/text/docs/outside.md`・`/w/{workspace}/text/README.md`'
+      - name: 範囲の外を指すパスの補足 6
+        description: 'GET するパス: フォルダそのものの `/w/{workspace}/text/docs/`'
     flow: |-
       ```mermaid
       sequenceDiagram

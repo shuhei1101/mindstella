@@ -282,10 +282,10 @@ flows:
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 状態
-        description: '`status: running` で、`claude_session_id` と `pid` が空の `session.json`'
-        notes: ワークスペースの tmux のセッション
+        description: '`status: running` の `session.json` がある。`claude_session_id` と `pid` は空'
       - name: 状態の補足
-        description: 要求の `pane` は、そのセッションのペインの ID にする
+        description: ワークスペースの tmux のセッションがある
+        notes: 要求の `pane` は、そのセッションのペインの ID にする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -429,9 +429,9 @@ flows:
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す決定済みの検討事項 D-1 を持つ
-        notes: '`parametrize` で次の場合を分ける。進行中のタスク T-1 を持って `stop` を送信する'
+        notes: '`parametrize` の場合: 進行中のタスク T-1 を持って `stop` を送信する'
       - name: ワークスペースの補足
-        description: 'タスクを持たずに `stop_failure`（`error: server_error`）を送信する'
+        description: '`parametrize` の場合: タスクを持たずに `stop_failure`（`error: server_error`）を送信する'
       - name: 状態のフォルダ
         description: '`open_decisions.json` が D-1 を持つ'
     flow: |-
@@ -490,9 +490,10 @@ flows:
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: MindStella のセッションを状態に登録する
-        notes: AI が理由つきで残したオープンのスレッド TH-1（`keep.published` が `false`）を持つ
+        description: MindStella のセッションを状態に登録したワークスペース
       - name: ワークスペースの補足
+        description: AI が理由つきで残したオープンのスレッド TH-1 を持つ。`keep.published` は `false`
+      - name: ワークスペースの補足 2
         description: まだまとめていない書き換えも、ほかの公開していないものも無い
     flow: |-
       <!-- map -->
@@ -618,18 +619,23 @@ flows:
       - name: プロセス
         description: 起動元と子の Claude の代わりの、動作中のプロセス 2 つ
       - name: 状態
-        description: '`status: running` で、`pid`・`pid_started_at` が起動元のプロセスの `session.json`'
-        notes: '`input-watch.json`'
+        description: '`status: running` の `session.json` と、`input-watch.json` がある'
       - name: 状態の補足
-        description: '`responding` は、出来事が `prompt_submit` の場合は偽、ほかは真'
+        description: '`session.json` の `pid`・`pid_started_at` は、起動元のプロセスの値'
+      - name: 状態の補足 2
+        description: '`input-watch.json` の `responding` は、出来事が `prompt_submit` の場合は偽、ほかは真'
       - name: ワークスペース
         description: 公開していない AI の書き込みと、まだまとめていない書き換えを持つ
       - name: 出来事
-        description: '`session_start`（`source: startup`）・`session_end`（`reason: other`）'
-        notes: '`prompt_submit`・`stop`・`stop_failure`（`error: rate_limit`）'
+        description: 子の Claude の出来事を `parametrize` で分け、1 件ずつ送信する
       - name: 出来事の補足
-        description: '`interrupt`（`source: user`）を `parametrize` で 1 件ずつ送信する'
-        notes: '`claude_session_id`・`pane` など、状態に記録する値は起動元と異なる値にする'
+        description: '出来事の場合: `session_start`（`source: startup`）/ `session_end`（`reason: other`）'
+      - name: 出来事の補足 2
+        description: '出来事の場合: `prompt_submit` / `stop` / `stop_failure`（`error: rate_limit`）'
+      - name: 出来事の補足 3
+        description: '出来事の場合: `interrupt`（`source: user`）'
+      - name: 出来事の補足 4
+        description: '`claude_session_id`・`pane` など、状態に記録する値は起動元と異なる値にする'
       - name: 確認する時点
         description: 起動元の出来事を記録した後に、通知が無いことの確認と同じ時間を待ってから確認する
         notes: 公開と再起動は、応答を返却した後に別のスレッドで実行されるため
@@ -694,10 +700,12 @@ flows:
         description: '`status: restarting` で `claude_session_id`・`pid`'
         notes: '`pid_started_at` が空の `session.json` と、ワークスペースの tmux のセッション'
       - name: 出来事
-        description: 子の Claude の `session_start`（`source` が `startup`）・`session_end`・`prompt_submit`
-        notes: '`stop` を `parametrize` で 1 件ずつ送信する'
+        description: 子の Claude の出来事を `parametrize` で分け、1 件ずつ送信する
       - name: 出来事の補足
-        description: '`pane` は、起動元のペインと異なる ID にする'
+        description: '子の Claude の出来事: `session_start`（`source` が `startup`）/ `session_end`'
+      - name: 出来事の補足 2
+        description: '子の Claude の出来事: `prompt_submit` / `stop`'
+        notes: '`pane` は、起動元のペインと異なる ID にする'
     flow: |-
       <!-- map -->
 
@@ -753,13 +761,15 @@ flows:
         description: '`responding` が真の `session.json` と、`background_tasks` に T1 を持つ `response.json`'
       - name: 出来事
         description: 応答の終わりの出来事を 1 件送信する
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`stop` の場合: `background_tasks` が T1・T2、`session_crons` が 1 件'
       - name: 出来事の補足
-        description: '`background_tasks` が T1・T2（T2 は `description` が空で `command` がある）'
-        notes: '`session_crons` が 1 件の `stop`'
-      - name: 出来事の補足（2）
-        description: どちらも空の `stop` / どちらの項目も無い `stop` / `error` が `server_error` の `stop_failure`
-        notes: '`source` が `user` の `interrupt` / `source` が `system` の `interrupt`'
+        description: '`background_tasks` の T2 は、`description` が空で `command` がある'
+      - name: 出来事の補足 2
+        description: '`stop` の場合: `background_tasks` と `session_crons` がどちらも空 / どちらの項目も無い'
+      - name: 出来事の補足 3
+        description: '`stop_failure` の場合: `error` が `server_error`'
+      - name: 出来事の補足 4
+        description: '`interrupt` の場合: `source` が `user` / `source` が `system`'
     flow: |-
       <!-- map -->
 
@@ -791,15 +801,20 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`background_tasks` が T1・T2。`session_crons` が 1 回限りの C1（1348 文字のプロンプトを省略した値）'
-        notes: 同じ短いプロンプトの 1 回限りの C2 と C3（C3 の `next_at` が早い）・定期の C4 の `response.json`
+        description: '`response.json` の `background_tasks` は T1・T2、`session_crons` は C1〜C4'
       - name: 状態の補足
+        description: C1 は 1 回限りの予約で、1348 文字のプロンプトを省略した値を持つ
+      - name: 状態の補足 2
+        description: C2 と C3 は、同じ短いプロンプトの 1 回限りの予約で、C3 の `next_at` が早い
+      - name: 状態の補足 3
+        description: C4 は定期の予約
+      - name: 状態の補足 4
         description: 取り込み待ちのコメント 1 件を送信し、通知の応答の始まりを待っている。`notifications` に `unidentified` がある
       - name: 出来事
         description: '`prompt_submit` を 1 件送信する'
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`parametrize` の場合: `finished_task_id` が T1 / `prompt_head` が C1 の全文の先頭'
       - name: 出来事の補足
-        description: '`finished_task_id` が T1 / `prompt_head` が C1 の全文の先頭 / C2 と同じプロンプト / C4 と同じプロンプト'
+        description: '`parametrize` の場合: `prompt_head` が C2 と同じプロンプト / C4 と同じプロンプト'
     flow: |-
       <!-- map -->
 
@@ -865,12 +880,13 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: 正常系（応答の終了を止める）の状態から、1 つの条件のみを変える
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`parametrize` の場合: `background_tasks` が 1 件 / `session_crons` が 1 件 / 並びの項目が無い'
       - name: 状態の補足
-        description: '`background_tasks` が 1 件 / `session_crons` が 1 件 / 並びの項目が無い'
-        notes: '`last_input.sends` のコメントが全て取り込み済みで、通知の後に届いたコメントのみが残る / `last_input.delivered` が偽'
-      - name: 状態の補足（2）
-        description: 通知が会話の記録で待ち行列にある / 通知の応答を利用者が割り込みで止めた / `close_pending` が真
+        description: '`parametrize` の場合: `last_input.sends` のコメントが全て取り込み済みで、通知の後に届いたコメントのみが残る'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `last_input.delivered` が偽 / 通知が会話の記録で待ち行列にある'
+      - name: 状態の補足 3
+        description: '`parametrize` の場合: 通知の応答を利用者が割り込みで止めた / `close_pending` が真'
     flow: |-
       <!-- map -->
 
@@ -898,9 +914,9 @@ flows:
         description: '`background_tasks` が 1 件の `response.json`'
       - name: 出来事
         description: 1 件送信する
-        notes: '`parametrize` で次の場合を分ける。`session_start` の `startup` / `resume` / `clear`'
+        notes: '`session_start` の `source` の場合: `startup` / `resume` / `clear` / `compact`'
       - name: 出来事の補足
-        description: '`compact`、`session_end` の `prompt_input_exit` / `clear`'
+        description: '`session_end` の `reason` の場合: `prompt_input_exit` / `clear`'
     flow: |-
       <!-- map -->
 
@@ -998,9 +1014,12 @@ refs:
   - to: IF-489-43
     type: references
     when: 『書き換えのまとまり』の入出力とフローを確認する場合
-  - to: DATA-1121-33
+  - to: DATA-1121-30
     type: references
-    when: 『変更の検知の前回の中身』のキーを確認する場合
+    when: 『MindStella のセッション』のキーを確認する場合
+  - to: DATA-1121-43
+    type: references
+    when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
   - to: IF-1086-1
     type: references
     when: 『動いていないセッションの見回り』の入出力とフローを確認する場合

@@ -14,8 +14,9 @@ flows:
         description: Claude Code の代わりに、フックの入力の JSON を標準入力に渡してスクリプトを起動する
       - name: systemctl
         description: '`PATH` の先頭に置いた Mock の `systemctl`'
-        notes: 受けた引数を記録し、`--user start mindstella.service` で常駐サーバーのプロセスを起動して終了コード 0 で終わる
       - name: systemctlの補足
+        description: 受けた引数を記録し、`--user start mindstella.service` で常駐サーバーのプロセスを起動して終了コード 0 で終わる
+      - name: systemctlの補足 2
         description: '`--user show-environment` は終了コード 0'
       - name: 仮想環境
         description: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を見せた仮想環境を `MINDSTELLA_VENV` で渡す
@@ -223,15 +224,18 @@ flows:
     summary: '`--check` は、同じコードの常駐サーバーが待ち受けていれば、起動せずに合格を出して終了コード 0 で終わる'
     setup:
       - name: Mock
-        description: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
-        notes: 次の応答を返す HTTP のサーバーを先に待ち受ける。`version` と、`plugin_root` の末尾のフォルダ名がプラグインと同じ
+        description: テストが、`MINDSTELLA_PORT` で HTTP のサーバーを先に待ち受ける
       - name: Mockの補足
+        description: 待ち受けるサーバーは、`GET /_admin/status` に `name` が `mindstella` の JSON を返す
+      - name: Mockの補足 2
+        description: JSON の `version` と、`plugin_root` の末尾のフォルダ名は、プラグインと同じ
+      - name: Mockの補足 3
         description: '`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く'
       - name: 前提の commit
         description: テストの一時フォルダに作った Git のリポジトリで、commit A の後に commit B を作る
-        notes: 'プラグインのフォルダの末尾の名前を commit B の SHA にする'
       - name: 前提の commitの補足
-        description: '`--contains {commit A} --repo {リポジトリ}` を指定する'
+        description: プラグインのフォルダの末尾の名前を commit B の SHA にする
+        notes: '`--contains {commit A} --repo {リポジトリ}` を指定する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -303,9 +307,12 @@ flows:
     summary: '`--check` は、待ち受けている常駐サーバーのフォルダかバージョンが違えば、再起動せずに違いと手順を出して終了コード 1 で終わる'
     setup:
       - name: Mock
-        description: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
-        notes: 次の応答を返す HTTP のサーバーを先に待ち受ける。`version` はプラグインと同じで、`plugin_root` の末尾のフォルダ名が違う
+        description: テストが、`MINDSTELLA_PORT` で HTTP のサーバーを先に待ち受ける
       - name: Mockの補足
+        description: 待ち受けるサーバーは、`GET /_admin/status` に `name` が `mindstella` の JSON を返す
+      - name: Mockの補足 2
+        description: JSON の `version` はプラグインと同じで、`plugin_root` の末尾のフォルダ名がプラグインと違う
+      - name: Mockの補足 3
         description: '`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く'
     flow: |-
       ```mermaid
@@ -331,9 +338,9 @@ flows:
         description: 正常系（判定だけをする）と同じ HTTP のサーバーと偽の `systemctl`
       - name: 前提の commit
         description: テストの一時フォルダに作った Git のリポジトリで、commit A の後に commit B を作る
-        notes: 'プラグインのフォルダの末尾の名前を commit A の SHA にする'
       - name: 前提の commitの補足
-        description: '`--contains {commit B} --repo {リポジトリ}` を指定する'
+        description: プラグインのフォルダの末尾の名前を commit A の SHA にする
+        notes: '`--contains {commit B} --repo {リポジトリ}` を指定する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -391,11 +398,14 @@ flows:
       - name: ホームのフォルダ
         description: '`HOME` をテストごとの一時フォルダにする'
       - name: 上限に届くログ
-        description: '`~/.mindmap/` の `server.log`・`server.log.1`・`server.log.2`'
-        notes: '`server.log.3` を、それぞれ世代の名前と行の番号を含む行で用意する'
+        description: '`~/.mindmap/` に `server.log`・`server.log.1`・`server.log.2`・`server.log.3` を用意する'
       - name: 上限に届くログの補足
-        description: '`parametrize` で次の場合を分ける。4 つとも 5,242,880 バイト'
-        notes: '`server.log` と `server.log.2` だけ 20,971,520 バイト（上限を超えて残っていたファイル）'
+        description: 4 つのログは、それぞれ世代の名前と行の番号を含む行を持つ
+        notes: 'ログの大きさの場合: 4 つとも 5,242,880 バイト'
+      - name: 上限に届くログの補足 2
+        description: 'ログの大きさの場合: `server.log` と `server.log.2` だけ 20,971,520 バイト'
+      - name: 上限に届くログの補足 3
+        description: 20,971,520 バイトは、上限を超えて残っていたファイルに該当する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -550,9 +560,10 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 既存のユニット
-        description: '`MINDSTELLA_ALLOWED_HOSTS` は `preview.example.com`'
-        notes: '`MINDSTELLA_PREVIEW_START_HOOK` は空白を含む値。別のポートの `MINDSTELLA_PORT` を持つ'
+        description: ユニットは `MINDSTELLA_ALLOWED_HOSTS=preview.example.com` を持つ
       - name: 既存のユニットの補足
+        description: ユニットは、空白を含む値の `MINDSTELLA_PREVIEW_START_HOOK` と、別のポートの `MINDSTELLA_PORT` を持つ
+      - name: 既存のユニットの補足 2
         description: 常駐サーバーは落ちている
       - name: 呼び出し元の環境
         description: '`MINDSTELLA_ALLOWED_HOSTS`・`MINDSTELLA_PREVIEW_START_HOOK` を持たない'
@@ -895,7 +906,7 @@ flows:
         description: 正常系（再起動の停止中にユニットが書き換えられる）と同じ Mock。`is-active` は、プロセスが終わっていれば `failed` を返却する
       - name: 書き換える内容
         description: '`mcp` を読み込めない仮想環境の Python を `ExecStart` に持つユニット'
-        notes: '別の `MINDSTELLA_VENV` を持つ環境で始まった会話が書き換えた場合に該当する'
+        notes: 別の `MINDSTELLA_VENV` を持つ環境で始まった会話が書き換えた場合に該当する
       - name: 書き換える内容の補足
         description: '`parametrize`: 書き換えたユニットの `restart` が 0 で終わる / 1 で終わる'
       - name: 呼び出し

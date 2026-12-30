@@ -11,9 +11,9 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 検討事項 D-1 と、D-1 へのオープンのスレッド TH-1 を持つワークスペース
-        notes: 'TH-1 の書き込みは利用者の `案 A にする`（既読で、取り込んでいない）と、その後に送信された利用者の `案 B も見たい`（未読で、取り込んでいない）'
       - name: make_workspaceの補足
-        description: '`body` は `D-1 を案 A で決定にしました`、`summary` は `D-1 の案の相談。案 A で決定`'
+        description: TH-1 の書き込みは利用者の `案 A にする`（既読で、取り込んでいない）と、その後に送信された利用者の `案 B も見たい`（未読で、取り込んでいない）
+        notes: '`body` は `D-1 を案 A で決定にしました`、`summary` は `D-1 の案の相談。案 A で決定`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -263,8 +263,9 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: '`feedback_check.enabled` が真で、保留のタスク T-1 と、オープンのスレッド TH-1・TH-2 を持つワークスペース'
-        notes: 'TH-1 は `pending` の書き込みと、既読で取り込んでいない利用者の書き込みを 1 件ずつ持つ'
       - name: make_workspaceの補足
+        description: TH-1 は `pending` の書き込みと、既読で取り込んでいない利用者の書き込みを 1 件ずつ持つ
+      - name: make_workspaceの補足 2
         description: TH-2 は既読で取り込んでいない利用者の書き込みを 1 件持つ
         notes: '`items` は TH-1（`feedback` は `registered`・`[T-1]`）と、TH-2（`feedback` なし）'
     flow: |-
@@ -378,10 +379,11 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: タスク T-1 と、既読で取り込んでいない利用者の書き込みを持つオープンのスレッド TH-1 を持つワークスペース
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`parametrize` の場合: `{status: registered}` / `{status: registered, tasks: []}`'
       - name: make_workspaceの補足
-        description: '`{status: registered}` / `{status: registered, tasks: []}`'
-        notes: '`{status: registered, tasks: [T-1, T-1]}` / `{status: none, tasks: [T-1]}`'
+        description: '`parametrize` の場合: `{status: registered, tasks: [T-1, T-1]}`'
+      - name: make_workspaceの補足 2
+        description: '`parametrize` の場合: `{status: none, tasks: [T-1]}`'
     flow: |-
       <!-- map -->
 

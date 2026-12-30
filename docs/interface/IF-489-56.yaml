@@ -13,11 +13,15 @@ flows:
     setup:
       - name: Mock
         description: '`PATH` の先頭に偽の `claude` を置く'
-        notes: '`plugin list --json` には `installPath` にテストのプラグインのフォルダを返す'
       - name: Mockの補足
-        description: 常駐サーバーは『MindStella のセッションの作成』の正常系と同じ偽の `claude-balancer`
-        notes: 偽の `claude`（SessionStart のフックを叩く）で MindStella のセッションを起動する
-      - name: Mockの補足（2）
+        description: '`plugin list --json` には `installPath` にテストのプラグインのフォルダを返す'
+      - name: Mockの補足 2
+        description: 常駐サーバーは、偽の `claude-balancer`・偽の `claude` で MindStella のセッションを起動する
+      - name: Mockの補足 3
+        description: 2 つの偽のコマンドは『MindStella のセッションの作成』の正常系と同じ
+      - name: Mockの補足 4
+        description: 偽の `claude` は SessionStart のフックを叩く
+      - name: Mockの補足 5
         description: '`PATH` の先頭に、`start` で常駐サーバーを起動する偽の `systemctl` を置く'
       - name: 仮想環境
         description: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を見せた仮想環境を `MINDSTELLA_VENV` で渡す
@@ -397,9 +401,12 @@ flows:
     setup:
       - name: Mock
         description: 正常系と同じ偽の `claude`
-        notes: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
       - name: Mockの補足
-        description: '`version` が `0.0.1` の JSON を返す HTTP のサーバーを先に待ち受ける'
+        description: テストが、`MINDSTELLA_PORT` で HTTP のサーバーを先に待ち受ける
+      - name: Mockの補足 2
+        description: 待ち受けるサーバーは、`GET /_admin/status` に、`name` が `mindstella` の JSON を返す
+      - name: Mockの補足 3
+        description: JSON の `version` は `0.0.1`
       - name: 仮想環境
         description: 正常系と同じ
       - name: tmux
@@ -648,10 +655,13 @@ flows:
     summary: 再接続を確認できない場合と、入力しなかった場合は、理由を出して終了コード 1 で終わる
     setup:
       - name: Mock
-        description: '正常系（MCP の再接続）と同じ'
-        notes: '`POST .../reconnect-mcp` に、`result: failed`・`result: unconfirmed`'
+        description: 正常系（MCP の再接続）と同じ
       - name: Mockの補足
-        description: 409（`input_not_empty`）を順に返却し、最後は応答せずに接続を閉じる
+        description: '`POST .../reconnect-mcp` に、`result: failed`・`result: unconfirmed` を順に返却する'
+      - name: Mockの補足 2
+        description: '`POST .../reconnect-mcp` の 3 回目には、409（`input_not_empty`）を返却する'
+      - name: Mockの補足 3
+        description: '`POST .../reconnect-mcp` の最後は、応答せずに接続を閉じる'
       - name: 環境変数
         description: 正常系（MCP の再接続）と同じ
     flow: |-
@@ -995,9 +1005,6 @@ refs:
   - to: IF-489-27
     type: references
     when: 『依存の確認』の入出力とフローを確認する場合
-  - to: IF-489-1
-    type: references
-    when: 『MCP サーバーの起動』の入出力とフローを確認する場合
   - to: IF-489-38
     type: references
     when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
@@ -1016,5 +1023,8 @@ refs:
   - to: IF-489-67
     type: references
     when: 『起動スクリプトの登録』の入出力とフローを確認する場合
+  - to: IF-1065-1
+    type: references
+    when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_launch.py
 visibility: internal

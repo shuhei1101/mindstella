@@ -67,10 +67,11 @@ flows:
     summary: クローズしたワークスペースを画面から開き直す
     setup:
       - name: Mock
-        description: 'project-index。テストごとに起動した HTTP のエンドポイント'
-        notes: '`GET /settings/sources` が配信元の行を `outside_read: false` で返却する'
+        description: 'project-index: テストごとに起動した HTTP のエンドポイント'
       - name: Mockの補足
-        description: '`PATCH /settings/sources/{id}` を受けて記録する'
+        description: 'project-index: `GET /settings/sources` が配信元の行を `outside_read: false` で返却する'
+      - name: Mockの補足 2
+        description: 'project-index: `PATCH /settings/sources/{id}` を受けて記録する'
       - name: 常駐サーバー
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'

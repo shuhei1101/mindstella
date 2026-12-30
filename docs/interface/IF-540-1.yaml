@@ -167,9 +167,9 @@ flows:
       - エラーの本文にフォルダのパスがある
     test: test_error_when_workspace_not_found
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-14
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『書き換えのまとまり』のキーを確認する場合
   - to: IF-489-1
     type: references
     when: 『MCP サーバーの起動』の入出力とフローを確認する場合

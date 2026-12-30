@@ -49,7 +49,12 @@ const REMOVE_COLUMN = "remove";
 /** 関連する場所の表の、表示名・URL の列の最小の幅（em）。狭い幅で 2 つの入力欄と操作の列が並んで収まる幅 */
 const LINK_COLUMN_MIN_WIDTH = 7;
 
-/** 関連する場所の表の、操作の列の最小の幅（em）。削除のボタンが収まる幅 */
+/**
+ * 関連する場所の表の、操作の列の最小の幅（em）。削除のボタンが収まる幅
+ *
+ * 操作の列の要る幅は、ボタン 32px × 個数 + 間隔 2px × (個数 − 1) + セルの左右の余白 12.6px × 2 + 枠線 1px。
+ * 文字の大きさ 14px で割り、0.5em 単位で切り上げる（ボタン 1 つは 58.2px = 4.16em、3 つは 126.2px = 9.02em）
+ */
 const LINK_ACTIONS_MIN_WIDTH = 4.5;
 
 /** 圧縮の後に注入する文書の表の、パスの列の最小の幅（em）。`docs/` から始まる 1 段のパスの入力欄が収まる幅 */
@@ -61,7 +66,7 @@ const PATH_ACTIONS_MIN_WIDTH = 9.5;
 /** mdmark の表で、並べ替えのほかに除外する機能（`<mdmark-table>` が受け付ける機能の名前だけを指定する） */
 const TABLE_FEATURES_OFF = ["pin", "filter", "resize", "count", "columns", "reorder"] as const;
 
-/** 表の見出しと追加のボタンの高さと、表の 1 行の高さ */
+/** 表の見出しと追加のボタンの高さと、表の 1 行の高さ（Chromium で描いた表の実測値） */
 const TABLE_FRAME_HEIGHT = 75;
 const TABLE_ROW_HEIGHT = 46;
 

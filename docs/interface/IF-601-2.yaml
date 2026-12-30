@@ -71,10 +71,11 @@ flows:
     summary: 配信元の行・状態のフォルダの記録・ID の一覧の行を削除する
     setup:
       - name: Mock
-        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
+        description: 'project-index の Mock: テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す'
       - name: Mockの補足
-        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        description: 'project-index の Mock: `GET /settings/sources` が一時ファイルの `settingsPath` を返す'
+      - name: Mockの補足 2
+        description: 'project-index の Mock: `POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
       - name: 常駐サーバー
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'

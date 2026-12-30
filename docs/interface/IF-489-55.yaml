@@ -294,11 +294,14 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0` と `map.kinds.llm`'
+        description: 作成を済ませたワークスペース
       - name: make_workspaceの補足
-        description: '`settings` の `mdmark.map` に、`kinds` と `lines` を指定する。`version` は指定しない'
-        notes: '`kinds` は `llm`・`start`・`question`・`action`・`result` で、スキーマに合う値にする'
+        description: '`config.yaml` の `mdmark` は `version: v0.17.0` と `map.kinds.llm` を持つ'
+        notes: '`settings` の `mdmark.map` に、`kinds` と `lines` を指定する。`version` は指定しない'
+      - name: make_workspaceの補足 2
+        description: '`kinds` は `llm`・`start`・`question`・`action`・`result` を持つ'
+      - name: make_workspaceの補足 3
+        description: '`question` は `{"shape": "rect"}`。ほかの種類も、mdmark の設定のスキーマに合う値にする'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -326,7 +329,7 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`settings` は `{"mdmark": {"map": {"kinds": {"question": {"shape": "木"}}}}}`'
       - name: make_workspaceの補足
-        description: '`shape` は `rounded`・`rect`・`pill`・`double` のどれか'
+        description: スキーマが認める `shape` は `rounded`・`rect`・`pill`・`double` のどれか
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -421,11 +424,12 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0` と `map.kinds.llm`'
+        description: 作成を済ませたワークスペース
       - name: make_workspaceの補足
-        description: '`settings` は `{"mdmark": {"media": {"max-height": "60%"}}}`'
-        notes: '`version`・`map` を指定しない'
+        description: '`config.yaml` の `mdmark` は `version: v0.17.0` と `map.kinds.llm` を持つ'
+        notes: '`settings` は `{"mdmark": {"media": {"max-height": "60%"}}}`'
+      - name: make_workspaceの補足 2
+        description: '`settings` に `version`・`map` は指定しない'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -451,9 +455,11 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`settings` の `mdmark.media` を `{"max-height": "0%"}`・`{"max-height": "101%"}`'
+        notes: '`settings` の `mdmark.media` を、次の 4 つの値にして 1 つずつ呼ぶ'
       - name: make_workspaceの補足
-        description: '`{"max-height": "400px"}`・`{"width": "50%"}` にして 1 つずつ呼ぶ'
+        description: '値: `{"max-height": "0%"}`・`{"max-height": "101%"}`'
+      - name: make_workspaceの補足 2
+        description: '値: `{"max-height": "400px"}`・`{"width": "50%"}`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -475,10 +481,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0`・`map.kinds.llm`'
+        description: 作成を済ませたワークスペース
       - name: make_workspaceの補足
-        description: '`media.max-height: 60%`'
+        description: '`config.yaml` の `mdmark` は `version: v0.17.0` と `map.kinds.llm` を持つ'
+      - name: make_workspaceの補足 2
+        description: '`config.yaml` の `mdmark` は `media.max-height: 60%` も持つ'
         notes: '`settings` は `{"mdmark": {"media": {}}}`'
     flow: |
       ```mermaid
@@ -504,9 +511,9 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` が `feedback_check` を持たないワークスペース
-        notes: '`settings` は `{"feedback_check": {"enabled": true}}`'
+        notes: '1 回目の `settings` は `{"feedback_check": {"enabled": true}}`'
       - name: make_workspaceの補足
-        description: '続けて `{"feedback_check": null}`'
+        description: '2 回目の `settings` は `{"feedback_check": null}`'
     flow: |-
       <!-- map -->
 
@@ -539,10 +546,11 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`parametrize` で次の場合を分ける。`{"feedback_check": true}` / `{"feedback_check": {}}`'
+        notes: '`settings` の場合: `{"feedback_check": true}` / `{"feedback_check": {}}`'
       - name: make_workspaceの補足
-        description: '`{"feedback_check": {"enabled": "yes"}}`'
-        notes: '`{"feedback_check": {"enabled": true, "x": 1}}`'
+        description: '`settings` の場合: `{"feedback_check": {"enabled": "yes"}}`'
+      - name: make_workspaceの補足 2
+        description: '`settings` の場合: `{"feedback_check": {"enabled": true, "x": 1}}`'
     flow: |-
       <!-- map -->
 

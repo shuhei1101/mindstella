@@ -390,10 +390,12 @@ scenarios:
       - name: Mock
         description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
       - name: make_workspace
-        description: 作成を済ませ、`config.yaml` の圧縮の後に注入する文書（`compact_docs`）が `[docs/M1.md, docs/M2.md]`
-        notes: 関連する場所（`links`）が「仕様」「リポジトリ」の 2 行のワークスペース
+        description: 作成を済ませる
       - name: make_workspaceの補足
-        description: 文書のファイルは配置しなくてよい（設定の画面はファイルの有無を確かめない）
+        description: '`config.yaml` の圧縮の後に注入する文書（`compact_docs`）が `[docs/M1.md, docs/M2.md]`'
+      - name: make_workspaceの補足 2
+        description: 関連する場所（`links`）が「仕様」「リポジトリ」の 2 行のワークスペース
+        notes: 文書のファイルは配置しなくてよい（設定の画面はファイルの有無を確かめない）
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-

@@ -8,10 +8,10 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: '資料 A-1（種類: メモ書き、状態: 下書き、本文の Markdown に 1 行の文「メモ書きの本文」を持つ）と、A-1 より後に更新した資料 A-2'
-        notes: '種類: 仕様書、状態: 完成、本文の Markdown に見出しと表を持つ'
+        description: '資料 A-1: 種類はメモ書き、状態は下書き。本文の Markdown に 1 行の文「メモ書きの本文」を持つ'
       - name: 記録の補足
-        description: 資料の状態の値はインターフェース定義設計で `docs.schema.json` と決め、決まった値に合わせる
+        description: '資料 A-2: 種類は仕様書、状態は完成。本文の Markdown に見出しと表を持つ。A-1 より後に更新した'
+        notes: 資料の状態の値はインターフェース定義設計で `docs.schema.json` と決め、決まった値に合わせる
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -78,10 +78,15 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1 と、用語 G-1（エイリアス「応答時間」）と、資料 A-2
-        notes: A-1 の本文は、段落（「応答時間」と `A-2` を含む）。`<!-- html -->` の範囲、範囲の外の `html` のコードブロックを持つ
+        notes: A-1 の本文は、段落（「応答時間」と `A-2` を含む）と、`<!-- html -->` の範囲を持つ
       - name: 記録の補足
-        description: 「応答時間」と `A-2` を含む段落・`<mdmark-chart>` のチャート
-        notes: '`<mdmark-param>` のスライダー 1 つと今の値をコピーするボタン・`<script>`'
+        description: '`<!-- html -->` の範囲は、「応答時間」と `A-2` を含む段落・`<mdmark-chart>` のチャートを持つ'
+      - name: 記録の補足 2
+        description: '`<!-- html -->` の範囲は、`<mdmark-param>` のスライダー 1 つと、今の値をコピーするボタンを持つ'
+      - name: 記録の補足 3
+        description: '`<!-- html -->` の範囲は、`<script>` を持つ'
+      - name: 記録の補足 4
+        description: A-1 の本文は、範囲の外に `html` のコードブロックを持つ
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -150,10 +155,13 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 状態が 3 件とも `下書き` の資料 A-1（作成 2026-11-01 10:00・更新 2026-11-20 10:00）
-        notes: A-2（作成 2026-11-10 10:00・更新 2026-11-11 10:00）
+        description: 資料 A-1・A-2・A-3 は、状態が 3 件とも `下書き`
       - name: 記録の補足
-        description: A-3（作成 2026-11-05 10:00・更新 2026-11-15 10:00）
+        description: '資料 A-1: 作成 2026-11-01 10:00・更新 2026-11-20 10:00'
+      - name: 記録の補足 2
+        description: '資料 A-2: 作成 2026-11-10 10:00・更新 2026-11-11 10:00'
+      - name: 記録の補足 3
+        description: '資料 A-3: 作成 2026-11-05 10:00・更新 2026-11-15 10:00'
         notes: 作成日時の順と更新日時の順がどちらも ID の順と変わる値にし、ボードで 1 つの列に並ぶように状態をそろえる
       - name: 配信
         description: 記録を配っているサーバー

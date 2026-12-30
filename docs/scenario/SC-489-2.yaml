@@ -6,10 +6,12 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。起動のコマンドの代わりに常駐サーバーを立て、MindStella の API のワークスペースの作成と、プレビューの URL の取得を呼ぶ
       - name: make_workspace
-        description: 作成を済ませ、直下の `README.md` の起動のコマンドを、別のバージョンのプラグインのフォルダに書き換えたワークスペース
-        notes: '`/old/plugins/mindstella/0.6.0`'
+        description: 作成を済ませ、直下の `README.md` の起動のコマンドを書き換えたワークスペース
       - name: make_workspaceの補足
-        description: プラグインを上げた後のワークスペースと同じ構造
+        description: 書き換えた起動のコマンドは、別のバージョンのプラグインのフォルダを指す
+      - name: make_workspaceの補足 2
+        description: 別のバージョンのプラグインのフォルダは `/old/plugins/mindstella/0.6.0`
+        notes: プラグインを上げた後のワークスペースと同じ構造
     flow: |-
       ```mermaid
       sequenceDiagram

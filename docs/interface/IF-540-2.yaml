@@ -214,10 +214,11 @@ flows:
     summary: 通常のセッションの書き込みを外部の変更として記録し、60 秒後にまとまりにする
     setup:
       - name: Mock
-        description: なし。常駐サーバーを立てる
-        notes: テストが種類の YAML を project-index の `write_docs` と同じ書き方（一時ファイルに書いて置き換える）で書き換える
+        description: なし（常駐サーバーを立て、テストが種類の YAML を書き換える）
       - name: Mockの補足
-        description: 自動で commit するまでの時間は環境変数で 1 秒に縮める
+        description: 書き換えは、一時ファイルに書いて置き換える、project-index の `write_docs` と同じ方法にする
+      - name: Mockの補足 2
+        description: 自動で commit するまでの時間は、環境変数で 1 秒に縮める
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース。MindStella のセッションは状態に無い
     flow: |-
@@ -810,10 +811,11 @@ flows:
         notes: 常駐サーバーを起動し、テストが『書き換えの通知』へ HTTP のクライアントで接続したままにする
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 と、テストの HTTP のサーバーの配信元の文書を指す資料 A-1 を持つワークスペース
-        notes: 'MindStella のセッションは状態に無い'
       - name: make_workspaceの補足
-        description: 先に『記録の取得』を呼ばず（外部の資料の取得の結果を保持させない）、`decisions.yaml` の D-1 の回答を直接書き換える
-        notes: '`event: changed` を受けてすぐに『記録の取得』を呼ぶ'
+        description: MindStella のセッションは状態に無い
+        notes: 先に『記録の取得』を呼ばない。外部の資料の取得の結果を保持させないため
+      - name: make_workspaceの補足 2
+        description: '`decisions.yaml` の D-1 の回答を直接書き換え、`event: changed` を受けてすぐに『記録の取得』を呼ぶ'
     flow: |-
       <!-- map -->
 
@@ -844,10 +846,11 @@ flows:
         description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
       - name: MindStella のセッション
         description: '`responding: false` で、ペインとプロセスがある `session.json` と、`response.json`'
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`parametrize` の場合: `background_tasks` が 1 件'
       - name: MindStella のセッションの補足
-        description: '`background_tasks` が 1 件 / `background_tasks` が空で `session_crons` が 1 件'
-        notes: '`background_tasks` が 1 件で、`session` が `session.json` と違う'
+        description: '`parametrize` の場合: `background_tasks` が空で `session_crons` が 1 件'
+      - name: MindStella のセッションの補足 2
+        description: '`parametrize` の場合: `background_tasks` が 1 件で、`session` が `session.json` と違う'
     flow: |-
       <!-- map -->
 
@@ -871,9 +874,12 @@ flows:
       - ほかの 2 つの場合は、D-1 の変更履歴の `by` が `external` で、外部の変更のまとまりに属する
     test: test_normal_when_background_waiting
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-13
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『項目の履歴』のキーを確認する場合
+  - to: DATA-1121-14
+    type: references
+    when: 『書き換えのまとまり』のキーを確認する場合
   - to: DATA-1121-33
     type: references
     when: 『変更の検知の前回の中身』のキーを確認する場合
@@ -883,16 +889,13 @@ refs:
   - to: IF-489-43
     type: references
     when: 『書き換えのまとまり』の入出力とフローを確認する場合
-  - to: IF-489-31
-    type: references
-    when: 『保存待ちの編集をまとめて保存』の入出力とフローを確認する場合
   - to: IF-540-1
     type: references
     when: 『ID の採番』の入出力とフローを確認する場合
   - to: SC-540-1
     type: references
     when: 『書き込みを履歴に残す』のシナリオの流れを確認する場合
-  - to: SC-489-34
+  - to: IF-489-51
     type: references
-    when: 『記録の追加と更新』のシナリオの流れを確認する場合
+    when: 『記録の取得』の入出力とフローを確認する場合
 visibility: internal

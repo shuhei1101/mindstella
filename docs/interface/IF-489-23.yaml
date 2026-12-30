@@ -145,9 +145,12 @@ constraints:
   - item: 書き込み途中の読み込み
     constraint: 書き換えは一時ファイルから `os.replace` で置き換えるため、書き込み途中のファイルを読まない
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-17
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『レビュー中のコメント』のキーを確認する場合
+  - to: DATA-1121-18
+    type: references
+    when: 『下書き』のキーを確認する場合
   - to: SC-489-3
     type: references
     when: 『コメントを選んで送信する』のシナリオの流れを確認する場合

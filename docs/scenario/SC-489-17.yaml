@@ -8,15 +8,19 @@ scenarios:
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 削除するキーを持つ前のバージョンのワークスペース
-        description: 次の内容を持つワークスペース。この作業 PR の前のバージョンをバージョンのファイルに持つ
-        notes: '`config.yaml` に `playbooks`・`goal`・`phases`・`targets`・`target_label`'
+        description: この作業 PR の前のバージョンをバージョンのファイルに持つワークスペース。`.mindstella/release/` を持つ
       - name: 削除するキーを持つ前のバージョンのワークスペースの補足
-        description: '`categories` を持つ。検討事項 D-1 が `phase`・`target`・`category`・`attrs`'
-        notes: '`weight` を、資料 A-1 が `deliverable` を、調査 R-1 が `angles`・`confidence` を持つ'
-      - name: 削除するキーを持つ前のバージョンのワークスペースの補足（2）
-        description: '`.mindstella/release/`'
-        notes: 'YAML を直接書いて作る。D-1 の `target`・`category` は `認証`・`方式`、`attrs` は `{優先度: 高}`'
-      - name: 削除するキーを持つ前のバージョンのワークスペースの補足（3）
+        description: '`config.yaml` は `playbooks`・`goal`・`phases` を持つ'
+      - name: 削除するキーを持つ前のバージョンのワークスペースの補足 2
+        description: '`config.yaml` は `targets`・`target_label`・`categories` を持つ'
+      - name: 削除するキーを持つ前のバージョンのワークスペースの補足 3
+        description: 検討事項 D-1 は `phase`・`target`・`category`・`attrs`・`weight` を持つ
+      - name: 削除するキーを持つ前のバージョンのワークスペースの補足 4
+        description: 資料 A-1 は `deliverable`、調査 R-1 は `angles`・`confidence` を持つ
+        notes: ワークスペースは、YAML を直接書いて作る
+      - name: 削除するキーを持つ前のバージョンのワークスペースの補足 5
+        description: 'D-1 の `target`・`category` は `認証`・`方式`、`attrs` は `{優先度: 高}`'
+      - name: 削除するキーを持つ前のバージョンのワークスペースの補足 6
         description: R-1 の `angles` は `[費用, 運用]`、`confidence` は `中`
     flow: |-
       ```mermaid
@@ -116,11 +120,12 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。常駐サーバーと project-index を立て、MindStella の API のワークスペースの作成を呼ぶ
       - name: バージョンを記録する前の形式のワークスペース
-        description: '次の内容を持つワークスペース'
-        notes: 'バージョンのファイルを持たず、`mindmap.yaml` が `summary` を持たず `field: システム開発` を持つ'
+        description: バージョンのファイルを持たず、`mindmap.yaml` が `summary` を持たないワークスペース
       - name: バージョンを記録する前の形式のワークスペースの補足
-        description: '資料 A-1（`done: true`）・A-2（`done: false`）'
-        notes: YAML を直接書いて作る。フォルダの名前は `要件出し`
+        description: '`mindmap.yaml` は `field: システム開発` を持つ'
+      - name: バージョンを記録する前の形式のワークスペースの補足 2
+        description: '資料 A-1（`done: true`）・A-2（`done: false`）を持つ'
+        notes: ワークスペースは、YAML を直接書いて作る。フォルダの名前は `要件出し`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -148,10 +153,12 @@ scenarios:
         description: モデルを呼ばない。常駐サーバーと project-index を立て、MindStella の API のワークスペースの作成
         notes: MindStella の MCP の `check` を呼ぶ
       - name: v0.6.0 のワークスペース
-        description: '次の内容を持つワークスペース。`.mindstella/mindstella-version.ini` が `v0.6.0`'
-        notes: '`answer`・`reason` を持ち、案を持たない決定済みの D-1。案を持たない未決定の D-2、案 A を採用した未決定の D-4'
+        description: '`.mindstella/mindstella-version.ini` が `v0.6.0` のワークスペース'
       - name: v0.6.0 のワークスペースの補足
-        description: YAML を直接書いて作る
+        description: 決定済みの検討事項 D-1 は、`answer` と `reason` を持ち、案を持たない
+      - name: v0.6.0 のワークスペースの補足 2
+        description: 未決定の検討事項 D-2 は、案を持たない。未決定の検討事項 D-4 は、案 A を採用している
+        notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -178,13 +185,12 @@ scenarios:
       - name: 依存が揃った環境
         description: Node.js で mdmark の CLI を呼べる
       - name: mdmark の今の書き方より前の資料を持つワークスペース
-        description: '次の内容を持つワークスペース'
-        notes: '`.mindstella/mindstella-version.ini` がこの移し替えの手順を持つバージョンより前で、資料 A-1 の本文に flow の図'
+        description: '`mindstella-version.ini` が、この移し替えの手順を持つバージョンより前のワークスペース'
       - name: mdmark の今の書き方より前の資料を持つワークスペースの補足
-        description: 種類 `llm`・`script` のノード
-        notes: 'sequence の図を、資料 A-2 の本文に今の書き方の引数のマーカー（`<!-- table: data +count -->`）'
-      - name: mdmark の今の書き方より前の資料を持つワークスペースの補足（2）
-        description: 本文は mdmark の移行の試験の入力に合わせて作る
+        description: 資料 A-1 の本文に、flow の図（種類 `llm`・`script` のノード）と sequence の図を持つ
+      - name: mdmark の今の書き方より前の資料を持つワークスペースの補足 2
+        description: '資料 A-2 の本文に、今の書き方の引数のマーカー（`<!-- table: data +count -->`）を持つ'
+        notes: 本文は mdmark の移行の試験の入力に合わせて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -243,10 +249,11 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ
       - name: スキーマの複製が更新前の今のバージョンのワークスペース
-        description: 今のバージョンで作り、資料 A-1 を追加した後
-        notes: '`.mindstella/schemas/docs.schema.json` を前のバージョンのスキーマに書き換えたワークスペース'
+        description: 今のバージョンで作り、資料 A-1 を追加したワークスペース
       - name: スキーマの複製が更新前の今のバージョンのワークスペースの補足
-        description: '`deliverable` を必須に持つ'
+        description: '`.mindstella/schemas/docs.schema.json` は、前のバージョンのスキーマに書き換える'
+      - name: スキーマの複製が更新前の今のバージョンのワークスペースの補足 2
+        description: 前のバージョンのスキーマは `deliverable` を必須に持つ
         notes: 前のバージョンのスキーマはテストのデータとして持つ
       - name: 端末の設定
         description: project-index の端末の設定に、直コミットの衝突のスクリプトの指定を持つほかの配信元の行がある
@@ -278,10 +285,13 @@ scenarios:
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成
         notes: MindStella の MCP の `check` を呼ぶ
       - name: 本文が `.md` のワークスペース
-        description: 'バージョンのファイルが、この移し替えの手順を持つバージョンより前。検討事項 D-1 が `body: docs/D-1.md`'
-        notes: '資料 A-1 が `body: docs/A-1.md`、資料 A-2 が `body: docs/A-2.html` を持つ'
+        description: '`mindstella-version.ini` が、この移し替えの手順を持つバージョンより前のワークスペース'
       - name: 本文が `.md` のワークスペースの補足
-        description: '`.mindstella/docs/` にそれぞれの本文のファイルがあるワークスペース'
+        description: '検討事項 D-1 は `body: docs/D-1.md`、資料 A-1 は `body: docs/A-1.md` を持つ'
+      - name: 本文が `.md` のワークスペースの補足 2
+        description: '資料 A-2 は `body: docs/A-2.html` を持つ'
+      - name: 本文が `.md` のワークスペースの補足 3
+        description: '`.mindstella/docs/` に、D-1・A-1・A-2 の本文のファイルがある'
         notes: YAML と本文を直接書いて作る
     flow: |-
       ```mermaid
@@ -314,15 +324,17 @@ scenarios:
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成
         notes: MindStella の MCP の `check` を呼ぶ
       - name: 本文を .mindstella/ に持つワークスペース
-        description: '次の内容を持つワークスペース。バージョンのファイルが、この移し替えの手順を持つバージョンより前'
-        notes: '検討事項 D-1 が `body: docs/D-1.mark.md`'
+        description: '`mindstella-version.ini` が、この移し替えの手順を持つバージョンより前のワークスペース'
       - name: 本文を .mindstella/ に持つワークスペースの補足
-        description: '資料 A-1 が `body: docs/A-1.mark.md` を持ち、`.mindstella/docs/` にそれぞれの本文'
-        notes: '`.mindstella/files/clip.mp4`、`.mindstella/release/A-1.mark.md`'
-      - name: 本文を .mindstella/ に持つワークスペースの補足（2）
+        description: '検討事項 D-1 は `body: docs/D-1.mark.md`、資料 A-1 は `body: docs/A-1.mark.md` を持つ'
+      - name: 本文を .mindstella/ に持つワークスペースの補足 2
+        description: '`.mindstella/docs/` に、D-1 と A-1 の本文を持つ'
+      - name: 本文を .mindstella/ に持つワークスペースの補足 3
+        description: '`.mindstella/files/clip.mp4` と `.mindstella/release/A-1.mark.md` を持つ'
+      - name: 本文を .mindstella/ に持つワークスペースの補足 4
         description: 直下には `docs/`・`files/` が無い
         notes: YAML と本文を直接書いて作る。A-1 の本文は `![動画](../files/clip.mp4)` を持つ
-      - name: 本文を .mindstella/ に持つワークスペースの補足（3）
+      - name: 本文を .mindstella/ に持つワークスペースの補足 5
         description: 'D-1 の変更履歴（`history.yaml`）に `before.body: docs/D-1.md` の回を 1 件持つ'
     flow: |-
       <!-- map -->
@@ -393,9 +405,10 @@ scenarios:
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を 2 回
         notes: MindStella の MCP の `check` を呼ぶ
       - name: 後から追加した手順を実行していないワークスペース
-        description: '`.mindstella/mindstella-version.ini` がプラグインと同じバージョン'
-        notes: そのバージョンの手順のうち本文の Markdown を mdmark の文書の拡張子へ改名する手順を実行していないワークスペース
+        description: '`.mindstella/mindstella-version.ini` がプラグインと同じバージョンのワークスペース'
       - name: 後から追加した手順を実行していないワークスペースの補足
+        description: 本文の Markdown を mdmark の文書の拡張子へ改名する手順を、実行していない
+      - name: 後から追加した手順を実行していないワークスペースの補足 2
         description: '検討事項 D-1 が `body: docs/D-1.md` を持ち、記録の読み込みがスキーマに合わない'
         notes: YAML と本文を直接書いて作る。手順を追加する前にそのバージョンを記録したワークスペースに当たる
     flow: |-
@@ -428,10 +441,12 @@ scenarios:
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成
         notes: project-index の `search_docs` を呼ぶ
       - name: 旧名の配信元の設定を持つワークスペース
-        description: '次の内容を持つワークスペース。バージョンのファイルが、この移し替えの手順を持つバージョンより前'
-        notes: '`.mindstella/dev-docs.yaml` を持ち、`.mindstella/project-index.yaml` を持たない。検討事項 D-1'
+        description: '`mindstella-version.ini` が、この移し替えの手順を持つバージョンより前のワークスペース'
       - name: 旧名の配信元の設定を持つワークスペースの補足
-        description: YAML を直接書いて作る
+        description: '`.mindstella/dev-docs.yaml` を持ち、`.mindstella/project-index.yaml` を持たない'
+      - name: 旧名の配信元の設定を持つワークスペースの補足 2
+        description: 検討事項 D-1 を持つ
+        notes: ワークスペースは、YAML を直接書いて作る
       - name: 端末の設定
         description: グローバルの設定のファイルに、`config` が `.mindstella/dev-docs.yaml` を指す行がある
     flow: |-
@@ -469,10 +484,13 @@ scenarios:
         notes: MindStella の MCP の `check`・`user_choices` を呼ぶ
       - name: 案の選択の一言を持つワークスペース
         description: 一言を削除する前のバージョンのワークスペース
-        notes: 未決定の検討事項 D-1 が送信済みの利用者の選択（案 B・一言「費用を優先する」）を、D-2 が一言の無い利用者の選択（案 A）を持つ
       - name: 案の選択の一言を持つワークスペースの補足
-        description: レビュー中に D-3 への案の選択（案 A・一言「後で決める」）を持つ
-        notes: YAML を直接書いて作る
+        description: 未決定の検討事項 D-1 は、送信済みの利用者の選択（案 B・一言「費用を優先する」）を持つ
+      - name: 案の選択の一言を持つワークスペースの補足 2
+        description: 検討事項 D-2 は、一言の無い利用者の選択（案 A）を持つ
+      - name: 案の選択の一言を持つワークスペースの補足 3
+        description: D-3 への案の選択（案 A・一言「後で決める」）が、レビュー中にある
+        notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -500,14 +518,20 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。project-index を起動し、常駐サーバーはまだ起動していない
       - name: 後から追加した手順を実行していないワークスペース A
-        description: 状態の ID の一覧。project-index の配信元の行に登録済み
-        notes: '`.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョン'
+        description: 状態の ID の一覧と、project-index の配信元の行に登録済みのワークスペース
       - name: 後から追加した手順を実行していないワークスペース Aの補足
-        description: 2 行目がそのバージョンの手順の数より 2 小さいワークスペース
-        notes: そのバージョンの後ろの 2 つの手順（タスク・資料の種類のキーの改名と、変更履歴の削除した項目の種類の複数形への書き換え）を実行していない
-      - name: 後から追加した手順を実行していないワークスペース Aの補足（2）
+        description: '`mindstella-version.ini` の 1 行目は、プラグインのバージョン'
+      - name: 後から追加した手順を実行していないワークスペース Aの補足 2
+        description: '`mindstella-version.ini` の 2 行目は、そのバージョンの手順の数より 2 小さい'
+      - name: 後から追加した手順を実行していないワークスペース Aの補足 3
+        description: プラグインのバージョンの、後ろの 2 つの手順を実行していない
+      - name: 後から追加した手順を実行していないワークスペース Aの補足 4
+        description: '実行していない手順: タスク・資料の種類のキーの改名'
+      - name: 後から追加した手順を実行していないワークスペース Aの補足 5
+        description: '実行していない手順: 変更履歴の削除した項目の種類の、複数形への書き換え'
+      - name: 後から追加した手順を実行していないワークスペース Aの補足 6
         description: 資料 A-1 が `doc_type` でなく `kind` を持ち、記録の読み込みがスキーマに合わない
-        notes: YAML を直接書いて作る。常駐サーバーが既に移し替えた後に、同じバージョンへ手順を追加したプラグインへ上げた場合に該当する
+        notes: ワークスペースは、YAML を直接書いて作る。常駐サーバーが既に移し替えた後に、同じバージョンへ手順を追加したプラグインへ上げた場合に該当する
       - name: 今の形式のワークスペース B
         description: 状態の ID の一覧と project-index の配信元の行に登録済みで、今のバージョンの全ての手順を適用済みのワークスペース
     flow: |-
@@ -546,14 +570,15 @@ scenarios:
     setup:
       - name: Mock
         description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント。受けた要求を記録して 200 を返却する）。モデルを呼ばない
-        notes: 'project-index を起動し、常駐サーバーはまだ起動していない'
       - name: Mockの補足
-        description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
+        description: project-index を起動し、常駐サーバーはまだ起動していない
+        notes: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
       - name: 手順が読めないワークスペース A
-        description: 状態の ID の一覧
-        notes: 'project-index の配信元の行に登録済みで、正常シナリオ（常駐サーバーの起動で後から追加した手順を実行する）の A と同じバージョンのファイルを持つ'
+        description: 状態の ID の一覧と、project-index の配信元の行に登録済みのワークスペース
       - name: 手順が読めないワークスペース Aの補足
-        description: '`docs.yaml` が YAML として読めない中身のワークスペース'
+        description: バージョンのファイルは、正常シナリオ（常駐サーバーの起動で後から追加した手順を実行する）の A と同じ
+      - name: 手順が読めないワークスペース Aの補足 2
+        description: '`docs.yaml` は、YAML として読めない中身'
         notes: '`docs.yaml` には閉じていない括弧（`items: [`）を書く'
       - name: 後から追加した手順を実行していないワークスペース B
         description: 正常シナリオ（常駐サーバーの起動で後から追加した手順を実行する）の A と同じワークスペース
@@ -629,10 +654,10 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ
       - name: git の外の前のバージョンのワークスペース
-        description: 次の内容を持つワークスペース。git のリポジトリの外にあり、前のバージョンをバージョンのファイルに持つ
-        notes: '`.mindstella/`・`docs/`・`files/` のほかに、記録でないフォルダ `poc/`'
+        description: git のリポジトリの外にあり、前のバージョンをバージョンのファイルに持つワークスペース
       - name: git の外の前のバージョンのワークスペースの補足
-        description: '`poc/` には 10 個のファイルを置く'
+        description: '`.mindstella/`・`docs/`・`files/` のほかに、記録でないフォルダ `poc/` を持つ'
+        notes: '`poc/` には 10 個のファイルを置く'
     flow: |-
       <!-- map -->
 
@@ -698,9 +723,9 @@ scenarios:
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ
       - name: 手順が読めない git の外のワークスペース
         description: 正常シナリオ（git の外のワークスペースのコピーを記録と本文に限る）と同じワークスペース
-        notes: '`.mindstella/`・`docs/`・`files/`・`poc/` を持つ。`decisions.yaml` が YAML として読めない中身'
       - name: 手順が読めない git の外のワークスペースの補足
-        description: '`decisions.yaml` には閉じていない括弧（`items: [`）を書く'
+        description: '`.mindstella/`・`docs/`・`files/`・`poc/` を持ち、`decisions.yaml` が YAML として読めない中身'
+        notes: '`decisions.yaml` には閉じていない括弧（`items: [`）を書く'
     flow: |-
       <!-- map -->
 
@@ -730,11 +755,12 @@ scenarios:
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成
         notes: MindStella の MCP の状態の取得を呼ぶ
       - name: 受け付けないタグを持つワークスペース
-        description: 'この移し替えの手順を実行していないワークスペース'
-        notes: '`config.yaml` の mdmark の設定が、受け付けないバージョンのタグ（`parametrize`: `v0.15.0` / `v0.16.0`）'
+        description: この移し替えの手順を実行していないワークスペース
       - name: 受け付けないタグを持つワークスペースの補足
-        description: 図の種類（`kinds` に `llm`）を持つ
-        notes: YAML を直接書いて作る
+        description: '`config.yaml` の mdmark の設定は、受け付けないバージョンのタグと、図の種類（`kinds` に `llm`）を持つ'
+      - name: 受け付けないタグを持つワークスペースの補足 2
+        description: 'タグの `parametrize`: `v0.15.0` / `v0.16.0`'
+        notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
       <!-- map -->
 
@@ -764,16 +790,19 @@ scenarios:
         notes: 端末の設定が、ワークスペースルールの原本を持つ一時フォルダの作業ツリーを指す
       - name: 直下に CLAUDE.md を持つワークスペース
         description: この移し替えの手順を実行していないワークスペース
-        notes: 直下に MindStella の決まりのファイルの CLAUDE.md を持ち、CLAUDE.local.md を持たない
       - name: 直下に CLAUDE.md を持つワークスペースの補足
-        description: レビュー中のコメント・下書き・保存待ちの編集・スレッドを 2 件ずつ持ち、それぞれの 1 件の向けた先が CLAUDE.md
-        notes: もう 1 件の向けた先が検討事項 D-1
-      - name: 直下に CLAUDE.md を持つワークスペースの補足（2）
-        description: YAML と CLAUDE.md を直接記載して作る
-        notes: CLAUDE.md を向けた値は、`workspace-rule` と、その前の値 `local-rule` を `parametrize` で分ける
-      - name: 直下に CLAUDE.md を持つワークスペースの補足（3）
-        description: CLAUDE.md の中身は、見出し `# ワークスペースルール` の表 / 先頭の取り込みの行と見出し `# ローカルルール` の表
-        notes: 取り込みの行のみ を `parametrize` で分ける
+        description: 直下に MindStella の決まりのファイルの CLAUDE.md を持ち、CLAUDE.local.md を持たない
+      - name: 直下に CLAUDE.md を持つワークスペースの補足 2
+        description: レビュー中のコメント・下書き・保存待ちの編集・スレッドを、2 件ずつ持つ
+      - name: 直下に CLAUDE.md を持つワークスペースの補足 3
+        description: 2 件の向けた先は、1 件が CLAUDE.md、もう 1 件が検討事項 D-1
+        notes: YAML と CLAUDE.md を直接記載して作る
+      - name: 直下に CLAUDE.md を持つワークスペースの補足 4
+        description: CLAUDE.md を向けた値は、`workspace-rule` と、その前の値 `local-rule` を `parametrize` で分ける
+      - name: 直下に CLAUDE.md を持つワークスペースの補足 5
+        description: 'CLAUDE.md の中身の場合: 見出し `# ワークスペースルール` の表 / 取り込みの行のみ'
+      - name: 直下に CLAUDE.md を持つワークスペースの補足 6
+        description: 'CLAUDE.md の中身の場合: 先頭の取り込みの行と見出し `# ローカルルール` の表'
     flow: |-
       <!-- map -->
 
@@ -806,8 +835,9 @@ scenarios:
         description: 直下の CLAUDE.md の決まりをローカルルールへ移すシナリオと同じ
       - name: 両方のファイルを持つワークスペース
         description: この移し替えの手順を実行していないワークスペース
-        notes: 直下に見出し `# ワークスペースルール` を持つ CLAUDE.md と、決まりを持つ CLAUDE.local.md の両方を持つ
       - name: 両方のファイルを持つワークスペースの補足
+        description: 直下に見出し `# ワークスペースルール` を持つ CLAUDE.md と、決まりを持つ CLAUDE.local.md の両方を持つ
+      - name: 両方のファイルを持つワークスペースの補足 2
         description: CLAUDE.md の本文の文を選んだレビュー中のコメントと、CLAUDE.md の保存待ちの編集を 1 件ずつ持つ
         notes: 選んだ文は、CLAUDE.local.md の本文に無い
     flow: |-
@@ -841,10 +871,13 @@ scenarios:
         description: 直下の CLAUDE.md の決まりをローカルルールへ移すシナリオと同じ
       - name: 利用者の CLAUDE.md を持つワークスペース
         description: この移し替えの手順を実行していないワークスペース。直下の CLAUDE.md が、MindStella の決まりのファイルでない
-        notes: CLAUDE.local.md は無い。CLAUDE.md に向けたスレッドを 1 件持つ
       - name: 利用者の CLAUDE.md を持つワークスペースの補足
-        description: CLAUDE.md は、リポジトリの説明の見出しと本文 / リポジトリの説明の後ろに見出し `# ワークスペースルール` の表 / ほかのファイルを指すリンク
-        notes: 中身が見出し `# ワークスペースルール` で始まるほかのファイルを指すリンク を `parametrize` で分ける
+        description: CLAUDE.local.md は無い。CLAUDE.md に向けたスレッドを 1 件持つ
+        notes: 'CLAUDE.md の場合: リポジトリの説明の見出しと本文 / ほかのファイルを指すリンク'
+      - name: 利用者の CLAUDE.md を持つワークスペースの補足 2
+        description: 'CLAUDE.md の場合: リポジトリの説明の後ろに見出し `# ワークスペースルール` の表'
+      - name: 利用者の CLAUDE.md を持つワークスペースの補足 3
+        description: 'CLAUDE.md の場合: 中身が見出し `# ワークスペースルール` で始まる、ほかのファイルを指すリンク'
     flow: |-
       <!-- map -->
 
@@ -904,9 +937,9 @@ scenarios:
         description: 直下の CLAUDE.md の決まりをローカルルールへ移すシナリオと同じ
       - name: 原本へのリンクを持つワークスペース
         description: この移し替えの手順を実行していないワークスペース。直下の CLAUDE.md が、利用者が配置した、原本を指すシンボリックリンク
-        notes: CLAUDE.local.md は無い
       - name: 原本へのリンクを持つワークスペースの補足
-        description: 原本の中身は、見出し `# ワークスペースルール` で始まる
+        description: CLAUDE.local.md は無い
+        notes: 原本の中身は、見出し `# ワークスペースルール` で始まる
     flow: |-
       <!-- map -->
 
@@ -962,9 +995,9 @@ scenarios:
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ
       - name: 決まりのファイルを持つワークスペース
         description: この移し替えの手順を実行していないワークスペース
-        notes: '`.mindstella/rules.yaml` に決まり 1 件がある / 決まりが 0 件（`rules` が空の配列）'
       - name: 決まりのファイルを持つワークスペースの補足
-        description: '`parametrize` で 2 つを分ける'
+        description: '`.mindstella/rules.yaml` の場合: 決まりが 1 件 / 決まりが 0 件（`rules` が空の配列）'
+        notes: 2 つの場合を `parametrize` で分ける
     flow: |-
       <!-- map -->
 

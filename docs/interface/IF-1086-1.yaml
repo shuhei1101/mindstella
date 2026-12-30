@@ -158,17 +158,20 @@ flows:
     summary: 確定されずに残った通知を、Enter のみで確定する
     setup:
       - name: Mock
-        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code
-        notes: 受けた貼り付けとキーを記録し、確定されると会話の記録に書き込み、UserPromptSubmit・Stop のフックを叩く
+        description: '偽の Claude Code: 入力欄を枠線で挟んだ画面を描き、受けた貼り付けとキーを記録する'
       - name: Mockの補足
+        description: '偽の Claude Code: 確定されると会話の記録に書き込み、UserPromptSubmit・Stop のフックを叩く'
+      - name: Mockの補足 2
         description: Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
-        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 常駐サーバーの補足
-        description: '`MINDSTELLA_INPUT_WATCH_INTERVAL`・`MINDSTELLA_INPUT_STALL_TIMEOUT`'
-        notes: '`MINDSTELLA_RESPONSE_START_TIMEOUT` は短い秒数'
-      - name: 常駐サーバーの補足（2）
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_INPUT_WATCH_INTERVAL` は短い秒数'
+      - name: 常駐サーバーの補足 3
+        description: '`MINDSTELLA_INPUT_STALL_TIMEOUT` と `MINDSTELLA_RESPONSE_START_TIMEOUT` は短い秒数'
+      - name: 常駐サーバーの補足 4
         description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
@@ -285,13 +288,15 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
-        notes: '`last_input.delivered` が真'
       - name: 状態の補足
-        description: '`parametrize` で次の場合を分ける'
-        notes: '`last_input` と `last_interrupt` の `prompt_id` が同じで、セッションの ID も今のものと同じ'
-      - name: 状態の補足（2）
-        description: 同じ 2 つの ID で、`claude_session_id` が `session.json` と違う
-        notes: '`last_input.prompt_id` が `null` で、`last_end.type` が `interrupt`'
+        description: '`last_input.delivered` が真'
+        notes: '`last_input` と `last_interrupt` の `prompt_id` の関係を、`parametrize` で 3 つに分ける'
+      - name: 状態の補足 2
+        description: '場合 1: `prompt_id` が同じで、`claude_session_id` が `session.json` と同じ'
+      - name: 状態の補足 3
+        description: '場合 2: `prompt_id` が同じで、`claude_session_id` が `session.json` と違う'
+      - name: 状態の補足 4
+        description: '場合 3: `last_input.prompt_id` が `null` で、`last_end.type` が `interrupt`'
     flow: |-
       <!-- map -->
 
@@ -379,10 +384,11 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
-        notes: '`parametrize` で次の場合を分ける。`responding` が偽 / `responding` が真'
+        notes: '`parametrize` の場合: `responding` が偽 / `responding` が真 / `responding` が偽で応答が終わっている'
       - name: 状態の補足
-        description: '`responding` が偽で、`last_input.delivered` が真、`last_end.type` が `stop`'
-        notes: '`background_tasks` が 1 件'
+        description: 応答が終わっている場合の `last_input.delivered` は真、`last_end.type` は `stop`
+      - name: 状態の補足 2
+        description: 応答が終わっている場合の `background_tasks` は 1 件
     flow: |-
       <!-- map -->
 
@@ -527,10 +533,15 @@ flows:
     summary: 通知の応答が始まる前に利用者が前の応答を止めた場合は、割り込みで止めたとみなさず、取り込まれなければ理由を通知する
     setup:
       - name: Mock
-        description: 正常系と同じ。別の作業の応答の途中に通知を受けて待ち行列に入れ、前の応答の `prompt_id` で Interrupt を叩いた後
-        notes: 別の `promptId` の user の行を会話の記録に書き込んで応答中の表示を出し、スレッドを取り込まない
+        description: 正常系と同じ
       - name: Mockの補足
-        description: '`background_tasks` と `session_crons` が空で `stop_hook_active` が真の Stop を叩く'
+        description: 別の作業の応答の途中に通知を受けて待ち行列に入れ、前の応答の `prompt_id` で Interrupt を叩く
+      - name: Mockの補足 2
+        description: Interrupt の後、別の `promptId` の user の行を会話の記録に書き込み、応答中の表示を出す
+      - name: Mockの補足 3
+        description: Interrupt の後の応答では、スレッドを取り込まずに Stop を叩く
+      - name: Mockの補足 4
+        description: この Stop は、`background_tasks` と `session_crons` が空で、`stop_hook_active` が真
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
@@ -594,10 +605,11 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件・レビュー中のコメント 1 件を持つワークスペース'
-        notes: '`last_input.delivered` が真'
       - name: 状態の補足
-        description: '`parametrize` で次の場合を分ける。`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ'
-        notes: '`notifications` に `reply_missing` がある'
+        description: '`last_input.delivered` が真'
+        notes: '`parametrize` の場合: `last_input.prompt_id` と `last_interrupt.prompt_id` が同じ'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `notifications` に `reply_missing` がある'
     flow: |-
       <!-- map -->
 
@@ -630,9 +642,9 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
-        notes: '`last_input.delivered` が真で、`last_end.type` が `stop`'
       - name: 状態の補足
-        description: '`parametrize`: `background_tasks` が 1 件 / `session_crons` が 1 件'
+        description: '`last_input.delivered` が真で、`last_end.type` が `stop`'
+        notes: '`parametrize`: `background_tasks` が 1 件 / `session_crons` が 1 件'
     flow: |-
       <!-- map -->
 
@@ -690,12 +702,13 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
-        notes: '`last_input.delivered` が真で、`last_end.type` が `stop_failure`'
       - name: 状態の補足
-        description: '`parametrize` で次の場合を分ける'
-        notes: '`error` が `authentication_failed` / `server_error` で `background_tasks` が 1 件'
-      - name: 状態の補足（2）
-        description: 表に無い値の `new_error`
+        description: '`last_input.delivered` が真で、`last_end.type` が `stop_failure`'
+        notes: '`parametrize` の場合: `error` が `authentication_failed`'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `error` が `server_error` で、`background_tasks` が 1 件'
+      - name: 状態の補足 3
+        description: '`parametrize` の場合: `error` が、表に無い値の `new_error`'
     flow: |-
       <!-- map -->
 
@@ -723,10 +736,11 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
-        notes: '`last_input.delivered` が真'
       - name: 状態の補足
-        description: '`parametrize` で次の場合を分ける。`response.json` が無い / `last_end` が `null`'
-        notes: '`response.json` の `session` が `session.json` と違う'
+        description: '`last_input.delivered` が真'
+        notes: '`parametrize` の場合: `response.json` が無い / `last_end` が `null`'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `response.json` の `session` が `session.json` と違う'
     flow: |-
       <!-- map -->
 
@@ -757,9 +771,10 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
-        notes: '`last_input.delivered` が真で、`last_end.type` が `stop`、`background_tasks` が 1 件のまま'
       - name: 状態の補足
-        description: 判定するまでの時間が過ぎている
+        description: '`last_input.delivered` が真で、`last_end.type` が `stop`'
+      - name: 状態の補足 2
+        description: '`background_tasks` が 1 件のまま、判定するまでの時間が過ぎている'
     flow: |-
       <!-- map -->
 
@@ -814,9 +829,6 @@ refs:
   - to: IF-489-6
     type: references
     when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
-  - to: IF-531-4
-    type: references
-    when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
   - to: IF-531-6
     type: references
     when: 『MindStella のセッションの出来事の受け取り』の入出力とフローを確認する場合
@@ -829,12 +841,15 @@ refs:
   - to: CFG-489-1
     type: references
     when: 『サーバー』の設定のキーを確認する場合
-  - to: DATA-1121-33
+  - to: DATA-1121-42
     type: references
-    when: 『変更の検知の前回の中身』のキーを確認する場合
+    when: 『取り込んでいない送信の入力の状況』のキーを確認する場合
   - to: IF-722-1
     type: references
     when: 『利用者が案を選んだ検討事項の一覧』の入出力とフローを確認する場合
+  - to: IF-1118-1
+    type: references
+    when: 『許可の確認画面への対応』の入出力とフローを確認する場合
 callers:
   - SC-1086-1#
 test_file: tests/integration/server/test_input_watch.py

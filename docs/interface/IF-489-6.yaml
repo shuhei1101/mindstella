@@ -11,10 +11,13 @@ flows:
         description: なし。常駐サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
         notes: '`preview_url` の `session` に `tmux`・`tmux_pane` を入れない'
       - name: make_workspace
-        description: 検討事項 D-1 と、本文を持つ資料 A-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）
-        notes: 'C-2（A-1 の本文の 2 行目の文を選んだ箇所を持つ「ここは言い換える」）・C-3（項目を指さない「全体に目を通した」）を持つ'
+        description: 検討事項 D-1 と、本文を持つ資料 A-1 を持ち、`threads.yaml` を持たないワークスペース
       - name: make_workspaceの補足
-        description: '`threads.yaml` を持たないワークスペース'
+        description: 'レビュー中のコメント C-1: D-1 への「案 A にする」'
+      - name: make_workspaceの補足 2
+        description: 'レビュー中のコメント C-2: A-1 の本文の 2 行目の文を選んだ箇所を持つ「ここは言い換える」'
+      - name: make_workspaceの補足 3
+        description: 'レビュー中のコメント C-3: 項目を指さない「全体に目を通した」'
         notes: '`ids` は `["C-2", "C-1"]`'
     flow: |-
       ```mermaid
@@ -108,10 +111,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 次の内容を持つワークスペース
-        notes: 検討事項 D-1 と、本文が 3 行の資料 A-1 と、レビュー中のコメント C-1（D-1）・C-2（A-1 の本文の 5 行目の文を選んだ箇所を持つ）
+        description: 'ワークスペースの内容: 検討事項 D-1 と、本文が 3 行の資料 A-1'
       - name: make_workspaceの補足
-        description: C-2 を溜めた後に A-1 の本文を 3 行に縮め、5 行目の文を残さない状態。`ids` は `["C-1", "C-2"]`
+        description: 'ワークスペースの内容: レビュー中のコメント C-1（D-1）・C-2（A-1 の本文の 5 行目の文を選んだ箇所を持つ）'
+        notes: C-2 を溜めた後に A-1 の本文を 3 行に縮め、5 行目の文を残さない状態。`ids` は `["C-1", "C-2"]`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -177,21 +180,31 @@ flows:
     summary: tmux の中で立てたとき、届いた件数を Claude Code のペインへ 1 回の入力として貼り、会話の記録で確かめる
     setup:
       - name: Mock
-        description: 貼られて確定した文字列を会話の記録に書く偽のコマンドを、tmux のペインで動かす
-        notes: Claude Code の代わり。1 件の user の行を jsonl へ追記し、`cwd` は自分の作業フォルダにする
+        description: Claude Code の代わりに、貼られて確定した文字列を会話の記録に書く偽のコマンドを、tmux のペインで動かす
       - name: Mockの補足
-        description: jsonl は `CLAUDE_CONFIG_DIR` の `projects` の下の、作業フォルダに当たるフォルダに置く
-        notes: 常駐サーバーを立て、`session` にそのペインの `TMUX`・`TMUX_PANE`、テストの一時フォルダの `claude_config_dir`
-      - name: Mockの補足（2）
-        description: 偽のコマンドのプロセスの `claude_pid`・`claude_started_at` を入れて `preview_url` を呼ぶ
-        notes: 返った URL へ HTTP のクライアントで送信する
+        description: 偽のコマンドは、1 件の user の行を jsonl へ追記する。`cwd` は自分の作業フォルダ
+      - name: Mockの補足 2
+        description: jsonl は、`CLAUDE_CONFIG_DIR` の `projects` の下の、作業フォルダに当たるフォルダに置く
+      - name: Mockの補足 3
+        description: 常駐サーバーを立て、`session` に、偽のコマンドのペインとプロセスの値を入れて `preview_url` を呼ぶ
+      - name: Mockの補足 4
+        description: '`session` の値: ペインの `TMUX`・`TMUX_PANE`、テストの一時フォルダの `claude_config_dir`'
+      - name: Mockの補足 5
+        description: '`session` の値: 偽のコマンドのプロセスの `claude_pid`・`claude_started_at`'
+      - name: Mockの補足 6
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: tmux
         description: テストごとに専用のソケット（`-L`）で立てた tmux のサーバー。後片付けは `kill-session -t` で名前を指して落とす
         notes: 利用者の tmux のセッションに触れない
       - name: make_workspace
-        description: 次の内容を持つワークスペース。検討事項 D-1 と、本文を持つ資料 A-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）
-        notes: 'C-2（A-1 の本文の 2 行目の「言い換えたい文」を指す「ここは言い換える」）・C-3（項目を指さない 2 行の「全体に目を通した」）'
+        description: 検討事項 D-1 と、本文を持つ資料 A-1 を持つワークスペース
       - name: make_workspaceの補足
+        description: 'レビュー中のコメント C-1: D-1 への「案 A にする」'
+      - name: make_workspaceの補足 2
+        description: 'レビュー中のコメント C-2: A-1 の本文の 2 行目の「言い換えたい文」を指す「ここは言い換える」'
+      - name: make_workspaceの補足 3
+        description: 'レビュー中のコメント C-3: 項目を指さない 2 行の「全体に目を通した」'
+      - name: make_workspaceの補足 4
         description: 偽のコマンドの作業フォルダと `session.cwd` にする
         notes: '`ids` は `["C-1", "C-2", "C-3"]`'
     flow: |-
@@ -223,10 +236,11 @@ flows:
     summary: Claude Code が処理中で入力が待ち行列に入ったときも、入力したと返す
     setup:
       - name: Mock
-        description: '貼られて確定したとき、待ち行列の行だけを jsonl へ追記する偽のコマンドを動かす'
-        notes: 'user の行は書かず、`type: queue-operation`・`operation: enqueue` の行を書く'
+        description: 貼られて確定したとき、待ち行列の行だけを jsonl へ追記する偽のコマンドを、tmux のペインで動かす
       - name: Mockの補足
-        description: ほかは正常系（Claude Code へ入力する）と同じ
+        description: '待ち行列の行は `{"type": "queue-operation", "operation": "enqueue"}`。user の行は書かない'
+      - name: Mockの補足 2
+        description: 偽のコマンドのほかの点は、正常系（Claude Code へ入力する）と同じ
       - name: tmux
         description: 正常系（Claude Code へ入力する）と同じ
       - name: make_workspace
@@ -317,10 +331,13 @@ flows:
     summary: 一方のペインへの入力が届かずに確かめを待つ間も、別のペインへの送信は待たずに入力して返る
     setup:
       - name: Mock
-        description: ペイン P1 で正常系と同じ jsonl へ何も書かない偽のコマンドを、ペイン P2 で正常系（Claude Code へ入力する）と同じ偽のコマンドを動かす
-        notes: 入力が会話に入らない
+        description: ペイン P1 で、jsonl へ何も書かない偽のコマンドを動かす。正常系（入力が会話に入らない）と同じ
       - name: Mockの補足
-        description: P1 の `session` で A の `preview_url` を、P2 の `session` で B の `preview_url` を呼ぶ
+        description: ペイン P2 で、正常系（Claude Code へ入力する）と同じ偽のコマンドを動かす
+      - name: Mockの補足 2
+        description: ワークスペース A の `preview_url` は、P1 の値の `session` で呼ぶ
+      - name: Mockの補足 3
+        description: ワークスペース B の `preview_url` は、P2 の値の `session` で呼ぶ
       - name: tmux
         description: 正常系（Claude Code へ入力する）と同じ tmux のサーバーに、ペイン P1 と P2 を立てる
       - name: make_workspace
@@ -412,10 +429,11 @@ flows:
       - name: Mock
         description: 正常系（Claude Code へ入力する）と同じ偽のコマンドを tmux のペインで動かす
       - name: ターンプロンプト
-        description: '共通の `turn-prompts.md` は、2 行の本文 T1 / UTF-8 でないバイト列'
-        notes: 'ワークスペースの `.mindstella/turn-prompts.md` は本文 T2'
+        description: 共通の `turn-prompts.md` は、2 行の本文 T1 / UTF-8 でないバイト列
       - name: ターンプロンプトの補足
-        description: 両方のフォルダに `session-prompts.md`（本文 S1・S2）がある
+        description: ワークスペースの `.mindstella/turn-prompts.md` は本文 T2
+      - name: ターンプロンプトの補足 2
+        description: 共通とワークスペースの両方のフォルダに `session-prompts.md`（本文 S1・S2）がある
         notes: '`parametrize` で共通のファイルの 2 つを分ける。`XDG_CONFIG_HOME` はテストごとの一時フォルダにする'
     flow: |-
       <!-- map -->
@@ -446,10 +464,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。本文を HTML で持つ資料 A-1。4 行目は `<p>言い<b>換え</b>たい文</p>`
-        notes: A-1 の本文の「言い換えたい文」を選んだ箇所を持つレビュー中のコメント C-1
+        description: 本文を HTML で持つ資料 A-1 を持つワークスペース。4 行目は `<p>言い<b>換え</b>たい文</p>`
       - name: make_workspaceの補足
-        description: C-1 を溜めた後に A-1 の 4 行目を `<p>書き直した文</p>` に書き換えた状態。`ids` は `["C-1"]`
+        description: A-1 の本文の「言い換えたい文」を選んだ箇所を持つ、レビュー中のコメント C-1 を持つ
+        notes: C-1 を溜めた後に A-1 の 4 行目を `<p>書き直した文</p>` に書き換えた状態。`ids` は `["C-1"]`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -522,10 +540,10 @@ flows:
         description: なし。常駐サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
         notes: '`preview_url` の `session` に `tmux`・`tmux_pane` を入れない'
       - name: make_workspace
-        description: 案 A・B を持つ未決定の検討事項 D-1・D-2 と、D-1 への案 B の選択 C-1・D-2 への案 B の選択 C-2 を持つ
-        notes: '`threads.yaml` を持たないワークスペース'
+        description: 案 A・B を持つ未決定の検討事項 D-1・D-2 を持ち、`threads.yaml` を持たないワークスペース
       - name: make_workspaceの補足
-        description: '`ids` は `["C-1", "C-2"]`'
+        description: D-1 への案 B の選択 C-1 と、D-2 への案 B の選択 C-2 を持つ
+        notes: '`ids` は `["C-1", "C-2"]`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -579,10 +597,11 @@ flows:
         description: なし。常駐サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
         notes: '`preview_url` の `session` に `tmux`・`tmux_pane` を入れない'
       - name: make_workspace
-        description: '次の内容を持つワークスペース。AI が `set_thread_status` でクローズする'
-        notes: 'まだ `commit` していないスレッド TH-1（`status` が `closed`、AI のクローズの記録が `published: false`）'
+        description: AI が `set_thread_status` でクローズし、まだ `commit` していないスレッド TH-1 を持つワークスペース
       - name: make_workspaceの補足
-        description: TH-1 へのレビュー中の返信 C-1
+        description: 'TH-1 は、`status` が `closed`、AI のクローズの記録が `published: false`'
+      - name: make_workspaceの補足 2
+        description: TH-1 へのレビュー中の返信 C-1 を持つ
         notes: '`ids` は `["C-1"]`'
     flow: |-
       ```mermaid
@@ -709,10 +728,12 @@ flows:
     setup:
       - name: Mock
         description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code を tmux のペインで動かす
-        notes: 受けた貼り付けと Enter を記録し、確定した文を会話の記録の user の行に書き込む
       - name: Mockの補足
-        description: '`PATH` の先頭に、`paste-buffer` を本物の tmux で実行する'
-        notes: 続けて、貼り付けの上限を超えて待ってから終わる代わりの `tmux` を配置する
+        description: 受けた貼り付けと Enter を記録し、確定した文を会話の記録の user の行に書き込む
+      - name: Mockの補足 2
+        description: '`PATH` の先頭に、本物の代わりの `tmux` を配置する'
+      - name: Mockの補足 3
+        description: 代わりの `tmux` は、`paste-buffer` を本物の tmux で実行し、貼り付けの上限を超えて待ってから終わる
       - name: 状態
         description: 正常系（MindStella のセッションへ入力する・クローズ待ち）の 1 回目と同じ
       - name: 待ちの上限
@@ -741,18 +762,22 @@ flows:
     summary: 入力欄に前の通知が残っていれば、貼らずに Enter のみを送信する
     setup:
       - name: Mock
-        description: '入力欄を枠線で挟んだ画面を描く偽の Claude Code を tmux のペインで動かす'
-        notes: 受けた貼り付けと Enter を記録し、確定した文を会話の記録の user の行に書き込む
+        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code を tmux のペインで動かす
       - name: Mockの補足
-        description: '入力欄に、件数の 1 行 / 確定に失敗した `[Pasted text #1 +{行数} lines]`'
-        notes: '割り込みで戻った `[Pasted text #1 +{行数} lines]` を表示しておく'
+        description: 受けた貼り付けと Enter を記録し、確定した文を会話の記録の user の行に書き込む
+      - name: Mockの補足 2
+        description: '前の通知の表示の場合: 件数の 1 行 / 確定に失敗した `[Pasted text #1 +{行数} lines]`'
+      - name: Mockの補足 3
+        description: '前の通知の表示の場合: 割り込みで戻った `[Pasted text #1 +{行数} lines]`'
       - name: 状態
         description: 正常系（MindStella のセッションへ入力する・クローズ待ち）の 1 回目と同じ
       - name: 入力の状況
-        description: '`last_input.newlines` が `{行数}` で、`delivered` が偽。割り込みで戻った場合は `delivered` が真'
-        notes: '`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ'
+        description: '`last_input.newlines` が `{行数}` で、`delivered` が偽'
       - name: 入力の状況の補足
-        description: '`parametrize` で 3 つを分ける。省略の表示では、送信の後にターンプロンプトのファイルを書き換えておく'
+        description: 割り込みで戻った場合は、`delivered` が真
+      - name: 入力の状況の補足 2
+        description: 割り込みで戻った場合は、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ
+        notes: 3 つの場合を `parametrize` で分ける。省略の表示では、送信の後にターンプロンプトのファイルを書き換えておく
     flow: |-
       <!-- map -->
 
@@ -776,11 +801,13 @@ flows:
     summary: 書きかけの文があるか、選択を待つ画面が開いていれば、何も入力せずに入力できなかったと返す
     setup:
       - name: Mock
-        description: '入力欄を枠線で挟んだ画面を描く偽の Claude Code を tmux のペインで動かす'
-        notes: 受けた貼り付けと Enter を記録し、確定した文を会話の記録の user の行に書き込む
+        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code を tmux のペインで動かす
       - name: Mockの補足
-        description: '入力欄に「あとで書く」を表示する / 行数の一致しない `[Pasted text #1 +9 lines]` を表示する'
-        notes: 入力欄の代わりに選択を待つ画面を表示する
+        description: 受けた貼り付けと Enter を記録し、確定した文を会話の記録の user の行に書き込む
+      - name: Mockの補足 2
+        description: '画面の場合: 入力欄に「あとで書く」を表示する / 入力欄の代わりに選択を待つ画面を表示する'
+      - name: Mockの補足 3
+        description: '画面の場合: 入力欄に、行数の一致しない `[Pasted text #1 +9 lines]` を表示する'
       - name: 状態
         description: 正常系（MindStella のセッションへ入力する・クローズ待ち）の 1 回目と同じ
       - name: 補足
@@ -1091,9 +1118,15 @@ constraints:
       `entered: false` で終えた通知は『動いていないセッションの見回り』がやり直す。MindStella のセッションでない宛先では記録せず、やり直さない。
       記録に失敗しても入力と送信を止めず、理由を標準エラーに記録する。画面の判定で入力しなかった場合と、Enter のみを送信した場合は、入力欄に前の通知が残っていることがあるため、`newlines` を変えない
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-17
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『レビュー中のコメント』のキーを確認する場合
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
+  - to: DATA-1121-42
+    type: references
+    when: 『取り込んでいない送信の入力の状況』のキーを確認する場合
   - to: SC-489-3
     type: references
     when: 『コメントを選んで送信する』のシナリオの流れを確認する場合

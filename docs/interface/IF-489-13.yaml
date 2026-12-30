@@ -16,7 +16,8 @@ flows:
         notes: '`body` は `D-1 の比べた結果を Issue に起票してよいですか`'
       - name: make_workspaceの補足
         description: '`summary` は `D-1 の比べた結果を Issue に起票してよいかの確認。返事待ち`、`tags` は `["起票"]`'
-        notes: '`target` は `D-1`'
+      - name: make_workspaceの補足 2
+        description: '`target` は `D-1`'
     flow: |-
       ```mermaid
       sequenceDiagram

@@ -4,11 +4,19 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ
-        notes: 描画のライブラリは jsDelivr から取る。書き出す先を聞くスレッドとその回答、書き出したファイルのパスの返信
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: それぞれの後の `commit` は、単一ユースケース『AIがスレッドの作成』『送信の取り込み』『スレッドで話す』が確認するため再生しない
-        notes: 回答で書き出す先が届いたものとして呼ぶ。ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: 起動スクリプトの代わりに MCP サーバーを立てる
+      - name: Mockの補足 2
+        description: 手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
+      - name: Mockの補足 3
+        description: 書き出す先を聞くスレッドとその回答、書き出したファイルのパスの返信、その後の `commit` は再生しない
+      - name: Mockの補足 4
+        description: 再生しないのは『AIがスレッドの作成』『送信の取り込み』『スレッドで話す』が確認するため
+      - name: Mockの補足 5
+        description: 書き出しは、書き出す先が回答で届いたものとして呼ぶ
+      - name: Mockの補足 6
+        description: ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -131,11 +139,17 @@ scenarios:
   - name: 正常シナリオ（設定したバージョンの mdmark で map の図を配る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ
-        notes: mdmark は、npm registry と jsDelivr の偽のサーバーから取る
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 偽のサーバーは、mdmark の develop の配布物を、設定したタグのバージョンで配る。ほかの描画のライブラリは jsDelivr から取る
-        notes: ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: 起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ
+      - name: Mockの補足 2
+        description: mdmark は、npm registry と jsDelivr の代わりの偽のサーバーから取る
+      - name: Mockの補足 3
+        description: 偽のサーバーは、mdmark の develop の配布物を、設定したタグのバージョンで配る
+      - name: Mockの補足 4
+        description: mdmark のほかの描画のライブラリは jsDelivr から取る
+      - name: Mockの補足 5
+        description: ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませ、画面が読み込む mdmark のバージョンと、map の種類 `llm`（札とアイコン）を設定したワークスペース
         notes: バージョンは受け付けるタグ（`v0.16.0` より後）の `v0.17.0`
@@ -226,8 +240,9 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない
-        notes: 起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
       - name: Mockの補足
+        description: 起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
+      - name: Mockの補足 2
         description: ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -236,9 +251,9 @@ scenarios:
         notes: '`files/clip.mp4`・`files/voice.mp3`・`files/shot.png` に配置する'
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文に `![完成した動画](../files/clip.mp4)`・`![読み上げ](../files/voice.mp3)`
+        notes: 本文に `![完成した動画](../files/clip.mp4)` と `![読み上げ](../files/voice.mp3)` を持つ
       - name: 記録の補足
-        description: '`![画面](../files/shot.png)` を持つ'
+        description: 本文に `![画面](../files/shot.png)` を持つ
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの中のパス `share.html`
     flow: |-
@@ -305,8 +320,9 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない
-        notes: 起動スクリプトの代わりに MCP サーバーを起動し、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
       - name: Mockの補足
+        description: 起動スクリプトの代わりに MCP サーバーを起動し、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
+      - name: Mockの補足 2
         description: ブラウザは外部への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませたワークスペース

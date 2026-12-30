@@ -226,9 +226,9 @@ constraints:
   - item: 同時の書き込み
     constraint: 書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-18
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『下書き』のキーを確認する場合
   - to: SC-489-47
     type: references
     when: 『項目へコメントする』のシナリオの流れを確認する場合

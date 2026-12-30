@@ -85,13 +85,13 @@ STDERR_JOIN_TIMEOUT_SEC = 10
 # 書き換えるツールが配置する排他ロックのファイル（中身は空）。書き込みの前後の比べからは除外する
 LOCK_FILE_NAME = ".mindstella.lock"
 
-# ワークスペースの直下に配置する、記録を全てまとめるフォルダ（ER 図『ワークスペース』）
+# ワークスペースの直下に配置する、記録を全てまとめるフォルダ
 RECORD_DIR = ".mindstella"
 
 # 項目の履歴に入れる既定の日時（UTC のタイムゾーン付き ISO 8601）
 DEFAULT_TIMESTAMP = "2026-10-01T00:00:00+00:00"
 
-# 項目の履歴のファイル（ER 図『項目の履歴』）と、項目に持たずそこへ移すキー
+# 項目の履歴のファイル（データ『項目の履歴』）と、項目に持たずそこへ移すキー
 HISTORY_FILE = "history.yaml"
 HISTORY_KEYS = ("created", "updated", "updated_by", "seq", "added_seq", "history", "history_dropped_seq")
 

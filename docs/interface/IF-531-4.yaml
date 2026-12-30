@@ -291,9 +291,10 @@ flows:
       - name: Mock
         description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code。UserPromptSubmit を叩いた後、応答中の表示を出さず、Stop を叩かない
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
-        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: '常駐サーバー: テストを動かす Python で子プロセスとして起動する'
       - name: 常駐サーバーの補足
+        description: '常駐サーバー: `MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
         description: '`MINDSTELLA_INPUT_STALL_TIMEOUT` は 2'
     flow: |-
       <!-- map -->

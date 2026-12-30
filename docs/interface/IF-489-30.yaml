@@ -86,7 +86,9 @@ flows:
         description: タスク T-1 を持ち、`edits.yaml` を持たないワークスペース
         notes: '1 回目は `{op: item-add, key: tasks, value: {title: 画面を作る, status: 未着手}}`'
       - name: make_workspaceの補足
-        description: '2 回目は返った `target` で、`target: new-1`・`status: 進行中` の `item-add` を送信する'
+        description: '2 回目は、返った `target` を使い、`target: new-1` を付けた `item-add` を送信する'
+      - name: make_workspaceの補足 2
+        description: '2 回目の `value` は `{title: 画面を作る, status: 進行中}`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -186,13 +188,15 @@ flows:
         description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 直下の CLAUDE.md がワークスペースルールの原本を指すリンクで、上のフォルダの CLAUDE.md が別のフォルダの原本を指すリンクのワークスペース
-        notes: '`edits.yaml` を持たない'
       - name: make_workspaceの補足
-        description: '`parametrize` で `target` を分ける'
-        notes: '`workspace-rule` / 上のフォルダのファイルの `claude-md:{実体の絶対パス}`'
-      - name: make_workspaceの補足（2）
-        description: 本文が 1 MiB の上のフォルダのファイルの `claude-md:{実体の絶対パス}`
-        notes: '本文は `{op: set, target, key: body, value: 今の本文に 1 行を追加した Markdown}`'
+        description: '`edits.yaml` を持たない'
+        notes: '`parametrize` で `target` を分ける'
+      - name: make_workspaceの補足 2
+        description: '`parametrize` の `target`: `workspace-rule` / 上のフォルダのファイルの `claude-md:{実体の絶対パス}`'
+      - name: make_workspaceの補足 3
+        description: '`parametrize` の `target`: 本文が 1 MiB の、上のフォルダのファイルの `claude-md:{実体の絶対パス}`'
+      - name: make_workspaceの補足 4
+        description: '本文は `{op: set, target, key: body, value: 今の本文に 1 行を追加した Markdown}`'
     flow: |-
       <!-- map -->
 
@@ -222,9 +226,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
-        notes: 'D-1 への `set` を 2 件送信する'
+        notes: 'D-1 への編集 `{op: set, target: D-1, key: updated_by, value: user}` を送信する'
       - name: make_workspaceの補足
-        description: '`key: updated_by`・`value: user` と、`key: title`・`value` が空白のみ'
+        description: 'D-1 への編集 `{op: set, target: D-1, key: title, value: " "}` を送信する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -363,8 +367,11 @@ flows:
         description: 検討事項 D-1 を持ち、`edits.yaml` を持たないワークスペース
         notes: '1 回目は `{op: item-add, key: decisions, value: {title: 保存の単位, status: 未決定}}`'
       - name: make_workspaceの補足
-        description: '2 回目は返った `target` で、`target: new-1`・`status: 決定済み` の `item-add` を送信する'
-        notes: '`options` は案 A（項目ごと）と、`adopted: true` の案 B（まとめて）'
+        description: '2 回目は、返った `target` を使い、`target: new-1` を付けた `item-add` を送信する'
+      - name: make_workspaceの補足 2
+        description: '2 回目の `value` は、`status: 決定済み` と 2 つの `options` を持つ'
+      - name: make_workspaceの補足 3
+        description: '2 回目の `options` は、案 A（項目ごと）と、`adopted: true` の案 B（まとめて）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -414,11 +421,14 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 'タグ `{name: データ, main: true}`・`{name: 画面}` を持つ検討事項 D-1 を持つ'
-        notes: '`edits.yaml` を持たないワークスペース'
+        description: '検討事項 D-1（タグ `{name: データ, main: true}`・`{name: 画面}`）を持つワークスペース'
       - name: make_workspaceの補足
-        description: 'D-1 の `tags` への `set`。1 回目は `データ` と、`main: true` の `画面`'
-        notes: '2 回目は `画面` と、`main: true` の `画面`'
+        description: '`edits.yaml` は無い'
+        notes: D-1 の `tags` への `set` を 2 回送信する
+      - name: make_workspaceの補足 2
+        description: '1 回目の `value` は `[{name: データ}, {name: 画面, main: true}]`'
+      - name: make_workspaceの補足 3
+        description: '2 回目の `value` は `[{name: 画面}, {name: 画面, main: true}]`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -472,10 +482,9 @@ flows:
         description: なし（正常系と同じ）
       - name: make_workspace
         description: '`edits.yaml` を持たないワークスペース'
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`parametrize` の場合: 上のフォルダの CLAUDE.md に書き込む権限が無い'
       - name: make_workspaceの補足
-        description: 上のフォルダの CLAUDE.md に書き込む権限が無い / 直下の CLAUDE.local.md が、リンク先の無いリンク
-        notes: 直下の CLAUDE.md が無い
+        description: '`parametrize` の場合: 直下の CLAUDE.local.md が、リンク先の無いリンク / 直下の CLAUDE.md が無い'
     flow: |-
       <!-- map -->
 
@@ -718,9 +727,9 @@ constraints:
       一致しなければ 404 にし、指定されたパスを参照しない。その 1 件の `writable` が偽なら 409 にする。ほかの `target` の編集が同じ `file.real_path` を持つ場合も 409 にする。
       同じ `target` の編集の書き換えと、今の本文に戻した場合の取り消しは、ほかの編集と同じ
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-21
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『保存待ちの編集』のキーを確認する場合
   - to: SC-489-28
     type: references
     when: 『画面で項目を編集して保存する』のシナリオの流れを確認する場合

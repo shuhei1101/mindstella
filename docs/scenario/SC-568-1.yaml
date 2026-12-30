@@ -184,10 +184,13 @@ scenarios:
   - name: 正常シナリオ（タスクが残っていて手番を返せない）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）と、Claude Code のセッション
-        notes: 未着手のタスクを残したまま手番を返す直前の `commit` を呼ぶ
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）
       - name: Mockの補足
-        description: 拒まれた後に project-index の `write_docs` でタスクを保留にして呼び直す。project-index はテストが起動する
+        description: 'Claude Code のセッション: 未着手のタスクを残したまま、手番を返す直前の `commit` を呼ぶ'
+      - name: Mockの補足 2
+        description: 'Claude Code のセッション: 拒まれた後に、`write_docs` でタスクを保留にして呼び直す'
+      - name: Mockの補足 3
+        description: '`write_docs` を持つ project-index は、テストが起動する'
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース

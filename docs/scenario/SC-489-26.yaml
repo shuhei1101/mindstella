@@ -4,11 +4,13 @@ scenarios:
   - name: 正常シナリオ（起動）
     setup:
       - name: Mock
-        description: 'モデルを呼ばない。MindStella の MCP サーバーを立てる'
-        notes: 'SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: startup` で呼ぶ'
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 起動と再開の工程が連ねる `pending`・`threads`
-        notes: project-index の `search_docs`（保留のタスク）を決めた引数で再生する
+        description: MindStella の MCP サーバーを立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: `pending`・`threads`・project-index の `search_docs`（保留のタスク）'
       - name: make_workspace
         description: 作成したばかりで、項目もスレッドも持たないワークスペース
         notes: 進め方の文書を指定せずに作った MindStella のセッション
@@ -44,11 +46,15 @@ scenarios:
   - name: 正常シナリオ（再開）
     setup:
       - name: Mock
-        description: 'モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる'
-        notes: 'SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: resume` で呼ぶ'
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 起動と再開の工程が連ねる `pending`・`commit`・`threads` を決めた引数で再生する
-        notes: コメントの取り込みの中身は単一ユースケース『コメントの取り込み』で確かめるので、取り込み待ちのスレッドの一覧までを再生する
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: `pending`・`commit`・`threads`'
+      - name: Mockの補足 4
+        description: コメントの取り込みの中身は単一ユースケース『コメントの取り込み』で確かめるので、取り込み待ちのスレッドの一覧までを再生する
       - name: make_workspace
         description: 要見直しの検討事項 D-1・進行中の作業 T-1・未決定の検討事項 D-2 と、まだまとめていない変更と、取り込み待ちのスレッド 1 件を持つワークスペース
         notes: 前回参照した時点を状態のフォルダに記録した後に、`write_docs` で D-1 のタイトルを書き換え、`commit` せずに残す
@@ -82,10 +88,13 @@ scenarios:
   - name: 正常シナリオ（進め方の文書がある）
     setup:
       - name: Mock
-        description: 'モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる'
-        notes: 'SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: startup` で呼ぶ'
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 起動と再開の工程が連ねる `pending`・ project-index の `search_docs`・`threads` を決めた引数で再生する
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: `pending`・ project-index の `search_docs`・`threads`'
       - name: make_workspace
         description: 進め方の文書（外部のアプリの配信元の文書 1 件）を指定して作ったワークスペースと MindStella のセッション
     flow: |-
@@ -132,11 +141,15 @@ scenarios:
   - name: 正常シナリオ（利用者が案を選んだ検討事項がある）
     setup:
       - name: Mock
-        description: 'モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる'
-        notes: 'SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: resume` で呼ぶ'
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 起動と再開の工程が連ねる `pending`・`threads`・利用者が案を選んだ検討事項の一覧を決めた引数で再生する
-        notes: 取り込みの中身は単一ユースケース『コメントの取り込み』で確認する
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: `pending`・`threads`・利用者が案を選んだ検討事項の一覧'
+      - name: Mockの補足 4
+        description: 取り込みの中身は単一ユースケース『コメントの取り込み』で確認する
       - name: make_workspace
         description: 利用者の選択（案 B）を持つ未決定の検討事項 D-1 を持ち、取り込み待ちのスレッドとまだまとめていない変更を持たないワークスペース
     flow: |-
@@ -419,8 +432,9 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない
-        notes: MindStella の MCP サーバーを起動し、Claude Code の代わりのプロセスを、起動元と、起動元の子の Claude の 2 つ起動する
       - name: Mockの補足
+        description: MindStella の MCP サーバーを起動し、Claude Code の代わりのプロセスを、起動元と、起動元の子の Claude の 2 つ起動する
+      - name: Mockの補足 2
         description: どちらも同じ `MINDSTELLA_SESSION` を持ち、フックのスクリプトを呼ぶ
         notes: 起動元と子の Claude は、会話の ID・PID・設定のフォルダが異なる
       - name: make_workspace

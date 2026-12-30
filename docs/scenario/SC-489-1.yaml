@@ -9,11 +9,20 @@ scenarios:
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
-        description: この回に追加した未決定の検討事項 D-2（案 A・B、推奨 A）と、この回に AI が決めた検討事項 D-3（案 A を採用して決定済み）
-        notes: この回に追加した保留のタスク T-1 を持ち、どれも返信で伝えていない
+        description: この回に追加した、未決定の検討事項 D-2（案 A・B、推奨 A）を持つ
       - name: 作成済みのワークスペースの補足
-        description: 通知の本文は、したことの表（AI が決めた D-3 の ID・質問・採用した案、追加した T-1 の ID・タイトル・状態）と、利用者が次にすることの表
-        notes: D-2 の ID・質問・推奨。どちらも利用者に回答を求める文を含まない
+        description: この回に AI が決めた、検討事項 D-3（案 A を採用して決定済み）を持つ
+      - name: 作成済みのワークスペースの補足 2
+        description: この回に追加した、保留のタスク T-1 を持つ
+      - name: 作成済みのワークスペースの補足 3
+        description: D-2・D-3・T-1 は、どれも返信で伝えていない
+        notes: 通知の本文は、したことの表と、利用者が次にすることの表を持つ
+      - name: 作成済みのワークスペースの補足 4
+        description: 'したことの表: AI が決めた D-3 の ID・質問・採用した案、追加した T-1 の ID・タイトル・状態'
+      - name: 作成済みのワークスペースの補足 5
+        description: '利用者が次にすることの表: D-2 の ID・質問・推奨'
+      - name: 作成済みのワークスペースの補足 6
+        description: 2 つの表は、どちらも利用者に回答を求める文を含まない
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -39,9 +48,12 @@ scenarios:
   - name: 正常シナリオ（開いている画面に出る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーを立てる
-        notes: サーバーが配るプレビューを実際のブラウザで開いた後に、報告のスレッドを作成するツールと `commit` を決めた引数で呼ぶ
+        description: モデルを呼ばない
       - name: Mockの補足
+        description: MindStella の MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く
+      - name: Mockの補足 2
+        description: プレビューを開いた後に、報告のスレッドを作成するツールと `commit` を、決めた引数で呼ぶ
+      - name: Mockの補足 3
         description: 描画のライブラリは CDN から読む
       - name: 作成済みのワークスペース
         description: スレッドを持たない

@@ -355,10 +355,13 @@ flows:
       - name: Mock
         description: なし（HTTP のクライアントで送信する）
       - name: 常駐サーバー
-        description: 正常系と同じ。`XDG_CONFIG_HOME` はテストごとの一時フォルダ
-        notes: 共通の `session-prompts.md` に、見出しと箇条書きと `{{ x }}` の文字を持つ本文 S1
+        description: 正常系と同じ
       - name: 常駐サーバーの補足
-        description: '`turn-prompts.md` に本文 T1'
+        description: '`XDG_CONFIG_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: 共通の `session-prompts.md` は、見出しと箇条書きと `{{ x }}` の文字を持つ本文 S1
+      - name: 常駐サーバーの補足 3
+        description: 共通の `turn-prompts.md` は本文 T1
       - name: make_workspace
         description: '`.mindstella/session-prompts.md` に本文 S2 を持つワークスペースと MindStella のセッション'
         notes: '`parametrize` で `source` の `startup`・`resume`・`compact` を分ける'
@@ -456,10 +459,13 @@ flows:
         description: 正常系と同じ
       - name: make_workspace
         description: ワークスペースと MindStella のセッション
-        notes: '`migration.json` の `kept_files` が、`CLAUDE.md` と `.mindstella/rules.yaml` の 2 件'
       - name: make_workspaceの補足
-        description: '`kept_files` のキーを持たない（前のバージョンが残した報告）'
-        notes: '`parametrize` で 2 つを分ける。どちらも `not_carried` に 1 件、`provisional` は空にする'
+        description: '`migration.json` は状態のフォルダのファイル。`kept_files` を `parametrize` で 2 つに分ける'
+      - name: make_workspaceの補足 2
+        description: '`kept_files` の場合: `CLAUDE.md` と `.mindstella/rules.yaml` の 2 件'
+      - name: make_workspaceの補足 3
+        description: '`kept_files` の場合: キーを持たない（前のバージョンが残した報告）'
+        notes: 2 つの場合を `parametrize` で分ける。どちらも `not_carried` に 1 件、`provisional` は空にする
     flow: |-
       <!-- map -->
 

@@ -155,10 +155,12 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を 1 件追加して `commit` したワークスペース
       - name: 書き込む操作
-        description: 検討事項 D-2 を追加する → D-2 を進めるタスク T-1 を追加する → D-1 の回答と状態を修正する
-        notes: の 3 つをこの順に 1 回の `write_docs` で渡す
+        description: 次の 3 つの操作を、この順に 1 回の `write_docs` で渡す
       - name: 書き込む操作の補足
-        description: D-2・T-1 の ID は先に `next_id` で取る。T-1 の `related` は種類 `for` で D-2 を指す
+        description: '操作 1: 検討事項 D-2 を追加する。操作 2: D-2 を進めるタスク T-1 を追加する'
+      - name: 書き込む操作の補足 2
+        description: '操作 3: D-1 の回答と状態を修正する'
+        notes: D-2・T-1 の ID は先に `next_id` で取る。T-1 の `related` は種類 `for` で D-2 を指す
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -325,11 +327,16 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませた、項目を持たないワークスペース
       - name: 本文
-        description: 資料 A-1 を追加するときの 2 行の Markdown の本文と、形式を HTML に替えるときの 3 行の HTML の本文
-        notes: HTML の 2 行目を書き換える `text_edits` と、形式を Markdown に戻すときの 2 行の Markdown の本文
+        description: 資料 A-1 を追加するときの、2 行の Markdown の本文
       - name: 本文の補足
-        description: HTML の本文 `<h1>画面のモック</h1>\n<p>一覧の画面</p>\n<p>詳細の画面</p>`
-        notes: 書き換えは 2 行目を `<p>絞り込みの画面</p>` にする
+        description: 形式を HTML に替えるときの、3 行の HTML の本文
+      - name: 本文の補足 2
+        description: HTML の本文の 2 行目を書き換える `text_edits`
+      - name: 本文の補足 3
+        description: 形式を Markdown に戻すときの、2 行の Markdown の本文
+        notes: HTML の本文 `<h1>画面のモック</h1>\n<p>一覧の画面</p>\n<p>詳細の画面</p>`
+      - name: 本文の補足 4
+        description: 書き換えは 2 行目を `<p>絞り込みの画面</p>` にする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -389,7 +396,8 @@ scenarios:
         notes: 'A-1 はタイトル `特殊効果のスキーマ`、`aliases: [特殊効果]`、`description: 特殊効果の設定ファイルのキーと型`'
       - name: 資料・調査の中身の補足
         description: '修正して `aliases: [特殊効果, エフェクト]`（`add_to`）'
-        notes: 'R-1 は `aliases: [特殊効果の描画]`、`description` を持つ'
+      - name: 資料・調査の中身の補足 2
+        description: 'R-1 は `aliases: [特殊効果の描画]`、`description` を持つ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -606,9 +614,11 @@ scenarios:
         notes: 取り込みのマーカーは `evidence/` のファイルを指す（ディスクには存在する）。記法の誤りは、終了のマーカーが無い表のマーカー
       - name: mdmark の点検
         description: mdmark の点検を実行できる状態の環境
-        notes: 24 以上の Node.js と `npm` が常駐サーバーの `PATH` にあり、npm のレジストリに届くか、CLI を取得済みである
+        notes: 常駐サーバーの `PATH` に、24 以上の Node.js と `npm` がある
       - name: mdmark の点検の補足
-        description: インターフェース定義『書き換えのまとまり』の制約「CLI の取得」
+        description: npm のレジストリに届くか、mdmark の CLI を取得済みである
+      - name: mdmark の点検の補足 2
+        description: CLI の取得は、インターフェース定義『書き換えのまとまり』の制約「CLI の取得」に従う
     flow: |-
       <!-- map -->
 

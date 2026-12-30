@@ -36,6 +36,16 @@ fields:
     type: string
     description: スレッドの返信の入力欄の下書きのとき、そのスレッドの ID。持つときは `target`・`loc` を持たない
     example: TH-3
+keys:
+  - fields:
+      - target
+      - loc
+    where: '`thread` が無い。項目に紐づかない入力欄は `target` も無い'
+    used_by: 『下書きの保存』
+  - fields:
+      - thread
+    where: '`thread` がある'
+    used_by: 『下書きの保存』
 lifecycle:
   - key: （全体）
     growth: ~100。入力欄に書くたびに、向けた先ごとに 1 件を書き換える

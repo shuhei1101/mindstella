@@ -161,9 +161,9 @@ constraints:
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-21
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『保存待ちの編集』のキーを確認する場合
   - to: SC-489-28
     type: references
     when: 『画面で項目を編集して保存する』のシナリオの流れを確認する場合

@@ -11,9 +11,11 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: '未決定の検討事項 D-1（案 A・B、タグ `{name: 画面}`）を持ち、まだまとめていない変更が無いワークスペース'
-        notes: '保存待ちの編集は E-1（`answer`）・E-2（`tags` を `[{name: 画面}, {name: 記録の形, main: true}]`）'
+        notes: '保存待ちの編集 E-1: `answer`'
       - name: make_workspaceの補足
-        description: E-3（案 C の追加）・E-4（採用する案を C）
+        description: '保存待ちの編集 E-2: `tags` を `[{name: 画面}, {name: 記録の形, main: true}]`'
+      - name: make_workspaceの補足 2
+        description: '保存待ちの編集 E-3: 案 C の追加。E-4: 採用する案を C'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -41,9 +43,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 題名が「話し合い」で、タスク T-1 と、どの項目からも指されていないメモ N-1 を持つワークスペース
-        notes: '保存待ちの編集は E-1（タスクの追加 `new-1`、`related: [{to: T-1, type: depends_on}]`）'
+        notes: '保存待ちの編集 E-1: タスクの追加 `new-1`（`related: [{to: T-1, type: depends_on}]`）'
       - name: make_workspaceの補足
-        description: E-2（N-1 の削除）・E-3（題名を「画面の編集」）
+        description: '保存待ちの編集 E-2: N-1 の削除。E-3: 題名を「画面の編集」'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -68,10 +70,12 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 検討事項 D-1 とタスク T-1 を持つ
-        notes: MindStella のセッションの応答の途中に T-1 を書き換えて、変更の検知が `pending` に記録したワークスペース。`commit` していない
+        description: 検討事項 D-1 とタスク T-1 を持つワークスペース
       - name: make_workspaceの補足
-        description: 保存待ちの編集は E-1（D-1 の `answer`）。E-1 は T-1 を書き換えた後に溜める
+        description: MindStella のセッションの応答の途中に T-1 を書き換え、変更の検知が `pending` に記録した状態
+      - name: make_workspaceの補足 2
+        description: この T-1 の書き換えは `commit` していない
+        notes: 保存待ちの編集は E-1（D-1 の `answer`）。E-1 は T-1 を書き換えた後に溜める
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -123,12 +127,13 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 直下の CLAUDE.md
-        notes: CLAUDE.local.md と、上のフォルダの CLAUDE.md が、それぞれワークスペースの外の別のファイルを指すリンクのワークスペース
+        description: 直下の CLAUDE.md・CLAUDE.local.md と、上のフォルダの CLAUDE.md が、どれもリンクのワークスペース
       - name: make_workspaceの補足
+        description: 3 つのリンクは、それぞれワークスペースの外の別のファイルを指す
+      - name: make_workspaceの補足 2
         description: 直下の CLAUDE.md が指す原本は Git で管理している
         notes: 保存待ちの編集は E-1（`workspace-rule`）・E-2（`local-rule`）・E-3（上のフォルダの `claude-md:`）
-      - name: make_workspaceの補足（2）
+      - name: make_workspaceの補足 3
         description: 3 つの実体のファイルの権限は `640`
     flow: |-
       <!-- map -->
@@ -201,10 +206,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 次の内容を持つワークスペース
-        notes: 検討事項 D-1 とタスク T-1 と、保存待ちの編集 E-1（D-1 の `answer`）・E-2（T-1 の `status` を `完了`）
+        description: 'ワークスペースの内容: 検討事項 D-1 とタスク T-1'
       - name: make_workspaceの補足
-        description: 溜めた後に project-index の `write_docs` で D-1 の `title` を書き換え、変更の検知が `updated` を書く
+        description: 'ワークスペースの内容: 保存待ちの編集 E-1（D-1 の `answer`）・E-2（T-1 の `status` を `完了`）'
+        notes: 溜めた後に project-index の `write_docs` で D-1 の `title` を書き換え、変更の検知が `updated` を書く
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -228,10 +233,9 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: '検討事項 D-1 と、`related: [{to: D-1, type: depends_on}]` を持つ D-2 と、保存待ちの編集 E-1'
+        description: 'ワークスペースの内容: 検討事項 D-1 と、`related: [{to: D-1, type: depends_on}]` を持つ D-2'
       - name: make_workspaceの補足
-        description: D-1 の削除。E-2（D-2 の `answer`）
+        description: 'ワークスペースの内容: 保存待ちの編集 E-1（D-1 の削除）・E-2（D-2 の `answer`）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -252,10 +256,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: 'タグ `{name: 画面}` を持つ検討事項 D-1 と、保存待ちの編集 E-1（D-1 の `tags` を `[{name: 保存}]`）'
+        description: 'ワークスペースの内容: タグ `{name: 画面}` を持つ検討事項 D-1'
       - name: make_workspaceの補足
-        description: 'E-2（D-1 の `related` を `[{to: D-99, type: depends_on}]`）'
+        description: 'ワークスペースの内容: 保存待ちの編集 E-1（D-1 の `tags` を `[{name: 保存}]`）'
+      - name: make_workspaceの補足 2
+        description: 'ワークスペースの内容: E-2（D-1 の `related` を `[{to: D-99, type: depends_on}]`）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -301,10 +306,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。直下の CLAUDE.local.md に決まり R1 の表を持つ
-        notes: 検討事項 D-1 と、保存待ちの編集 E-1（`local-rule` の `body`）・E-2（D-1 の `answer`）
+        description: 'ワークスペースの内容: 直下の CLAUDE.local.md に決まり R1 の表を持ち、検討事項 D-1'
       - name: make_workspaceの補足
-        description: 溜めた後に CLAUDE.local.md の表へ R2 の行を追記する
+        description: 'ワークスペースの内容: 保存待ちの編集 E-1（`local-rule` の `body`）・E-2（D-1 の `answer`）'
+        notes: 溜めた後に CLAUDE.local.md の表へ R2 の行を追記する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -328,13 +333,18 @@ flows:
       - name: Mock
         description: なし（正常系と同じ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。上のフォルダの CLAUDE.md が別のフォルダの原本を指すリンク
-        notes: '保存待ちの編集 E-1（上のフォルダの `claude-md:`）・E-2（`local-rule`）'
+        description: 上のフォルダの CLAUDE.md が別のフォルダの原本を指すリンクのワークスペース
       - name: make_workspaceの補足
-        description: '`parametrize` で次の場合を分ける'
-        notes: 溜めた後に、原本が書き換わる / 上のフォルダのリンク先が別のファイルに変わる / 原本が削除される / 原本に書き込む権限が無くなる
-      - name: make_workspaceの補足（2）
-        description: 直下の CLAUDE.local.md が、本文の同じ別のファイルを指すリンクに置き換わる
+        description: 保存待ちの編集 E-1（上のフォルダの `claude-md:`）・E-2（`local-rule`）を持つ
+        notes: '`parametrize` の場合: 溜めた後に、原本が書き換わる / 原本が削除される'
+      - name: make_workspaceの補足 2
+        description: '`parametrize` の場合: 溜めた後に、原本に書き込む権限が無くなる'
+      - name: make_workspaceの補足 3
+        description: '`parametrize` の場合: 溜めた後に、上のフォルダのリンク先が別のファイルに変わる'
+      - name: make_workspaceの補足 4
+        description: '`parametrize` の場合: 溜めた後に、直下の CLAUDE.local.md が別のファイルを指すリンクに置き換わる'
+      - name: make_workspaceの補足 5
+        description: CLAUDE.local.md の新しいリンク先は、本文が同じファイル
     flow: |-
       <!-- map -->
 
@@ -362,11 +372,12 @@ flows:
       - name: Mock
         description: なし（正常系と同じ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。直下の CLAUDE.md と CLAUDE.local.md が本文の同じ別々のファイル
-        notes: 保存待ちの編集 E-1（`workspace-rule`）・E-2（`local-rule`）
+        description: 直下の CLAUDE.md と CLAUDE.local.md が、本文の同じ別々のファイルのワークスペース
       - name: make_workspaceの補足
-        description: E-1・E-2 は `file` を持たない（前のバージョンで溜めた編集と同じ構造）
-        notes: 溜めた後に、CLAUDE.local.md を CLAUDE.md を指すリンクに置き換える
+        description: 保存待ちの編集 E-1（`workspace-rule`）・E-2（`local-rule`）を持つ
+        notes: E-1・E-2 は `file` を持たない（前のバージョンで溜めた編集と同じ構造）
+      - name: make_workspaceの補足 2
+        description: 溜めた後に、CLAUDE.local.md を CLAUDE.md を指すリンクに置き換える
     flow: |-
       <!-- map -->
 
@@ -506,9 +517,9 @@ constraints:
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-21
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『保存待ちの編集』のキーを確認する場合
   - to: IF-489-43
     type: references
     when: 『書き換えのまとまり』の入出力とフローを確認する場合
@@ -524,11 +535,11 @@ refs:
   - to: SC-489-29
     type: references
     when: 『画面で項目を追加する』のシナリオの流れを確認する場合
-  - to: SC-489-27
+  - to: SC-797-1
     type: references
-    when: 『画面で項目を削除する』のシナリオの流れを確認する場合
-  - to: SC-489-19
+    when: 『画面でルールを参照・編集する』のシナリオの流れを確認する場合
+  - to: IF-1082-1
     type: references
-    when: 『前回読んだ時点からの変更を読む』のシナリオの流れを確認する場合
+    when: 『適用されている CLAUDE.md の一覧』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_edits_save.py
 visibility: internal

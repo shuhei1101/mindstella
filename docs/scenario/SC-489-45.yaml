@@ -33,12 +33,14 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませ、用語集のプリセットに `開発` を選んだワークスペース
@@ -88,12 +90,14 @@ scenarios:
   - name: 正常シナリオ（打ちかけの文字に続けてレビュー中に追加する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -128,12 +132,14 @@ scenarios:
   - name: 正常シナリオ（返信をレビュー中に追加する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -171,12 +177,14 @@ scenarios:
   - name: 正常シナリオ（入力欄へ挿入する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -208,12 +216,14 @@ scenarios:
   - name: 正常シナリオ（録音を取り消す）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -246,12 +256,14 @@ scenarios:
   - name: 正常シナリオ（録音中にほかの項目へ移って戻る）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -343,14 +355,17 @@ scenarios:
   - name: 異常シナリオ（ブラウザがマイクを使えない）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、実際のブラウザ
-      - name: Mockの補足（2）
-        description: '`navigator.mediaDevices` を持たないページとして開く（HTTPS でない経路から外の端末で開いた状態）'
-        notes: 描画のライブラリは CDN から読む
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーを偽のサーバーへ向けて立て、サーバーが配るプレビューを実際のブラウザで開く
+      - name: Mockの補足 4
+        description: ページは `navigator.mediaDevices` を持たない。HTTPS でない経路から外の端末で開いた状態に該当する
+      - name: Mockの補足 5
+        description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -371,11 +386,13 @@ scenarios:
   - name: 異常シナリオ（マイクの許可を拒否する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、マイクの許可を拒否した実際のブラウザで開く。描画のライブラリは CDN から読む
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、マイクの許可を拒否した実際のブラウザで開く。描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -396,12 +413,14 @@ scenarios:
   - name: 異常シナリオ（文字起こしに失敗する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` で `failed` を返す偽のサーバーを 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`failed` を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -431,12 +450,14 @@ scenarios:
   - name: 異常シナリオ（レビュー中への追加に失敗する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -468,13 +489,17 @@ scenarios:
   - name: 異常シナリオ（端末が画面の消灯の抑止に対応していない）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許す
-      - name: Mockの補足（2）
-        description: '`navigator.wakeLock` を持たないページとして実際のブラウザで開く。描画のライブラリは CDN から読む'
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーを偽のサーバーへ向けて立て、サーバーが配るプレビューを実際のブラウザで開く
+      - name: Mockの補足 4
+        description: ブラウザは偽のマイク（音声のファイルを流す）を許し、ページは `navigator.wakeLock` を持たない
+      - name: Mockの補足 5
+        description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -499,12 +524,14 @@ scenarios:
   - name: 異常シナリオ（録音中に行き先の項目が無くなる）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -537,12 +564,14 @@ scenarios:
   - name: 正常シナリオ（録音中に記録が書き換わる）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、`next_id`・`write_docs` を MCP のクライアントで呼ぶ
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、`next_id`・`write_docs` を MCP のクライアントで呼ぶ
+      - name: Mockの補足 4
         description: サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -579,9 +608,12 @@ scenarios:
   - name: 正常シナリオ（タッチの端末で文字起こしを確定する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
         description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイクを許し端末の保存領域が空の実際のブラウザで開く
       - name: 端末の種類
         description: タッチの端末
@@ -621,12 +653,14 @@ scenarios:
   - name: 正常シナリオ（レビュー中の書き込みを修正する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -665,12 +699,14 @@ scenarios:
   - name: 正常シナリオ（修正の入力で録音中にほかの画面へ移って戻る）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -709,12 +745,16 @@ scenarios:
   - name: 正常シナリオ（修正の入力の外で文字起こしが終わる）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は 2 秒の間 `running` を返し、その後 `done` を返す'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: 文字は「案 A にする」。偽のサーバーは 127.0.0.1 で立てる
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、2 秒の間 `running` を返す'
+      - name: Mockの補足 3
+        description: 2 秒の後の応答は、`done` と固定の文字「案 A にする」
+      - name: Mockの補足 4
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 5
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -749,9 +789,12 @@ scenarios:
   - name: 正常シナリオ（修正の入力で録音を取り消す）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
         description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -783,9 +826,12 @@ scenarios:
   - name: 異常シナリオ（修正の入力で録音中にその書き込みを削除・送信する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
         description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -820,12 +866,14 @@ scenarios:
   - name: 正常シナリオ（録音を一時停止して再開する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -864,12 +912,14 @@ scenarios:
   - name: 正常シナリオ（録音の取り消しを確認しない）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -901,12 +951,14 @@ scenarios:
   - name: 正常シナリオ（修正の入力で入力欄へ挿入する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -942,12 +994,16 @@ scenarios:
   - name: 正常シナリオ（修正の入力の外で文字起こしと修正が終わる）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は 2 秒の間 `running` を返し、その後 `done` を返す'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: 文字は「案 A にする」。偽のサーバーは 127.0.0.1 で立てる
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、2 秒の間 `running` を返す'
+      - name: Mockの補足 3
+        description: 2 秒の後の応答は、`done` と固定の文字「案 A にする」
+      - name: Mockの補足 4
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 5
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -983,9 +1039,12 @@ scenarios:
   - name: 異常シナリオ（修正の入力で書き込みの修正に失敗する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
         description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1019,12 +1078,14 @@ scenarios:
   - name: 正常シナリオ（一時停止したまま文字起こしする）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1066,11 +1127,15 @@ scenarios:
   - name: 異常シナリオ（修正の入力の外で書き込みの修正に失敗する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は 2 秒の間 `running` を返し、その後 `done` を返す'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: 文字は「案 A にする」。偽のサーバーは 127.0.0.1 で立てる
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、2 秒の間 `running` を返す'
+      - name: Mockの補足 3
+        description: 2 秒の後の応答は、`done` と固定の文字「案 A にする」
+      - name: Mockの補足 4
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -1105,12 +1170,14 @@ scenarios:
   - name: 正常シナリオ（録音中にページが読み込み直された後に録音を戻す）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1152,12 +1219,14 @@ scenarios:
   - name: 正常シナリオ（一時停止の間にページが読み込み直された後に録音を戻す）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1188,12 +1257,14 @@ scenarios:
   - name: 正常シナリオ（ページが読み込み直された後に残っている録音を破棄する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1220,12 +1291,16 @@ scenarios:
   - name: 正常シナリオ（文字起こし中にほかの資料へ移る）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は 2 秒の間 `running` を返し、その後 `done` を返す'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: 文字は「案 A にする」。偽のサーバーは 127.0.0.1 で立てる
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、2 秒の間 `running` を返す'
+      - name: Mockの補足 3
+        description: 2 秒の後の応答は、`done` と固定の文字「案 A にする」
+      - name: Mockの補足 4
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 5
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1258,12 +1333,16 @@ scenarios:
   - name: 正常シナリオ（文字起こし中に別のタブへ切り替える）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は 2 秒の間 `running` を返し、その後 `done` を返す'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: 文字は「案 A にする」。偽のサーバーは 127.0.0.1 で立てる
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、2 秒の間 `running` を返す'
+      - name: Mockの補足 3
+        description: 2 秒の後の応答は、`done` と固定の文字「案 A にする」
+      - name: Mockの補足 4
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 5
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1297,12 +1376,14 @@ scenarios:
   - name: 異常シナリオ（録音を端末に残せない）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1330,12 +1411,14 @@ scenarios:
   - name: 正常シナリオ（読み込み直す間に行き先が無くなった録音を文字起こしする）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1372,12 +1455,14 @@ scenarios:
   - name: 正常シナリオ（残っている録音を扱う前に新規の録音を始めようとする）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1401,12 +1486,14 @@ scenarios:
   - name: 正常シナリオ（録音中に動画・音声の再生を押す）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1455,19 +1542,24 @@ scenarios:
   - name: 異常シナリオ（録音中に音声が届かなくなる）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: 録音の途切れ
         description: ページを読み込む前に、`MediaRecorder` を偽に差し替える
-        notes: 録音の開始から数秒の後に、`recording` のまま `dataavailable` を出さなくなる
       - name: 録音の途切れの補足
-        description: iPad の Safari で再生が終わった後に起きる途切れと同じく
-        notes: トラックは `live` のままで、`ended`・`mute`・`error` を出さない
+        description: 偽の `MediaRecorder` は、録音の開始から数秒の後に `dataavailable` を出さなくなる
+      - name: 録音の途切れの補足 2
+        description: '`dataavailable` を出さない間も、状態は `recording` のまま'
+        notes: 途切れの間、トラックは `live` のままで、`ended`・`mute`・`error` を出さない
+      - name: 録音の途切れの補足 3
+        description: iPad の Safari で再生が終わった後に起きる途切れと同じ
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -1504,12 +1596,14 @@ scenarios:
   - name: 正常シナリオ（録音中に読み込み直された記録を常駐サーバーへ送信する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1560,12 +1654,16 @@ scenarios:
   - name: 正常シナリオ（文字起こし中に別のタブへ切り替えた記録を残す）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返す
-        notes: '`GET /web/transcriptions/{job_id}` は 2 秒の間 `running` を返し、その後 `done` を返す'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: 文字は「案 A にする」。偽のサーバーは 127.0.0.1 で立てる
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、2 秒の間 `running` を返す'
+      - name: Mockの補足 3
+        description: 2 秒の後の応答は、`done` と固定の文字「案 A にする」
+      - name: Mockの補足 4
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 5
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1607,12 +1705,14 @@ scenarios:
   - name: 異常シナリオ（記録を常駐サーバーへ送信できない）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1653,12 +1753,14 @@ scenarios:
   - name: 異常シナリオ（記録をブラウザーに残せない）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1690,12 +1792,14 @@ scenarios:
   - name: 正常シナリオ（録音中に動画の再生位置を動かす）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1747,11 +1851,15 @@ scenarios:
   - name: 正常シナリオ（文字起こし中にほかの資料へ移り、入力欄へ挿入する）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で 202 と `job_id` を返却する
-        notes: '`GET /web/transcriptions/{job_id}` は 2 秒の間 `running` を返し、その後 `done` を返す'
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で起動する
       - name: Mockの補足
-        description: 文字は「案 A にする」。偽のサーバーは 127.0.0.1 で起動する
-        notes: MCP サーバーをその偽のサーバーへ向けて起動し、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+        description: '`POST /web/transcriptions` は、202 と `job_id` を返却する'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、2 秒の間 `running` を返却する'
+      - name: Mockの補足 3
+        description: 2 秒の後の応答は、`done` と固定の文字「案 A にする」
+      - name: Mockの補足 4
+        description: MCP サーバーをその偽のサーバーへ向けて起動し、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -1791,26 +1899,27 @@ scenarios:
   - name: 正常シナリオ（修正の入力で録音中に、同じ画面のままページが読み込み直された後に録音を戻す）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、`POST /web/transcriptions` で音声
-        notes: 用語集のプリセットを受けて 202 と `job_id` を返す
+        description: voice-paste の代わりの偽のサーバーを、127.0.0.1 で立てる
       - name: Mockの補足
-        description: '`GET /web/transcriptions/{job_id}` は `done` と「案 A にする」を返す。偽のサーバーは 127.0.0.1 で立てる'
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
-      - name: Mockの補足（2）
+        description: '`POST /web/transcriptions` は、音声と用語集のプリセットを受けて 202 と `job_id` を返す'
+      - name: Mockの補足 2
+        description: '`GET /web/transcriptions/{job_id}` は、`done` と固定の文字「案 A にする」を返す'
+      - name: Mockの補足 3
+        description: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+      - name: Mockの補足 4
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`parametrize` の場合（修正の入力を開く画面）: レビュー中の書き込みの画面 / スレッド / 詳細パネル / 詳細の全画面'
       - name: make_workspaceの補足
-        description: 修正の入力を開く画面が、レビュー中の書き込みの画面 / スレッド / 詳細パネル / 詳細の全画面 / ローカルルールのペイン
-        notes: 上のフォルダの CLAUDE.md のペイン
+        description: '`parametrize` の場合（修正の入力を開く画面）: ローカルルールのペイン / 上のフォルダの CLAUDE.md のペイン'
       - name: 記録
         description: 未決定の検討事項 D-1 と、オープンのスレッド TH-1
       - name: レビュー中の書き込み
         description: '修正の入力を開く画面に並ぶ「確認: 」と「了解」の 2 件'
-        notes: 向けた先は、スレッドの画面では TH-1、ローカルルールのペインではローカルルール、上のフォルダの CLAUDE.md のペインではその CLAUDE.md
+        notes: 向けた先は、スレッドの画面では TH-1、ローカルルールのペインではローカルルール
       - name: レビュー中の書き込みの補足
-        description: ほかの画面では D-1
+        description: 向けた先は、上のフォルダの CLAUDE.md のペインではその CLAUDE.md、ほかの画面では D-1
       - name: 開いている画面
         description: '「確認: 」の修正の入力でカーソルを末尾に置き、マイクのボタンを押して録音中にし、3 秒話してから、区切る間隔より長く待っている'
     flow: |-
@@ -1849,9 +1958,12 @@ scenarios:
   - name: 正常シナリオ（別の書き込みを修正している途中で、録音中の修正の入力へ戻る）
     setup:
       - name: Mock
-        description: voice-paste の代わりの偽のサーバー（文字起こしの結果は「案 A にする」）を 127.0.0.1 で立てる
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+        description: voice-paste の代わりの偽のサーバー（文字起こしの結果は「案 A にする」）を、127.0.0.1 で立てる
       - name: Mockの補足
+        description: MCP サーバーを偽のサーバーへ向けて立て、サーバーが配るプレビューを実際のブラウザで開く
+      - name: Mockの補足 2
+        description: ブラウザは偽のマイク（音声のファイルを流す）を許す
+      - name: Mockの補足 3
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1894,9 +2006,12 @@ scenarios:
   - name: 正常シナリオ（詳細パネルの修正の入力で録音中に、ほかの項目へ移って戻る）
     setup:
       - name: Mock
-        description: voice-paste の代わりの偽のサーバー（文字起こしの結果は「案 A にする」）を 127.0.0.1 で立てる
-        notes: MCP サーバーをその偽のサーバーへ向けて立て、サーバーが配るプレビューを、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
+        description: voice-paste の代わりの偽のサーバー（文字起こしの結果は「案 A にする」）を、127.0.0.1 で立てる
       - name: Mockの補足
+        description: MCP サーバーを偽のサーバーへ向けて立て、サーバーが配るプレビューを実際のブラウザで開く
+      - name: Mockの補足 2
+        description: ブラウザは偽のマイク（音声のファイルを流す）を許す
+      - name: Mockの補足 3
         description: 描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース

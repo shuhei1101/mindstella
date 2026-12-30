@@ -72,10 +72,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: '未決定の検討事項 D-1（`user_choice`: 案 B・10:00 に送信）・D-2（`user_choice`: 案 A・09:00 に送信）'
+        description: 'ワークスペースの内容: 未決定の検討事項 D-1（`user_choice`: 案 B・10:00 に送信）'
       - name: make_workspaceの補足
-        description: D-3（`user_choice` なし）と、D-3 への送信前の案の選択（`comments.yaml` の `choice`）
+        description: 'ワークスペースの内容: D-2（`user_choice`: 案 A・09:00 に送信）・D-3（`user_choice` なし）'
+      - name: make_workspaceの補足 2
+        description: 'ワークスペースの内容: D-3 への送信前の案の選択（`comments.yaml` の `choice`）'
     flow: |-
       ```mermaid
       sequenceDiagram

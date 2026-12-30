@@ -4,11 +4,15 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 記録の使い分けの `next_id` と project-index の `write_docs`・`reply`・`set_thread_status`
-        notes: '`update_thread`・`commit`・手番を返す直前の commit を、決めた引数で順に再生する'
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・記録の使い分けの `next_id` と project-index の `write_docs`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `reply`・`set_thread_status`・`update_thread`・`commit`・手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -76,18 +80,26 @@ scenarios:
   - name: 正常シナリオ（検討事項への回答）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・`adopt`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`next_id` と project-index の `write_docs`（会話ログ）・`set_thread_status`'
-        notes: '`update_thread`・`commit`・`threads`・手番を返す直前の commit を、決めた引数で順に再生する'
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`adopt`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `next_id` と project-index の `write_docs`（会話ログ）・`set_thread_status`'
+      - name: Mockの補足 5
+        description: '呼び出し 3: `update_thread`・`commit`・`threads`・手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
-        description: 案 A・B（推奨は A）を持つ未決定の検討事項 D-2。D-2 を指し、利用者の `A にする` だけを持つオープンのスレッド TH-2
-        notes: 前の回に作成した、オープンの報告のスレッド TH-1
+        description: 案 A・B と推奨のマーカー A を持つ、未決定の検討事項 D-2 を持つ
       - name: 作成済みのワークスペースの補足
-        description: TH-2 の書き込みは AI の未読で、取り込んでいない。TH-1 の AI の書き込みは全て利用者の既読
+        description: D-2 を指し、利用者の `A にする` だけを持つ、オープンのスレッド TH-2 を持つ
+      - name: 作成済みのワークスペースの補足 2
+        description: 前の回に作成した、オープンの報告のスレッド TH-1 を持つ
+        notes: TH-2 の書き込みは AI の未読で、取り込んでいない。TH-1 の AI の書き込みは全て利用者の既読
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -121,11 +133,15 @@ scenarios:
   - name: 正常シナリオ（検討事項への回答と箇所への意見）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・`adopt`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`next_id` と project-index の `write_docs`・`reply`・`set_thread_status`'
-        notes: '`update_thread`・`commit`・手番を返す直前の commit を、決めた引数で順に再生する'
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`adopt`・`next_id` と project-index の `write_docs`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `reply`・`set_thread_status`・`update_thread`・`commit`・手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -133,7 +149,8 @@ scenarios:
         notes: 1 件目の書き込みは D-1 を指し、本文が `案 A にする`
       - name: 作成済みのワークスペースの補足
         description: 2 件目の書き込みは A-1 を指し、箇所が本文の 2 行目の選んだ文「言い換えたい文」とその前後の文字で、本文が `ここは言い換える`
-        notes: 取り込みでは D-1 の採用する案を A にし、A-1 の 2 行目を言い換え、会話ログに 2 件の書き込みの本文と A-1 の箇所を残す
+      - name: 作成済みのワークスペースの補足 2
+        description: 取り込みでは D-1 の採用する案を A にし、A-1 の 2 行目を言い換え、会話ログに 2 件の書き込みの本文と A-1 の箇所を残す
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -170,11 +187,15 @@ scenarios:
   - name: 正常シナリオ（報告だけのスレッド）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`next_id` と project-index の `write_docs`（会話ログ）・`update_thread`'
-        notes: '`commit` を、決めた引数で順に再生する'
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`next_id` と project-index の `write_docs`（会話ログ）'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `update_thread`・`commit`'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -209,11 +230,17 @@ scenarios:
   - name: 正常シナリオ（利用者がクローズにしたスレッドの書き込みを取り込む）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・`adopt`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`next_id` と project-index の `write_docs`（会話ログ）・`update_thread`・`commit`'
-        notes: 手番を返す直前の commit を、決めた引数で順に再生する
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`adopt`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `next_id` と project-index の `write_docs`（会話ログ）・`update_thread`・`commit`'
+      - name: Mockの補足 5
+        description: '呼び出し 3: 手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -247,11 +274,15 @@ scenarios:
   - name: 正常シナリオ（クローズのスレッドをオープンに戻して返信する）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`next_id` と project-index の `write_docs`（会話ログ）・オープンへの戻し・`reply`'
-        notes: '`commit` を、決めた引数で順に再生する'
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`next_id` と project-index の `write_docs`（会話ログ）'
+      - name: Mockの補足 4
+        description: '呼び出し 2: オープンへの戻し・`reply`・`commit`'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -285,18 +316,22 @@ scenarios:
   - name: 正常シナリオ（往復が 5 回を超えたスレッドを分ける）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`next_id` と project-index の `write_docs`（会話ログ）・`new_thread`・`set_thread_status`'
-        notes: '`update_thread`・`commit` を、決めた引数で順に再生する'
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`next_id` と project-index の `write_docs`（会話ログ）'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `new_thread`・`set_thread_status`・`update_thread`・`commit`'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
         description: 検討事項 D-1 を指し、利用者と AI の往復が 5 回あるオープンのスレッド TH-1 を持つ
-        notes: 最後の書き込みが利用者の質問（未読で、取り込んでいない）である
       - name: 作成済みのワークスペースの補足
-        description: 再生では、続きを新規スレッドに分けてそこで回答し、TH-1 を理由 `別のスレッドに移った` でクローズにする
+        description: 最後の書き込みが利用者の質問（未読で、取り込んでいない）である
+        notes: 再生では、続きを新規スレッドに分けてそこで回答し、TH-1 を理由 `別のスレッドに移った` でクローズにする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -355,18 +390,28 @@ scenarios:
   - name: 正常シナリオ（回の最初に保留のタスクを見直す）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる project-index の `search_docs`（保留のタスク）・`write_docs`・`commit`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 取り込み待ちのスレッドの一覧・スレッドの取得・`set_thread_status`・`update_thread`・`commit`・`new_thread`
-        notes: 手番を返す直前の commit を、決めた引数で順に再生する
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: project-index の `search_docs`（保留のタスク）・`write_docs`・`commit`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: 取り込み待ちのスレッドの一覧・スレッドの取得・`set_thread_status`・`update_thread`・`commit`'
+      - name: Mockの補足 5
+        description: '呼び出し 3: `new_thread`・手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
-        description: '決定済みの検討事項 D-1 と、保留のタスク T-1と、利用者の `了解` だけを持つオープンのスレッド TH-1 を持つ'
-        notes: '`reason` に着手できる条件 `D-1 が決定済みになったら`。`related: [{to: D-1, type: depends_on}]`'
+        description: 決定済みの検討事項 D-1 を持つ
       - name: 作成済みのワークスペースの補足
-        description: TH-1 の書き込みは未読で、取り込んでいない。再生では、T-1 の条件を満たしたため進行中にし、TH-1 を理由 `報告だけ` でクローズにする
+        description: '保留のタスク T-1 を持つ。`related` は `[{to: D-1, type: depends_on}]`'
+      - name: 作成済みのワークスペースの補足 2
+        description: T-1 の `reason` は、着手できる条件 `D-1 が決定済みになったら`
+      - name: 作成済みのワークスペースの補足 3
+        description: 利用者の `了解` だけを持つ、オープンのスレッド TH-1 を持つ
+        notes: TH-1 の書き込みは未読で、取り込んでいない。再生では、T-1 の条件を満たしたため進行中にし、TH-1 を理由 `報告だけ` でクローズにする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -399,10 +444,15 @@ scenarios:
   - name: 正常シナリオ（後で行うと書いた作業をタスクにして返信する）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・`next_id` と project-index の `write_docs`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`reply`・`commit`・手番を返す直前の commit を、決めた引数で順に再生する'
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`next_id` と project-index の `write_docs`・`reply`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `commit`・手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -439,27 +489,46 @@ scenarios:
   - name: 正常シナリオ（手番を返す前に進められる工程を進める）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・`adopt`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`next_id` と project-index の `search_docs`（進め方の文書・未着手と進行中のタスク）・`write_docs`'
-        notes: '`commit`（作業の途中と手番を返す直前）・`set_thread_status`・`update_thread`'
-      - name: Mockの補足（2）
-        description: '`new_thread` を、決めた引数で順に再生する'
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`adopt`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `next_id` と project-index の `search_docs`（進め方の文書・未着手と進行中のタスク）'
+      - name: Mockの補足 5
+        description: '呼び出し 3: `write_docs`・`commit`（作業の途中と手番を返す直前）・`set_thread_status`・`update_thread`'
+      - name: Mockの補足 6
+        description: '呼び出し 4: `new_thread`'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
-        description: 工程 1「セグメント 3 のセリフの作成」・工程 2「セグメント 4 のセリフの作成」を持つ進め方の文書を指定して作ったワークスペース
-        notes: '工程 1 の成果の確認を聞く未決定の検討事項 D-1（案 A・B）'
+        description: 進め方の文書を指定して作ったワークスペース
       - name: 作成済みのワークスペースの補足
-        description: D-1 を指す利用者の `A にする` だけを持つオープンのスレッド TH-1 と、工程 1 の進行中のタスク T-1・工程 2 の未着手のタスク T-2
-        notes: 利用者の素材を待つ未着手のタスク T-3 を持つ
-      - name: 作成済みのワークスペースの補足（2）
-        description: TH-1 の書き込みは未読で、取り込んでいない
-        notes: 再生では、D-1 を A で決定済みにし、工程 2 を利用者の回答なしで進められると判断してセグメント 4 のセリフの資料 A-1 を書く
-      - name: 作成済みのワークスペースの補足（3）
-        description: T-1 と T-2 を完了。T-3 を保留にし、利用者に素材の配置を頼む未決定の検討事項 D-2 を追加してから、手番を返す直前の commit を呼ぶ
-        notes: '`reason` に着手できる条件 `利用者が素材を置いたら`。`related: [{to: D-2, type: depends_on}]`'
+        description: 進め方の文書は、工程 1「セグメント 3 のセリフの作成」・工程 2「セグメント 4 のセリフの作成」を持つ
+      - name: 作成済みのワークスペースの補足 2
+        description: 工程 1 の成果の確認を聞く、未決定の検討事項 D-1（案 A・B）を持つ
+      - name: 作成済みのワークスペースの補足 3
+        description: D-1 を指し、利用者の `A にする` だけを持つ、オープンのスレッド TH-1 を持つ
+      - name: 作成済みのワークスペースの補足 4
+        description: 工程 1 の進行中のタスク T-1 と、工程 2 の未着手のタスク T-2 を持つ
+      - name: 作成済みのワークスペースの補足 5
+        description: 利用者の素材を待つ、未着手のタスク T-3 を持つ
+        notes: TH-1 の書き込みは未読で、取り込んでいない
+      - name: 作成済みのワークスペースの補足 6
+        description: 再生では、D-1 を A で決定済みにし、工程 2 を利用者の回答なしで進められると判断する
+      - name: 作成済みのワークスペースの補足 7
+        description: 再生では、セグメント 4 のセリフの資料 A-1 を書き、T-1 と T-2 を完了にする
+      - name: 作成済みのワークスペースの補足 8
+        description: '再生では、T-3 を保留にする。`related` は `[{to: D-2, type: depends_on}]`'
+      - name: 作成済みのワークスペースの補足 9
+        description: T-3 の `reason` は、着手できる条件 `利用者が素材を置いたら`
+      - name: 作成済みのワークスペースの補足 10
+        description: 再生では、利用者に素材の配置を頼む未決定の検討事項 D-2 を追加する
+      - name: 作成済みのワークスペースの補足 11
+        description: D-2 の追加の後に、手番を返す直前の commit を呼ぶ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -495,17 +564,22 @@ scenarios:
   - name: 異常シナリオ（未着手・進行中のタスクを残して手番を返す）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: 取り込み待ちのスレッドの一覧・手番を返す直前の commit・project-index の `write_docs`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 手番を返す直前の commit を、決めた引数で順に再生する
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・手番を返す直前の commit・project-index の `write_docs`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: 手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
         description: 未着手のタスク T-1 と進行中のタスク T-2 を持ち、取り込み待ちのスレッドを持たない
         notes: 再生では、タスクの状態を変えずに手番を返す直前の commit を呼ぶ
       - name: 作成済みのワークスペースの補足
-        description: 拒まれた後に T-1 を保留（`reason` に着手できる条件）・T-2 を完了にして呼び直す
+        description: commit が拒まれた後に、T-1 を保留（`reason` に着手できる条件）・T-2 を完了にして呼び直す
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -529,10 +603,15 @@ scenarios:
   - name: 正常シナリオ（利用者が選んだ案）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・利用者が案を選んだ検討事項の一覧・`adopt`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: project-index の `write_docs`（会話ログ）・`commit`・手番を返す直前の commit を、決めた引数で順に再生する
+        description: MindStella の MCP サーバーと project-index を立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・利用者が案を選んだ検討事項の一覧・`adopt`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: project-index の `write_docs`（会話ログ）・`commit`・手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -565,11 +644,17 @@ scenarios:
   - name: 異常シナリオ（commit を呼ばずに応答を終える）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・`next_id` と project-index の `write_docs`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`reply`・`set_thread_status`・`update_thread` を決めた引数で再生した後'
-        notes: '`commit` を呼ばずに MindStella のセッションの応答を終える'
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`next_id` と project-index の `write_docs`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `reply`・`set_thread_status`・`update_thread`'
+      - name: Mockの補足 5
+        description: 呼び出し 2 の後、`commit` を呼ばずに MindStella のセッションの応答を終える
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -601,17 +686,22 @@ scenarios:
   - name: 正常シナリオ（ローカルルールへのコメントを取り込む）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーを立てる
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・CLAUDE.local.md のファイルの編集・`reply`・`commit`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 手番を返す直前の commit を、決めた引数で順に再生する
+        description: MindStella の MCP サーバーを立てる
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・CLAUDE.local.md のファイルの編集・`reply`・`commit`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: 手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
         description: 直下の CLAUDE.local.md に、決まり「資料は図を先に置く」の R1 と R2 の 2 行の表
-        notes: 向けた先がローカルルールのオープンのスレッド TH-1 を持つ
       - name: 作成済みのワークスペースの補足
-        description: TH-1 の書き込みは、箇所が R1 の「図を先に置く」で本文が `表を先にする` の 1 件。AI の未読で、取り込んでいない
+        description: 向けた先がローカルルールのオープンのスレッド TH-1 を持つ
+        notes: TH-1 の書き込みは、箇所が R1 の「図を先に置く」で本文が `表を先にする` の 1 件。AI の未読で、取り込んでいない
       - name: 入力された文字列
         description: 単一ユースケース『コメントを選んで送信する』でサーバーが MindStella のセッションへ入力した
         notes: '`[mindstella] ユーザーからのコメントが 1 件届きました。再読み込みしてください。` で始まる文字列'
@@ -647,19 +737,25 @@ scenarios:
   - name: 正常シナリオ（外部の資料へのコメントを取り込む）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: project-index の `write_docs`（`commit` を指定した直コミット）・`reply`
-        notes: '`commit` を、決めた引数で順に再生する。サーバーが配るプレビューを実際のブラウザで開く'
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・project-index の `write_docs`（`commit` を指定した直コミット）'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `reply`・`commit`'
+      - name: Mockの補足 5
+        description: サーバーが配るプレビューを実際のブラウザで開く
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop に、段落「冒頭のあいさつは長い」を持つ `content/scripts/s1.mark.md` を持つ
         notes: 配信元の設定の `direct_commit.branch` が develop で、develop のワークツリーがある
       - name: 作成済みのワークスペース
-        description: ext・develop。`content/scripts/s1.mark.md` を登録した資料 A-1
-        notes: A-1 の段落への書き込み「あいさつを 1 文にする」だけを持つ、オープンのスレッド TH-1
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1
       - name: 作成済みのワークスペースの補足
-        description: 再生する `write_docs` は、段落を「冒頭のあいさつは 1 文にする」に書き換える
+        description: A-1 の段落を箇所に持つ利用者の書き込み「あいさつを 1 文にする」だけを持つオープンのスレッド TH-1
+        notes: 再生する `write_docs` は、段落を「冒頭のあいさつは 1 文にする」に書き換える
       - name: 開いている画面
         description: A-1 の詳細パネルを開いたプレビュー
     flow: |-
@@ -729,19 +825,32 @@ scenarios:
   - name: 正常シナリオ（案の選択だけの手番で利用者に頼む作業がある）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・利用者が案を選んだ検討事項の一覧・`adopt`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`next_id` と project-index の `write_docs`・`commit`・`new_thread`'
-        notes: 手番を返す直前の commit を、決めた引数で順に再生する
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・利用者が案を選んだ検討事項の一覧・`adopt`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `next_id` と project-index の `write_docs`・`commit`・`new_thread`'
+      - name: Mockの補足 5
+        description: '呼び出し 3: 手番を返す直前の commit'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
-        description: 案 A（このワークスペースのスクリプトだけを書き換える）
-        notes: 'B（ほかのワークスペースのスクリプトも利用者が上書きする）を持つ未決定の検討事項 D-1（利用者の選択：案 B）を持ち、取り込み待ちのスレッドを持たない'
+        description: 未決定の検討事項 D-1（利用者の選択：案 B）を持ち、取り込み待ちのスレッドを持たない
       - name: 作成済みのワークスペースの補足
-        description: 再生では、D-1 を B で決定済みにする。スクリプトの上書きを待つ保留のタスク T-1と、上書きしたかを聞く未決定の検討事項 D-2 を追加する
-        notes: '`reason` に着手できる条件。`related: [{to: D-2, type: depends_on}]`'
+        description: 'D-1 の案 A: このワークスペースのスクリプトだけを書き換える'
+      - name: 作成済みのワークスペースの補足 2
+        description: 'D-1 の案 B: ほかのワークスペースのスクリプトも利用者が上書きする'
+        notes: 再生では、D-1 を B で決定済みにする
+      - name: 作成済みのワークスペースの補足 3
+        description: 再生では、スクリプトの上書きを待つ保留のタスク T-1（`reason` に着手できる条件）を追加する
+      - name: 作成済みのワークスペースの補足 4
+        description: 'T-1 の `related` は `[{to: D-2, type: depends_on}]`'
+      - name: 作成済みのワークスペースの補足 5
+        description: 再生では、上書きしたかを聞く未決定の検討事項 D-2 を追加する
     flow: |-
       <!-- map -->
 
@@ -778,15 +887,20 @@ scenarios:
   - name: 正常シナリオ（資料を完成にする案を採用する）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: コメントの取り込みの工程が連ねる利用者が案を選んだ検討事項の一覧・`adopt`・project-index の `write_docs`（会話ログ）
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 手番を返す直前の commit を、決めた引数で順に再生する
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 利用者が案を選んだ検討事項の一覧・`adopt`・project-index の `write_docs`（会話ログ）'
+      - name: Mockの補足 4
+        description: '呼び出し 2: 手番を返す直前の commit'
       - name: 作成済みのワークスペース
-        description: 状態 `確認中` の資料 A-1 と、A-1 を `related` で指す
-        notes: 案 A「完成にする」・案 B「修正する」を持つ未決定の検討事項 D-1（利用者の選択：案 A）を持つ
+        description: 状態 `確認中` の資料 A-1 と、A-1 を `related` で指す未決定の検討事項 D-1 を持つ
       - name: 作成済みのワークスペースの補足
-        description: 再生する書き込みは、A-1 の状態を書き換えない
+        description: D-1 は案 A「完成にする」・案 B「修正する」を持つ。利用者の選択は案 A
+        notes: 再生する書き込みは、A-1 の状態を書き換えない
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -811,15 +925,21 @@ scenarios:
   - name: 正常シナリオ（資料を修正する案を採用し、修正の前に途中の commit をする）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・利用者が案を選んだ検討事項の一覧・`adopt`・スレッドの取得・取り込み済みにする操作
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`commit`・`next_id` と project-index の `write_docs`・手番を返す直前の commit を、決めた引数で順に再生する'
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・利用者が案を選んだ検討事項の一覧・`adopt`・スレッドの取得・取り込み済みにする操作・`commit`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: `next_id` と project-index の `write_docs`・手番を返す直前の commit'
       - name: 作成済みのワークスペース
-        description: 状態 `確認中` の資料 A-1 と、A-1 を `related` で指す
-        notes: 案 A「完成にする」・案 B「修正する」を持つ未決定の検討事項 D-1（利用者の選択：案 B）
+        description: 状態 `確認中` の資料 A-1 と、A-1 を `related` で指す未決定の検討事項 D-1 を持つ
       - name: 作成済みのワークスペースの補足
-        description: 返信の要らない利用者の書き込み 1 件を持つ取り込み待ちのスレッド TH-1 を持つ
+        description: D-1 は案 A「完成にする」・案 B「修正する」を持つ。利用者の選択は案 B
+      - name: 作成済みのワークスペースの補足 2
+        description: 返信の要らない利用者の書き込み 1 件を持つ、取り込み待ちのスレッド TH-1 を持つ
       - name: 再生する書き込み
         description: A-1 の本文の修正と、A-1 を `related` で指す確認の検討事項 D-2（未決定）の追加と会話ログを、1 回の `write_docs` で指定する
     flow: |-
@@ -853,16 +973,29 @@ scenarios:
   - name: 正常シナリオ（複数のスレッドをまとめて取り込む）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・4 件のスレッドの取得・2 件の `adopt`
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: project-index の `write_docs`（会話ログ）・2 件の取り込みとクローズ・`commit`・2 件の `reply`・`commit`
-        notes: 手番を返す直前の commit を、決めた引数で順に再生する。複数件の操作は、それぞれ 1 回の呼び出しで指定する
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・4 件のスレッドの取得・2 件の `adopt`'
+      - name: Mockの補足 4
+        description: '呼び出し 2: project-index の `write_docs`（会話ログ）・2 件の取り込みとクローズ・`commit`・2 件の `reply`'
+      - name: Mockの補足 5
+        description: '呼び出し 3: `commit`・手番を返す直前の commit'
+      - name: Mockの補足 6
+        description: 複数件の操作は、それぞれ 1 回の呼び出しで指定する
       - name: 作成済みのワークスペース
-        description: 案 A・B を持つ未決定の検討事項 D-1・D-2 と決定済みの検討事項 D-3、D-1 を指す利用者の `A にする` だけを持つスレッド TH-1
-        notes: D-2 を指す利用者の `B にする` だけを持つスレッド TH-2、D-3 を指す利用者の `いつ反映する？` だけを持つスレッド TH-3
+        description: 案 A・B を持つ未決定の検討事項 D-1・D-2 と、決定済みの検討事項 D-3 を持つ
       - name: 作成済みのワークスペースの補足
-        description: D-3 を指す利用者の `理由は？` だけを持つスレッド TH-4 を持つ
+        description: 'スレッド TH-1: D-1 を指し、利用者の `A にする` だけを持つ'
+      - name: 作成済みのワークスペースの補足 2
+        description: 'スレッド TH-2: D-2 を指し、利用者の `B にする` だけを持つ'
+      - name: 作成済みのワークスペースの補足 3
+        description: 'スレッド TH-3: D-3 を指し、利用者の `いつ反映する？` だけを持つ'
+      - name: 作成済みのワークスペースの補足 4
+        description: 'スレッド TH-4: D-3 を指し、利用者の `理由は？` だけを持つ'
         notes: スレッドはどれもオープンで、書き込みは AI の未読で、取り込んでいない
     flow: |-
       <!-- map -->
@@ -905,7 +1038,8 @@ scenarios:
         notes: TH-1 は利用者の `了解`（AI の既読で、取り込んでいない）だけを持つ
       - name: 作成済みのワークスペースの補足
         description: TH-2 は利用者の書き込み（取り込み済み）と、利用者が未読の AI の返信 TH-2-2 を持つ
-        notes: TH-3 は利用者の書き込み TH-3-1（AI の未読で、取り込んでいない）だけを持つ。4 件目に、無い ID の TH-9 を指定する
+      - name: 作成済みのワークスペースの補足 2
+        description: TH-3 は利用者の書き込み TH-3-1（AI の未読で、取り込んでいない）だけを持つ。4 件目に、無い ID の TH-9 を指定する
     flow: |-
       <!-- map -->
 
@@ -967,10 +1101,17 @@ scenarios:
   - name: 正常シナリオ（残したスレッドを次の書き込みの後に決め直す）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーを起動する
-        notes: 手番を返す直前の commit・スレッドの取得・`reply`・手番を返す直前の commit・取り込み待ちのスレッドの一覧・手番を返す直前の commit
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: TH-1 のクローズ・手番を返す直前の commit を、決めた引数で順に再生する。利用者の書き込みと既読は、サーバーの配信の API で再生する
+        description: MindStella の MCP サーバーを起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 手番を返す直前の commit・スレッドの取得・`reply`・手番を返す直前の commit・取り込み待ちのスレッドの一覧'
+      - name: Mockの補足 4
+        description: '呼び出し 2: 手番を返す直前の commit・TH-1 のクローズ・手番を返す直前の commit'
+      - name: Mockの補足 5
+        description: 利用者の書き込みと既読は、サーバーの配信の API で再生する
       - name: 作成済みのワークスペース
         description: 利用者の書き込み（取り込み済み）と利用者が既読の AI の返信を持ち、AI が理由 `利用者が後で参照する一覧` で残したオープンのスレッド TH-1 を持つ
     flow: |-
@@ -1005,11 +1146,15 @@ scenarios:
   - name: 異常シナリオ（記載の警告を残して応答を終える）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: '`write_docs`・`reply`・`commit` を決めた引数で再生する'
+        description: モデルを呼ばない
       - name: Mockの補足
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: '`write_docs`・`reply`・`commit` を、決めた引数で再生する'
+      - name: Mockの補足 3
         description: '`commit` が拒否された後に、修正せずに MindStella のセッションの応答を終える'
-        notes: 続けて次の応答で `commit`・`write_docs`・`commit` を再生する
+      - name: Mockの補足 4
+        description: 続けて次の応答で `commit`・`write_docs`・`commit` を再生する
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -1049,8 +1194,9 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない
-        notes: MindStella の MCP サーバーと project-index を起動し、`write_docs`・`commit` を決めた引数で再生する
       - name: Mockの補足
+        description: MindStella の MCP サーバーと project-index を起動し、`write_docs`・`commit` を決めた引数で再生する
+      - name: Mockの補足 2
         description: 応答の途中のコメントは、画面と同じ送信の API で送信する
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
@@ -1088,10 +1234,15 @@ scenarios:
   - name: 正常シナリオ（指摘を登録して手番を返す）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: 取り込み待ちのスレッドの一覧・スレッドの取得・`next_id`・project-index の `write_docs`・返信・状態の書き換える
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: 手番を返す直前の commit を、決めた引数で順に再生する
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・`next_id`・project-index の `write_docs`・返信・状態の書き換え'
+      - name: Mockの補足 4
+        description: '呼び出し 2: 手番を返す直前の commit'
       - name: 作成済みのワークスペース
         description: 指摘の登録の検査を有効にし、取り込み待ちのオープンのスレッド TH-1・TH-2 を持つ
         notes: TH-1 の書き込みは `字幕はもっと短くして。ほかの動画でも同じにして`、TH-2 の書き込みは `了解`
@@ -1213,15 +1364,20 @@ scenarios:
   - name: 正常シナリオ（ワークスペースルールへのコメントを取り込む）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: 取り込み待ちのスレッドの一覧・スレッドの取得・原本の直コミット・`reply`・手番を返す直前の commit を、決めた引数で順に再生する
+        description: モデルを呼ばない
       - name: Mockの補足
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・原本の直コミット・`reply`・手番を返す直前の commit'
+      - name: Mockの補足 4
         description: 原本のリポジトリは、一時のフォルダに作った Git の配信元にする
       - name: 作成済みのワークスペース
         description: 直下の CLAUDE.md が、決まり R1「資料は図を先に置く」を持つワークスペースルールの原本を指すリンク
-        notes: 向けた先がワークスペースルールのオープンのスレッド TH-1 を持つ
       - name: 作成済みのワークスペースの補足
-        description: TH-1 の書き込みは、箇所が R1 の「図を先に置く」で本文が `表を先にする` の 1 件。AI の未読で、取り込んでいない
+        description: 向けた先がワークスペースルールのオープンのスレッド TH-1 を持つ
+        notes: TH-1 の書き込みは、箇所が R1 の「図を先に置く」で本文が `表を先にする` の 1 件。AI の未読で、取り込んでいない
     flow: |-
       <!-- map -->
 
@@ -1249,15 +1405,20 @@ scenarios:
   - name: 正常シナリオ（上のフォルダとユーザーの CLAUDE.md へのコメントを取り込む）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
-        notes: 取り込み待ちのスレッドの一覧・スレッドの取得・ファイルの書き換え・`reply`・手番を返す直前の commit を、決めた引数で順に再生する
+        description: モデルを呼ばない
       - name: Mockの補足
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 3
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得・ファイルの書き換え・`reply`・手番を返す直前の commit'
+      - name: Mockの補足 4
         description: 原本のリポジトリは、一時のフォルダに作った Git の配信元にする
       - name: CLAUDE.md
         description: 決まり R1「資料は図を先に置く」を持つファイル
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`parametrize` の場合: 原本のリポジトリの文書を指すリンクの、上のフォルダの CLAUDE.md'
       - name: CLAUDE.mdの補足
-        description: 原本のリポジトリの文書を指すリンクの、上のフォルダの CLAUDE.md / Git で管理していない、ユーザーの CLAUDE.md
+        description: '`parametrize` の場合: Git で管理していない、ユーザーの CLAUDE.md'
       - name: 作成済みのワークスペース
         description: CLAUDE.md が適用されるワークスペース。向けた先がその CLAUDE.md のオープンのスレッド TH-1 を持つ
         notes: TH-1 の書き込みは、箇所が R1 の「図を先に置く」で本文が `表を先にする` の 1 件。AI の未読で、取り込んでいない
@@ -1315,10 +1476,17 @@ scenarios:
   - name: 異常シナリオ（取り込まずに応答を終えようとする）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し、件数の入力を受けた後
-        notes: ツールを呼ばずに MindStella のセッションの応答を終える。終了が止められた後に、取り込み待ちのスレッドの一覧・スレッドの取得
+        description: モデルを呼ばない
       - name: Mockの補足
-        description: '`write_docs`・`reply`・手番を返す直前の `commit` を決めた引数で再生する'
+        description: MindStella の MCP サーバーと project-index を起動する
+      - name: Mockの補足 2
+        description: 件数の入力を受けた後、ツールを呼ばずに MindStella のセッションの応答を終える
+      - name: Mockの補足 3
+        description: 終了が止められた後に、工程の呼び出しを、決めた引数で順に再生する
+      - name: Mockの補足 4
+        description: '呼び出し 1: 取り込み待ちのスレッドの一覧・スレッドの取得'
+      - name: Mockの補足 5
+        description: '呼び出し 2: `write_docs`・`reply`・手番を返す直前の `commit`'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース

@@ -360,9 +360,9 @@ scenarios:
         description: 作成を済ませたワークスペース。レビュー中のコメントもスレッドも持たない
       - name: CLAUDE.md
         description: 直下の CLAUDE.md が、決まり R1 を持つワークスペースルールの原本を指すリンク。CLAUDE.local.md に決まり R2 の 1 行の表
-        notes: 上のフォルダの CLAUDE.md に決まり R3 の 1 行の表
       - name: CLAUDE.mdの補足
-        description: コメントを向ける先は、直下の CLAUDE.md・CLAUDE.local.md・上のフォルダの CLAUDE.md を `parametrize` で分ける
+        description: 上のフォルダの CLAUDE.md に決まり R3 の 1 行の表
+        notes: コメントを向ける先は、直下の CLAUDE.md・CLAUDE.local.md・上のフォルダの CLAUDE.md を `parametrize` で分ける
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-

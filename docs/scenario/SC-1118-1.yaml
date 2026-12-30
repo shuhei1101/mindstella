@@ -24,14 +24,26 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: Claude Code・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）。`PATH` の先頭に配置する
-        notes: ペインに確認画面を描画し、会話の記録に、結果がまだ無いツールの呼び出しを書き込む。「Yes」が選択されると、画面を閉じて操作を実行し、応答を終える
+        description: 'Claude Code: `PATH` の先頭に配置し、ペインに確認画面を描画する'
       - name: Mockの補足
-        description: 非対話で起動された場合は救助エージェントとして動作し、受けた材料を記録して、テストが指定した判断を返却する
-        notes: 確認画面は、バックグラウンド待ちの間にサブエージェントが表示した、削除のコマンド / 応答の途中にメインの会話が表示した、自動の拒否の秒読みがある削除のコマンド
-      - name: Mockの補足（2）
-        description: 応答の途中にメインの会話が表示した、以後の確認を省略する選択肢を持つファイルの編集。`parametrize` で 3 つを分ける
-        notes: 救助エージェントは「安全」を返却する
+        description: 'Claude Code: 会話の記録に、結果がまだ無いツールの呼び出しを書き込む'
+      - name: Mockの補足 2
+        description: 'Claude Code: 「Yes」が選択されると、画面を閉じて操作を実行し、応答を終える'
+      - name: Mockの補足 3
+        description: 'Claude Code: 非対話で起動された場合は、救助エージェントとして動作する'
+      - name: Mockの補足 4
+        description: 救助エージェントは、受けた材料を記録して、テストが指定した判断を返却する
+      - name: Mockの補足 5
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        notes: '確認画面の場合: バックグラウンド待ちの間にサブエージェントが表示した、削除のコマンド'
+      - name: Mockの補足 6
+        description: '確認画面の場合: 応答の途中にメインの会話が表示した、自動の拒否の秒読みがある削除のコマンド'
+      - name: Mockの補足 7
+        description: '確認画面の場合: 応答の途中にメインの会話が表示した、ファイルの編集'
+      - name: Mockの補足 8
+        description: ファイルの編集の画面は、以後の確認を省略する選択肢を持つ
+      - name: Mockの補足 9
+        description: 3 つの場合を `parametrize` で分ける。救助エージェントは「安全」を返却する
       - name: 常駐サーバー
         description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、Webhook の設定のファイルは Mock のエンドポイントを指す
         notes: 見回る間隔と、動いていないと判定するまでの時間は、テストの間に見回る長さに短くする
@@ -105,7 +117,7 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、救助エージェントは、テストが指示するまで判断を返却しない
-        notes: 利用者の回答の後の画面は、入力欄 / 別のコマンドの確認画面。`parametrize` で 2 つを分ける
+        notes: 利用者の回答の後の画面は、入力欄 / 別のコマンドの確認画面。2 つの場合を `parametrize` で分ける
       - name: Mockの補足
         description: 救助エージェントは、最初の画面に「安全」、別の画面に「危険」を返却する
       - name: 常駐サーバー
@@ -141,9 +153,11 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、確認画面の代わりに、許可を求めない画面を描画する
-        notes: 画面は、利用者が端末で開いた `/mcp` の管理画面 / 先頭の選択肢が「Yes」の質問の選択 / 計画の承認
+        notes: '画面: 利用者が端末で開いた `/mcp` の管理画面 / 先頭の選択肢が「Yes」の質問の選択 / 計画の承認'
       - name: Mockの補足
-        description: 会話の本文に確認画面と同じ文言がある、入力欄の画面。`parametrize` で 4 つを分ける
+        description: '画面: 会話の本文に確認画面と同じ文言がある、入力欄の画面'
+      - name: Mockの補足 2
+        description: 4 つの場合を `parametrize` で分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -173,9 +187,11 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ
-        notes: 救助エージェントの判断は、危険 / 判断できない / 安全だが対象のファイルの一部を特定できていない
+        notes: '救助エージェントの判断: 危険 / 判断できない / 安全だが対象のファイルの一部を特定できていない'
       - name: Mockの補足
-        description: 安全だが、対象がシンボリックリンクを経由してワークスペースの外にある。`parametrize` で 4 つを分ける。確認画面は、サブエージェントが表示したもの
+        description: '救助エージェントの判断: 安全だが、対象がシンボリックリンクを経由してワークスペースの外にある'
+      - name: Mockの補足 2
+        description: 4 つの場合を `parametrize` で分ける。確認画面は、サブエージェントが表示したもの
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -213,13 +229,25 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。救助エージェントは、起動された場合に「安全」を返却する。「Yes」が選択されても操作を実行せず、選択されたことのみを記録する
-        notes: 確認画面は、`/` の削除 / ホームの削除 / ワークスペース自体の削除 / 救助エージェントが、変数を含む削除先をワークスペース自体と特定する削除
+        notes: '確認画面の場合: `/` の削除 / ホームの削除 / ワークスペース自体の削除 / マウントされたドライブ自体の削除'
       - name: Mockの補足
-        description: ホームを指すシンボリックリンクを経由した削除 / マウントされたドライブ自体の削除 / マウントされたドライブの直下のフォルダの削除
-        notes: 救助エージェントが、変数を含む削除先をマウントされたドライブの直下のフォルダと特定する削除 / `ask` のルールに一致するコマンド
-      - name: Mockの補足（2）
-        description: フックが確認を求めたコマンド / 利用者の操作を必須とする MCP のツール / 端末の設定にファイルの編集の `ask` のルールがある場合の、ファイルの編集
-        notes: 見出しが画面外にあるファイルの作成 / 結果がまだ無い同じコマンドの呼び出しが、会話の記録に 2 件ある確認。`parametrize` で 14 件を分ける
+        description: '確認画面の場合: 救助エージェントが、変数を含む削除先をワークスペース自体と特定する削除'
+      - name: Mockの補足 2
+        description: '確認画面の場合: ホームを指すシンボリックリンクを経由した削除'
+      - name: Mockの補足 3
+        description: '確認画面の場合: マウントされたドライブの直下のフォルダの削除'
+      - name: Mockの補足 4
+        description: '確認画面の場合: 救助エージェントが、変数を含む削除先をドライブの直下のフォルダと特定する削除'
+      - name: Mockの補足 5
+        description: '確認画面の場合: `ask` のルールに一致するコマンド / フックが確認を求めたコマンド'
+      - name: Mockの補足 6
+        description: '確認画面の場合: 利用者の操作を必須とする MCP のツール / 見出しが画面外にあるファイルの作成'
+      - name: Mockの補足 7
+        description: '確認画面の場合: 端末の設定にファイルの編集の `ask` のルールがある場合の、ファイルの編集'
+      - name: Mockの補足 8
+        description: '確認画面の場合: 結果がまだ無い同じコマンドの呼び出しが、会話の記録に 2 件ある確認'
+      - name: Mockの補足 9
+        description: 14 件の場合を `parametrize` で分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -346,7 +374,7 @@ scenarios:
         description: 正常シナリオと同じ。ただし、届いた件数の通知が入力されると、スレッドを取り込み済みにする
         notes: 確認画面は、サブエージェントが表示したもの / 応答の途中にメインの会話が表示し、利用者のキーの入力で秒読みが止まったもの
       - name: Mockの補足
-        description: '`parametrize` で 2 つを分ける。救助エージェントは「危険」を返却する'
+        description: 2 つの場合を `parametrize` で分ける。救助エージェントは「危険」を返却する
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -447,9 +475,13 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、最初の確認画面が閉じると、次の見回りより前に、同じ操作の呼び出しを別の ID で会話の記録に書き込み、同じ内容の確認画面を描画する
-        notes: 最初の画面を閉じるのは、救助エージェントの「安全」の判断による「Yes」の選択 / 確認を求める通知の後の、利用者の「No」の選択
+        notes: '最初の画面を閉じる操作の場合: 救助エージェントの「安全」の判断による「Yes」の選択'
       - name: Mockの補足
-        description: 救助エージェントは「危険」を返却する。`parametrize` で 2 つを分ける
+        description: '最初の画面を閉じる操作の場合: 確認を求める通知の後の、利用者の「No」の選択'
+      - name: Mockの補足 2
+        description: 利用者が「No」を選択する場合、救助エージェントは「危険」を返却する
+      - name: Mockの補足 3
+        description: 2 つの場合を `parametrize` で分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux

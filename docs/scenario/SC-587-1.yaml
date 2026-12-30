@@ -26,9 +26,11 @@ scenarios:
         notes: '`files/clip.mp4`・`files/voice.mp3`・`files/shot.png` に、フローの中で配置する'
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文に `![完成した動画](../files/clip.mp4)`・`![読み上げ](../files/voice.mp3)`
+        notes: 本文に `![完成した動画](../files/clip.mp4)` と `![読み上げ](../files/voice.mp3)` を持つ
       - name: 記録の補足
-        description: '`![画面](../files/shot.png)` を持つ。本文の記載と `commit` を済ませておく'
+        description: 本文に `![画面](../files/shot.png)` を持つ
+      - name: 記録の補足 2
+        description: 本文の記載と `commit` を済ませておく
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -158,9 +160,9 @@ scenarios:
         notes: '`files/trials/clip.mp4`・`files/trials/se-now.m4a` に配置する'
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文の表のセルに動画と音声を埋め込む
+        notes: 本文の表のセルに `![動画](../files/trials/clip.mp4)` を持つ
       - name: 記録の補足
-        description: '`![動画](../files/trials/clip.mp4)`・`![今](../files/trials/se-now.m4a)`'
+        description: 本文の表のセルに `![今](../files/trials/se-now.m4a)` を持つ
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -330,7 +332,7 @@ scenarios:
         notes: '`files/tall.mp4`・`files/tall.png` に配置する。どちらも元の高さを画面の高さより大きくする'
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1 と資料 A-2
-        notes: 'どちらの本文も `![動画](../files/tall.mp4)`・`![画像](../files/tall.png)` を持つ'
+        notes: どちらの本文も `![動画](../files/tall.mp4)`・`![画像](../files/tall.png)` を持つ
       - name: 記録の補足
         description: 'A-2 の本文の先頭に `<!-- page: {"media": {"max-height": "20%"}} -->` を記載する'
       - name: 配信

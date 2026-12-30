@@ -64,15 +64,17 @@ flows:
         description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
-        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
         description: '`PROJECT_INDEX_CONFIG` はテストごとの一時ファイル（グローバルの設定のファイル）'
-        notes: '`MINDSTELLA_REGISTRATION_WATCH_INTERVAL` は 1'
-      - name: 常駐サーバーの補足（2）
-        description: フックは、起動時のフック（受け取った画面のパスを登録のファイルへ追記し、引数を記録のファイルへ 1 行追記する）
-        notes: 確認用のフック（登録のファイルに画面のパスがあれば 0、無ければ 3 で終わる）を指定する
-      - name: 常駐サーバーの補足（3）
-        description: 登録のファイルと記録のファイルは、テストの一時フォルダに置く
+      - name: 常駐サーバーの補足 3
+        description: '`MINDSTELLA_REGISTRATION_WATCH_INTERVAL` は 1'
+      - name: 常駐サーバーの補足 4
+        description: 起動時のフックは、受け取った画面のパスを登録のファイルへ追記し、引数を記録のファイルへ 1 行追記する
+      - name: 常駐サーバーの補足 5
+        description: 確認用のフックは、登録のファイルに画面のパスがあれば 0、無ければ 3 で終わる
+        notes: 登録のファイルと記録のファイルは、テストの一時フォルダに置く
       - name: ワークスペース
         description: ID の一覧にあるワークスペース A・B。起動したときに配り始めている
       - name: 登録

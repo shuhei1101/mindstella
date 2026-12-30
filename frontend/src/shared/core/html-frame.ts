@@ -306,6 +306,8 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
     if (loaded || doc.readyState !== "loading") finish(doc);
     else finishAfterParse(doc);
   };
+  // `load` は画像の読み込みを待つため、描画ごとに枠の文書を参照し、読み込みの途中でリンクの受け手を登録する
+  // 応答しない画像を持つ本文の実測では、Chromium は約 15 ミリ秒、WebKit は約 24 ミリ秒で文書を取得でき、Chromium の `load` は 6 秒後だった
   watchDocument({ frame, isDone: (doc) => linked.has(doc), onDocument: (doc) => { process({ doc, loaded: false }); } });
   // 大きさを持たないまま読み込みを終えた枠・移して再度読み込んだ枠の、残る処理を実行する
   frame.addEventListener("load", () => {

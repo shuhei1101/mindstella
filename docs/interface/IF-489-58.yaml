@@ -8,16 +8,17 @@ flows:
     summary: 録音した音声を文字起こしのサービスへ渡し、終わるまで待って起こした文字を返す
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりの偽のサーバーが、プリセットの一覧を返す'
-        notes: '`GET /web/glossary-presets` の `presets` は「一般」「開発」、`active` は「一般」'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
       - name: Mockの補足
-        description: '`POST /web/transcriptions` で 202 と `job_id`'
-        notes: '`GET /web/transcriptions/{job_id}` で 1 回目は `running`'
-      - name: Mockの補足（2）
-        description: 2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる
-        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼ぶ
-      - name: Mockの補足（3）
-        description: 返った URL へ HTTP のクライアントで送信する
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、1 回目は `running`、2 回目は `done` と「案 A にする」'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: '`config.yaml` の `transcription.preset` が `開発` のワークスペース'
       - name: 音声
@@ -33,16 +34,17 @@ flows:
     summary: '`transcription.preset` が無いときは、プリセットを付けずに依頼する'
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりの偽のサーバーが、プリセットの一覧を返す'
-        notes: '`GET /web/glossary-presets` の `presets` は「一般」「開発」、`active` は「一般」'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
       - name: Mockの補足
-        description: '`POST /web/transcriptions` で 202 と `job_id`'
-        notes: '`GET /web/transcriptions/{job_id}` で 1 回目は `running`'
-      - name: Mockの補足（2）
-        description: 2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる
-        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼ぶ
-      - name: Mockの補足（3）
-        description: 返った URL へ HTTP のクライアントで送信する
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、1 回目は `running`、2 回目は `done` と「案 A にする」'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: '`config.yaml` が `transcription` を持たないワークスペース'
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as POST /w/{workspace}/api/transcriptions\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  \n  クライアント->>IF: POST 音声\n  IF->>TR: 音声だけを渡して依頼し、結果が出るまで待つ\n  TR-->>IF: 起こした文字\n  IF-->>クライアント: 200\n```"
@@ -67,8 +69,9 @@ flows:
     setup:
       - name: Mock
         description: '`/web/` の下の全てに 404 を返す偽のサーバーを立てる'
-        notes: '`MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて常駐サーバーを立てる'
       - name: Mockの補足
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 2
         description: '`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -80,16 +83,19 @@ flows:
     summary: サービスが文字起こしの失敗を返したときは、失敗を返す
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりの偽のサーバーが、プリセットの一覧を返す'
-        notes: '`GET /web/glossary-presets` の `presets` は「一般」「開発」、`active` は「一般」'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
       - name: Mockの補足
-        description: '`POST /web/transcriptions` で 202 と `job_id`'
-        notes: '`GET /web/transcriptions/{job_id}` で 1 回目は `running`'
-      - name: Mockの補足（2）
-        description: 2 回目に `failed` と理由「文字起こしワーカー無応答」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる
-        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼ぶ
-      - name: Mockの補足（3）
-        description: 返った URL へ HTTP のクライアントで送信する
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の 1 回目の応答は `running`'
+      - name: Mockの補足 4
+        description: '`GET /web/transcriptions/{job_id}` の 2 回目の応答は `failed` と理由「文字起こしワーカー無応答」'
+      - name: Mockの補足 5
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 6
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as POST /w/{workspace}/api/transcriptions\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  \n  クライアント->>IF: POST 音声\n  IF->>TR: 依頼し、結果が出るまで待つ\n  TR-->>IF: 失敗した\n  IF-->>クライアント: 502\n```"
@@ -101,16 +107,19 @@ flows:
     summary: 待ちの上限を超えても終わらないときは、打ち切って返す
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりの偽のサーバーが、プリセットの一覧を返す'
-        notes: '`GET /web/glossary-presets` の `presets` は「一般」「開発」、`active` は「一般」'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
       - name: Mockの補足
-        description: '`POST /web/transcriptions` で 202 と `job_id`'
-        notes: '`GET /web/transcriptions/{job_id}` が、常に `running` と同じ `progress` を返す'
-      - name: Mockの補足（2）
-        description: 127.0.0.1 の空きポートで立てる
-        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼ぶ
-      - name: Mockの補足（3）
-        description: 返った URL へ HTTP のクライアントで送信する。文字起こしの待ちの上限を 1 秒に差し替える
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、常に `running` と同じ `progress`'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
+      - name: Mockの補足 6
+        description: 文字起こしの待ちの上限を 1 秒に差し替える
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as POST /w/{workspace}/api/transcriptions\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  \n  クライアント->>IF: POST 音声\n  IF->>TR: 依頼し、結果が出るまで待つ\n  TR-->>IF: 待ちの上限まで進まない\n  IF-->>クライアント: 504\n```"
@@ -121,16 +130,19 @@ flows:
     summary: 空の本文と上限を超える本文を、依頼せずに断る
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりの偽のサーバーが、プリセットの一覧を返す'
-        notes: '`GET /web/glossary-presets` の `presets` は「一般」「開発」、`active` は「一般」'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
       - name: Mockの補足
-        description: '`POST /web/transcriptions` で 202 と `job_id`'
-        notes: '`GET /web/transcriptions/{job_id}` で 1 回目は `running`'
-      - name: Mockの補足（2）
-        description: 2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる
-        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼ぶ
-      - name: Mockの補足（3）
-        description: 返った URL へ HTTP のクライアントで送信する。録音の大きさの上限を 1,000 バイトに差し替える
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、1 回目は `running`、2 回目は `done` と「案 A にする」'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
+      - name: Mockの補足 6
+        description: 録音の大きさの上限を 1,000 バイトに差し替える
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 要求

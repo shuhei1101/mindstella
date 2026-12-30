@@ -57,6 +57,7 @@ export const ModalFrame = ({ title, opened = true, onClose, titleHidden = false,
       {title}
     </Modal.Title>
   );
+  // Mantine の `returnFocus` は、`opened` が偽から真へ変わった時の要素を記録するため、開いた状態で描き始めるモーダルでは動かず、描き直したボタンへも戻せない
   return (
     <Modal.Root opened={opened} onClose={onClose} returnFocus={false} closeOnEscape={false} {...modalProps}>
       <Modal.Overlay />

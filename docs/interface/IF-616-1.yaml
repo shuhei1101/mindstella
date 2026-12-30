@@ -63,19 +63,23 @@ flows:
     summary: 使用中のアカウントがしきい値以上で切り替え先があれば、契機 usage_threshold で再起動する
     setup:
       - name: Mock
-        description: 'claude-balancer の常駐。テストごとに起動した HTTP のエンドポイント'
-        notes: '`GET /accounts` で、アカウント A を `unavailableReason: five_hour_over_threshold`'
+        description: 'claude-balancer の常駐: テストごとに起動した HTTP のエンドポイントで、受けた要求を記録する'
       - name: Mockの補足
-        description: アカウント B を `null` で返し、受けた要求を記録する
-        notes: claude-balancer の CLI（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）
-      - name: Mockの補足（2）
+        description: '`GET /accounts` は、アカウント A を `unavailableReason: five_hour_over_threshold` で返す'
+      - name: Mockの補足 2
+        description: '`GET /accounts` は、アカウント B の `unavailableReason` を `null` で返す'
+      - name: Mockの補足 3
+        description: claude-balancer の CLI（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）
+      - name: Mockの補足 4
         description: Claude Code（`PATH` の先頭に置く。`/exit` が貼られたら SessionEnd を叩いて終わる）
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
-        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダ'
       - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
         description: '`MINDSTELLA_USAGE_WATCH_INTERVAL` は 1'
-        notes: mindstella のホームの設定の `claude_balancer.url` は Mock のエンドポイント
+      - name: 常駐サーバーの補足 3
+        description: mindstella のホームの設定の `claude_balancer.url` は Mock のエンドポイント
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー（`TMUX_TMPDIR`）
       - name: 状態
@@ -210,8 +214,11 @@ refs:
   - to: LIB-531-1
     type: references
     when: claude-balancer の使用方法と制約を確認する場合
-  - to: DATA-1121-33
+  - to: DATA-1121-30
     type: references
-    when: 『変更の検知の前回の中身』のキーを確認する場合
+    when: 『MindStella のセッション』のキーを確認する場合
+  - to: DATA-1121-43
+    type: references
+    when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
 test_file: tests/integration/server/test_usage_watch.py
 visibility: internal

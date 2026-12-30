@@ -95,10 +95,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース
-        notes: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、ワークスペースの資料 A-2 を持つ
+        description: 資料 A-1・A-2 を持つワークスペース。A-2 はワークスペースの資料
       - name: make_workspaceの補足
-        description: '`favorites.yaml` に A-1'
+        description: A-1 は、ext・develop・`content/scripts/s1.mark.md` を指す
+      - name: make_workspaceの補足 2
+        description: '`favorites.yaml` に A-1 を持つ'
     flow: |-
       ```mermaid
       sequenceDiagram

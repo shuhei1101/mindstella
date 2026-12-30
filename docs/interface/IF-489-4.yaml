@@ -196,9 +196,9 @@ constraints:
   - item: 件数
     constraint: 制限なし（`commit` で空になる）
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-14
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『書き換えのまとまり』のキーを確認する場合
   - to: IF-489-43
     type: references
     when: 『書き換えのまとまり』の入出力とフローを確認する場合

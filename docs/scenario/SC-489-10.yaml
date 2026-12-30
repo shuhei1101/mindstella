@@ -82,10 +82,11 @@ scenarios:
         description: 検討事項 D-1 を持つ
       - name: 外から参照する設定
         description: 許可するホスト名と、起動時のフックと、Webhook の設定のファイル（`MINDSTELLA_DISCORD_WEBHOOK_FILE`）
-        notes: 常駐サーバーを起動する環境で渡す
       - name: 外から参照する設定の補足
-        description: 起動時のフックは終了コード 2 で終わるコマンド（引数の数が合わない利用者のスクリプトと同じ終わり方）
-        notes: Webhook の設定のファイルはエンドポイントの URL を記載した一時ファイル
+        description: 常駐サーバーを起動する環境で渡す
+        notes: 起動時のフックは終了コード 2 で終わるコマンド（引数の数が合わない利用者のスクリプトと同じ終わり方）
+      - name: 外から参照する設定の補足 2
+        description: Webhook の設定のファイルはエンドポイントの URL を記載した一時ファイル
     flow: |-
       ```mermaid
       sequenceDiagram

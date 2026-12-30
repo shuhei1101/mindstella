@@ -11,9 +11,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: オープンのスレッド TH-1 を持つワークスペース
-        notes: '書き込みは利用者の TH-1-1（`seen: true`・`read: true`・取り込み済み）と AI の TH-1-2'
+        notes: '利用者の書き込み TH-1-1 は `seen: true`・`read: true`・取り込み済み'
       - name: make_workspaceの補足
-        description: '`seen: false`・`read: true`'
+        description: 'AI の書き込み TH-1-2 は `seen: false`・`read: true`'
     flow: |-
       ```mermaid
       sequenceDiagram

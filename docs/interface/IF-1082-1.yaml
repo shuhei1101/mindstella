@@ -205,10 +205,15 @@ flows:
       - name: make_workspace
         description: 直下の CLAUDE.local.md が、取り込む記載と、取り込まない記載を持つワークスペース
       - name: 取り込む記載
-        description: 行頭・文の途中・強調の中の `@docs/{名前}.md`、`- ` と `1. ` のリスト項目の中の、空行を挟んで空白 4 つで始まる段落
-        notes: '`\ ` で空白を含むパス、`#` の付いたパス、`~/` のパス、`.json` のファイル'
+        description: '取り込む記載 1: 行頭・文の途中・強調の中の `@docs/{名前}.md`'
       - name: 取り込む記載の補足
-        description: 別のフォルダのファイルを指すリンク（その中に相対パスの取り込みを持つ）、循環する 2 つのファイル、5 階層続くファイル
+        description: '取り込む記載 2: `- ` と `1. ` のリスト項目の中の、空行を挟んで空白 4 つで始まる段落'
+      - name: 取り込む記載の補足 2
+        description: '取り込む記載 3: `\ ` で空白を含むパス、`#` の付いたパス、`~/` のパス、`.json` のファイル'
+      - name: 取り込む記載の補足 3
+        description: '取り込む記載 4: 別のフォルダのファイルを指すリンク（その中に相対パスの取り込みを持つ）'
+      - name: 取り込む記載の補足 4
+        description: '取り込む記載 5: 循環する 2 つのファイル、5 階層続くファイル'
       - name: 取り込まない記載
         description: インラインコード・フェンスのコードブロック・字下げのコードブロック（リスト項目の中のものを含む）・HTML コメントの中
         notes: '`(` と引用符とメールアドレスに続く `@`、無いファイル、フォルダ、画像'
@@ -239,11 +244,11 @@ flows:
       - name: Mock
         description: なし（正常系と同じ）
       - name: ファイル
-        description: '`parametrize` で次の場合を分ける'
-        notes: 設定フォルダの CLAUDE.md が、上のフォルダに該当する `~/.claude/CLAUDE.md` を指すリンク
+        description: '`parametrize` の場合: 設定フォルダの CLAUDE.md が、上のフォルダに該当する `~/.claude/CLAUDE.md` を指すリンク'
       - name: ファイルの補足
-        description: 直下の CLAUDE.md が、上のフォルダの CLAUDE.md を指すリンク
-        notes: 直下の CLAUDE.local.md が、直下の CLAUDE.md を指すリンク
+        description: '`parametrize` の場合: 直下の CLAUDE.md が、上のフォルダの CLAUDE.md を指すリンク'
+      - name: ファイルの補足 2
+        description: '`parametrize` の場合: 直下の CLAUDE.local.md が、直下の CLAUDE.md を指すリンク'
       - name: make_workspace
         description: ホームの下に作成したワークスペース
     flow: |-
@@ -296,10 +301,15 @@ flows:
       - name: Mock
         description: なし（正常系と同じ）
       - name: ファイル
-        description: '`parametrize` で次の場合を分ける。直下の CLAUDE.md が、Git で管理しているワークスペースルールの原本を指すリンク'
-        notes: 直下の CLAUDE.md が、Git の管理外の、原本ではないファイルを指すリンク / 上のフォルダの CLAUDE.md に書き込む権限が無い
+        description: '`parametrize` の場合: 直下の CLAUDE.md が、Git で管理しているワークスペースルールの原本を指すリンク'
       - name: ファイルの補足
-        description: 上のフォルダの CLAUDE.md のフォルダに書き込む権限が無い / 直下の CLAUDE.local.md が通常のファイル
+        description: '`parametrize` の場合: 直下の CLAUDE.md が、Git の管理外の、原本ではないファイルを指すリンク'
+      - name: ファイルの補足 2
+        description: '`parametrize` の場合: 上のフォルダの CLAUDE.md に書き込む権限が無い'
+      - name: ファイルの補足 3
+        description: '`parametrize` の場合: 上のフォルダの CLAUDE.md のフォルダに書き込む権限が無い'
+      - name: ファイルの補足 4
+        description: '`parametrize` の場合: 直下の CLAUDE.local.md が通常のファイル'
       - name: make_workspace
         description: Git の管理外のフォルダに作成したワークスペース
     flow: |-
@@ -383,12 +393,12 @@ flows:
       - 常駐サーバーの標準エラーに、打ち切った理由の行があり、`ls-files` のプロセスが残っていない
     test: test_error_when_git_hangs
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-28
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
-  - to: DATA-1121-33
+    when: 『ワークスペースの直下以外の CLAUDE.md』のキーを確認する場合
+  - to: DATA-1121-30
     type: references
-    when: 『変更の検知の前回の中身』のキーを確認する場合
+    when: 『MindStella のセッション』のキーを確認する場合
   - to: SC-1082-1
     type: references
     when: 『適用されている CLAUDE.md を参照する』のシナリオの流れを確認する場合

@@ -463,27 +463,27 @@ refs:
   - to: LIB-489-12
     type: references
     when: mcp の使用方法と制約を確認する場合
-  - to: IF-540-1
+  - to: LIB-978-1
     type: references
-    when: 『ID の採番』の入出力とフローを確認する場合
+    when: sse-starlette の使用方法と制約を確認する場合
   - to: IF-540-2
     type: references
     when: 『変更の検知』の入出力とフローを確認する場合
-  - to: IF-489-37
-    type: references
-    when: 『常駐サーバーの状態』の入出力とフローを確認する場合
   - to: IF-489-36
     type: references
     when: 『常駐サーバーの停止』の入出力とフローを確認する場合
+  - to: IF-489-37
+    type: references
+    when: 『常駐サーバーの状態』の入出力とフローを確認する場合
+  - to: IF-605-1
+    type: references
+    when: 『常駐サーバーの起動時の照合』の入出力とフローを確認する場合
+  - to: IF-540-1
+    type: references
+    when: 『ID の採番』の入出力とフローを確認する場合
   - to: IF-531-1
     type: references
     when: 『ワークスペースの作成』の入出力とフローを確認する場合
-  - to: IF-531-2
-    type: references
-    when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
-  - to: IF-531-3
-    type: references
-    when: 『MindStella のセッションの一覧』の入出力とフローを確認する場合
 callers:
   - IF-489-38#
   - IF-489-56#

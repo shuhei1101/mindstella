@@ -318,10 +318,12 @@ flows:
         description: Discord の Webhook（正常系（手番を返す）と同じ）
       - name: make_workspace
         description: タスクを持たず、まだ `commit` していない検討事項 D-1 と、次のスレッドを持つワークスペース
-        notes: TH-1 は利用者が既読の AI の返信で終わるオープン（要約あり）、TH-2 は同じで要約が無い、TH-3 は AI の返信が利用者の未読
       - name: make_workspaceの補足
+        description: TH-1 は利用者が既読の AI の返信で終わるオープン（要約あり）、TH-2 は同じで要約が無い、TH-3 は AI の返信が利用者の未読
+      - name: make_workspaceの補足 2
         description: TH-4 は利用者の書き込みで終わるオープン、TH-5 は利用者が既読の AI の返信で終わり利用者が残した、TH-6 はクローズ
-        notes: TH-7 は残した後に AI が返信し利用者が既読にした
+      - name: make_workspaceの補足 3
+        description: TH-7 は残した後に AI が返信し利用者が既読にした
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
@@ -510,10 +512,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '検討事項 D-1 を追加して `commit` した後、D-1 の `answer` を修正して `pending` に記録したワークスペース'
-        notes: TH-1 が、まだ公開していない AI の書き込みと、AI のクローズの記録を持つ
+        description: 検討事項 D-1 を追加して `commit` した後、D-1 の `answer` を修正して `pending` に記録したワークスペース
       - name: make_workspaceの補足
-        description: 'どちらも `published: false`。書き込みの本文は `[変更](#diff=next)` を含む'
+        description: 'スレッド TH-1 は、本文に `[変更](#diff=next)` を含む AI の `published: false` の書き込みを持つ'
+      - name: make_workspaceの補足 2
+        description: 'TH-1 は、AI がクローズにした `published: false` の状態の記録も持つ'
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
@@ -542,10 +545,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '検討事項 D-1 を追加して `commit` したワークスペース（まだまとめていない書き換えが無い）'
-        notes: 公開済みのスレッド TH-1 が `published_values` を持つ
+        description: 検討事項 D-1 を追加して `commit` したワークスペース（まだまとめていない書き換えが無い）
       - name: make_workspaceの補足
-        description: 'AI が作成した TH-2 が `published: false` で、TH-2 の書き込みの本文に `[変更](#diff=next)` を含む'
+        description: 公開済みのスレッド TH-1 は `published_values` を持つ
+      - name: make_workspaceの補足 2
+        description: 'AI が作成したスレッド TH-2 は `published: false` で、書き込みの本文に `[変更](#diff=next)` を含む'
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
@@ -577,10 +581,11 @@ flows:
         notes: ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
       - name: make_workspace
         description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つ
-        notes: 状態に MindStella のセッションを登録したワークスペース
       - name: make_workspaceの補足
-        description: つないだ後に、ext の develop の文書へ直コミットしてから `commit` を呼ぶ
-        notes: project-index の `write_docs` で `content/scripts/s1.mark.md` へ書き込む
+        description: 状態に MindStella のセッションを登録したワークスペース
+        notes: つないだ後に、ext の develop の `content/scripts/s1.mark.md` へ直コミットしてから `commit` を呼ぶ
+      - name: make_workspaceの補足 2
+        description: 直コミットには project-index の `write_docs` を使用する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -605,8 +610,9 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 状態 `確認中` の資料 A-1〜A-4 を持つワークスペース
-        notes: A-1 は検討事項 D-1、A-2 は D-2 と保留の D-3、A-3 は D-4、A-4 は D-1 と D-5 が `related` で指す
       - name: make_workspaceの補足
+        description: A-1 は検討事項 D-1、A-2 は D-2 と保留の D-3、A-3 は D-4、A-4 は D-1 と D-5 が `related` で指す
+      - name: make_workspaceの補足 2
         description: D-1・D-2 は `adopt` で決定済みにし、D-5 は未決定、D-4 は前から決定済みである
         notes: D-1 の採用は、まだまとめていない変更に入っている
       - name: 状態のフォルダ
@@ -828,11 +834,15 @@ flows:
     summary: プレビューに出ない通知と、表に無い種類のみの本文では拒まない
     setup:
       - name: Mock
-        description: 'mdmark の CLI。渡された設定を記録し、`check --text` が決めた種類の行を 1 行出力して終了コード 1'
-        notes: '`parametrize`: `unknown_mark` / `unknown_mark_arg` / `mark_option_unapplied`'
+        description: mdmark の CLI は、渡された設定を記録する
       - name: Mockの補足
-        description: map の開始のマーカーの行の `map_unknown_key` / 文の途中のマーカーの行の `legacy_mark`
-        notes: 表に無い `future_kind`
+        description: mdmark の CLI は、`check --text` が決めた種類の行を 1 行出力し、終了コード 1 で終わる
+      - name: Mockの補足 2
+        description: '行の種類の場合: `unknown_mark` / `unknown_mark_arg` / `mark_option_unapplied`'
+      - name: Mockの補足 3
+        description: '行の種類の場合: map の開始のマーカーの行の `map_unknown_key`'
+      - name: Mockの補足 4
+        description: '行の種類の場合: 文の途中のマーカーの行の `legacy_mark` / 表に無い `future_kind`'
       - name: make_workspace
         description: '点検待ちの資料 A-1（map の開始のマーカーの行と、文の途中に `<!-- table: data -->` を持つ行を持つ）を持つワークスペース'
       - name: MindStella のセッション
@@ -964,9 +974,11 @@ flows:
     setup:
       - name: Mock
         description: mdmark の CLI（`check --config` が、A-1 のパスで決めた 3 行を出力して終了コード 1）
-        notes: 3 行は、見出しの ID を指す行の `include_target_missing`・見出しの行の `syntax_warning`
+        notes: '出力の 1 行目: 見出しの ID を指す行の `include_target_missing`'
       - name: Mockの補足
-        description: 無いファイルを指す行の `include_target_missing`
+        description: '出力の 2 行目: 見出しの行の `syntax_warning`'
+      - name: Mockの補足 2
+        description: '出力の 3 行目: 無いファイルを指す行の `include_target_missing`'
       - name: make_workspace
         description: 点検待ちの資料 A-1 と、資料 A-2 を持つワークスペース
         notes: A-1 は、A-2 の本文に無い見出しの ID を指す取り込みのマーカーと、`files/` に無いファイルを指す取り込みのマーカーを 1 行ずつ持つ
@@ -1129,8 +1141,9 @@ flows:
         description: Discord の Webhook（正常系（手番を返す）と同じ）
       - name: make_workspace
         description: '`config.yaml` の `feedback_check.enabled` が真で、進行中のタスク T-1 と、次のスレッドを持つワークスペース'
-        notes: TH-1 は `pending` の書き込みを持つオープン（要約あり）、TH-2 は `pending` の書き込みを持つクローズ（要約なし）
       - name: make_workspaceの補足
+        description: TH-1 は `pending` の書き込みを持つオープン（要約あり）、TH-2 は `pending` の書き込みを持つクローズ（要約なし）
+      - name: make_workspaceの補足 2
         description: TH-3 は `registered`、TH-4 は `none`、TH-5 は `feedback` を持たない取り込み済みの書き込みを持つ
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
@@ -1162,10 +1175,9 @@ flows:
       - name: Mock
         description: Discord の Webhook（正常系（手番を返す）と同じ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: '`config.yaml` の `feedback_check.enabled` が真で、保留のタスク T-1（`reason` あり）'
+        description: 'ワークスペースの内容: `config.yaml` の `feedback_check.enabled` が真で、保留のタスク T-1（`reason` あり）'
       - name: make_workspaceの補足
-        description: T-1 を指定した TH-1・登録する指摘が無いと指定した TH-2
+        description: 'ワークスペースの内容: T-1 を指定した TH-1・登録する指摘が無いと指定した TH-2'
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
@@ -1605,9 +1617,12 @@ constraints:
       `config.yaml` は `commit` のたびに読み込むため、設定の変更は次の `commit` から適用される
 exclusivity: ワークスペースを書き換えるツールと同じ鍵とロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。本文の点検のみ、鍵とロックを取る前に実行する（制約「本文の点検の順番」）
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-14
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『書き換えのまとまり』のキーを確認する場合
+  - to: DATA-1121-37
+    type: references
+    when: 『決まっていない検討事項』のキーを確認する場合
   - to: IF-489-4
     type: references
     when: 『まだまとめていない変更』の入出力とフローを確認する場合
@@ -1617,9 +1632,6 @@ refs:
   - to: IF-568-1
     type: references
     when: 『作業の完了の通知』の入出力とフローを確認する場合
-  - to: DATA-1121-33
-    type: references
-    when: 『変更の検知の前回の中身』のキーを確認する場合
   - to: LIB-489-13
     type: references
     when: mdmark の使用方法と制約を確認する場合

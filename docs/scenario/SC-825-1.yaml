@@ -90,10 +90,11 @@ scenarios:
         notes: 描画のライブラリは CDN から参照する
       - name: make_workspace
         description: 作成を済ませたワークスペース。直下に、原本を指すリンクの CLAUDE.md を持つ
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`parametrize` の場合（選ぶファイル）: 直下の CLAUDE.local.md / 「未作成」の CLAUDE.local.md'
       - name: make_workspaceの補足
-        description: 選ぶファイルは、直下の CLAUDE.local.md / 「未作成」の CLAUDE.local.md / 直下の CLAUDE.md
-        notes: 通常のファイルの上のフォルダの CLAUDE.md / 原本を指すリンクの上のフォルダの CLAUDE.md
+        description: '`parametrize` の場合（選ぶファイル）: 直下の CLAUDE.md / 通常のファイルの上のフォルダの CLAUDE.md'
+      - name: make_workspaceの補足 2
+        description: '`parametrize` の場合（選ぶファイル）: 原本を指すリンクの上のフォルダの CLAUDE.md'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-

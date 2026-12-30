@@ -151,9 +151,11 @@ flows:
   setup:
   - name: Mock
     description: Claude Code。`PATH` の先頭に置く。入力欄を枠線で挟んだ画面を描き、受けた文字列を記録する
-    notes: '`/mcp reconnect all` が確定したら、応答の途中では入力欄の枠線の直前の行に、応答の途中でなければ会話の記録に、指定された結果を出す'
   - name: Mockの補足
-    description: 応答の途中で、結果は `Reconnected 1 of 1 MCP server`
+    description: Claude Code は、`/mcp reconnect all` が確定したら、指定された結果を出す
+  - name: Mockの補足 2
+    description: 結果を出す場所は、応答の途中では入力欄の枠線の直前の行、応答の途中でなければ会話の記録
+    notes: 応答の途中で、結果は `Reconnected 1 of 1 MCP server`
   - name: 常駐サーバー
     description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
     notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
@@ -375,10 +377,14 @@ flows:
   setup:
   - name: Mock
     description: 正常系と同じ
-    notes: 呼ぶ前から通知 `Reconnected 1 of 1 MCP server` を出していて、テストが、待つ間に送信したコメントが届いたことを確認した後に消す
   - name: Mockの補足
-    description: 入力を受けると、再接続できない結果を出す
-    notes: '結果: `Reconnected 0 of 1 MCP server (1 still not connected · run /mcp to check)`'
+    description: 呼ぶ前から通知 `Reconnected 1 of 1 MCP server` を出していて、テストが、待つ間に送信したコメントが届いたことを確認した後に消す
+  - name: Mockの補足 2
+    description: Claude Code は、入力を受けると、再接続できない結果を出す
+  - name: Mockの補足 3
+    description: 結果の先頭は `Reconnected 0 of 1 MCP server`
+  - name: Mockの補足 4
+    description: 結果の続きは `(1 still not connected · run /mcp to check)`
   - &id004
     name: 常駐サーバー
     description: 正常系と同じ

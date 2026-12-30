@@ -39,7 +39,7 @@ fields:
     title: 進み具合
     type: enum
     required: true
-    description: 次の動作に進む前に書き換える。移り変わりは、補足「進み具合の移り変わり」に従う
+    description: 次の動作に進む前に書き換える
   - key: judge
     title: 救助エージェントのプロセス
     type: object
@@ -73,6 +73,36 @@ fields:
     type: bool
     required: true
     description: Webhook への送信が終わった時点で真にする。送信に失敗した場合と、Webhook の設定が無くログに記録した場合も真にし、再送信しない
+states:
+  - field: status
+    transitions:
+      - from: （なし）
+        to: judging
+        trigger: 判断を開始する
+      - from: （なし）
+        to: confirmation_requested
+        trigger: 必ず利用者に確認する操作の画面が開く
+      - from: judging
+        to: judging
+        trigger: 常駐サーバーの再起動の後に、判断をやり直す
+      - from: judging
+        to: selected
+        trigger: 安全と判断し、画面が判断時と同じ
+      - from: judging
+        to: confirmation_requested
+        trigger: 安全と判断できない
+      - from: selected
+        to: confirmation_requested
+        trigger: 選択しても画面が閉じない
+      - from: judging
+        to: （削除）
+        trigger: 画面が閉じた
+      - from: selected
+        to: （削除）
+        trigger: 画面が閉じ、許可したことの通知の送信を終えた
+      - from: confirmation_requested
+        to: （削除）
+        trigger: 画面が閉じた
 lifecycle:
   - key: （全体）
     growth: ワークスペースごとに 0〜1 件
@@ -81,23 +111,6 @@ lifecycle:
       `confirmation_requested` では、送信を終えていなくても、画面が閉じたら通知せずに削除する。
       MindStella のセッションが見回る対象でなくなった場合と、`session` が `session.json` と違う場合も、画面が閉じた場合と同じ扱いにする。別の確認画面に変わった場合は、同じ条件で、新規の記録に置き換える
 notes:
-  進み具合の移り変わり: |-
-    <!-- map -->
-
-    ```mermaid
-    stateDiagram-v2
-      [*] --> judging: 判断を開始する
-      [*] --> confirmation_requested: 必ず利用者に確認する操作
-      judging --> judging: 常駐サーバーの再起動の後に、判断をやり直す
-      judging --> selected: 安全と判断し、画面が判断時と同じ
-      judging --> confirmation_requested: 安全と判断できない
-      selected --> confirmation_requested: 選択しても画面が閉じない
-      judging --> [*]: 画面が閉じた
-      selected --> [*]: 画面が閉じ、許可したことの通知の送信を終えた
-      confirmation_requested --> [*]: 画面が閉じた
-    ```
-
-    <!-- /map -->
   再起動の後の動作: |-
     `selected` はキーを送信する前に、`confirmation_requested` は通知を送信する前に書き込む。常駐サーバーが再起動した後は、記録と画面から次のとおり続ける。
 

@@ -215,10 +215,10 @@ scenarios:
         description: 次の内容を持つワークスペース
         notes: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.17.0` と図の種類（`kinds` に `llm`）
       - name: 書き換える設定
-        description: 図の種類を、ノードの種類（`kinds`）に `llm`・`start`・`question`・`action`・`result`
-        notes: 線の種類（`lines`）を 1 つ持つ値にして渡す
+        description: 図の種類を、ノードの種類（`kinds`）と線の種類（`lines`）を持つ値にして渡す
       - name: 書き換える設定の補足
-        description: 各種類は mdmark の設定のスキーマの `map` に合う値にする
+        description: '`kinds` は `llm`・`start`・`question`・`action`・`result`、`lines` は 1 つを持つ'
+        notes: 各種類は mdmark の設定のスキーマの `map` に合う値にする
     flow: |-
       ```mermaid
       sequenceDiagram

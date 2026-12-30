@@ -73,9 +73,9 @@ scenarios:
         description: 直下の CLAUDE.local.md を持つワークスペース。CLAUDE.md を持つ上のフォルダは無い
       - name: 取り込みの行
         description: CLAUDE.local.md が `@docs/a.md` を持ち、a.md が同じフォルダの `@b.md` を持ち、b.md が a.md を取り込む
-        notes: CLAUDE.local.md は、コードブロックとインラインコードの中の `@docs/c.md`（c.md は存在する）
+        notes: CLAUDE.local.md は、コードブロックとインラインコードの中にも `@docs/c.md` を持つ（c.md は存在する）
       - name: 取り込みの行の補足
-        description: 存在しない `@docs/none.md` も持つ
+        description: CLAUDE.local.md は、存在しない `@docs/none.md` も持つ
       - name: 配信
         description: 記録を配っているサーバー
       - name: 設定フォルダ
@@ -111,10 +111,10 @@ scenarios:
       - name: Mock
         description: なし（正常シナリオと同じ）
       - name: 設定フォルダ
-        description: 起動中のセッションのアカウントの設定フォルダの CLAUDE.md が、ホームの `.claude/CLAUDE.md` を指すシンボリックリンク
-        notes: '`.claude-sub`'
+        description: 起動中のセッションのアカウントの設定フォルダは `.claude-sub`
       - name: 設定フォルダの補足
-        description: ホームはワークスペースの上のフォルダのため、`.claude/CLAUDE.md` は上のフォルダの CLAUDE.md にも該当する
+        description: '`.claude-sub` の CLAUDE.md は、ホームの `.claude/CLAUDE.md` を指すシンボリックリンク'
+        notes: ホームはワークスペースの上のフォルダのため、`.claude/CLAUDE.md` は上のフォルダの CLAUDE.md にも該当する
       - name: make_workspace
         description: ホームの下に作成し、設定フォルダが `.claude-sub` のセッションが起動しているワークスペース
       - name: 配信

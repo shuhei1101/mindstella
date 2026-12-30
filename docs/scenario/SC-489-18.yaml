@@ -8,17 +8,24 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース（保持する回数は既定の 5）
       - name: 記録
-        description: 検討事項 D-1〜D-5 とタスク T-1。D-3 は状態 `未決定` で、背景 `lead` に改行で区切った文を 2 つ持つ
-        notes: 本文に段落 3 つと mermaid の flowchart を 1 つ持つ
+        description: 検討事項 D-1〜D-5 とタスク T-1
       - name: 記録の補足
-        description: 記録は `commit`（説明「記録を作る」）で 1 つのまとまりにする
+        description: D-3 は状態 `未決定` で、背景 `lead` に改行で区切った文を 2 つ持つ
+      - name: 記録の補足 2
+        description: D-3 の本文は、段落 3 つと mermaid の flowchart を 1 つ持つ
+        notes: 記録は `commit`（説明「記録を作る」）で 1 つのまとまりにする
       - name: 書き換え
-        description: MCP のツールで、D-3 の状態を `要見直し` にし、背景の 2 つ目の文の中の語を 1 つ書き換え（改行は残す）
-        notes: 本文の 1 つ目の段落の中の語を 1 つ書き換えて 3 つ目の段落を削除し、図のノードのラベルを 1 つ変える。検討事項 D-6 を追加する
+        description: MCP のツールで、D-3 の状態を `要見直し` にする
       - name: 書き換えの補足
-        description: '`commit`（説明「D-3 を見直す」）で 1 つのまとまりにする'
+        description: D-3 の背景の 2 つ目の文の中の語を 1 つ書き換える。改行は残す
+      - name: 書き換えの補足 2
+        description: D-3 の本文の 1 つ目の段落の中の語を 1 つ書き換え、3 つ目の段落を削除する
+      - name: 書き換えの補足 3
+        description: D-3 の本文の図のノードのラベルを 1 つ変える
+      - name: 書き換えの補足 4
+        description: 検討事項 D-6 を追加する。`commit`（説明「D-3 を見直す」）で 1 つのまとまりにする
         notes: D-3 は変更履歴を 1 回分持ち、D-6 は変更履歴を持たない。T-1 は書き換えない
-      - name: 書き換えの補足（2）
+      - name: 書き換えの補足 5
         description: まとまり「記録を作る」「D-3 を見直す」はどちらも差分の表示で開いていないため未読
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
@@ -77,10 +84,10 @@ scenarios:
       - name: 記録
         description: 本文を持つ資料 A-1 と検討事項 D-3
       - name: 書き換え
-        description: MCP のツールで A-1 の本文を書き換えて `commit`（説明「仕様書を直す」）する
-        notes: その後 D-3 の本文を書き換えて `commit`（説明「検討事項を直す」）する
+        description: MCP のツールで A-1 の本文を書き換え、`commit`（説明「仕様書を直す」）する
       - name: 書き換えの補足
-        description: まとまりが 2 つでき、それぞれで変わった項目が違う
+        description: A-1 の後に D-3 の本文を書き換え、`commit`（説明「検討事項を直す」）する
+        notes: まとまりが 2 つでき、それぞれで変わった項目が違う
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -138,9 +145,9 @@ scenarios:
         description: 本文に mermaid の gantt を 1 つ持つ資料 A-1
       - name: 書き換え
         description: MCP のツールで、A-1 の gantt のタスク 1 本の期間を変えて `commit` する
-        notes: gantt はノード
+        notes: gantt は、ノード・辺に色を付ける対象に入らない
       - name: 書き換えの補足
-        description: 辺に色を付ける対象（flowchart・sequenceDiagram・classDiagram・erDiagram・stateDiagram-v2）に入らない
+        description: '色を付ける対象: flowchart・sequenceDiagram・classDiagram・erDiagram・stateDiagram-v2'
       - name: 配信
         description: 記録を配っているサーバー。変更履歴からそのまとまりを選んである
     flow: |-
@@ -167,9 +174,9 @@ scenarios:
         description: 作成を済ませたワークスペース（保持する回数は既定の 5）
       - name: 記録
         description: 本文を持つ検討事項 D-1・D-3
-        notes: 作った後に `commit`（説明「記録を作る」）し、プレビューの変更履歴で「記録を作る」を選んで差分の表示で開いてから「最新」に戻す
       - name: 記録の補足
-        description: 「記録を作る」は既読で、未読のまとまりは無い
+        description: 作った後に `commit`（説明「記録を作る」）し、プレビューの変更履歴で「記録を作る」を選んで差分の表示で開いてから「最新」に戻す
+        notes: 「記録を作る」は既読で、未読のまとまりは無い
       - name: 開いている画面
         description: 差分の表示を出していない検討事項の表。トップバーの変更履歴のボタンに未読の件数が出ていない
     flow: |-
@@ -203,10 +210,14 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース（保持する回数は既定の 5）
       - name: 記録
-        description: 検討事項 D-1・D-3。D-1 を追加して `commit`（説明「D-1 を足す」）し、D-3 を追加して `commit`（説明「D-3 を足す」）する
-        notes: D-3 の本文を書き換えて `commit` を呼ばない
+        description: 検討事項 D-1・D-3
       - name: 記録の補足
-        description: まとまりは 2 つで、どちらも未読。D-3 の本文の書き換えはまだまとめていない変更
+        description: D-1 を追加して `commit`（説明「D-1 を足す」）する
+      - name: 記録の補足 2
+        description: D-3 を追加して `commit`（説明「D-3 を足す」）する
+      - name: 記録の補足 3
+        description: D-3 の本文を書き換え、`commit` を呼ばない
+        notes: まとまりは 2 つで、どちらも未読。D-3 の本文の書き換えはまだまとめていない変更
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
     flow: |-
@@ -266,10 +277,10 @@ scenarios:
       - name: 記録
         description: 本文を持つ検討事項 D-3
       - name: 書き換え
-        description: MCP のツールで D-3 の本文を書き換えて `commit`（説明「1 回目」）する
-        notes: もう一度 D-3 の本文を書き換えて `commit`（説明「2 回目」）する
+        description: MCP のツールで D-3 の本文を書き換え、`commit`（説明「1 回目」）する
       - name: 書き換えの補足
-        description: 保持する回数が 1 のため、「1 回目」の D-3 の変更履歴は消えている
+        description: もう一度 D-3 の本文を書き換え、`commit`（説明「2 回目」）する
+        notes: 保持する回数が 1 のため、「1 回目」の D-3 の変更履歴は消えている
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -321,10 +332,11 @@ scenarios:
       - name: 記録
         description: メモ N-1・N-2（N-2 は N-1 と同じ中身を重ねて追加した重複）と調査 R-1・R-2
       - name: 書き換え
-        description: 'N-2 を project-index の `delete_docs` で削除する'
-        notes: 'R-1 を `write_docs` で `withdrawn: true` と `reason`「別の調査で足りた」にして `commit`する'
+        description: N-2 を project-index の `delete_docs` で削除する
       - name: 書き換えの補足
-        description: 説明「重複と不要な調査を片付ける」
+        description: 'R-1 を `write_docs` で `withdrawn: true` と `reason`「別の調査で足りた」にする'
+      - name: 書き換えの補足 2
+        description: N-2 と R-1 の変更を `commit`（説明「重複と不要な調査を片付ける」）する
         notes: まとまりは `changed` に R-1、`removed` に N-2（種類 `notes`・削除したときのタイトル）を持つ。N-1・R-2 は書き換えない
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
@@ -396,10 +408,10 @@ scenarios:
       - name: 記録
         description: 本文を持つ資料 A-1 と検討事項 D-3
       - name: 書き換え
-        description: MCP のツールで A-1 の本文を書き換えて `commit`（説明「仕様書を直す」）する
-        notes: その後 D-3 の本文を書き換えて `commit`（説明「検討事項を直す」）する
+        description: MCP のツールで A-1 の本文を書き換え、`commit`（説明「仕様書を直す」）する
       - name: 書き換えの補足
-        description: 「仕様書を直す」が古いまとまり V-1、「検討事項を直す」が V-2
+        description: A-1 の後に D-3 の本文を書き換え、`commit`（説明「検討事項を直す」）する
+        notes: 「仕様書を直す」が古いまとまり V-1、「検討事項を直す」が V-2
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -455,10 +467,11 @@ scenarios:
       - name: 記録
         description: 本文を持つ資料 A-1 と、本文に「決め方」の見出しを持つ検討事項 D-3
       - name: 書き換え
-        description: MCP のツールで A-1 の本文を書き換えて `commit`（説明「仕様書を直す」）する
-        notes: その後 D-3 の本文に `[仕様書を直したところ](#diff=V-1)` と `[決め方へ](#決め方)` のリンクを追記して `commit`する
+        description: MCP のツールで A-1 の本文を書き換え、`commit`（説明「仕様書を直す」）する
       - name: 書き換えの補足
-        description: 説明「検討事項を直す」
+        description: A-1 の後に、D-3 の本文に 2 つのリンクを追記し、`commit`（説明「検討事項を直す」）する
+      - name: 書き換えの補足 2
+        description: 追記するリンクは `[仕様書を直したところ](#diff=V-1)` と `[決め方へ](#決め方)`
         notes: 「仕様書を直す」が V-1、「検討事項を直す」が V-2
       - name: 配信
         description: 記録を配っているサーバー
@@ -486,10 +499,14 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース（保持する回数は既定の 5）
       - name: 記録
-        description: 本文を書き換えて `[古い直し](#diff=V-99)`・`[前回から](#diff=since)`
-        notes: '`[まとめる前](#diff=pending)` のリンクを追記し、`commit`（説明「検討事項を直す」）し、変更履歴を 1 回分持つ検討事項 D-3'
+        description: 検討事項 D-3 の本文に 3 つのリンクを追記し、`commit`（説明「検討事項を直す」）する
       - name: 記録の補足
-        description: まとまりは V-1 だけ。V-99 は記録に無い
+        description: '追記するリンク: `[古い直し](#diff=V-99)`・`[前回から](#diff=since)`'
+      - name: 記録の補足 2
+        description: '追記するリンク: `[まとめる前](#diff=pending)`'
+      - name: 記録の補足 3
+        description: D-3 は、変更履歴を 1 回分持つ
+        notes: まとまりは V-1 だけ。V-99 は記録に無い
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -594,10 +611,11 @@ scenarios:
       - name: Mock
         description: なし（常駐サーバーと project-index を立て、端末の保存領域が空のブラウザでプレビューを開く）
       - name: make_workspace
-        description: 作成を済ませる。D-1 を追加して `commit` した後に、通常のセッションが D-1 の回答を修正する
-        notes: 通常のセッションは、project-index の `write_docs` を使用する
+        description: 作成を済ませ、検討事項 D-1 を追加し、MindStella のセッションが `commit` したワークスペース
       - name: make_workspaceの補足
-        description: 変更の検知が外部の変更のまとまりを `commit` したワークスペース
+        description: '`commit` の後に、通常のセッションが project-index の `write_docs` で D-1 の回答を修正する'
+      - name: make_workspaceの補足 2
+        description: 変更の検知が、外部の変更のまとまりを `commit` した状態にする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -625,10 +643,12 @@ scenarios:
         description: プレビューから D-1 にコメントを記載してまとめて送信する
         notes: 送信を受け付けた時点が今回の差分の始まりになる。「記録を作る」は始まりより前
       - name: 書き換え
-        description: MCP のツールで D-2 の本文を書き換えて `commit`（説明「D-2 を修正する」）する
-        notes: MindStella のセッションの外で D-3 の本文を書き換えて外部の変更のまとまりにし、D-1 の状態を書き換えて `commit` を呼ばない
+        description: MCP のツールで D-2 の本文を書き換え、`commit`（説明「D-2 を修正する」）する
       - name: 書き換えの補足
-        description: 始まりの後に、まとまりが 2 つと、まだまとめていない変更が 1 つある
+        description: MindStella のセッションの外で D-3 の本文を書き換え、外部の変更のまとまりにする
+      - name: 書き換えの補足 2
+        description: D-1 の状態を書き換え、`commit` を呼ばない
+        notes: 始まりの後に、まとまりが 2 つと、まだまとめていない変更が 1 つある
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
     flow: |-
@@ -701,9 +721,9 @@ scenarios:
         notes: 記録は `commit`（説明「記録を作る」）で 1 つのまとまりにする
       - name: 書き換え
         description: MCP のツールで、D-1 の案 B の内容を書き換え、D-2 の状態を `要見直し` にし、D-3 の案 A を採用して `決定済み` にする
-        notes: '`commit`（説明「案を見直す」）で 1 つのまとまりにする'
       - name: 書き換えの補足
-        description: D-3 は、比べる前の時点では未決定で、今は決定済み
+        description: '`commit`（説明「案を見直す」）で 1 つのまとまりにする'
+        notes: D-3 は、比べる前の時点では未決定で、今は決定済み
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -781,9 +801,9 @@ scenarios:
         description: 作成を済ませたワークスペース（保持する回数は既定の 5）
       - name: 記録
         description: 資料 A-1。本文の Markdown は見出し `## 目的`・`## 保存先` とそれぞれの段落を持つ
-        notes: '作った後に `commit`（説明「A-1 を作る」）する'
       - name: 記録の補足
-        description: 'どちらの見出しの直後の行にも `<!-- section: {"open": false} -->` を記載する'
+        description: 作った後に `commit`（説明「A-1 を作る」）する
+        notes: 'どちらの見出しの直後の行にも `<!-- section: {"open": false} -->` を記載する'
       - name: 書き換え
         description: MCP のツールで A-1 の「目的」の段落のみを書き換えて `commit`（説明「A-1 の目的を修正する」）する
       - name: 配信
@@ -925,10 +945,15 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース（保持する回数は既定の 5）
       - name: 記録
-        description: 本文を Markdown で持つ資料 A-1。本文は、見出し「目的」を指すリンク、同じ文言の 2 つ目の見出しを指すリンク（`#目的-1`）
-        notes: 画面の高さより長い段落の並び、見出し「目的」と段落 1 つを持つ `<!-- html -->` の範囲
+        description: 本文を Markdown で持つ資料 A-1
       - name: 記録の補足
-        description: 画面の高さより長い段落の並び、Markdown の見出し「目的」の順に並ぶ
+        description: '本文の 1 番目: 見出し「目的」を指すリンクと、同じ文言の 2 つ目の見出しを指すリンク（`#目的-1`）'
+      - name: 記録の補足 2
+        description: '本文の 2 番目: 画面の高さより長い段落の並び'
+      - name: 記録の補足 3
+        description: '本文の 3 番目: 見出し「目的」と段落 1 つを持つ `<!-- html -->` の範囲'
+      - name: 記録の補足 4
+        description: '本文の 4 番目: 画面の高さより長い段落の並び。5 番目: Markdown の見出し「目的」'
       - name: 書き換え
         description: MCP のツールで、A-1 の範囲の中の段落を書き換え、`commit` で 1 つのまとまりにする
         notes: 見出しは書き換えない

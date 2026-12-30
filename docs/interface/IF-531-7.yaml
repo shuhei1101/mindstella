@@ -266,10 +266,11 @@ flows:
   summary: SessionStart の compact で、再開の状況を引いて再開の契機と一緒に注入し、注入文を書いた後に前回参照した時点を進める
   setup:
   - name: Mock
-    description: 常駐サーバーの代わりに、受けた要求を記録する
-    notes: '`/resume` に取り込み待ち 1 件・変わった D-1・要見直し D-1・進行中 T-1・`context`（それらを描いた注入文の見本）'
+    description: 常駐サーバーの代わりに、受けた要求を記録する HTTP のサーバーを空きポートで立てる
   - name: Mockの補足
-    description: '`until_seq` 7 を返す HTTP のサーバーを空きポートで立てる'
+    description: '`/resume` の応答: 取り込み待ち 1 件・変わった D-1・要見直し D-1・進行中 T-1'
+  - name: Mockの補足 2
+    description: '`/resume` の応答: `context`（ほかの項目を描いた注入文の見本）・`until_seq` 7'
   - name: 環境変数
     description: '`MINDSTELLA_SESSION`・`MINDSTELLA_PORT`・`TMUX_PANE`（`MINDSTELLA_FLOW` は渡さない）'
   flow: |-
@@ -330,10 +331,11 @@ flows:
   summary: 再開の状況に超えた分があると、注入文を注入し、前回参照した時点を進めない
   setup:
   - name: Mock
-    description: 常駐サーバーの代わりに、受けた要求を記録する。`/resume` に `changed` 20 件・`changed_more` 5
-    notes: '`context`（`changes_since_read` の案内を持つ注入文の見本）'
+    description: 常駐サーバーの代わりに、受けた要求を記録する HTTP のサーバーを空きポートで立てる
   - name: Mockの補足
-    description: '`until_seq` 30 を返す HTTP のサーバーを空きポートで立てる'
+    description: '`/resume` の応答: `changed` 20 件・`changed_more` 5・`until_seq` 30'
+  - name: Mockの補足 2
+    description: '`/resume` の応答の `context` は、`changes_since_read` の案内を持つ注入文の見本'
   - name: 環境変数
     description: '`MINDSTELLA_SESSION`・`MINDSTELLA_PORT`・`TMUX_PANE`'
   flow: |-
@@ -574,10 +576,11 @@ flows:
   summary: SessionEnd の送信は、Claude Code の上限より前に打ち切って終了コード 0 で終わる
   setup:
   - name: Mock
-    description: 出来事の送信に応答しない HTTP のサーバー。`MINDSTELLA_SESSION`
-    notes: '`MINDSTELLA_PORT` と、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` に 3000 を渡す'
+    description: 出来事の送信に応答しない HTTP のサーバー
   - name: Mockの補足
-    description: '`session-end` でフックを起動する'
+    description: '`MINDSTELLA_SESSION`・`MINDSTELLA_PORT` を渡し、`session-end` でフックを起動する'
+  - name: Mockの補足 2
+    description: '`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` には 3000 を渡す'
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -602,9 +605,9 @@ flows:
     notes: '`/events` に `block_reason` が `null` の応答を返却する HTTP のサーバーを空きポートで起動する'
   - name: 標準入力
     description: Stop の入力
-    notes: '`parametrize` で次の場合を分ける'
+    notes: '`parametrize` の場合: `background_tasks` と `session_crons` が 1 件ずつ / どちらも空の並び'
   - name: 標準入力の補足
-    description: '`background_tasks` と `session_crons` が 1 件ずつ / どちらも空の並び / どちらの項目も無い'
+    description: '`parametrize` の場合: どちらの項目も無い'
   flow: |-
     <!-- map -->
 
@@ -659,12 +662,15 @@ flows:
     description: 正常系と同じ
   - name: 標準入力
     description: UserPromptSubmit の入力
-    notes: '`parametrize` で次の場合を分ける。シェルの完了の通知 / `<status>` の無い通知'
+    notes: '入力の場合: シェルの完了の通知 / `<status>` の無い通知'
   - name: 標準入力の補足
-    description: サブエージェントの報告（`<agent-message from=` で始まり、本文に別の ID の `<agent-message from=` を含む）
-    notes: サブエージェントの完了の通知（`<task-notification>` で始まり、本文に別の ID の `<task-id>` を含む）
-  - name: 標準入力の補足（2）
-    description: 1000 文字を超える通常の文 / 途中の行が `<task-notification>` で始まる通常の文
+    description: '入力の場合: サブエージェントの報告 / サブエージェントの完了の通知'
+  - name: 標準入力の補足 2
+    description: 報告は `<agent-message from=` で始まり、本文に別の ID の `<agent-message from=` を含む
+  - name: 標準入力の補足 3
+    description: 完了の通知は `<task-notification>` で始まり、本文に別の ID の `<task-id>` を含む
+  - name: 標準入力の補足 4
+    description: '入力の場合: 1000 文字を超える通常の文 / 途中の行が `<task-notification>` で始まる通常の文'
   flow: |-
     <!-- map -->
 

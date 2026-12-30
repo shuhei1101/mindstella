@@ -13,10 +13,13 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: タイトル `問い A` と 3 行の本文を持つ検討事項 D-1 を追加してこのツールを 1 回呼ぶ
-        notes: D-1 のタイトルを `問い B` に、続けてタイトルを `問い C` にし本文の 2 行目を修正し、タスク T-1 を追加する
+        description: 検討事項 D-1（タイトル `問い A`・3 行の本文）を追加し、このツールを 1 回呼ぶ
       - name: make_workspaceの補足
-        description: 変更の検知がそれぞれを記録したワークスペース（保持する回数は既定の 5）
+        description: 1 回目の呼び出しの後、D-1 のタイトルを `問い B`、続けて `問い C` にし、本文の 2 行目を修正する
+      - name: make_workspaceの補足 2
+        description: D-1 の修正の後、タスク T-1 を追加する。変更の検知がそれぞれを記録している
+      - name: make_workspaceの補足 3
+        description: 変更履歴を保持する回数は既定の 5
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -148,10 +151,12 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
         notes: '-'
       - name: make_workspace
-        description: メモ N-1・N-2 を追加してから `changes_since_read` を一度呼び、N-2 を削除し、メモ N-3 を追加して削除する
-        notes: 変更の検知がそれぞれを記録したワークスペース
+        description: メモ N-1・N-2 を追加してから、`changes_since_read` を一度呼ぶ
       - name: make_workspaceの補足
-        description: N-2 のタイトルは `重複したメモ`
+        description: '`changes_since_read` の後に、N-2 を削除し、メモ N-3 を追加して削除する'
+      - name: make_workspaceの補足 2
+        description: 変更の検知は、メモの追加と削除をそれぞれ記録している
+        notes: N-2 のタイトルは `重複したメモ`
     flow: |-
       ```mermaid
       sequenceDiagram

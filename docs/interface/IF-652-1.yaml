@@ -59,8 +59,9 @@ flows:
         description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント。受けた要求を記録して 200 を返却する）
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
-        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
         description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を 1 行記載した一時ファイル'
         notes: '`MINDSTELLA_PREVIEW_START_HOOK` は終了コード 2 で終了するコマンド'
       - name: make_workspace
@@ -146,10 +147,12 @@ flows:
       - name: Mock
         description: Discord の Webhook（200 を返却する）
       - name: 常駐サーバー
-        description: 正常系と同じ。ただし `MINDSTELLA_PREVIEW_START_HOOK` は終了コード 0
-        notes: '`MINDSTELLA_PREVIEW_STOP_HOOK` は終了コード 2 で終了するコマンド'
+        description: 正常系と同じ
       - name: 常駐サーバーの補足
-        description: '`preview_url` を呼んでから SIGTERM を送る'
+        description: ただし `MINDSTELLA_PREVIEW_START_HOOK` は終了コード 0 で終了するコマンド
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_PREVIEW_STOP_HOOK` は終了コード 2 で終了するコマンド'
+        notes: '`preview_url` を呼んでから SIGTERM を送る'
       - name: make_workspace
         description: 正常系と同じ
     flow: |-

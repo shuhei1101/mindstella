@@ -179,6 +179,50 @@ fields:
     type: string
     description: UTC のタイムゾーン付き ISO 8601。`status` が `pending` の場合は持たない
     example: '2026-10-12T03:00:00+00:00'
+states:
+  - field: status
+    transitions:
+      - from: （なし）
+        to: open
+        trigger: スレッドを作成する
+      - from: open
+        to: closed
+        trigger: 利用者がクローズにする
+      - from: open
+        to: closed
+        trigger: AI がクローズにする（利用者の書き込みが全て取り込み済みで、AI の書き込みが全て利用者の既読）
+      - from: closed
+        to: open
+        trigger: 利用者か AI がオープンに戻す
+      - from: closed
+        to: open
+        trigger: 利用者が、AI が公開前にクローズにしたスレッドへ返信する（AI のクローズの記録は削除する）
+  - field: posts[].feedback.status
+    transitions:
+      - from: （なし）
+        to: pending
+        trigger: 確認が有効な間に、指定なしで取り込む
+      - from: （なし）
+        to: registered
+        trigger: 登録先のタスクを指定する
+      - from: （なし）
+        to: none
+        trigger: 登録する指摘が無いと指定する
+      - from: pending
+        to: registered
+        trigger: 登録先のタスクを指定する
+      - from: pending
+        to: none
+        trigger: 登録する指摘が無いと指定する
+      - from: registered
+        to: none
+        trigger: 同じスレッドで再度指定する（最後に取り込んだ書き込みのみ）
+      - from: none
+        to: registered
+        trigger: 同じスレッドで再度指定する（最後に取り込んだ書き込みのみ）
+      - from: pending
+        to: （なし）
+        trigger: 確認が無効な間に、手番を返す `commit` が成功する
 lifecycle:
   - key: （全体）
     growth: ~1000。まとめて送信した新規スレッドの分と、AI が立てるたびに 1 件追加する。書き込みは返信のたびに追加する
@@ -221,5 +265,4 @@ notes:
   キーの補足（4）: |-
     | キー | 内容 |
     | --- | --- |
-    | `posts[].feedback.status` | 遷移は次の表のとおり。取り込んだ書き込みの最初の状態は、`posts[].feedback` のキー無し。<br>\| 元 \| 先 \| きっかけ \|<br>\| --- \| --- \| --- \|<br>\| キー無し \| `pending` \| 確認が有効な間に、指定なしで取り込む \|<br>\| キー無し・`pending` \| `registered`・`none` \| 指定する \|<br>\| `registered`・`none` \| `registered`・`none` \| 同じスレッドで再度指定する（最後に取り込んだ書き込みのみ） \|<br>\| `pending` \| キー無し \| 確認が無効な間に、手番を返す `commit` が成功する \| |
     | `posts[].feedback.tasks` | 指定する時点で `tasks.yaml` にある ID のみを受け付ける。後で削除されたタスクの ID は残し、再確認しない |

@@ -193,10 +193,13 @@ flows:
     summary: 起動中の MindStella のセッションを止め、前の会話を引き継いで同じ ID のまま再起動する
     setup:
       - name: Mock
-        description: claude-balancer（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）・Claude Code
-        notes: '`PATH` の先頭に置く。引数を記録し、会話の記録のファイルを書いて『MindStella のセッションのフック』の SessionStart を叩く'
+        description: claude-balancer（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）
       - name: Mockの補足
-        description: '`/exit` が貼られたら SessionEnd を叩いて終わる'
+        description: 'Claude Code: `PATH` の先頭に置く'
+      - name: Mockの補足 2
+        description: 'Claude Code: 引数を記録し、会話の記録のファイルを書いて『MindStella のセッションのフック』の SessionStart を叩く'
+      - name: Mockの補足 3
+        description: 'Claude Code: `/exit` が貼られたら SessionEnd を叩いて終わる'
       - name: 常駐サーバー
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
@@ -537,10 +540,13 @@ flows:
     summary: アカウントを借りられなければ、指定を前に戻して 1 回だけ再起動し、失敗を last_error に残す
     setup:
       - name: Mock
-        description: claude-balancer・Claude Code（正常系と同じ）。受けた引数を記録する
-        notes: '`--account` にアカウント B を受けると子プロセスを起動せず、標準エラーに理由を書いて 125 で終わる'
+        description: 'claude-balancer: 受けた引数を記録する'
       - name: Mockの補足
-        description: それ以外は `--` の後のコマンドを実行する
+        description: 'claude-balancer: `--account` にアカウント B を受けると子プロセスを起動せず、標準エラーに理由を書いて 125 で終わる'
+      - name: Mockの補足 2
+        description: 'claude-balancer: それ以外は `--` の後のコマンドを実行する'
+      - name: Mockの補足 3
+        description: Claude Code（正常系と同じ）
       - name: 常駐サーバー
         description: 正常系と同じ。mindstella のホームの設定は置かない（指定の解除は既定のオン）
       - name: ワークスペース
@@ -916,9 +922,9 @@ refs:
   - to: CFG-489-1
     type: references
     when: 『サーバー』の設定のキーを確認する場合
-  - to: DATA-1121-33
+  - to: DATA-1121-30
     type: references
-    when: 『変更の検知の前回の中身』のキーを確認する場合
+    when: 『MindStella のセッション』のキーを確認する場合
 callers:
   - SC-582-1#
   - IF-531-6#

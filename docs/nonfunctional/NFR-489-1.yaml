@@ -772,9 +772,9 @@ requirements:
     measurement: 52428 バイトと 52429 バイトの本文を送信し、前者が 200、後者が 413 になることを結合テストで確かめる
     overflow: プレビューは溜まった記録を上限に収まる件数ずつに分けて送信する。常駐サーバーは上限を超える要求に 413 を返却して何も追記しない
     refs:
-      - to: DATA-1121-33
+      - to: DATA-1121-39
         type: references
-        when: 『変更の検知の前回の中身』のキーを確認する場合
+        when: 『読み込み直しの記録』のキーを確認する場合
   - id: NFR-41
     name: 読み込み直しの記録 1 件の大きさの上限
     english_name: reload_log_entry_size_limit
@@ -789,9 +789,9 @@ requirements:
       常駐サーバーに 1025 バイトの記録を含む要求を送信し、200 を返却して `detail` を置き換えた行を追記することを結合テストで確かめる
     overflow: 'プレビューと常駐サーバーのどちらも、上限を超える記録は `detail` を `{"truncated": true}` に置き換えて溜める・追記する。要求全体を断るのは NFR-40 を超えたときだけにする'
     refs:
-      - to: DATA-1121-33
+      - to: DATA-1121-39
         type: references
-        when: 『変更の検知の前回の中身』のキーを確認する場合
+        when: 『読み込み直しの記録』のキーを確認する場合
   - id: NFR-42
     name: ブラウザーに溜める読み込み直しの記録の件数の上限
     english_name: reload_log_buffer_count_limit
@@ -820,9 +820,9 @@ requirements:
     measurement: 上限の近くまで記録したファイルに追記し、上限を超えた分だけ先頭の行が消え、ファイルが上限以下になることを結合テストで確かめる
     overflow: 追記した後に上限を超えたら、上限に収まるまで先頭の行から削除する
     refs:
-      - to: DATA-1121-33
+      - to: DATA-1121-39
         type: references
-        when: 『変更の検知の前回の中身』のキーを確認する場合
+        when: 『読み込み直しの記録』のキーを確認する場合
   - id: NFR-44
     name: 外部の資料を見回る間隔
     english_name: external_doc_watch_interval

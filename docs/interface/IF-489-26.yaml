@@ -35,8 +35,11 @@ flows:
         description: 次の問題を手で仕込んだワークスペース
         notes: 'D-1: `related: [{to: D-9, type: depends_on}]`（D-9 は無い）。D-2: `status: 完了`'
       - name: make_workspaceの補足
-        description: 'R-1: `body: R-1.mark.md` だが `docs/R-1.mark.md` が無い。`docs/X-1.mark.md` をどの項目も指さない'
-        notes: 'スレッド TH-1: `target: D-8`（D-8 は無い）'
+        description: 'R-1: `body: R-1.mark.md` だが `docs/R-1.mark.md` が無い'
+      - name: make_workspaceの補足 2
+        description: '`docs/X-1.mark.md` は、どの項目も指さない'
+      - name: make_workspaceの補足 3
+        description: 'スレッド TH-1: `target: D-8`（D-8 は無い）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -109,10 +112,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。案を持たない未決定の D-1、案 A・B を持ち採用した案を持たない決定済みの D-2、案 A を採用した未決定の D-3
-        notes: 案を持たない未整理の D-4・対象外の D-5・取り下げの D-6
+        description: 'ワークスペースの内容: 案を持たない未決定の D-1、案 A・B を持ち採用した案を持たない決定済みの D-2、案 A を採用した未決定の D-3'
       - name: make_workspaceの補足
-        description: decisions.yaml を直接書いて作る
+        description: 'ワークスペースの内容: 案を持たない未整理の D-4・対象外の D-5・取り下げの D-6'
+        notes: decisions.yaml を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -140,10 +143,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: メモ N-1 を追加して `commit` する。TH-1 の利用者の書き込みを取り込み済みにした後に、N-1 を削除して再度 `commit` する
-        notes: TH-1 は N-1 へ向けたスレッド。2 回目の `commit` は、変更の検知が削除を記録した後に呼ぶ
+        description: メモ N-1 を追加して `commit` し、N-1 へ向けたスレッド TH-1 の利用者の書き込みを取り込み済みにする
       - name: make_workspaceの補足
-        description: 1 つ目のまとまりの `added` と TH-1 の `target` が N-1 を指す
+        description: TH-1 の取り込みの後に N-1 を削除し、変更の検知が記録した後にもう一度 `commit` する
+        notes: 1 つ目のまとまりの `added` と TH-1 の `target` が N-1 を指す
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -189,10 +192,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: '`tags: [通知]`（文字列のタグ）の検討事項 D-1 と、`tags: [{name: 画面, main: true}]` の検討事項 D-2'
+        description: 'ワークスペースの内容: `tags: [通知]`（文字列のタグ）の検討事項 D-1'
       - name: make_workspaceの補足
-        description: decisions.yaml を直接書いて作る
+        description: 'ワークスペースの内容: `tags: [{name: 画面, main: true}]` の検討事項 D-2'
+        notes: decisions.yaml を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -245,10 +248,13 @@ flows:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文に `![動画](../files/clip.mp4)`・`![無い](../files/missing.mp4)`
+        notes: 本文に `![動画](../files/clip.mp4)` と `![無い](../files/missing.mp4)` を持つ
       - name: 記録の補足
-        description: '`![外](https://example.com/a.png)`・コードブロックの中の `![例](../files/sample.png)` を持つ'
-        notes: 直下の `files/clip.mp4` だけを配置する
+        description: 本文に `![外](https://example.com/a.png)` を持つ
+      - name: 記録の補足 2
+        description: 本文のコードブロックの中に `![例](../files/sample.png)` を持つ
+      - name: 記録の補足 3
+        description: 直下に配置するファイルは `files/clip.mp4` だけ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -296,10 +302,12 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。案 A・B を持ち利用者の選択が案 Z の未決定の D-1、案 A を採用した決定済みで利用者の選択（案 B）を持つ D-2
-        notes: 案 A・B を持ち利用者の選択が案 B の未決定の D-3
+        description: '未決定の D-1: 案 A・B を持ち、利用者の選択が案 Z'
       - name: make_workspaceの補足
-        description: decisions.yaml を直接記載して作る
+        description: '決定済みの D-2: 案 A を採用し、利用者の選択（案 B）を持つ'
+      - name: make_workspaceの補足 2
+        description: '未決定の D-3: 案 A・B を持ち、利用者の選択が案 B'
+        notes: decisions.yaml を直接記載して作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -397,14 +405,18 @@ flows:
       - name: Mock
         description: 正常系（外部の資料の参照切れ）と同じ
       - name: 外部の配信元
-        description: Git の配信元 ext。ブランチ develop に 1 ファイル 1 文書の YAML の文書 `content/prompts/p1.yaml`
-        notes: '`content/prompts/broken.yaml` を持ち、develop への直コミットを許可する'
+        description: Git の配信元 ext
       - name: 外部の配信元の補足
+        description: ブランチ develop に、1 ファイル 1 文書の YAML の文書を 2 つ持ち、develop への直コミットを許可する
+      - name: 外部の配信元の補足 2
+        description: YAML の文書は `content/prompts/p1.yaml` と `content/prompts/broken.yaml`
+      - name: 外部の配信元の補足 3
         description: この文書の種類は配信元の設定の `converters[]` を指し、変換のスクリプトは `broken.yaml` だけ終了コード 1 で終わる
-        notes: '文書の取得の応答は、`p1.yaml` が `body: null`・`markdown` が文字列'
-      - name: 外部の配信元の補足（2）
-        description: '`broken.yaml` が `body: null`・`markdown: null`'
-        notes: '`conversionError` がオブジェクト（`detail` に終了コードと標準エラー）'
+        notes: '`p1.yaml` の取得の応答は、`body: null`・`markdown` が文字列'
+      - name: 外部の配信元の補足 4
+        description: '`broken.yaml` の取得の応答は、`body: null`・`markdown: null`・`conversionError` がオブジェクト'
+      - name: 外部の配信元の補足 5
+        description: '`conversionError` の `detail` に終了コードと標準エラー'
       - name: make_workspace
         description: 次の内容を持つワークスペース。ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 と、ext・develop
         notes: '`content/prompts/broken.yaml` を指す資料 A-2'
@@ -553,8 +565,17 @@ constraints:
       本文も変換の結果も持たない資料は直コミットの可否を確認せず、`warnings` に `external_without_body` で返却する。
       project-index に届かない配信元の資料は確認せず、`warnings` に `external_unchecked` で返す
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-2
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『共通のキー』のキーを確認する場合
+  - to: DATA-1121-6
+    type: references
+    when: 『資料』のキーを確認する場合
+  - to: DATA-1121-14
+    type: references
+    when: 『書き換えのまとまり』のキーを確認する場合
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
 test_file: tests/integration/server/test_check.py
 visibility: internal

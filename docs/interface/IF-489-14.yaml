@@ -178,8 +178,9 @@ flows:
         description: 正常系（外部の資料へのスレッド）と同じ
       - name: 外部の配信元
         description: 正常系（外部の資料へのスレッド）の ext の develop に、YAML の文書を追加する
-        notes: '1 ファイル 1 文書の `content/prompts/p1.yaml`'
       - name: 外部の配信元の補足
+        description: 追加する文書は、1 ファイル 1 文書の `content/prompts/p1.yaml`
+      - name: 外部の配信元の補足 2
         description: この文書の種類は配信元の設定の `converters[]` を指し、develop への直コミットを許可する
         notes: '文書の取得の応答は `body: null`・`markdown` が文字列'
       - name: make_workspace
@@ -209,9 +210,9 @@ flows:
         description: 正常系（外部の資料へのスレッド）と同じ
       - name: 外部の配信元
         description: 正常系（変換で表示する外部の資料へのスレッド）の ext で、種類の変換のスクリプトを終了コード 1 で終わるスクリプトに置き換える
-        notes: '文書の取得の応答は `body: null`・`markdown: null`・`conversionError` がオブジェクト'
+        notes: '文書の取得の応答は `body: null`・`markdown: null` で、`conversionError` がオブジェクト'
       - name: 外部の配信元の補足
-        description: '`detail` に終了コードと標準エラー'
+        description: '`conversionError` の `detail` に終了コードと標準エラー'
       - name: make_workspace
         description: 正常系（変換で表示する外部の資料へのスレッド）と同じ
     flow: |-
@@ -315,10 +316,12 @@ flows:
       - name: Mock
         description: なし（常駐サーバーを起動し、MCP のクライアントで呼ぶ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。上のフォルダの CLAUDE.md が、Git で管理している別のフォルダの原本を指すリンク
-        notes: 'それへ向けたスレッド TH-1 と、ローカルルールへ向けたスレッド TH-2 と、検討事項 D-1 へ向けたスレッド TH-3'
+        description: 上のフォルダの CLAUDE.md が、Git で管理している別のフォルダの原本を指すリンクのワークスペース
       - name: make_workspaceの補足
-        description: '`parametrize` で、TH-1 を作成した後に、上のフォルダの CLAUDE.md が削除された場合を分ける'
+        description: スレッドは、上のフォルダの CLAUDE.md へ向けた TH-1、ローカルルールへ向けた TH-2
+      - name: make_workspaceの補足 2
+        description: 検討事項 D-1 へ向けたスレッド TH-3 も持つ
+        notes: '`parametrize` で、TH-1 を作成した後に、上のフォルダの CLAUDE.md が削除された場合を分ける'
     flow: |-
       <!-- map -->
 

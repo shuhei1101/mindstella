@@ -38,10 +38,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース
-        notes: TH-1（オープン・取り込んでいない利用者の書き込み）・TH-2（利用者が返信を送信してからクローズにした。その返信を取り込んでいない）
+        description: 'TH-1: オープン。取り込んでいない利用者の書き込みを持つ'
       - name: make_workspaceの補足
-        description: TH-3（オープン・利用者の書き込みは取り込み済みで AI の未読）
+        description: 'TH-2: 利用者が返信を送信してからクローズにした。その返信を取り込んでいない'
+      - name: make_workspaceの補足 2
+        description: 'TH-3: オープン。利用者の書き込みは取り込み済みで AI の未読'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -62,10 +63,9 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース
-        notes: TH-1（オープン・タグ `画面`・未読あり）・TH-2（オープン・タグ `画面`・全て既読）・TH-3（クローズ・タグ `画面`・未読あり）
+        description: 'ワークスペースの内容: TH-1（オープン・タグ `画面`・未読あり）・TH-2（オープン・タグ `画面`・全て既読）'
       - name: make_workspaceの補足
-        description: TH-4（オープン・タグ `調査`・未読あり）
+        description: 'ワークスペースの内容: TH-3（クローズ・タグ `画面`・未読あり）・TH-4（オープン・タグ `調査`・未読あり）'
     flow: |-
       ```mermaid
       sequenceDiagram

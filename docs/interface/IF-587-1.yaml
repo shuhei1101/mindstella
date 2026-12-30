@@ -87,12 +87,13 @@ flows:
         description: 作成を済ませたワークスペース
       - name: フォルダの外を指すパス
         description: '`files/outside` をワークスペースの外のファイルへのシンボリックリンクにする'
-        notes: '`/w/{workspace}/files/missing.mp4`'
+        notes: 'GET するパス: `/w/{workspace}/files/missing.mp4`'
       - name: フォルダの外を指すパスの補足
-        description: '`/w/{workspace}/files/../.mindstella/decisions.yaml`（`..` を正規化せずに送信する）'
-        notes: '`/w/{workspace}/files/%2e%2e/.mindstella/decisions.yaml`'
-      - name: フォルダの外を指すパスの補足（2）
-        description: '`/w/{workspace}/files/outside`・`/w/{workspace}/files/`（フォルダそのもの）を GET する'
+        description: 'GET するパス: `/w/{workspace}/files/../.mindstella/decisions.yaml`。`..` を正規化せずに送信する'
+      - name: フォルダの外を指すパスの補足 2
+        description: 'GET するパス: `/w/{workspace}/files/%2e%2e/.mindstella/decisions.yaml`'
+      - name: フォルダの外を指すパスの補足 3
+        description: 'GET するパス: `/w/{workspace}/files/outside`・フォルダそのものの `/w/{workspace}/files/`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -137,9 +138,11 @@ flows:
         description: 作成を済ませたワークスペース
       - name: ファイル
         description: 1000 バイトのファイル `files/clip.mp4`
-        notes: 1 回目の応答の `ETag`・`Last-Modified` を、2 回目以降の要求の `If-None-Match`
+        notes: 1 回目の応答の `ETag` を、2 回目以降の要求の `If-None-Match` に付ける
       - name: ファイルの補足
-        description: '`If-Modified-Since` に付ける。最後に中身と大きさの違うファイルで上書きする'
+        description: 1 回目の応答の `Last-Modified` を、2 回目以降の要求の `If-Modified-Since` に付ける
+      - name: ファイルの補足 2
+        description: 最後に、`files/clip.mp4` を中身と大きさの違うファイルで上書きする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -171,9 +174,9 @@ flows:
         description: 作成を済ませたワークスペース
       - name: ファイル
         description: 1000 バイトのファイル `files/clip.mp4`
-        notes: '`Range: bytes=100-199` に、今の `ETag`・今の `Last-Modified`'
+        notes: '`Range: bytes=100-199` と `If-Range` を付けて GET する'
       - name: ファイルの補足
-        description: 違う `ETag` のどれかを `If-Range` として付けて GET する
+        description: '`If-Range` の値は、今の `ETag`・今の `Last-Modified`・違う `ETag` のどれか'
     flow: |-
       ```mermaid
       sequenceDiagram

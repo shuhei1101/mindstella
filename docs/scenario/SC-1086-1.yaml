@@ -23,11 +23,15 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: Claude Code・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）。`PATH` の先頭に配置する
-        notes: SessionStart のフックを呼んで待ち、Claude Code と同じ入力欄をペインに描画する
+        description: 'Claude Code: `PATH` の先頭に配置する'
       - name: Mockの補足
-        description: 入力が確定されると、会話の記録に書き込んで UserPromptSubmit のフックを呼ぶ
-        notes: 取り込み待ちのスレッドを取り込み済みにしてから Stop のフックを呼ぶ
+        description: 'Claude Code: SessionStart のフックを呼んで待ち、Claude Code と同じ入力欄をペインに描画する'
+      - name: Mockの補足 2
+        description: 'Claude Code: 入力が確定されると、会話の記録に書き込んで UserPromptSubmit のフックを呼ぶ'
+      - name: Mockの補足 3
+        description: 'Claude Code: 取り込み待ちのスレッドを取り込み済みにしてから、Stop のフックを呼ぶ'
+      - name: Mockの補足 4
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、Webhook の設定のファイルは Mock のエンドポイントを指す
         notes: 見回る間隔と、動いていないと判定するまでの時間は、テストの間に見回る長さに短くする
@@ -68,9 +72,9 @@ scenarios:
         description: 正常シナリオと同じ
       - name: ワークスペース
         description: MindStella のセッションが起動中で、応答の途中でなく、入力欄は空である
-        notes: '取り込み待ちのスレッド 1 件 / 取り込み待ちのスレッドが無く、利用者が案を選んだ未決定の検討事項 1 件'
       - name: ワークスペースの補足
-        description: '`parametrize` で 2 つを分ける'
+        description: '未処理の入力の場合: 取り込み待ちのスレッド 1 件 / 利用者が案を選んだ未決定の検討事項 1 件のみ'
+        notes: 2 つの場合を `parametrize` で分ける
     flow: |-
       <!-- map -->
 
@@ -134,9 +138,9 @@ scenarios:
         description: 正常シナリオと同じ
       - name: ワークスペース
         description: MindStella のセッションが割り込みで止まっている。割り込みの後に送信した取り込み待ちのスレッドを 1 件持ち、その通知は入力に失敗して届いていない
-        notes: '割り込みのフック（Interrupt）が常駐サーバーに届いた / どのフックも届いていない'
       - name: ワークスペースの補足
-        description: '`parametrize` で 2 つを分ける'
+        description: 'フックの場合: 割り込みのフック（Interrupt）が常駐サーバーに届いた / どのフックも届いていない'
+        notes: 2 つの場合を `parametrize` で分ける
     flow: |-
       <!-- map -->
 
@@ -295,9 +299,9 @@ scenarios:
         description: 正常シナリオと同じ
       - name: ワークスペース
         description: MindStella のセッションが起動中で、取り込み待ちのスレッドを 1 件持つ
-        notes: '応答の途中でない（利用者が端末で画面を開いた） / 応答の途中である（質問の選択が開いた）'
       - name: ワークスペースの補足
-        description: '`parametrize` で 2 つを分ける'
+        description: '応答の場合: 途中でない（利用者が端末で画面を開いた） / 途中である（質問の選択が開いた）'
+        notes: 2 つの場合を `parametrize` で分ける
     flow: |-
       <!-- map -->
 
@@ -389,12 +393,15 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、入力が確定されると、スレッドを取り込み済みにせずに Stop のフックを呼ぶ
-        notes: テストが指示すると、完了の通知の応答として UserPromptSubmit のフックを呼ぶ
       - name: Mockの補足
-        description: スレッドを取り込み済みにしてから、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
+        description: Claude Code は、テストが指示すると、完了の通知の応答として UserPromptSubmit のフックを呼ぶ
+      - name: Mockの補足 2
+        description: 完了の通知の応答では、スレッドを取り込み済みにしてから Stop のフックを呼ぶ
+      - name: Mockの補足 3
+        description: この Stop のフックの入力は、バックグラウンドタスクも予約も持たない
         notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件 / 動作中のシェル 1 件 / 1 回限りの予約 1 件
-      - name: Mockの補足（2）
-        description: '`parametrize` で 3 つを分ける'
+      - name: Mockの補足 4
+        description: 3 つの場合を `parametrize` で分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -466,9 +473,14 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせず、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
-        notes: 終了が止められると、スレッドを取り込まずに、`stop_hook_active` が真の Stop のフックを呼ぶ
       - name: Mockの補足
-        description: 続けて完了の通知の応答として UserPromptSubmit のフックを呼び、スレッドを取り込み済みにしてから Stop のフックを呼ぶ
+        description: Claude Code は、終了が止められると、スレッドを取り込まずに Stop のフックを呼ぶ
+      - name: Mockの補足 2
+        description: 終了が止められた後の Stop のフックは、`stop_hook_active` が真
+      - name: Mockの補足 3
+        description: 続けて、Claude Code は、完了の通知の応答として UserPromptSubmit のフックを呼ぶ
+      - name: Mockの補足 4
+        description: 完了の通知の応答では、スレッドを取り込み済みにしてから Stop のフックを呼ぶ
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -537,9 +549,11 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせずに StopFailure のフックを呼ぶ
-        notes: エラーの種類は、認証の失敗（`authentication_failed`）/ サーバーのエラー（`server_error`）/ 一覧に無い種類
+        notes: 'エラーの種類の場合: 認証の失敗（`authentication_failed`）/ サーバーのエラー（`server_error`）'
       - name: Mockの補足
-        description: '`new_error`。`parametrize` で 3 つを分ける'
+        description: 'エラーの種類の場合: 一覧に無い種類（`new_error`）'
+      - name: Mockの補足 2
+        description: 3 つの場合を `parametrize` で分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -574,10 +588,11 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオ（バックグラウンド待ち）と同じ
-        notes: ただし、完了の通知の応答として UserPromptSubmit のフックを呼んだ後、スレッドを取り込む前に割り込みを受けて止まり、割り込みのフックを呼ぶ
       - name: Mockの補足
-        description: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件 / 動作中のシェル 1 件 / 1 回限りの予約 1 件
-        notes: '`parametrize` で 3 つを分ける'
+        description: ただし、完了の通知の応答として UserPromptSubmit のフックを呼んだ後、スレッドを取り込む前に割り込みを受けて止まり、割り込みのフックを呼ぶ
+        notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件 / 動作中のシェル 1 件 / 1 回限りの予約 1 件
+      - name: Mockの補足 2
+        description: 3 つの場合を `parametrize` で分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -613,12 +628,13 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせずに、動作中のサブエージェントを持つ Stop のフックを呼ぶ
-        notes: 続けて、サブエージェント 1 件の完了の通知の応答として UserPromptSubmit のフックを呼ぶ
       - name: Mockの補足
-        description: 認証の失敗（`authentication_failed`）の StopFailure のフックを呼ぶ
+        description: 続けて、サブエージェント 1 件の完了の通知の応答として UserPromptSubmit のフックを呼ぶ
+      - name: Mockの補足 2
+        description: 完了の通知の応答は、認証の失敗（`authentication_failed`）の StopFailure のフックで終わる
         notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件（失敗の時点で動作中の作業が無い）/ 2 件（失敗の時点で 1 件が動作中）
-      - name: Mockの補足（2）
-        description: '`parametrize` で 2 つを分ける'
+      - name: Mockの補足 3
+        description: 2 つの場合を `parametrize` で分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -652,7 +668,7 @@ scenarios:
         description: 正常シナリオと同じ。ただし、入力が確定されると UserPromptSubmit のフックを呼び、スレッドを取り込み済みにせずに、応答中の表示を消す
         notes: 応答の終了・失敗・割り込みのどのフックも呼ばない / バックグラウンドタスクと予約の項目を持たない Stop のフックを呼ぶ
       - name: Mockの補足
-        description: '`parametrize` で 2 つを分ける'
+        description: 2 つの場合を `parametrize` で分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux

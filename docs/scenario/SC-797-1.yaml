@@ -442,9 +442,9 @@ scenarios:
         description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '直下の CLAUDE.md が無い / 利用者が記載した通常のファイル / ワークスペースの外にある、原本ではないファイルを指すリンク / 参照先の無いリンク'
       - name: make_workspaceの補足
-        description: '`parametrize` で 4 つを分ける'
+        description: '直下の CLAUDE.md の場合: 無い / 利用者が記載した通常のファイル / 原本でない外部のファイルへのリンク / 参照先の無いリンク'
+        notes: 4 つの場合を `parametrize` で分ける
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -613,9 +613,9 @@ scenarios:
         description: 上のフォルダの下に作成し、直下の CLAUDE.local.md に決まり L1 を持つワークスペース
       - name: 保存待ちの編集
         description: 上のフォルダの CLAUDE.md の P1 を P2 に書き換える編集と、CLAUDE.local.md の L1 を L2 に書き換える編集の 2 件
-        notes: '`parametrize` で次の場合を分ける'
+        notes: '`parametrize` の場合: 溜めた後に、原本がほかの作業で書き換わる / 原本が削除される'
       - name: 保存待ちの編集の補足
-        description: 溜めた後に、原本がほかの作業で書き換わる / 原本が削除される / 原本に書き込む権限が無くなる / リンク先が別のファイルに変わる
+        description: '`parametrize` の場合: 溜めた後に、原本に書き込む権限が無くなる / リンク先が別のファイルに変わる'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-

@@ -8,16 +8,17 @@ flows:
     summary: 文字起こしのサービスに届き、使えることと用語集のプリセットの候補を返す
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりの偽のサーバーが、プリセットの一覧を返す'
-        notes: '`GET /web/glossary-presets` の `presets` は「一般」「開発」、`active` は「一般」'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
       - name: Mockの補足
-        description: '`POST /web/transcriptions` で 202 と `job_id`'
-        notes: '`GET /web/transcriptions/{job_id}` で 1 回目は `running`'
-      - name: Mockの補足（2）
-        description: 2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる
-        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼ぶ
-      - name: Mockの補足（3）
-        description: 返った URL へ HTTP のクライアントで送信する
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、1 回目は `running`、2 回目は `done` と「案 A にする」'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: '`config.yaml` の `transcription` が `{preset: 開発}` のワークスペース'
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as GET /w/{workspace}/api/transcription\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  participant WS as ワークスペース\n  \n  クライアント->>IF: GET\n  IF-->>WS: config.yaml の transcription を読む\n  IF->>TR: 用語集のプリセットの一覧を読む\n  TR-->>IF: presets\n  IF-->>クライアント: 200、JSON（available・reason・presets・preset）\n```"
@@ -30,16 +31,17 @@ flows:
     summary: '`config.yaml` が `transcription` を持たないときは、プリセットを `null` で返す'
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりの偽のサーバーが、プリセットの一覧を返す'
-        notes: '`GET /web/glossary-presets` の `presets` は「一般」「開発」、`active` は「一般」'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
       - name: Mockの補足
-        description: '`POST /web/transcriptions` で 202 と `job_id`'
-        notes: '`GET /web/transcriptions/{job_id}` で 1 回目は `running`'
-      - name: Mockの補足（2）
-        description: 2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる
-        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼ぶ
-      - name: Mockの補足（3）
-        description: 返った URL へ HTTP のクライアントで送信する
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、1 回目は `running`、2 回目は `done` と「案 A にする」'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: '`config.yaml` が `transcription` を持たないワークスペース'
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as GET /w/{workspace}/api/transcription\n  \n  クライアント->>IF: GET\n  IF-->>クライアント: 200、preset=null\n```"
@@ -64,8 +66,9 @@ flows:
     setup:
       - name: Mock
         description: '`/web/` の下の全てに 404 を返す偽のサーバーを立てる'
-        notes: '`MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて常駐サーバーを立てる'
       - name: Mockの補足
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 2
         description: '`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -160,9 +163,9 @@ refs:
   - to: API-489-2
     type: references
     when: 『voice-paste』のエンドポイントと制約を確認する場合
-  - to: DATA-1121-16
+  - to: DATA-1121-1
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『設定』のキーを確認する場合
   - to: SC-489-45
     type: references
     when: 『音声でコメントする』のシナリオの流れを確認する場合

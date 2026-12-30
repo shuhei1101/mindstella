@@ -8,13 +8,14 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 検討事項 D-3
-        notes: 背景 `lead`・回答 `answer`・理由 `reason` はそれぞれ強調とリストを含む Markdown、案 A を採用・案 B を不採用と理由
+        description: '検討事項 D-3: 背景 `lead`・回答 `answer`・理由 `reason` は、どれも強調とリストを含む Markdown'
       - name: 記録の補足
-        description: 前提 D-1・後続 D-5、進めるタスク T-2、関連 R-1、本文の Markdown に mermaid の図を 1 つ
-        notes: メモ N-1 が D-3 を `related` で指す
-      - name: 記録の補足（2）
-        description: 背景 `lead` の 1 つ目の段落は、空行を挟まない改行で区切った 2 行。各行はパネルの幅で折り返さない短い文にする
+        description: '検討事項 D-3: 案 A を採用、案 B を不採用と理由。前提 D-1、後続 D-5'
+      - name: 記録の補足 2
+        description: '検討事項 D-3: 進めるタスク T-2、関連 R-1。本文の Markdown に mermaid の図を 1 つ持つ'
+      - name: 記録の補足 3
+        description: メモ N-1 が D-3 を `related` で指す
+        notes: 背景 `lead` の 1 つ目の段落は、空行を挟まない改行で区切った 2 行。各行はパネルの幅で折り返さない短い文にする
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1920px・高さは 1080px
     flow: |-
@@ -117,13 +118,16 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 資料 A-1。本文に見出し「保存先」「決め方」
-        notes: 段落に `[決め方](#決め方)` のリンク・用語「保存先」・検討事項の ID「D-3」・インラインコードの「D-5」・記録に無い ID「D-99」
+        description: '資料 A-1: 本文に見出し「保存先」「決め方」を持つ'
       - name: 記録の補足
-        description: コードブロックに「保存先」と「D-3」。用語 G-1（タイトル「保存先」、意味「記録を置くフォルダ」、本文に「保存先」）
-        notes: 検討事項 D-3（タイトル「保存先の決め方」・状態 `未決定`）・D-5
-      - name: 記録の補足（2）
-        description: 「決め方」の見出しは、詳細パネルを開いたときに画面に入らない位置に置く
+        description: 'A-1 の段落: `[決め方](#決め方)` のリンク・用語「保存先」・検討事項の ID「D-3」'
+      - name: 記録の補足 2
+        description: 'A-1 の段落: インラインコードの「D-5」・記録に無い ID「D-99」'
+      - name: 記録の補足 3
+        description: 'A-1 のコードブロック: 「保存先」と「D-3」'
+      - name: 記録の補足 4
+        description: 用語 G-1（タイトル「保存先」、意味「記録を置くフォルダ」、本文に「保存先」）。検討事項 D-3（タイトル「保存先の決め方」・状態 `未決定`）・D-5
+        notes: 「決め方」の見出しは、詳細パネルを開いたときに画面に入らない位置に置く
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -224,9 +228,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を HTML で持つ資料 A-1
-        notes: 本文は `<style>` で `body`・`p`・`*` の色と余白を塗り、見出し・段落・表・`<svg>` の図を持つ
       - name: 記録の補足
-        description: 本文の高さは詳細パネルの高さより大きくする
+        description: 本文は `<style>` で `body`・`p`・`*` の色と余白を塗り、見出し・段落・表・`<svg>` の図を持つ
+        notes: 本文の高さは詳細パネルの高さより大きくする
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1920px
     flow: |-
@@ -283,9 +287,10 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: '本文は見出し・段落の間に言語指定 `html` のコードブロックを 1 つ持ち、その HTML は `<style>` で `p` の色を塗る'
       - name: 記録の補足
-        description: 段落と `<svg>` の図・`<script>` を持つ
+        description: 本文は、見出し・段落の間に、言語指定 `html` のコードブロックを 1 つ持つ
+      - name: 記録の補足 2
+        description: コードブロックの HTML は、`<style>` で `p` の色を塗り、段落と `<svg>` の図・`<script>` を持つ
         notes: '`<script>` は実行されるとページの変数にマーカーを残す中身にする'
       - name: 配信
         description: 記録を配っているサーバー
@@ -315,11 +320,12 @@ scenarios:
         notes: '-'
       - name: 記録
         description: 用語 G-1（タイトル「特殊効果」、意味「画面に重ねる演出」）。資料 A-1（エイリアスを持たず、本文の段落に「特殊効果」と「エフェクト」）
-        notes: エイリアス「特殊効果」と説明を持つ資料 A-2～A-7 と調査 R-1。A-2 だけがエイリアス「エフェクト」も持ち、本文に「特殊効果」を持つ
       - name: 記録の補足
+        description: エイリアス「特殊効果」と説明を持つ資料 A-2～A-7 と調査 R-1。A-2 だけがエイリアス「エフェクト」も持ち、本文に「特殊効果」を持つ
+      - name: 記録の補足 2
         description: 取り下げた資料 A-8 もエイリアス「特殊効果」を持つ
         notes: A-2 はタイトル「特殊効果のスキーマ」・説明「特殊効果の設定ファイルのキーと型」。A-3 はタイトル「炎ノード」
-      - name: 記録の補足（2）
+      - name: 記録の補足 3
         description: 「特殊効果」に一致する G-1・A-2～A-7・R-1 は 8 件で、ツールチップの高さに収まらない
       - name: 配信
         description: 記録を配っているサーバー
@@ -363,10 +369,13 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 資料 A-3
-        notes: タイトル「話し合いの進め方の手引き（セットアップからヒアリング・リサーチ・方針転換を経てゴール判定でリリースするまでの流れと、各段で記録に残すことの一覧）」
+        description: '資料 A-3: タイトルは「話し合いの進め方の手引き」に、かっこ書きの説明を続けた長い文'
       - name: 記録の補足
-        description: 本文は詳細パネルの高さを超える長さの Markdown
+        description: かっこ書きの前半:「セットアップからヒアリング・リサーチ・方針転換を経て」
+      - name: 記録の補足 2
+        description: かっこ書きの後半:「ゴール判定でリリースするまでの流れと、各段で記録に残すことの一覧」
+      - name: 記録の補足 3
+        description: '資料 A-3: 本文は、詳細パネルの高さを超える長さの Markdown'
         notes: タイトルは詳細パネルの見出しの帯の幅に収まらない長さにする。本文はパネルの本文のスクロール領域の高さの 3 倍以上にする
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1920px
@@ -396,12 +405,15 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 本文を HTML で持つ資料 A-1。本文は先頭に `<a href="#usage">` のリンク
-        notes: 外のページへのリンク 2 つ（`target` を持たないものと `target="_blank"` を持つもの）
+        description: 本文を HTML で持つ資料 A-1
       - name: 記録の補足
-        description: 離れた位置に `id="usage"` の見出しを持つ
+        description: 本文は、先頭に `<a href="#usage">` のリンク、離れた位置に `id="usage"` の見出しを持つ
+      - name: 記録の補足 2
+        description: 本文は、外のページへのリンクを 2 つ持つ
+      - name: 記録の補足 3
+        description: '外のページへのリンク: `target` を持たないもの / `target="_blank"` を持つもの'
         notes: 外のページは、テストが別のポートで配るページにする（外のサイトへ通信しない）
-      - name: 記録の補足（2）
+      - name: 記録の補足 4
         description: '`id="usage"` の見出しは、詳細パネルを開いたときに画面に入らない位置に置く'
       - name: 配信
         description: 記録を配っているサーバー
@@ -437,9 +449,9 @@ scenarios:
         notes: '-'
       - name: 記録
         description: 用語 G-1（タイトル「移し替え」、意味「ワークスペースを今の版へ直すこと」、別名「マイグレーション」と「移し替え」、本文に「マイグレーション」）
-        notes: 資料 A-1（本文の段落に「マイグレーション」と「移し替え」、コードブロックに「マイグレーション」）
       - name: 記録の補足
-        description: 別名の「移し替え」はタイトルと同じ語で、マーカーとツールチップに G-1 を 1 回だけ出すことを確かめる
+        description: 資料 A-1（本文の段落に「マイグレーション」と「移し替え」、コードブロックに「マイグレーション」）
+        notes: 別名の「移し替え」はタイトルと同じ語で、マーカーとツールチップに G-1 を 1 回だけ出すことを確かめる
       - name: 配信
         description: 記録を配っているサーバー
         notes: '-'
@@ -474,11 +486,12 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 資料 A-4
-        notes: 本文の Markdown は見出し `## 比較` の下に段落を 1 つと 8 列・20 行の表を 1 つと、見出し `## 補足` の下に段落を 1 つ持つ
       - name: 記録の補足
-        description: 表の列は左から ID・状態・名前・担当・期限・種別・優先度・説明の順で並べる
-        notes: ID・状態・優先度のセルは 2〜4 文字、名前・担当・期限・種別のセルは 10〜20 文字、説明のセルは 80 文字を超える文にする
-      - name: 記録の補足（2）
+        description: 本文の Markdown は見出し `## 比較` の下に段落を 1 つと 8 列・20 行の表を 1 つと、見出し `## 補足` の下に段落を 1 つ持つ
+        notes: 表の列は左から ID・状態・名前・担当・期限・種別・優先度・説明の順で並べる
+      - name: 記録の補足 2
+        description: ID・状態・優先度のセルは 2〜4 文字、名前・担当・期限・種別のセルは 10〜20 文字、説明のセルは 80 文字を超える文にする
+      - name: 記録の補足 3
         description: 表は詳細パネルの本文の幅に収まらない列の数にし、行は本文のスクロール領域の高さを超える数にする
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1280px。端末の保存領域は空（表示の設定は既定のまま）
@@ -585,9 +598,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 資料 A-3（本文は見出し「手順」を持ち、詳細パネルの高さを超える長さの Markdown。本文に資料 A-4 の ID のリンク）と資料 A-4
-        notes: スレッド TH-1 が A-3 の見出し「手順」の箇所を指す
       - name: 記録の補足
-        description: 本文はパネルの本文のスクロール領域の高さの 3 倍以上にする
+        description: スレッド TH-1 が A-3 の見出し「手順」の箇所を指す
+        notes: 本文はパネルの本文のスクロール領域の高さの 3 倍以上にする
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -721,8 +734,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 資料 A-1（本文の段落に用語「保存先」と検討事項の ID「D-3」）。用語 G-1（タイトル「保存先」）
-        notes: 検討事項 D-3（タイトル「保存先の決め方」・状態 `未決定`）
       - name: 記録の補足
+        description: 検討事項 D-3（タイトル「保存先の決め方」・状態 `未決定`）
+      - name: 記録の補足 2
         description: まとまり V-1 の後に、A-1 の本文の「保存先」と「D-3」を含む段落を書き換えたまとまり V-2
       - name: 配信
         description: 記録を配っているサーバー
@@ -914,9 +928,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 検討事項 D-1〜D-5。D-1・D-2・D-4 は状態 `未決定`、D-3・D-5 は状態 `決定済み`
-        notes: D-1・D-4 はタグ `画面`、D-2 はタグ `記録`
       - name: 記録の補足
-        description: ボードの列の中と表の行は、既定の並び（ID の順）のままにし、並べ替えは選ばない
+        description: D-1・D-4 はタグ `画面`、D-2 はタグ `記録`
+        notes: ボードの列の中と表の行は、既定の並び（ID の順）のままにし、並べ替えは選ばない
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -980,11 +994,11 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 検討事項 D-3
-        notes: 案 A の `content` に資料の ID「A-1」、案 A の `pros` に用語「保存先」、回答 `answer` にスレッドの ID「TH-1」
+        description: '検討事項 D-3: 案 A の `content` に資料の ID「A-1」、案 A の `pros` に用語「保存先」'
       - name: 記録の補足
-        description: 理由 `reason` に記録に無い ID「D-99」。資料 A-1（タイトル「保存先の比較」・状態 `確認中`）。用語 G-1（タイトル「保存先」）
-        notes: オープンのスレッド TH-1
+        description: '検討事項 D-3: 回答 `answer` にスレッドの ID「TH-1」、理由 `reason` に記録に無い ID「D-99」'
+      - name: 記録の補足 2
+        description: 資料 A-1（タイトル「保存先の比較」・状態 `確認中`）。用語 G-1（タイトル「保存先」）。オープンのスレッド TH-1
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -1048,9 +1062,10 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 資料 A-1（タイトル「D-1 の比較（D-99 は除く）」）。検討事項 D-1（タイトル「保存先の決め方」・状態 `未決定`）
-        notes: 検討事項 D-2（タイトル「D-1 の見直し」）。D-2 を進める検討事項（`for`）に持つタスク T-1（タイトル「保存先を決める」）
       - name: 記録の補足
-        description: D-99 は記録に無い
+        description: 検討事項 D-2（タイトル「D-1 の見直し」）。D-2 を進める検討事項（`for`）に持つタスク T-1（タイトル「保存先を決める」）
+      - name: 記録の補足 2
+        description: 検討事項 D-99 は記録に無い
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -1121,8 +1136,9 @@ scenarios:
     setup:
       - name: Mock
         description: Claude Code を起動しない。MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く
-        notes: ワークスペースの MindStella のセッションは、貼られた入力を記録する tmux のペインにする
       - name: Mockの補足
+        description: ワークスペースの MindStella のセッションは、貼られた入力を記録する tmux のペインにする
+      - name: Mockの補足 2
         description: 選んだ案の送信は単一ユースケース『コメントを選んで送信する』で確認する
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -1473,17 +1489,26 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: ファイル
-        description: 'ワークスペースのテキスト `files/prompt.txt`（5 行。3 行目に「三行目の指示」）'
-        notes: 項目でない Markdown `docs/parts/overview.mark.md`。段落「概要の本文」と、`include` のマーカー
+        description: '`files/prompt.txt`: ワークスペースのテキスト。5 行で、3 行目が「三行目の指示」'
       - name: ファイルの補足
-        description: '`../../files/prompt.txt` の 3 行目のみを取り込む（`lines` の `from`・`to` が 3）'
+        description: '`docs/parts/overview.mark.md`: 項目でない Markdown。段落「概要の本文」と取り込みのマーカーを持つ'
+      - name: ファイルの補足 2
+        description: 'マーカーの引数: `{"path": "../../files/prompt.txt", "lines": {"from": 3, "to": 3}}`'
         notes: docs/parts/overview.mark.md の取り込みは入れ子にするため、自分のフォルダからの相対パスで files/ を指す
       - name: 記録
-        description: '資料 A-2（本文の Markdown は見出し `## 決め方` の下に段落「決め方の本文」、見出し `## 保存先` の下に段落「保存先の本文」）'
-        notes: 資料 A-1。A-1 の本文は、3 つの見出しの下に `include` のマーカーを 1 つずつ持つ
+        description: 資料 A-1・A-2 を持つ
       - name: 記録の補足
-        description: 「プロンプト」は `../files/prompt.txt`、「概要」は `parts/overview.mark.md`
-        notes: 「決め方」は `A-2.mark.md` の見出し「決め方」
+        description: A-2 の本文の見出し `## 決め方` の下は、段落「決め方の本文」
+      - name: 記録の補足 2
+        description: A-2 の本文の見出し `## 保存先` の下は、段落「保存先の本文」
+      - name: 記録の補足 3
+        description: A-1 の本文は、見出し `## プロンプト`・`## 概要`・`## 決め方` の下に、`include` のマーカーを持つ
+      - name: 記録の補足 4
+        description: '`## プロンプト` のマーカーの引数: `{"path": "../files/prompt.txt"}`'
+      - name: 記録の補足 5
+        description: '`## 概要` のマーカーの引数: `{"path": "parts/overview.mark.md"}`'
+      - name: 記録の補足 6
+        description: '`## 決め方` のマーカーの引数: `{"path": "A-2.mark.md", "heading": "決め方"}`'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -1520,10 +1545,11 @@ scenarios:
       - name: 外部のファイル
         description: ワークスペースのフォルダの 1 つ上のフォルダに `outside.txt`（本文「外部の本文」）
       - name: 記録
-        description: '資料 A-1'
-        notes: '本文の Markdown は `<!-- include: {"path": "../files/missing.txt"} -->`（無いファイル）'
+        description: 資料 A-1
       - name: 記録の補足
-        description: '`<!-- include: {"path": "../../outside.txt"} -->`（ワークスペースの外部）を持つ'
+        description: '本文に、無いファイルを指す `<!-- include: {"path": "../files/missing.txt"} -->` を持つ'
+      - name: 記録の補足 2
+        description: '本文に、ワークスペースの外部を指す `<!-- include: {"path": "../../outside.txt"} -->` を持つ'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -1869,9 +1895,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 資料 A-1 と資料 A-2。どちらも本文の Markdown に、同じ構成の見出し `## 一覧`・`## 記録`・表・タブ・`details` の範囲を持つ
-        notes: '表は 3 行以上で並べ替えができ、タブは 2 つで組の名前（`group`）を付けず、`details` は既定で閉じる'
+        notes: 表は 3 行以上で並べ替えができ、タブは 2 つで組の名前（`group`）を付けず、`details` は既定で閉じる
       - name: 記録の補足
-        description: 'どちらも `## 記録` の直後の行に `<!-- section: {"open": false} -->` を記載する'
+        description: 'A-1・A-2 とも、`## 記録` の直後の行に `<!-- section: {"open": false} -->` を記載する'
       - name: 配信
         description: 記録を配っているサーバー。端末の保存領域は空
     flow: |-
@@ -1917,9 +1943,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を HTML で持つ資料 A-1
-        notes: 本文は画像 1 つと、外部のページへのリンク・相対 URL のリンク・`#usage` のリンクと、離れた位置に `id="usage"` の見出しを持つ
       - name: 記録の補足
-        description: 画像と外部のページは、テストが別のポートで配る。画像の応答は、テストが指示するまで返却しない
+        description: 本文は画像 1 つと、外部のページへのリンク・相対 URL のリンク・`#usage` のリンクと、離れた位置に `id="usage"` の見出しを持つ
+        notes: 画像と外部のページは、テストが別のポートで配る。画像の応答は、テストが指示するまで返却しない
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -2061,9 +2087,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を HTML で持つ資料 A-1
-        notes: 本文は段落と、外部のページへのリンク・相対 URL のリンク・`#usage` のリンク・スクリプトと、離れた位置に `id="usage"` の見出しを持つ
       - name: 記録の補足
-        description: 外部のページは、テストが別のポートで配る。`id="usage"` の見出しは、詳細パネルを開いたときに画面に入らない位置に置く
+        description: 本文は段落と、外部のページへのリンク・相対 URL のリンク・`#usage` のリンク・スクリプトと、離れた位置に `id="usage"` の見出しを持つ
+        notes: 外部のページは、テストが別のポートで配る。`id="usage"` の見出しは、詳細パネルを開いたときに画面に入らない位置に置く
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-

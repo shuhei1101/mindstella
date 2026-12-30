@@ -38,7 +38,7 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 本文に 3 行の段落を持つ資料 A-1 を持つワークスペース
-        notes: '本文の 1〜3 行目は `前の文。`・`- **言い換えたい**文`・`後ろの文。`'
+        notes: 本文の 1〜3 行目は `前の文。`・`- **言い換えたい**文`・`後ろの文。`
       - name: make_workspaceの補足
         description: '`loc` は `{kind: body, quote: 言い換えたい文, prefix: 前の文。, suffix: 後ろの文。}`'
     flow: |-
@@ -264,7 +264,7 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 本文を HTML で持つ資料 A-1 を持つワークスペース
-        notes: '本文の 1・2 行目は `<style>` とコメント、4 行目は `<p>言い<b>換え</b>たい文</p>`'
+        notes: 本文の 1・2 行目は `<style>` とコメント、4 行目は `<p>言い<b>換え</b>たい文</p>`
       - name: make_workspaceの補足
         description: '`loc` は `{kind: body, quote: 言い換えたい文, prefix: "", suffix: ""}`'
     flow: |-
@@ -405,14 +405,16 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。直下の CLAUDE.local.md に `- 資料には出典を書く` の行
-        notes: '直下の CLAUDE.md が指すワークスペースルールの原本に `- 図は左から右へ描く` の行'
+        description: 'ワークスペースの内容: 直下の CLAUDE.local.md に `- 資料には出典を書く` の行'
       - name: make_workspaceの補足
-        description: 上のフォルダの CLAUDE.md に `- 用語をそろえる` の行
-        notes: '`parametrize` で `target` の `local-rule`・`workspace-rule`'
-      - name: make_workspaceの補足（2）
-        description: 上のフォルダの `claude-md:{実体の絶対パス}` を分ける
-        notes: '1 件目の `loc` は、`target` のファイルの行の一部を選んだ `kind: body`、2 件目は `loc` を持たない'
+        description: 'ワークスペースの内容: 直下の CLAUDE.md が指すワークスペースルールの原本に `- 図は左から右へ描く` の行'
+      - name: make_workspaceの補足 2
+        description: 'ワークスペースの内容: 上のフォルダの CLAUDE.md に `- 用語をそろえる` の行'
+        notes: '`parametrize` の `target`: `local-rule` / `workspace-rule`'
+      - name: make_workspaceの補足 3
+        description: '`parametrize` の `target`: 上のフォルダの `claude-md:{実体の絶対パス}`'
+      - name: make_workspaceの補足 4
+        description: '1 件目の `loc` は、`target` のファイルの行の一部を選んだ `kind: body`、2 件目は `loc` を持たない'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -672,9 +674,9 @@ constraints:
   - item: 案の選択
     constraint: 同じ検討事項への案の選択はレビュー中に 1 件だけ持つ。選び直しは『レビュー中のコメントの書き換え』、取り消しは『レビュー中のコメントの削除』で行う。案の選択を溜めても下書き（`drafts.yaml`）は削除しない
 refs:
-  - to: DATA-1121-16
+  - to: DATA-1121-17
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『レビュー中のコメント』のキーを確認する場合
   - to: SC-489-47
     type: references
     when: 『項目へコメントする』のシナリオの流れを確認する場合

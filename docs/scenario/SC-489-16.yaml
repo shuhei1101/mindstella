@@ -201,9 +201,11 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文に `![動画](../files/clip.mp4)`・`![無い動画](../files/missing.mp4)`
+        notes: 本文に `![動画](../files/clip.mp4)` と `![無い動画](../files/missing.mp4)` を持つ
       - name: 記録の補足
-        description: '`![外の画像](https://example.com/a.png)` を持ち、`files/clip.mp4` だけを配置する'
+        description: 本文に `![外の画像](https://example.com/a.png)` を持つ
+      - name: 記録の補足 2
+        description: 配置するファイルは `files/clip.mp4` だけ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -260,10 +262,10 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 外部の資料
-        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1 と、ext・develop
-        notes: '`content/scripts/s2.mark.md` を登録した資料 A-2'
+        description: 資料 A-1 は、ext・develop・`content/scripts/s1.mark.md` を登録したもの
       - name: 外部の資料の補足
-        description: 登録した後に、ext の develop から `content/scripts/s2.mark.md` を削除して commit する
+        description: 資料 A-2 は、ext・develop・`content/scripts/s2.mark.md` を登録したもの
+        notes: 登録した後に、ext の develop から `content/scripts/s2.mark.md` を削除して commit する
     flow: |-
       <!-- map -->
 

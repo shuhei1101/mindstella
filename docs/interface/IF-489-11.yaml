@@ -74,10 +74,13 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 'オープンのスレッド TH-1 が、`published_values` の要約 `案の相談`・`published: false` の AI の書き込む'
-        notes: 'AI がクローズにした `published: false` の状態の記録を持つ'
+        description: 'オープンのスレッド TH-1 は、AI の `published: false` の書き込みを持つ'
       - name: make_workspaceの補足
-        description: 'AI が作成した TH-2 が `published: false` のワークスペース'
+        description: TH-1 の `published_values` の要約は `案の相談`
+      - name: make_workspaceの補足 2
+        description: 'TH-1 は、AI がクローズにした `published: false` の状態の記録を持つ'
+      - name: make_workspaceの補足 3
+        description: 'AI が作成したスレッド TH-2 は `published: false`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -101,8 +104,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: オープンのスレッド TH-1〜TH-4 を持つワークスペース
-        notes: TH-1 は AI が理由つきで残して公開済み、TH-2 は AI が残して公開していない（`keep.published` が `false`）
       - name: make_workspaceの補足
+        description: TH-1 は AI が理由つきで残して公開済み、TH-2 は AI が残して公開していない（`keep.published` が `false`）
+      - name: make_workspaceの補足 2
         description: TH-3 は利用者が残した後に AI が返信して公開済み、TH-4 は利用者が残した後に AI が返信して、返信を公開していない
     flow: |-
       <!-- map -->

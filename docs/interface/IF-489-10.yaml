@@ -268,9 +268,12 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: オープンのスレッド 3 件を持つワークスペース。TH-1 は利用者の `了解`（TH-1-1。AI の既読で、取り込んでいない）
-        notes: 'TH-2 は利用者の書き込み（取り込み済み）と利用者が未読の AI の返信 TH-2-2'
+        description: オープンのスレッド 3 件を持つワークスペース
       - name: make_workspaceの補足
+        description: TH-1 は利用者の `了解`（TH-1-1。AI の既読で、取り込んでいない）
+      - name: make_workspaceの補足 2
+        description: TH-2 は利用者の書き込み（取り込み済み）と利用者が未読の AI の返信 TH-2-2
+      - name: make_workspaceの補足 3
         description: TH-3 は利用者の書き込み TH-3-1（AI の未読で、取り込んでいない）だけを持つ
         notes: '`items` は TH-1・TH-2・TH-3・TH-9 の順で、どれも `status` が `closed`・`take` が `true`'
     flow: |-
@@ -334,10 +337,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース
-        notes: オープンのスレッド TH-1、クローズのスレッド TH-2、取り込んでいない利用者の書き込み TH-3-1 を持つオープンのスレッド TH-3
+        description: 'ワークスペースの内容: オープンのスレッド TH-1、クローズのスレッド TH-2'
       - name: make_workspaceの補足
-        description: どれも `status` が `keep` で、TH-1 だけ `reason` を指定しない
+        description: 'ワークスペースの内容: 取り込んでいない利用者の書き込み TH-3-1 を持つオープンのスレッド TH-3'
+        notes: どれも `status` が `keep` で、TH-1 だけ `reason` を指定しない
     flow: |-
       <!-- map -->
 
@@ -386,10 +389,12 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース。`feedback_check.enabled` が真'
-        notes: '既読で取り込んでいない利用者の書き込みを持つオープンのスレッド TH-1 と、`pending` の書き込みを持つクローズのスレッド TH-2'
+        description: '`feedback_check.enabled` が真のワークスペース'
       - name: make_workspaceの補足
-        description: '`items` はどちらも `status` が `closed`、`take` が真、`feedback` が `none`'
+        description: オープンのスレッド TH-1 は、既読で取り込んでいない利用者の書き込みを持つ
+      - name: make_workspaceの補足 2
+        description: クローズのスレッド TH-2 は、`pending` の書き込みを持つ
+        notes: '`items` はどちらも `status` が `closed`、`take` が真、`feedback` が `none`'
     flow: |-
       <!-- map -->
 

@@ -21,5 +21,5 @@ lifecycle:
 notes:
   補足: |-
     MindStella のセッションのペインで動かしたコマンド（claude-balancer か Claude Code）が終わった際に、
-    コマンドを包んだシェルが書き出す終了コード（モジュール構成『sessions.py』の `wrap_exit_record`）。
+    コマンドを包んだシェルが書き出す終了コード（`sessions.py` の `wrap_exit_record`）。
     起動のたびに前回のファイルを削除し、起動を待つ間にペインが終わった際の理由（アカウントを借りられない・起動の失敗）の判定にのみ使用する。手で書き換えない

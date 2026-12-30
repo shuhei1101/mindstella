@@ -144,9 +144,9 @@ scenarios:
         description: 'タスク T-1（状態: 未着手）、T-2（状態: 完了）、T-3（状態: 進行中）と、検討事項 D-1'
       - name: 配信
         description: 記録を配っているサーバーと、そのプレビューの URL。ブラウザのタブの保存領域（sessionStorage）は空
-        notes: '端末の保存領域（localStorage）には、前のバージョンが残したタスクの画面の絞り込みの条件（状態 = 進行中）がある'
       - name: 配信の補足
-        description: '`mindmap-preview` のキーの `filters` に `{tasks: {status: [進行中]}}` を書いておく'
+        description: 端末の保存領域（localStorage）には、前のバージョンが残したタスクの画面の絞り込みの条件（状態 = 進行中）がある
+        notes: '`mindmap-preview` のキーの `filters` に `{tasks: {status: [進行中]}}` を書いておく'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -286,10 +286,12 @@ scenarios:
         description: 'タスク T-1（状態: 未着手・タグ: 画面）、T-2（状態: 未着手・タグ: 画面・廃止）、T-3（状態: 完了・タグ: 画面）、T-4'
         notes: '状態: 未着手・タグ: データ'
       - name: プリセット
-        description: 設定のプリセット「画面の設計」（タグ「画面」を持ち「廃止」を持たない。並び順 1）・「廃止する画面」（タグ「画面」と「廃止」を両方持つ。並び順 2）・「通知」
-        notes: タグ「通知」を持つ。並び順 3。該当する件数 0
+        description: 'プリセット「画面の設計」: タグ「画面」を持ち「廃止」を持たない。並び順 1'
       - name: プリセットの補足
-        description: 単一ユースケース『絞り込みのプリセットを作る』のツールで作る
+        description: 'プリセット「廃止する画面」: タグ「画面」と「廃止」を両方持つ。並び順 2'
+      - name: プリセットの補足 2
+        description: 'プリセット「通知」: タグ「通知」を持つ。並び順 3。該当する件数 0'
+        notes: 単一ユースケース『絞り込みのプリセットを作る』のツールで作る
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -434,10 +436,11 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 調査 R-1（作成 2026-11-01 10:00・更新 2026-11-20 10:00）
-        notes: R-2（作成 2026-11-10 10:00・更新 2026-11-11 10:00）
+        description: '調査 R-1: 作成 2026-11-01 10:00・更新 2026-11-20 10:00'
       - name: 記録の補足
-        description: R-3（作成 2026-11-05 10:00・更新 2026-11-15 10:00）
+        description: '調査 R-2: 作成 2026-11-10 10:00・更新 2026-11-11 10:00'
+      - name: 記録の補足 2
+        description: '調査 R-3: 作成 2026-11-05 10:00・更新 2026-11-15 10:00'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-

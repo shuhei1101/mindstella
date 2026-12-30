@@ -110,9 +110,9 @@ flows:
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: '`session.json` が `running` で、`pane` のペインが無い'
-        notes: 同じ tmux のサーバーにほかのセッションが 1 つ以上ある
+        notes: 同じ tmux のサーバーに、ほかのセッションが 1 つ以上ある
       - name: ワークスペースの補足
-        description: 無いペインを指した `display-message` が終了コード 0 で空の出力を返却する条件
+        description: 無いペインを指した `display-message` が、終了コード 0 で空の出力を返却する条件に該当する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -165,9 +165,12 @@ refs:
   - to: IF-597-1
     type: references
     when: 『状態の取得』の入出力とフローを確認する場合
-  - to: DATA-1121-33
+  - to: DATA-1121-30
     type: references
-    when: 『変更の検知の前回の中身』のキーを確認する場合
+    when: 『MindStella のセッション』のキーを確認する場合
+  - to: DATA-1121-38
+    type: references
+    when: 『アカウントの指定』のキーを確認する場合
 callers:
   - SC-531-2#
 test_file: tests/integration/server/test_list_sessions.py

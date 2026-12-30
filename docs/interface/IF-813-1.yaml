@@ -159,10 +159,13 @@ flows:
         description: なし。project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ
         notes: 外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する
       - name: 外部の配信元
-        description: Git の配信元 ext。ブランチ develop に名前「台本 1」の `content/scripts/s1.mark.md` を持つ
-        notes: 配信元の設定の `direct_commit.branch` が develop で、develop のワークツリーがある
+        description: Git の配信元 ext
       - name: 外部の配信元の補足
-        description: 端末の設定の `sources[].direct_commit.scope` がテストのワークスペースのフォルダを含む
+        description: ブランチ develop に、名前「台本 1」の `content/scripts/s1.mark.md` を持つ
+      - name: 外部の配信元の補足 2
+        description: 配信元の設定の `direct_commit.branch` は develop で、develop のワークツリーがある
+      - name: 外部の配信元の補足 3
+        description: 端末の設定の `sources[].direct_commit.scope` は、テストのワークスペースのフォルダを含む
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース W1 と、資料を持たないワークスペース W2
     flow: |-
@@ -323,13 +326,16 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 外部の配信元
-        description: '正常系の ext に、ブランチ develop の 1 ファイル 1 文書の YAML の文書 `content/prompts/p1.yaml`を追加する'
-        notes: '名前「プロンプト 1」。この文書の種類は配信元の設定の `converters[]` を指す'
+        description: 正常系の ext の develop に、YAML の文書を追加する
       - name: 外部の配信元の補足
-        description: '`direct_commit.kinds[]` にあって `body: false` を持たない'
-        notes: 端末の設定の `sources[].direct_commit` がテストのワークスペースのフォルダからこの種類を許可している
-      - name: 外部の配信元の補足（2）
-        description: '文書の取得の応答は `body: null`・`markdown` が文字列・`content` がファイルの本文'
+        description: 追加する文書は、1 ファイル 1 文書の `content/prompts/p1.yaml`（名前「プロンプト 1」）
+      - name: 外部の配信元の補足 2
+        description: この文書の種類は、配信元の設定の `converters[]` を指す
+      - name: 外部の配信元の補足 3
+        description: 'この文書の種類は、`direct_commit.kinds[]` にあって `body: false` を持たない'
+      - name: 外部の配信元の補足 4
+        description: 端末の設定の `sources[].direct_commit` が、テストのワークスペースのフォルダからこの種類を許可している
+        notes: '文書の取得の応答は `body: null`・`markdown` が文字列・`content` がファイルの本文'
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
     flow: |-
@@ -362,9 +368,9 @@ flows:
         description: 正常系と同じ
       - name: 外部の配信元
         description: 正常系の ext に、ブランチ develop の YAML の文書 `content/data/d1.yaml` を追加する
-        notes: 'この文書の種類は配信元の設定の `converters[]` を指さない'
       - name: 外部の配信元の補足
-        description: '文書の取得の応答は `body: null`・`markdown: null`'
+        description: この文書の種類は配信元の設定の `converters[]` を指さない
+        notes: '文書の取得の応答は `body: null`・`markdown: null`'
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
     flow: |-

@@ -132,9 +132,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ）
       - name: make_workspace
         description: 本文を Markdown で持つ資料 A-1 と、本文を HTML で持つ資料 A-2 を持つワークスペース
-        notes: 'A-2 の本文は 1 行目が `<!doctype html>`、2 行目が `<style>p { color: red; }</style>`'
+        notes: 'A-2 の本文の 1 行目は `<!doctype html>`、2 行目は `<style>p { color: red; }</style>`'
       - name: make_workspaceの補足
-        description: 3・4 行目にまたがる開きタグ `<p\n  class="lead">一覧の画面</p>`
+        description: A-2 の本文の 3・4 行目は、2 行にまたがる開きタグ `<p\n class="lead">一覧の画面</p>`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -159,13 +159,16 @@ flows:
     summary: 設定が `latest` のとき、`dist-tags.develop` が指すバージョンを `mdmark_ref` に返す
     setup:
       - name: Mock
-        description: npm registry と jsDelivr の基点の URL を偽のサーバーに向けて MCP サーバーを立てる
-        notes: '`sitecustomize` で差し替え、偽のサーバーは空きポートで待ち受ける'
+        description: 常駐サーバーの npm registry と jsDelivr の基点の URL を、偽のサーバーに向けて MCP サーバーを立てる
       - name: Mockの補足
-        description: '`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ'
-        notes: 偽の npm registry は `dist-tags.develop` を返し、受けた要求の数を数える
-      - name: Mockの補足（2）
-        description: 値は `0.15.0-develop.g1bfec6d`。偽の jsDelivr はその `dist/index.js` に 200 を返す
+        description: 基点の URL は `sitecustomize` で差し替え、偽のサーバーは空きポートで待ち受ける
+      - name: Mockの補足 2
+        description: '`preview_url` が返した URL へ、HTTP のクライアントでつなぐ'
+        notes: 偽の npm registry は、mdmark の `dist-tags.develop` に `0.15.0-develop.g1bfec6d` を返す
+      - name: Mockの補足 3
+        description: 偽の npm registry は、受けた要求の数を数える
+      - name: Mockの補足 4
+        description: 偽の jsDelivr は、`0.15.0-develop.g1bfec6d` の `dist/index.js` に 200 を返す
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `latest` のワークスペース
         notes: 続けて 2 回 GET する
@@ -219,10 +222,13 @@ flows:
     summary: 設定がタグのときは、npm registry に問い合わせずに `v` を除いたバージョンを返す
     setup:
       - name: Mock
-        description: npm registry の基点の URL を偽のサーバーに向けて MCP サーバーを立てる
-        notes: '`sitecustomize` で差し替える。偽のサーバーは空きポートで待ち受け、受けた要求の数を数える'
+        description: 常駐サーバーの npm registry の基点の URL を、偽のサーバーに向けて MCP サーバーを立てる
       - name: Mockの補足
-        description: '`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ'
+        description: 基点の URL は `sitecustomize` で差し替える
+      - name: Mockの補足 2
+        description: 偽のサーバーは空きポートで待ち受け、受けた要求の数を数える
+      - name: Mockの補足 3
+        description: '`preview_url` が返した URL へ、HTTP のクライアントでつなぐ'
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `v0.17.0` のワークスペース
     flow: |-
@@ -244,9 +250,10 @@ flows:
     setup:
       - name: Mock
         description: 常駐サーバーの npm registry と jsDelivr の基点の URL を、`sitecustomize` で偽のサーバーに向ける
-        notes: 偽の npm registry は `dist-tags.develop` に `0.15.0-develop.g1bfec6d` を返す
       - name: Mockの補足
-        description: 偽の jsDelivr はそのバージョンの `dist/index.js` に 403 を返す
+        description: 偽の npm registry は、`dist-tags.develop` に `0.15.0-develop.g1bfec6d` を返す
+      - name: Mockの補足 2
+        description: 偽の jsDelivr は、`0.15.0-develop.g1bfec6d` の `dist/index.js` に 403 を返す
       - name: make_workspace
         description: 設定の `mdmark` を持たないワークスペース
     flow: |-
@@ -529,10 +536,11 @@ flows:
     summary: '`unreachable` を含む応答は保持せず、ワークスペースを書き換えなくても次の取得で外部の資料を取り直す'
     setup:
       - name: Mock
-        description: なし。MCP サーバーを起動し、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
-        notes: 外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する
+        description: なし（MCP サーバーを起動し、`preview_url` が返した URL へ HTTP のクライアントでつなぐ）
       - name: Mockの補足
-        description: 1 回目は project-index を止めておき、1 回目の後に起動する
+        description: 外部の配信元は、一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する
+      - name: Mockの補足 2
+        description: 1 回目の取得では project-index を止めておき、1 回目の後に起動する
       - name: 外部の配信元
         description: Git の配信元 ext
         notes: ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
@@ -564,10 +572,12 @@ flows:
       - name: Mock
         description: 正常系（外部の資料）と同じ
       - name: 外部の配信元
-        description: 正常系（外部の資料）の ext の develop に、YAML の文書を追加する。1 ファイル 1 文書の `content/prompts/p1.yaml`
-        notes: 'この文書の種類は配信元の設定の `converters[]` を指し、develop への直コミットを許可する'
+        description: 正常系（外部の資料）の ext の develop に、YAML の文書を追加する
       - name: 外部の配信元の補足
-        description: '文書の取得の応答は `body: null`・`markdown` が文字列'
+        description: 追加する文書は、1 ファイル 1 文書の `content/prompts/p1.yaml`
+      - name: 外部の配信元の補足 2
+        description: この文書の種類は配信元の設定の `converters[]` を指し、develop への直コミットを許可する
+        notes: '文書の取得の応答は `body: null`・`markdown` が文字列'
       - name: make_workspace
         description: ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 を持つワークスペース
     flow: |-
@@ -593,9 +603,9 @@ flows:
         description: 正常系（外部の資料）と同じ
       - name: 外部の配信元
         description: 正常系（変換で表示する外部の資料）の ext で、種類の変換のスクリプトを終了コード 1 で終わるスクリプトに置き換える
-        notes: '文書の取得の応答は `body: null`・`markdown: null`・`conversionError` がオブジェクト'
+        notes: '文書の取得の応答は `body: null`・`markdown: null` で、`conversionError` がオブジェクト'
       - name: 外部の配信元の補足
-        description: '`detail` に終了コードと標準エラー'
+        description: '`conversionError` の `detail` に終了コードと標準エラー'
       - name: make_workspace
         description: 正常系（変換で表示する外部の資料）と同じ
     flow: |-
@@ -620,13 +630,14 @@ flows:
     summary: 設定が `v0.16.0` 以前のタグの場合は、`latest` と同じバージョンを `mdmark_ref` に返却する
     setup:
       - name: Mock
-        description: npm registry と jsDelivr の基点の URL を偽のサーバーに向けて MCP サーバーを起動する
-        notes: '`sitecustomize` で差し替え、偽のサーバーは空きポートで待ち受ける'
+        description: 常駐サーバーの npm registry と jsDelivr の基点の URL を、偽のサーバーに向けて MCP サーバーを起動する
       - name: Mockの補足
-        description: '`preview_url` を呼び、返却された URL へ HTTP のクライアントでつなぐ'
-        notes: 偽の npm registry は mdmark の `dist-tags.develop` に `0.15.0-develop.g1bfec6d` を返却する
-      - name: Mockの補足（2）
-        description: 偽の jsDelivr はそのバージョンの `dist/index.js` に 200 を返却する
+        description: 基点の URL は `sitecustomize` で差し替え、偽のサーバーは空きポートで待ち受ける
+      - name: Mockの補足 2
+        description: '`preview_url` が返却した URL へ、HTTP のクライアントでつなぐ'
+        notes: 偽の npm registry は、mdmark の `dist-tags.develop` に `0.15.0-develop.g1bfec6d` を返却する
+      - name: Mockの補足 3
+        description: 偽の jsDelivr は、`0.15.0-develop.g1bfec6d` の `dist/index.js` に 200 を返却する
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` を `v0.16.0` に直接書き換えたワークスペース
     flow: |-
@@ -654,9 +665,9 @@ flows:
         description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 検討事項 D-1 とタスク T-1 を持つワークスペース
-        notes: 1 回目の取得の後に `tasks.yaml` の T-1 の `status` をスキーマに無い値へ書き換え、2 回目の取得の後に 1 回目と同じ中身へ戻す
+        notes: 1 回目の取得の後に `tasks.yaml` の T-1 の `status` をスキーマに無い値へ書き換える
       - name: make_workspaceの補足
-        description: 3 回目の取得の後に T-1 の `title` を書き換える
+        description: 2 回目の取得の後に 1 回目と同じ中身へ戻し、3 回目の取得の後に T-1 の `title` を書き換える
     flow: |-
       <!-- map -->
 
@@ -689,9 +700,12 @@ flows:
     summary: 問い合わせが終わらなければ、記録の取得を待たせずに `develop` を返し、終わった後の取得で新しいバージョンを返す
     setup:
       - name: Mock
-        description: 常駐サーバーの npm registry の基点の URL を、要求を受けてから合図まで応答しない偽のサーバーに向けて MCP サーバーを立てる
-        notes: '`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ'
+        description: 常駐サーバーの npm registry の基点の URL を、偽のサーバーに向けて MCP サーバーを立てる
       - name: Mockの補足
+        description: 偽のサーバーは、要求を受けてから合図まで応答しない
+      - name: Mockの補足 2
+        description: '`preview_url` が返した URL へ、HTTP のクライアントでつなぐ'
+      - name: Mockの補足 3
         description: '`sitecustomize` で、結果を待つ上限の既定値を 1 秒に差し替える'
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `latest` のワークスペース

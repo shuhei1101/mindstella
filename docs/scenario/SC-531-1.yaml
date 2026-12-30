@@ -7,10 +7,15 @@ scenarios:
     description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）・claude-balancer
     notes: '`exec` で空いたアカウントを選んだことを記録する'
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: project-index
     description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
     notes: ワークスペースの行はまだ無く、`expectedVersion` の無い行の追加を 400 で拒否する
@@ -71,10 +76,15 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: project-index
     description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
   - name: ワークスペース
@@ -111,10 +121,15 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: ワークスペース
     description: 指定したフォルダにワークスペースの記録と配信元の行があり、状態のフォルダの ID の一覧と、追加の MCP・プラグイン・追加のシステムプロンプトの記録がある
   - name: 依頼
@@ -139,10 +154,15 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: project-index
     description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
   - name: ワークスペース
@@ -174,10 +194,15 @@ scenarios:
   - name: Mock
     description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: 端末
     description: PATH に claude-balancer が無い
   - name: ワークスペース
@@ -216,10 +241,15 @@ scenarios:
   - name: Mock
     description: なし（2 つ目の MindStella のセッションを起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: ワークスペース
     description: 指定したワークスペースで、MindStella のセッションが起動している
   flow: |-
@@ -242,10 +272,15 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: ワークスペース
     description: クローズしたワークスペース
   flow: |-
@@ -267,10 +302,15 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: 依頼
     description: フォルダが、許可するフォルダの外にある
   flow: |-
@@ -290,10 +330,15 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: 依頼
     description: 追加の MCP の定義が `--mcp-config` に渡す JSON の形式でない
     notes: またはサーバーの名前がユーザー配下の `mindstella`・`project-index` と重なる
@@ -314,10 +359,15 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: 依頼
     description: プラグインのフォルダが無い、またはフォルダに `.claude-plugin/plugin.json` が無いか壊れている
   flow: |-
@@ -337,10 +387,15 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: project-index
     description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
   - name: 進め方の文書
@@ -367,10 +422,15 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: project-index
     description: 配信元の行の単位の API がエラーを返す
   flow: |-
@@ -399,10 +459,15 @@ scenarios:
   - name: Mock
     description: claude-balancer（全てのアカウントが利用の上限に達していて、`exec` がエラーで終わる）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: ワークスペース
     description: 作成済みで、MindStella のセッションが無い
   flow: |-
@@ -429,10 +494,15 @@ scenarios:
   - name: Mock
     description: Claude Code のセッション（tmux では起動するが、上限の時間までに SessionStart のフックを呼ばない）
   - name: 常駐サーバー
-    description: 起動している。`PROJECT_INDEX_PORT` はテストの project-index、`XDG_STATE_HOME` は一時フォルダを指す
-    notes: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイル
+    description: 起動している
   - name: 常駐サーバーの補足
-    description: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index を指す
+  - name: 常駐サーバーの補足 2
+    description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足 3
+    description: テストの project-index が返すグローバルの設定のファイルは、テストごとの一時ファイル
+  - name: 常駐サーバーの補足 4
+    description: 許可するフォルダ（`mindstella.allowed_dirs`）は、テストごとの一時フォルダ
   - name: ワークスペース
     description: 作成済みで、MindStella のセッションが無い
   flow: |-
@@ -519,9 +589,9 @@ scenarios:
     description: 正常シナリオと同じ
   - name: ワークスペース
     description: 設定にワークスペースの ID を持つ記録を、前のフォルダから指定したフォルダへ移している
-    notes: その ID の配信元の行と状態のフォルダの記録があり、行の配信の設定と作業範囲は前のフォルダを指す
   - name: ワークスペースの補足
-    description: 前のフォルダには記録が無い
+    description: 移した記録の ID の配信元の行と状態のフォルダの記録があり、行の配信の設定と作業範囲は前のフォルダを指す
+    notes: 前のフォルダには記録が無い
   flow: |-
     ```mermaid
     sequenceDiagram

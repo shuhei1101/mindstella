@@ -208,6 +208,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
     }
     latestRef.current.onOpen({ id: key, order: latestRef.current.orders.get(key) ?? [key] });
   }, [latestRef]);
+  // mdmark（v0.17.0）は、ボードのスクロールする要素を公開していないため、class 名で探す
   // スクロール領域は `<mdmark-view>` が描いた中にあるため、描かれてから ref を付ける。表・カードと同じ ref を使用するため、
   // 切り替えた先の要素が ref へ引き渡される前に解除する（useEffect の後片付けは、引き渡しの後になる）
   useLayoutEffect(() => {

@@ -61,10 +61,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。直下の CLAUDE.local.md に決まり R1、直下の CLAUDE.md が指すワークスペースルールの原本に決まり R2
-        notes: '上のフォルダの CLAUDE.md が指す原本に決まり R3'
+        description: 'ワークスペースの内容: 直下の CLAUDE.local.md に決まり R1、直下の CLAUDE.md が指すワークスペースルールの原本に決まり R2'
       - name: make_workspaceの補足
-        description: '`parametrize` で `id` を分ける。`local` / `workspace` / 一覧から取得した、上のフォルダのファイルの `id`'
+        description: 'ワークスペースの内容: 上のフォルダの CLAUDE.md が指す原本に決まり R3'
+        notes: '`parametrize` で `id` を分ける。`local` / `workspace` / 一覧から取得した、上のフォルダのファイルの `id`'
     flow: |-
       <!-- map -->
 
@@ -191,9 +191,15 @@ refs:
   - to: IF-1082-1
     type: references
     when: 『適用されている CLAUDE.md の一覧』の入出力とフローを確認する場合
-  - to: DATA-1121-16
+  - to: DATA-1121-26
     type: references
-    when: 『記録のスキーマ』のキーを確認する場合
+    when: 『ワークスペースルール』のキーを確認する場合
+  - to: DATA-1121-27
+    type: references
+    when: 『ローカルルール』のキーを確認する場合
+  - to: DATA-1121-28
+    type: references
+    when: 『ワークスペースの直下以外の CLAUDE.md』のキーを確認する場合
   - to: SC-797-1
     type: references
     when: 『画面でルールを参照・編集する』のシナリオの流れを確認する場合

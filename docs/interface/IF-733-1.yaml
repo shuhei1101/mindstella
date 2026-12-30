@@ -269,11 +269,14 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
-        description: 'ペインとプロセスがある `status: running` の `session.json` と、`background_tasks` 1 件'
-        notes: '`session_crons` 2 件（`next_at` がある / `null`）を持つ `response.json`'
+        description: 'ペインとプロセスがある `status: running` の `session.json` を持つ'
       - name: ワークスペースの補足
-        description: '`parametrize` で次の場合を分ける。`responding` が偽 / `responding` が真'
-        notes: '`responding` が偽で `response.json` の `session` が違う'
+        description: '`response.json` は、`background_tasks` 1 件と `session_crons` 2 件を持つ'
+      - name: ワークスペースの補足 2
+        description: '`session_crons` の `next_at` は、1 件が日時、もう 1 件が `null`'
+        notes: '`parametrize` の場合: `responding` が偽 / `responding` が真'
+      - name: ワークスペースの補足 3
+        description: '`parametrize` の場合: `responding` が偽で `response.json` の `session` が違う'
     flow: |-
       <!-- map -->
 
@@ -301,9 +304,11 @@ flows:
         description: 正常系と同じ
       - name: ワークスペース
         description: 'ペインとプロセスがある `status: running` の `session.json` と、`input-watch.json`'
-        notes: '`parametrize` で次の場合を分ける。`responding` が偽で `notifications` に `unidentified` がある'
+        notes: '`parametrize` の場合: `responding` が偽で `notifications` に `unidentified` がある'
       - name: ワークスペースの補足
-        description: '`responding` が真で `unidentified` がある / `responding` が偽で `draft` のみがある'
+        description: '`parametrize` の場合: `responding` が真で `unidentified` がある'
+      - name: ワークスペースの補足 2
+        description: '`parametrize` の場合: `responding` が偽で `draft` のみがある'
     flow: |-
       <!-- map -->
 
@@ -330,9 +335,12 @@ refs:
   - to: IF-489-44
     type: references
     when: 『書き換えの通知』の入出力とフローを確認する場合
-  - to: DATA-1121-33
+  - to: DATA-1121-30
     type: references
-    when: 『変更の検知の前回の中身』のキーを確認する場合
+    when: 『MindStella のセッション』のキーを確認する場合
+  - to: DATA-1121-43
+    type: references
+    when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
   - to: IF-582-1
     type: references
     when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合

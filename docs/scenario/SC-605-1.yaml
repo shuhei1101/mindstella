@@ -36,18 +36,21 @@ scenarios:
         description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント。受けた要求を記録して 200 を返却する）
         notes: tmux のペインと Claude Code のプロセスは、テストが起動した tmux のセッションと子プロセスで作る
       - name: 常駐サーバー
-        description: まだ起動していない。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-        notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index
+        description: まだ起動していない
       - name: 常駐サーバーの補足
-        description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
+        description: 状態のフォルダ（`XDG_STATE_HOME`）は、テストごとの一時フォルダ
+      - name: 常駐サーバーの補足 2
+        description: project-index の接続先（`PROJECT_INDEX_PORT`）は、テストの project-index
+      - name: 常駐サーバーの補足 3
+        description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` は、エンドポイントの URL を記載した一時ファイル'
       - name: project-index
         description: テストごとに起動した project-index。グローバルの設定のファイル（一時ファイル）に、ワークスペース A・B の行
         notes: 今のプラグインの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行がある
       - name: 状態
         description: ID の一覧に A・B がある。A の MindStella のセッションは `running` で、ペインと Claude Code のプロセスがある
-        notes: B の MindStella のセッションは `running` でペインが無い
       - name: 状態の補足
-        description: 前の常駐サーバーの間に B の MindStella のセッションが落ち、A は同じ tmux のサーバーで動き続けている場合に該当する
+        description: B の MindStella のセッションは `running` でペインが無い
+        notes: 前の常駐サーバーの間に B の MindStella のセッションが落ち、A は同じ tmux のサーバーで動き続けている場合に該当する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -85,9 +88,9 @@ scenarios:
         description: 正常シナリオと同じ。グローバルの設定のファイルには、ワークスペースでない配信元の行も 1 行ある
       - name: 状態
         description: 状態のフォルダに `workspaces.yaml` が無い。A・B の `workspaces/{ID}/` は残っている
-        notes: B の `session.json` は `running` でペインが無い
       - name: 状態の補足
-        description: 利用者が状態のフォルダの ID の一覧を削除した場合に該当する（D-323）
+        description: B の `session.json` は `running` でペインが無い
+        notes: 利用者が状態のフォルダの ID の一覧を削除した場合に該当する（D-323）
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -225,9 +228,9 @@ scenarios:
         description: なし（Claude Code を起動しない）
       - name: 常駐サーバー
         description: 正常シナリオと同じ
-        notes: ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定せず、`MINDSTELLA_ISOLATED` を `1` にする
       - name: 常駐サーバーの補足
-        description: 反映作業・検証のスクリプトが、一時の状態のフォルダで本物の project-index につないで起動する場合に該当する
+        description: ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定せず、`MINDSTELLA_ISOLATED` を `1` にする
+        notes: 反映作業・検証のスクリプトが、一時の状態のフォルダで本物の project-index につないで起動する場合に該当する
       - name: project-index
         description: 正常シナリオと同じ。ただし `mindstella-agent-flows` の行の `config` は、起動する常駐サーバー
         notes: 別のプラグインのフォルダの `agent-flows/project-index.yaml` を指す
@@ -268,9 +271,9 @@ scenarios:
         description: 正常シナリオと同じ（ワークスペース A・B の行がある）
       - name: 状態
         description: 状態のフォルダの `workspaces.yaml` の ID が A・B。ワークスペース A・B のフォルダには `README.md` がある
-        notes: A・B の `.mindstella/mindstella-version.ini` の 2 行目は、そのバージョンの手順の数より小さい
       - name: 状態の補足
-        description: 反映作業・検証のスクリプトが、本物の状態のフォルダの `workspaces.yaml` を一時の状態のフォルダへ写して起動する場合に該当する
+        description: A・B の `.mindstella/mindstella-version.ini` の 2 行目は、そのバージョンの手順の数より小さい
+        notes: 反映作業・検証のスクリプトが、本物の状態のフォルダの `workspaces.yaml` を一時の状態のフォルダへ写して起動する場合に該当する
     flow: |-
       <!-- map -->
 
@@ -298,10 +301,14 @@ scenarios:
       - name: Mock
         description: なし（Claude Code を起動しない）
       - name: 常駐サーバー
-        description: 正常シナリオ（隔てた起動）と同じ。ただし `MINDSTELLA_PREVIEW_START_HOOK`
-        notes: '`MINDSTELLA_PREVIEW_STOP_HOOK` に、受けた引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンドを渡す'
+        description: 正常シナリオ（隔てた起動）と同じ
       - name: 常駐サーバーの補足
-        description: 利用者の Claude Code の設定の `env` のフックを、反映作業・検証のスクリプトが引き継いだ場合に該当する
+        description: ただし、開始と停止のフックに、引数を記録するコマンドを渡す
+      - name: 常駐サーバーの補足 2
+        description: 開始は `MINDSTELLA_PREVIEW_START_HOOK`、停止は `MINDSTELLA_PREVIEW_STOP_HOOK` で渡す
+      - name: 常駐サーバーの補足 3
+        description: コマンドは、受けた引数をテストの一時フォルダのファイルへ 1 行ずつ追記する
+        notes: 利用者の Claude Code の設定の `env` のフックを、反映作業・検証のスクリプトが引き継いだ場合に該当する
       - name: 状態
         description: 一時の状態のフォルダで作ったワークスペース C がある
     flow: |-
@@ -369,9 +376,9 @@ scenarios:
         description: 正常シナリオと同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
       - name: project-index
         description: 正常シナリオと同じ
-        notes: ただしワークスペース A の行の `config` は、A の `.mindstella/dev-docs.yaml`（ファイルは無い）を指す
       - name: project-indexの補足
-        description: A は今のバージョンの全ての手順を適用済みで、`.mindstella/project-index.yaml` を持つ
+        description: ただしワークスペース A の行の `config` は、A の `.mindstella/dev-docs.yaml`（ファイルは無い）を指す
+        notes: A は今のバージョンの全ての手順を適用済みで、`.mindstella/project-index.yaml` を持つ
       - name: 状態
         description: ID の一覧に A がある
     flow: |-
@@ -408,9 +415,11 @@ scenarios:
         notes: '`MINDSTELLA_PREVIEW_START_HOOK` に、受けた引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンドを指定する'
       - name: project-index
         description: 常駐サーバーが A・B を配り始めた時点では起動していない。その後に、`PROJECT_INDEX_PORT` のポートで起動する
-        notes: グローバルの設定のファイルには、ワークスペース A・B の行。更新の前のプラグインのフォルダを指す `mindstella-agent-flows` の行がある
       - name: project-indexの補足
-        description: 端末の再起動の後に、常駐サーバーが project-index より先に起動した場合に該当する
+        description: グローバルの設定のファイルに、ワークスペース A・B の行と、`mindstella-agent-flows` の行がある
+      - name: project-indexの補足 2
+        description: '`mindstella-agent-flows` の行は、更新の前のプラグインのフォルダを指す'
+        notes: 端末の再起動の後に、常駐サーバーが project-index より先に起動した場合に該当する
       - name: 状態
         description: ID の一覧に A・B がある。A・B のフォルダには記録がある
     flow: |-

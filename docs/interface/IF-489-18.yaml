@@ -53,9 +53,11 @@ flows:
       - *id001
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: リダイレクトを辿らずに `/w/{workspace}`・`/w/{workspace}/mindstella.html`
+        notes: リダイレクトを辿らずに、次の 3 つのパスを GET する
       - name: make_workspaceの補足
-        description: '`/w/{workspace}/spa/?tab=decisions&id=D-1` を GET する'
+        description: 'GET するパス: `/w/{workspace}`・`/w/{workspace}/mindstella.html`'
+      - name: make_workspaceの補足 2
+        description: 'GET するパス: `/w/{workspace}/spa/?tab=decisions&id=D-1`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -79,9 +81,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`Host: attacker.example:{ポート}` を付けて GET する'
+        notes: '`Host: attacker.example:{ポート}` を付けて、次の 2 つのパスを GET する'
       - name: make_workspaceの補足
-        description: 対象は `/w/{workspace}/` と `/w/{workspace}/assets/{名前}.js`
+        description: 'GET するパス: `/w/{workspace}/` と `/w/{workspace}/assets/{名前}.js`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -102,9 +104,11 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`/config.yaml` と、出力のフォルダの外を指す `/w/{workspace}/assets/../config.yaml`を GET する'
+        notes: '`/config.yaml` と、出力のフォルダの外を指すパスを GET する'
       - name: make_workspaceの補足
-        description: '`..` を正規化せずに送信する'
+        description: 出力のフォルダの外を指すパスは `/w/{workspace}/assets/../config.yaml`
+      - name: make_workspaceの補足 2
+        description: '`..` は正規化せずに送信する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -151,9 +155,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
       - name: make_workspace
         description: 作成を済ませたワークスペース A と、作成した後に『ワークスペースの削除』で削除したワークスペース B（フォルダは残す）
-        notes: '`/w/mindstella-unknown-000000/`・`/w/{B の ID}/`'
+        notes: 'GET するパス: `/w/mindstella-unknown-000000/`・`/w/{B の ID}/`'
       - name: make_workspaceの補足
-        description: '`/w/{B の ID}/api/records` を GET する'
+        description: 'GET するパス: `/w/{B の ID}/api/records`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -193,10 +197,13 @@ flows:
     summary: preview.public_url のホスト名を Host に持つ要求を受け付ける
     setup:
       - name: Mock
-        description: 'なし。ホームの設定に `preview.public_url: https://preview.example.test` を記載する'
-        notes: '`MINDSTELLA_ALLOWED_HOSTS` を空にして MCP サーバーを立て、`preview_url` を呼ぶ'
+        description: なし（実際のサーバーを使用する）
       - name: Mockの補足
-        description: '返った URL のパスへ `Host: preview.example.test` で HTTP のクライアントでつなぐ'
+        description: 'ホームの設定に `preview.public_url: https://preview.example.test` を記載する'
+      - name: Mockの補足 2
+        description: '`MINDSTELLA_ALLOWED_HOSTS` を空にして MCP サーバーを立て、`preview_url` を呼ぶ'
+      - name: Mockの補足 3
+        description: '次に、返った URL のパスへ `Host: preview.example.test` で HTTP のクライアントでつなぐ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -213,9 +220,12 @@ flows:
     summary: 起動時に配れなかったワークスペースを、`/w/{workspace}/` への要求を受けて配り始め、画面を返す
     setup:
       - name: Mock
-        description: project-index を偽のサーバーにする。MCP サーバーを立ててワークスペースを作成した後に止める
-        notes: グローバルの設定のファイル（`PROJECT_INDEX_CONFIG` の一時ファイル）を別の名前へ移してから同じポートで起動し直す
+        description: project-index を偽のサーバーにする
       - name: Mockの補足
+        description: MCP サーバーを立ててワークスペースを作成した後に止める
+      - name: Mockの補足 2
+        description: 次に、グローバルの設定のファイル（`PROJECT_INDEX_CONFIG` の一時ファイル）を別の名前へ移してから同じポートで起動し直す
+      - name: Mockの補足 3
         description: 起動した後にファイルを元の名前へ戻し、HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 作成を済ませたワークスペース A（検討事項 D-1 を持つ）

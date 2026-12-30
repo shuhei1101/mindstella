@@ -257,10 +257,11 @@ scenarios:
   - name: 正常シナリオ（子の Claude が終了する）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）と、Claude Code のセッション
-        notes: 起動元と、起動元の子の Claude の 2 つのプロセス
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）
       - name: Mockの補足
-        description: どちらも同じ環境変数を持ち、`clear`・`resume` 以外の理由の SessionEnd のフックを呼んで終わる
+        description: 'Claude Code のセッション: 起動元と、起動元の子の Claude の 2 つのプロセス'
+      - name: Mockの補足 2
+        description: 'Claude Code のセッション: どちらも同じ環境変数を持ち、`clear`・`resume` 以外の理由の SessionEnd のフックを呼んで終わる'
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース

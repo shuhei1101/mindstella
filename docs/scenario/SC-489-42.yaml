@@ -5,8 +5,9 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない。登録のサブコマンドを決めた引数で叩く
-        notes: Claude Code の CLI を、`plugin list --json` に決めた `installPath` を返す偽のコマンドに差し替える
       - name: Mockの補足
+        description: Claude Code の CLI を、`plugin list --json` に決めた `installPath` を返す偽のコマンドに差し替える
+      - name: Mockの補足 2
         description: '`installPath` のバージョンのフォルダの `bin/mindstella` を、受け取った引数をファイルに書く偽のスクリプトに差し替える'
         notes: 本物の起動スクリプトの先（依存の確認・常駐サーバーの起動・tmux）は『端末から起動する』が確かめる
       - name: ホームのフォルダ
@@ -146,9 +147,12 @@ scenarios:
   - name: 正常シナリオ（アカウントごとの alias を追加する）
     setup:
       - name: Mock
-        description: 正常シナリオと同じ。ただし偽の Claude Code は、受け取った `CLAUDE_CONFIG_DIR` ごとに別の `installPath` を返す
-        notes: 既定のアカウントと `~/.claude-sub1` で別のバージョンのフォルダ
+        description: 正常シナリオと同じ
       - name: Mockの補足
+        description: ただし偽の Claude Code は、受け取った `CLAUDE_CONFIG_DIR` ごとに別の `installPath` を返す
+      - name: Mockの補足 2
+        description: '`installPath` は、既定のアカウントと `~/.claude-sub1` で別のバージョンのフォルダ'
+      - name: Mockの補足 3
         description: どちらのフォルダの偽の起動スクリプトも、自分のフォルダ・受け取った引数・`CLAUDE_CONFIG_DIR` の値をファイルに書く
       - name: 登録済みのホーム
         description: 正常シナリオの登録（alias `mindstella`）を済ませたホームのフォルダ
