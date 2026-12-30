@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=schemas/files.schema.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/knowledge-files.schema.yaml
 files:
 - path: .claude-plugin/marketplace.json
   name: プラグインのマーケットプレイスの定義
@@ -356,21 +356,6 @@ files:
   tags:
   - topic:ルール
   - tool:rule-inject
-  visibility: internal
-- path: schemas/files.schema.yaml
-  name: 管理用の YAML のスキーマ
-  description: 管理用の YAML（files.yml）の行のキーと型を受け持ち、管理用の YAML の行のキーを確かめるときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:project-index
-  visibility: internal
-- path: schemas/pr-tasks.schema.yaml
-  name: PR ドキュメントのタスク一覧のスキーマ
-  description: PR ドキュメントのタスク一覧（docs/pr/{PR 番号}/tasks.yaml）の工程と状態のキーを受け持ち、タスク一覧を配信する行やそのキーを確認するときに参照する。
-  tags:
-  - topic:スキーマ
-  - topic:pr
-  - tool:project-index
   visibility: internal
 - path: tools/generate-css-types.mjs
   name: CSS Modules の型宣言の生成

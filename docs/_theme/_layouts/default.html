@@ -5,33 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% if page.title %}{{ page.title }} - {{ site.title }}{% else %}{{ site.title }}{% endif %}</title>
   <link rel="stylesheet" href="{{ '/assets/' | relative_url }}style.css">
+  <!-- 本文の見た目は mdmark の配布物のスタイルが持つ（本文を描く mdmark のスクリプトは app.js が読む） -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@{{ site.mdmark.version | default: 'develop' }}/dist/index.css">
   <!-- Mermaid は設計書の図の検査と同じ版に固定したものを読み、ダーク/ライトの切り替えに追従させるため app.js から初期化する（自動 start はしない） -->
   <script src="{{ '/assets/' | relative_url }}vendor/mermaid.min.js"></script>
-  <!-- markdown のコードブロックの中身を app.js で HTML へ変換し、差し込む前に無害化する -->
-  <script src="https://cdn.jsdelivr.net/npm/marked@18/lib/marked.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <script src="{{ '/assets/' | relative_url }}app.js" defer></script>
 </head>
-{% comment %} 上タブの並び（nav.project.yml の固有タブを from: project の位置へ差し込む） {% endcomment %}
+{% comment %} 上タブの並び（nav.project.yml の固有タブを from: project の位置へ差し込む。nav.yml と同じ名前のタブは重ねない） {% endcomment %}
+{% assign nav_names = site.data.nav.tabs | map: "name" %}
 {% assign all_tabs = "" | split: "," %}
 {% for tab in site.data.nav.tabs %}
   {% if tab.from == "project" %}
-    {% for ptab in site.data["nav.project"].tabs %}
-      {% assign all_tabs = all_tabs | push: ptab %}
+    {% for ptab in site.data.navproject.tabs %}
+      {% unless nav_names contains ptab.name %}
+        {% assign all_tabs = all_tabs | push: ptab %}
+      {% endunless %}
     {% endfor %}
   {% else %}
     {% assign all_tabs = all_tabs | push: tab %}
   {% endif %}
 {% endfor %}
-{% comment %} ページのパスの先頭の段が上タブの名前のどれかであるときだけ、そのタブを現在のタブにする（直下のページと pr/・mock/ などは空） {% endcomment %}
+{% comment %} nav.project.yml の pages にページのパスがあればその分類、tabs の page がページのパスならそのタブ、無ければページのパスの先頭の段が上タブの名前のどれかであるときのその名前を現在のタブにする（直下のページと pr/・mock/ などは空） {% endcomment %}
 {% assign tab_names = all_tabs | map: "name" %}
 {% assign data_tab = "" %}
+{% assign page_category = site.data.navproject.pages[page.path] %}
+{% for ptab in site.data.navproject.tabs %}
+  {% if ptab.page == page.path %}{% assign page_category = ptab.name %}{% endif %}
+{% endfor %}
 {% assign page_root = page.path | split: "/" | first %}
-{% if tab_names contains page_root %}
+{% if page_category and tab_names contains page_category %}
+  {% assign data_tab = page_category %}
+{% elsif tab_names contains page_root %}
   {% assign data_tab = page_root %}
 {% endif %}
 {% assign data_page = page.name | remove: ".md" | remove: ".html" %}
-
 <body
   data-site-root="{{ '/' | relative_url }}"
   data-page-path="{{ page.path }}"
@@ -40,6 +47,8 @@
   data-page="{{ data_page }}"
   data-issue-repo="{{ site.github.repository_nwo }}"
   data-issue-labels="{{ site.issue_form.labels | join: ',' }}"
+  data-mdmark-url="https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@{{ site.mdmark.version | default: 'develop' }}/dist/"
+  data-mdmark-config="{&#34;features&#34;: {&#34;back-to-top&#34;: false, &#34;mermaid&#34;: false, &#34;side-toc&#34;: false}, &#34;map&#34;: {&#34;kinds&#34;: {&#34;action&#34;: {&#34;icon&#34;: &#34;square-pen&#34;, &#34;label&#34;: &#34;アクション&#34;, &#34;shape&#34;: &#34;rounded&#34;}, &#34;data&#34;: {&#34;color&#34;: &#34;purple&#34;, &#34;icon&#34;: &#34;database&#34;, &#34;label&#34;: &#34;保存先&#34;, &#34;shape&#34;: &#34;rect&#34;}, &#34;external&#34;: {&#34;color&#34;: &#34;green&#34;, &#34;icon&#34;: &#34;globe&#34;, &#34;label&#34;: &#34;外部&#34;, &#34;shape&#34;: &#34;pill&#34;}, &#34;question&#34;: {&#34;color&#34;: &#34;orange&#34;, &#34;icon&#34;: &#34;circle-help&#34;, &#34;label&#34;: &#34;質問&#34;, &#34;shape&#34;: &#34;double&#34;}, &#34;result&#34;: {&#34;color&#34;: &#34;green&#34;, &#34;icon&#34;: &#34;flag&#34;, &#34;label&#34;: &#34;結果&#34;, &#34;shape&#34;: &#34;pill&#34;}, &#34;script&#34;: {&#34;icon&#34;: &#34;cog&#34;, &#34;label&#34;: &#34;処理&#34;, &#34;shape&#34;: &#34;rounded&#34;}, &#34;start&#34;: {&#34;color&#34;: &#34;blue&#34;, &#34;icon&#34;: &#34;play&#34;, &#34;label&#34;: &#34;開始&#34;, &#34;shape&#34;: &#34;pill&#34;}}, &#34;lines&#34;: {&#34;-.-&gt;&#34;: {&#34;dash&#34;: &#34;dashed&#34;, &#34;head&#34;: &#34;open&#34;}, &#34;==&gt;&#34;: {&#34;width&#34;: &#34;thick&#34;}}}}"
 >
   <!-- トップバー -->
   <header class="topbar">
@@ -70,8 +79,8 @@
   <div class="docs-layout">
     <main class="docs-main">
       <nav class="breadcrumb" data-breadcrumb></nav>
-      <article class="markdown-body">
-        {{ content }}
+      <article class="markdown-body"><textarea hidden data-mdmark-source>
+{{ page.content | xml_escape }}</textarea>
       </article>
     </main>
     <aside class="docs-toc" data-toc hidden></aside>

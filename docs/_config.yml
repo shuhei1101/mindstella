@@ -23,6 +23,11 @@ issue_form:
     - ドキュメントから起票
     - 確認:task-planner
 
+# 本文を描画する mdmark のバージョン（CDN から参照する。省くと develop の最新になる）
+# docs/_theme/assets/app.js の mount の呼び出し形式に対応するのは v0.15.0 まで
+mdmark:
+  version: v0.15.0
+
 # Markdown 処理（kramdown + GFM 互換）
 markdown: kramdown
 kramdown:
@@ -118,18 +123,26 @@ exclude:
   - node_modules
   # 公開ドキュメントの索引の起点（トップは index.md が持つ。include の **/README.md に当たらない直下だけを外す）
   - README.md
+  - agent/
   - architecture/
   - component/
   - config/
   - design-policy.mark.md
   - data/
   - external-api/
+  - glossary/
   - interface/
+  - launch/
   - library/
   - nonfunctional/
+  - rule/
   - scenario/
   - screen/
   - test-procedure/
   - pr/
   - mock/
   - generated/
+  # 文書の管理用の YAML
+  - index.yaml
+  - '**/index.yaml'
+  - '**/files.yml'

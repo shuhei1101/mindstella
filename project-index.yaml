@@ -258,7 +258,10 @@ documents:
     title: 公開ドキュメントの Markdown
     paths: ["docs/guide/files.yml"]
     exclude: ["*.yaml", README.md, はじめに.md, 使い方.md, リファレンス.md]
-    schema: schemas/files.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
     metadata:
@@ -268,7 +271,10 @@ documents:
     title: リポジトリの直下と docs/ の直下のファイル
     paths: ["files.yml"]
     exclude: [package-lock.json, LICENSE, "*.lock", "docs/_theme/assets/vendor/**", "docs/_theme/search.json", ".storybook-react/public/**"]
-    schema: schemas/files.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
     metadata:
@@ -277,38 +283,56 @@ documents:
     title: PR ドキュメントの Markdown
     paths: ["docs/pr/files.yml"]
     exclude: ["*.yaml", "*.log", "*.py", "*.sh", "*.png"]
-    schema: schemas/files.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: pr_tasks
     title: PR ドキュメントのタスク一覧
     paths: ["docs/pr/*/tasks.yaml"]
-    schema: schemas/pr-tasks.schema.yaml
+    schema:
+      source: ai-monitor
+      path: schemas/pr-tasks.schema.yaml
+      ref: 35f31504bee41fd940b50014314c205b091d910d
   - id: files_mock
     title: 画面のモックの目次
     paths: ["docs/mock/files.yml"]
     exclude: ["*.html", "*.css", "*.js", "*.png", "docs/mock/pages/*/*/**", "docs/mock/refs/*/**"]
-    schema: schemas/files.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: files_plugin
     title: プラグインのスキル・コード
     paths: ["plugins/mindstella/files.yml"]
     exclude: ["*.js", "*.ini", LICENSE, "*.txt", index.html, "index-*.css"]
-    schema: schemas/files.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: files_frontend
     title: React のプレビューのコード
     paths: ["frontend/files.yml"]
     exclude: ["*.gen.ts", "*.json"]
-    schema: schemas/files.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: files_tests
     title: テスト
     paths: ["tests/files.yml"]
-    schema: schemas/files.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: prompts-mindstella
