@@ -1,0 +1,996 @@
+$ pytest tests/integration/server/test_comments_send.py tests/integration/server/test_change_detection.py tests/integration/server/test_check.py tests/integration/server/test_thread.py tests/integration/server/test_usage_watch.py tests/integration/server/test_external_doc_watch.py tests/integration/server/test_crash_watch.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/lintenv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-docs-remove-module-docs
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 102 items
+
+tests/integration/server/test_comments_send.py::test_normal PASSED       [  0%]
+tests/integration/server/test_comments_send.py::test_normal_when_reply PASSED [  1%]
+tests/integration/server/test_comments_send.py::test_error_when_ids_empty PASSED [  2%]
+tests/integration/server/test_comments_send.py::test_error_when_origin_mismatch PASSED [  3%]
+tests/integration/server/test_comments_send.py::test_error_when_comment_not_found PASSED [  4%]
+tests/integration/server/test_comments_send.py::test_error_when_location_stale PASSED [  5%]
+tests/integration/server/test_comments_send.py::test_error_when_html_body_location_stale PASSED [  6%]
+tests/integration/server/test_comments_send.py::test_error_when_thread_closed PASSED [  7%]
+tests/integration/server/test_comments_send.py::test_error_when_not_json PASSED [  8%]
+tests/integration/server/test_comments_send.py::test_error_when_write_fails PASSED [  9%]
+tests/integration/server/test_comments_send.py::test_normal_when_entered_to_claude_code PASSED [ 10%]
+tests/integration/server/test_comments_send.py::test_normal_when_queued PASSED [ 11%]
+tests/integration/server/test_comments_send.py::test_normal_when_not_entered PASSED [ 12%]
+tests/integration/server/test_comments_send.py::test_normal_when_two_sessions PASSED [ 13%]
+tests/integration/server/test_comments_send.py::test_normal_when_panes_entered_concurrently PASSED [ 14%]
+tests/integration/server/test_comments_send.py::test_normal_when_other_pane_not_entered PASSED [ 15%]
+tests/integration/server/test_comments_send.py::test_normal_when_session_ended PASSED [ 16%]
+tests/integration/server/test_comments_send.py::test_normal_when_mindstella_session PASSED [ 17%]
+tests/integration/server/test_comments_send.py::test_normal_when_choices_sent PASSED [ 18%]
+tests/integration/server/test_comments_send.py::test_normal_when_turn_point_recorded PASSED [ 19%]
+tests/integration/server/test_comments_send.py::test_normal_when_ai_close_unpublished PASSED [ 20%]
+tests/integration/server/test_comments_send.py::test_normal_when_turn_prompts[readable] PASSED [ 21%]
+tests/integration/server/test_comments_send.py::test_normal_when_turn_prompts[not-utf8] PASSED [ 22%]
+tests/integration/server/test_comments_send.py::test_normal_when_copy_mode PASSED [ 23%]
+tests/integration/server/test_comments_send.py::test_normal_when_paste_exceeds_limit PASSED [ 24%]
+tests/integration/server/test_comments_send.py::test_normal_when_paste_fails[exit-1] PASSED [ 25%]
+tests/integration/server/test_comments_send.py::test_normal_when_paste_fails[never-ends] PASSED [ 26%]
+tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[line] PASSED [ 27%]
+tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[collapsed-not-entered] PASSED [ 28%]
+tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[collapsed-interrupted] PASSED [ 29%]
+tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[draft] PASSED [ 30%]
+tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[other-paste] PASSED [ 31%]
+tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[selection] PASSED [ 32%]
+tests/integration/server/test_change_detection.py::test_normal PASSED    [ 33%]
+tests/integration/server/test_change_detection.py::test_normal_when_page_connected PASSED [ 34%]
+tests/integration/server/test_change_detection.py::test_normal_when_external_doc_slow PASSED [ 35%]
+tests/integration/server/test_change_detection.py::test_normal_when_responding PASSED [ 36%]
+tests/integration/server/test_change_detection.py::test_normal_when_background_waiting[task] PASSED [ 37%]
+tests/integration/server/test_change_detection.py::test_normal_when_background_waiting[cron] PASSED [ 38%]
+tests/integration/server/test_change_detection.py::test_normal_when_background_waiting[other-session] PASSED [ 39%]
+tests/integration/server/test_change_detection.py::test_normal_when_session_crashed PASSED [ 40%]
+tests/integration/server/test_change_detection.py::test_normal_when_screen_save PASSED [ 41%]
+tests/integration/server/test_change_detection.py::test_normal_when_git_checkout PASSED [ 42%]
+tests/integration/server/test_change_detection.py::test_normal_when_duplicate_ids PASSED [ 43%]
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_exceeded PASSED [ 44%]
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_zero PASSED [ 45%]
+tests/integration/server/test_change_detection.py::test_normal_when_unread PASSED [ 46%]
+tests/integration/server/test_change_detection.py::test_normal_when_server_was_stopped PASSED [ 47%]
+tests/integration/server/test_change_detection.py::test_normal_when_partial_write PASSED [ 48%]
+tests/integration/server/test_change_detection.py::test_normal_when_files_folder_written PASSED [ 49%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_registered PASSED [ 50%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_removed PASSED [ 50%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_renamed PASSED [ 51%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_write_conflicts PASSED [ 52%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_column_missing PASSED [ 53%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_create_id_conflicts PASSED [ 54%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_keeps_failing PASSED [ 55%]
+tests/integration/server/test_change_detection.py::test_normal_when_open_decisions_created PASSED [ 56%]
+tests/integration/server/test_change_detection.py::test_normal_when_body_check_waiting[history] PASSED [ 57%]
+tests/integration/server/test_change_detection.py::test_normal_when_body_check_waiting[no-history] PASSED [ 58%]
+tests/integration/server/test_change_detection.py::test_normal_when_external_keeps_waiting PASSED [ 59%]
+tests/integration/server/test_check.py::test_normal_when_clean PASSED    [ 60%]
+tests/integration/server/test_check.py::test_normal_when_problems_found PASSED [ 61%]
+tests/integration/server/test_check.py::test_error_when_workspace_not_found PASSED [ 62%]
+tests/integration/server/test_check.py::test_normal_when_history_stale PASSED [ 63%]
+tests/integration/server/test_check.py::test_normal_when_options_and_status_mismatch PASSED [ 64%]
+tests/integration/server/test_check.py::test_normal_when_removed_item_in_change_set PASSED [ 65%]
+tests/integration/server/test_check.py::test_normal_when_html_body_problems_found PASSED [ 66%]
+tests/integration/server/test_check.py::test_normal_when_string_tags PASSED [ 67%]
+tests/integration/server/test_check.py::test_normal_when_duplicate_ids PASSED [ 68%]
+tests/integration/server/test_check.py::test_normal_when_embedded_file_missing PASSED [ 69%]
+tests/integration/server/test_check.py::test_normal_when_preset_matches_nothing PASSED [ 70%]
+tests/integration/server/test_check.py::test_normal_when_user_choice_mismatch PASSED [ 71%]
+tests/integration/server/test_check.py::test_normal_when_glossary_table_column_missing PASSED [ 72%]
+tests/integration/server/test_check.py::test_normal_when_external_doc_missing PASSED [ 73%]
+tests/integration/server/test_check.py::test_normal_when_external_unchecked PASSED [ 74%]
+tests/integration/server/test_check.py::test_normal_when_converted_external_doc PASSED [ 75%]
+tests/integration/server/test_thread.py::test_normal PASSED              [ 76%]
+tests/integration/server/test_thread.py::test_normal_when_all_posts PASSED [ 77%]
+tests/integration/server/test_thread.py::test_error_when_thread_not_found PASSED [ 78%]
+tests/integration/server/test_thread.py::test_error_when_workspace_not_found PASSED [ 79%]
+tests/integration/server/test_thread.py::test_error_when_write_fails PASSED [ 80%]
+tests/integration/server/test_thread.py::test_error_when_schema_mismatch PASSED [ 81%]
+tests/integration/server/test_thread.py::test_normal_when_external_target PASSED [ 82%]
+tests/integration/server/test_thread.py::test_normal_when_converted_external_target PASSED [ 83%]
+tests/integration/server/test_thread.py::test_normal_when_external_target_without_body PASSED [ 84%]
+tests/integration/server/test_thread.py::test_normal_when_multiple_ids PASSED [ 85%]
+tests/integration/server/test_thread.py::test_error_when_too_many_ids PASSED [ 86%]
+tests/integration/server/test_thread.py::test_normal_when_feedback_recorded PASSED [ 87%]
+tests/integration/server/test_thread.py::test_normal_when_claude_md_target[applied] PASSED [ 88%]
+tests/integration/server/test_thread.py::test_normal_when_claude_md_target[deleted] PASSED [ 89%]
+tests/integration/server/test_usage_watch.py::test_normal PASSED         [ 90%]
+tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account PASSED [ 91%]
+tests/integration/server/test_usage_watch.py::test_normal_when_release_off PASSED [ 92%]
+tests/integration/server/test_usage_watch.py::test_normal_when_balancer_unreachable PASSED [ 93%]
+tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[task] PASSED [ 94%]
+tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[cron] PASSED [ 95%]
+tests/integration/server/test_external_doc_watch.py::test_normal PASSED  [ 96%]
+tests/integration/server/test_external_doc_watch.py::test_normal_when_unchanged PASSED [ 97%]
+tests/integration/server/test_external_doc_watch.py::test_normal_when_project_index_unavailable PASSED [ 98%]
+tests/integration/server/test_crash_watch.py::test_normal PASSED         [ 99%]
+tests/integration/server/test_crash_watch.py::test_normal_when_restarting PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-25919d84-f662-4540-8645-08541d47d932'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f/popen-gw3'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-af71d7dc-0c19-4015-b5b1-1c474ec3115f'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e9af40ee-b235-4052-aa0a-cc9a619b83d7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-201ead70-fb17-4c69-bcbe-520f8207e6ca'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8/popen-gw7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-610ce3d6-f730-4a4b-979a-4ba789011db8'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-90b1fc27-a228-473c-8ab4-85c73604e80b'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 102 passed, 42 warnings in 368.53s (0:06:08) =================
+rc 0
+
+$ pytest tests/integration/server/test_records.py tests/integration/server/test_input_watch.py tests/integration/server/test_preview_url.py tests/integration/server/test_transcriptions.py tests/integration/server/test_claude_md_list.py tests/integration/server/test_reset_unread.py tests/integration/server/test_server_status.py tests/integration/plugin/test_plugin_loading.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/lintenv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-docs-remove-module-docs
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 110 items
+
+tests/integration/server/test_records.py::test_normal PASSED             [  0%]
+tests/integration/server/test_records.py::test_normal_when_file_path PASSED [  1%]
+tests/integration/server/test_records.py::test_normal_when_history PASSED [  2%]
+tests/integration/server/test_records.py::test_normal_when_rewritten PASSED [  3%]
+tests/integration/server/test_records.py::test_error_when_schema_mismatch PASSED [  4%]
+tests/integration/server/test_records.py::test_normal_when_fixed_after_mismatch PASSED [  5%]
+tests/integration/server/test_records.py::test_normal_when_config_invalid PASSED [  6%]
+tests/integration/server/test_records.py::test_normal_when_html_body PASSED [  7%]
+tests/integration/server/test_records.py::test_normal_when_mdmark_ref PASSED [  8%]
+tests/integration/server/test_records.py::test_normal_when_npm_registry_slow PASSED [  9%]
+tests/integration/server/test_records.py::test_normal_when_npm_registry_unreachable PASSED [ 10%]
+tests/integration/server/test_records.py::test_normal_when_mdmark_version_tag PASSED [ 10%]
+tests/integration/server/test_records.py::test_normal_when_mdmark_version_unsupported PASSED [ 11%]
+tests/integration/server/test_records.py::test_normal_when_dist_not_served PASSED [ 12%]
+tests/integration/server/test_records.py::test_normal_when_revalidated PASSED [ 13%]
+tests/integration/server/test_records.py::test_normal_when_cache_invalidated PASSED [ 14%]
+tests/integration/server/test_records.py::test_normal_when_presets PASSED [ 15%]
+tests/integration/server/test_records.py::test_normal_when_turn_point PASSED [ 16%]
+tests/integration/server/test_records.py::test_normal_when_external_doc PASSED [ 17%]
+tests/integration/server/test_records.py::test_normal_when_converted_external_doc PASSED [ 18%]
+tests/integration/server/test_records.py::test_normal_when_external_doc_without_body PASSED [ 19%]
+tests/integration/server/test_records.py::test_normal_when_external_doc_missing PASSED [ 20%]
+tests/integration/server/test_records.py::test_normal_when_project_index_unreachable PASSED [ 20%]
+tests/integration/server/test_records.py::test_normal_when_external_doc_reused PASSED [ 21%]
+tests/integration/server/test_records.py::test_normal_when_unreachable_external_doc_retried PASSED [ 22%]
+tests/integration/server/test_records.py::test_normal_when_concurrent_requests PASSED [ 23%]
+tests/integration/server/test_input_watch.py::test_normal PASSED         [ 24%]
+tests/integration/server/test_input_watch.py::test_normal_when_notice_not_entered[comment] PASSED [ 25%]
+tests/integration/server/test_input_watch.py::test_normal_when_notice_not_entered[choice] PASSED [ 26%]
+tests/integration/server/test_input_watch.py::test_normal_when_responding[responding] PASSED [ 27%]
+tests/integration/server/test_input_watch.py::test_normal_when_responding[start-not-received] PASSED [ 28%]
+tests/integration/server/test_input_watch.py::test_normal_when_permission_dialog_open[responding] PASSED [ 29%]
+tests/integration/server/test_input_watch.py::test_normal_when_permission_dialog_open[interrupted] PASSED [ 30%]
+tests/integration/server/test_input_watch.py::test_normal_when_permission_dialog_open[failed] PASSED [ 30%]
+tests/integration/server/test_input_watch.py::test_normal_when_end_hook_lost PASSED [ 31%]
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted[same] PASSED [ 32%]
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted[changed] PASSED [ 33%]
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted[last-end] PASSED [ 34%]
+tests/integration/server/test_input_watch.py::test_normal_when_background_waiting[task] PASSED [ 35%]
+tests/integration/server/test_input_watch.py::test_normal_when_background_waiting[cron] PASSED [ 36%]
+tests/integration/server/test_input_watch.py::test_normal_when_response_starts_after_stop PASSED [ 37%]
+tests/integration/server/test_input_watch.py::test_normal_when_short_response_ends_after_wait PASSED [ 38%]
+tests/integration/server/test_input_watch.py::test_normal_when_nothing_to_do[no-sends] PASSED [ 39%]
+tests/integration/server/test_input_watch.py::test_normal_when_nothing_to_do[close-pending] PASSED [ 40%]
+tests/integration/server/test_input_watch.py::test_error_when_draft_in_input PASSED [ 40%]
+tests/integration/server/test_input_watch.py::test_error_when_dialog_open[idle] PASSED [ 41%]
+tests/integration/server/test_input_watch.py::test_error_when_dialog_open[responding] PASSED [ 42%]
+tests/integration/server/test_input_watch.py::test_error_when_dialog_open[background] PASSED [ 43%]
+tests/integration/server/test_input_watch.py::test_error_when_reply_missing PASSED [ 44%]
+tests/integration/server/test_input_watch.py::test_error_when_response_failed[authentication] PASSED [ 45%]
+tests/integration/server/test_input_watch.py::test_error_when_response_failed[background] PASSED [ 46%]
+tests/integration/server/test_input_watch.py::test_error_when_response_failed[unknown] PASSED [ 47%]
+tests/integration/server/test_input_watch.py::test_error_when_unidentified[no-file] PASSED [ 48%]
+tests/integration/server/test_input_watch.py::test_error_when_unidentified[no-end] PASSED [ 49%]
+tests/integration/server/test_input_watch.py::test_error_when_unidentified[other-session] PASSED [ 50%]
+tests/integration/server/test_input_watch.py::test_error_when_input_failed PASSED [ 50%]
+tests/integration/server/test_input_watch.py::test_error_when_webhook_not_configured PASSED [ 51%]
+tests/integration/server/test_input_watch.py::test_error_when_records_unreadable PASSED [ 52%]
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted_while_queued PASSED [ 53%]
+tests/integration/server/test_input_watch.py::test_error_when_delivery_unconfirmed PASSED [ 54%]
+tests/integration/server/test_input_watch.py::test_normal_when_sent_with_draft_after_interrupt[interrupted] PASSED [ 55%]
+tests/integration/server/test_input_watch.py::test_normal_when_sent_with_draft_after_interrupt[reply-missing] PASSED [ 56%]
+tests/integration/server/test_preview_url.py::test_normal PASSED         [ 57%]
+tests/integration/server/test_preview_url.py::test_normal_when_user_readme_exists PASSED [ 58%]
+tests/integration/server/test_preview_url.py::test_normal_when_called_again PASSED [ 59%]
+tests/integration/server/test_preview_url.py::test_error_when_workspace_not_found PASSED [ 60%]
+tests/integration/server/test_preview_url.py::test_error_when_config_invalid PASSED [ 60%]
+tests/integration/server/test_preview_url.py::test_normal_when_start_hook_set PASSED [ 61%]
+tests/integration/server/test_preview_url.py::test_normal_when_diff_given PASSED [ 62%]
+tests/integration/server/test_preview_url.py::test_error_when_diff_not_found PASSED [ 63%]
+tests/integration/server/test_preview_url.py::test_normal_when_diff_given_while_serving PASSED [ 64%]
+tests/integration/server/test_preview_url.py::test_error_when_diff_not_found_while_serving PASSED [ 65%]
+tests/integration/server/test_preview_url.py::test_error_when_workspace_id_conflicts PASSED [ 66%]
+tests/integration/server/test_preview_url.py::test_normal_when_folder_moved PASSED [ 67%]
+tests/integration/server/test_preview_url.py::test_error_when_previous_hook_running PASSED [ 68%]
+tests/integration/server/test_preview_url.py::test_normal_when_public_url PASSED [ 69%]
+tests/integration/server/test_transcriptions.py::test_normal PASSED      [ 70%]
+tests/integration/server/test_transcriptions.py::test_normal_when_no_preset PASSED [ 70%]
+tests/integration/server/test_transcriptions.py::test_error_when_service_stopped PASSED [ 71%]
+tests/integration/server/test_transcriptions.py::test_error_when_service_unsupported PASSED [ 72%]
+tests/integration/server/test_transcriptions.py::test_error_when_transcription_failed PASSED [ 73%]
+tests/integration/server/test_transcriptions.py::test_error_when_transcription_timeout PASSED [ 74%]
+tests/integration/server/test_transcriptions.py::test_error_when_audio_empty_or_too_large[empty] PASSED [ 75%]
+tests/integration/server/test_transcriptions.py::test_error_when_audio_empty_or_too_large[too-large] PASSED [ 76%]
+tests/integration/server/test_claude_md_list.py::test_normal[recorded] PASSED [ 77%]
+tests/integration/server/test_claude_md_list.py::test_normal[no-session] PASSED [ 78%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_imports PASSED [ 79%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_same_real_file[config-to-home] PASSED [ 80%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_same_real_file[direct-to-ancestor] PASSED [ 80%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_same_real_file[local-to-direct] PASSED [ 81%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_workspace_files_missing PASSED [ 82%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[original] PASSED [ 83%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[other-link] PASSED [ 84%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[locked-file] PASSED [ 85%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[locked-folder] PASSED [ 86%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[plain-local] PASSED [ 87%]
+tests/integration/server/test_claude_md_list.py::test_error_when_unreadable[broken-link] PASSED [ 88%]
+tests/integration/server/test_claude_md_list.py::test_error_when_unreadable[permission] PASSED [ 89%]
+tests/integration/server/test_claude_md_list.py::test_error_when_unreadable[not-utf8] PASSED [ 90%]
+tests/integration/server/test_claude_md_list.py::test_error_when_unreadable[folder] PASSED [ 90%]
+tests/integration/server/test_claude_md_list.py::test_error_when_git_hangs PASSED [ 91%]
+tests/integration/server/test_reset_unread.py::test_normal PASSED        [ 92%]
+tests/integration/server/test_reset_unread.py::test_normal_when_no_workspace PASSED [ 93%]
+tests/integration/server/test_reset_unread.py::test_normal_when_schema_mismatch PASSED [ 94%]
+tests/integration/server/test_reset_unread.py::test_normal_when_total_limit_exceeded PASSED [ 95%]
+tests/integration/server/test_reset_unread.py::test_error_when_setting_out_of_range PASSED [ 96%]
+tests/integration/server/test_reset_unread.py::test_error_when_defaults_invalid PASSED [ 97%]
+tests/integration/server/test_server_status.py::test_normal PASSED       [ 98%]
+tests/integration/server/test_server_status.py::test_normal_when_no_previews PASSED [ 99%]
+tests/integration/plugin/test_plugin_loading.py::test_normal PASSED      [100%]
+
+=============================== warnings summary ===============================
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-dcfd0960-4456-43c4-9a9b-b065156ab3f1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b/popen-gw3'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-533a7f54-ef74-4740-bfea-8d76c5cdeb9b'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-869b671e-c10b-4017-bf0b-4effd966721c'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d26a5abf-0056-4a02-b80e-8efaa7bc3731'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050/popen-gw7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-87a7d678-9096-458b-9f48-34b25a57a050'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-71c41384-6a22-429b-bbd1-c59d39e781ec'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 110 passed, 42 warnings in 574.64s (0:09:34) =================
+rc 0
+
+$ pytest tests/integration/server/test_launch.py tests/integration/server/test_create_session.py tests/integration/server/test_mcp_server.py tests/integration/server/test_preview_serve.py tests/integration/server/test_work_done_notify.py tests/integration/server/test_registration_watch.py tests/integration/plugin/test_session_hook.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/lintenv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-docs-remove-module-docs
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 112 items
+
+tests/integration/server/test_launch.py::test_normal PASSED              [  0%]
+tests/integration/server/test_launch.py::test_normal_when_plugin_upgraded PASSED [  1%]
+tests/integration/server/test_launch.py::test_normal_when_session_exists PASSED [  2%]
+tests/integration/server/test_launch.py::test_normal_when_options_given PASSED [  3%]
+tests/integration/server/test_launch.py::test_normal_when_server_status PASSED [  4%]
+tests/integration/server/test_launch.py::test_normal_when_server_restart PASSED [  5%]
+tests/integration/server/test_launch.py::test_error_when_dependency_missing PASSED [  6%]
+tests/integration/server/test_launch.py::test_error_when_tmux_missing PASSED [  7%]
+tests/integration/server/test_launch.py::test_error_when_claude_missing PASSED [  8%]
+tests/integration/server/test_launch.py::test_error_when_plugin_not_installed PASSED [  8%]
+tests/integration/server/test_launch.py::test_error_when_folder_missing PASSED [  9%]
+tests/integration/server/test_launch.py::test_normal_when_external_settings PASSED [ 10%]
+tests/integration/server/test_launch.py::test_normal_when_server_outdated PASSED [ 11%]
+tests/integration/server/test_launch.py::test_error_when_server_start_fails PASSED [ 12%]
+tests/integration/server/test_launch.py::test_normal_when_another_account PASSED [ 13%]
+tests/integration/server/test_launch.py::test_error_when_workspace_rejected PASSED [ 14%]
+tests/integration/server/test_launch.py::test_error_when_session_not_created PASSED [ 15%]
+tests/integration/server/test_launch.py::test_error_when_session_stopping PASSED [ 16%]
+tests/integration/server/test_launch.py::test_normal_when_server_check PASSED [ 16%]
+tests/integration/server/test_launch.py::test_error_when_server_check_failed PASSED [ 17%]
+tests/integration/server/test_launch.py::test_normal_when_plugin_dir_given PASSED [ 18%]
+tests/integration/server/test_launch.py::test_error_when_plugin_dir_invalid PASSED [ 19%]
+tests/integration/server/test_launch.py::test_normal_when_reconnect_mcp PASSED [ 20%]
+tests/integration/server/test_launch.py::test_normal_when_reconnect_mcp_workspace_given PASSED [ 21%]
+tests/integration/server/test_launch.py::test_error_when_reconnect_mcp_fails PASSED [ 22%]
+tests/integration/server/test_launch.py::test_error_when_reconnect_mcp_target_missing PASSED [ 23%]
+tests/integration/server/test_create_session.py::test_normal PASSED      [ 24%]
+tests/integration/server/test_create_session.py::test_normal_when_no_balancer PASSED [ 25%]
+tests/integration/server/test_create_session.py::test_normal_when_account_specified PASSED [ 25%]
+tests/integration/server/test_create_session.py::test_error_when_session_exists PASSED [ 26%]
+tests/integration/server/test_create_session.py::test_error_when_workspace_closed PASSED [ 27%]
+tests/integration/server/test_create_session.py::test_error_when_no_account PASSED [ 28%]
+tests/integration/server/test_create_session.py::test_error_when_specified_account_unavailable PASSED [ 29%]
+tests/integration/server/test_create_session.py::test_error_when_launch_exits PASSED [ 30%]
+tests/integration/server/test_create_session.py::test_error_when_session_not_ready PASSED [ 31%]
+tests/integration/server/test_create_session.py::test_normal_with_kept_account PASSED [ 32%]
+tests/integration/server/test_create_session.py::test_error_when_claude_json_missing PASSED [ 33%]
+tests/integration/server/test_create_session.py::test_normal_when_system_prompt_files_given PASSED [ 33%]
+tests/integration/server/test_create_session.py::test_normal_when_launch_record_missing PASSED [ 34%]
+tests/integration/server/test_create_session.py::test_error_when_system_prompt_file_missing PASSED [ 35%]
+tests/integration/server/test_create_session.py::test_normal_when_workspace_rule_linked PASSED [ 36%]
+tests/integration/server/test_create_session.py::test_normal_when_other_sessions_operated PASSED [ 37%]
+tests/integration/server/test_create_session.py::test_error_when_recreated_after_failure PASSED [ 38%]
+tests/integration/server/test_create_session.py::test_error_when_crashed_session_recreated PASSED [ 39%]
+tests/integration/server/test_create_session.py::test_error_when_stopping PASSED [ 40%]
+tests/integration/server/test_create_session.py::test_error_when_restarting PASSED [ 41%]
+tests/integration/server/test_mcp_server.py::test_normal PASSED          [ 41%]
+tests/integration/server/test_mcp_server.py::test_normal_when_launch_arguments PASSED [ 42%]
+tests/integration/server/test_mcp_server.py::test_normal_when_tool_fails PASSED [ 43%]
+tests/integration/server/test_mcp_server.py::test_normal_when_argument_missing PASSED [ 44%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_with_session PASSED [ 45%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_without_session PASSED [ 46%]
+tests/integration/server/test_mcp_server.py::test_normal_when_two_processes_write PASSED [ 47%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm PASSED [ 48%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm_during_tool PASSED [ 49%]
+tests/integration/server/test_mcp_server.py::test_normal_when_client_disconnects PASSED [ 50%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_in_use PASSED [ 50%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_invalid PASSED [ 51%]
+tests/integration/server/test_mcp_server.py::test_error_when_defaults_invalid PASSED [ 52%]
+tests/integration/server/test_preview_serve.py::test_normal PASSED       [ 53%]
+tests/integration/server/test_preview_serve.py::test_normal_when_asset PASSED [ 54%]
+tests/integration/server/test_preview_serve.py::test_normal_when_old_path PASSED [ 55%]
+tests/integration/server/test_preview_serve.py::test_error_when_host_mismatch PASSED [ 56%]
+tests/integration/server/test_preview_serve.py::test_error_when_path_unknown PASSED [ 57%]
+tests/integration/server/test_preview_serve.py::test_normal_when_host_allowed PASSED [ 58%]
+tests/integration/server/test_preview_serve.py::test_error_when_workspace_not_served PASSED [ 58%]
+tests/integration/server/test_preview_serve.py::test_error_when_index_missing PASSED [ 59%]
+tests/integration/server/test_preview_serve.py::test_normal_when_public_url_host PASSED [ 60%]
+tests/integration/server/test_preview_serve.py::test_normal_when_serving_resumed PASSED [ 61%]
+tests/integration/server/test_preview_serve.py::test_error_when_serving_not_resumable PASSED [ 62%]
+tests/integration/server/test_work_done_notify.py::test_normal PASSED    [ 63%]
+tests/integration/server/test_work_done_notify.py::test_normal_when_committed_during_work PASSED [ 64%]
+tests/integration/server/test_work_done_notify.py::test_normal_when_response_stopped PASSED [ 65%]
+tests/integration/server/test_work_done_notify.py::test_normal_when_webhook_not_configured PASSED [ 66%]
+tests/integration/server/test_work_done_notify.py::test_error_when_send_failed PASSED [ 66%]
+tests/integration/server/test_work_done_notify.py::test_error_when_send_timed_out PASSED [ 67%]
+tests/integration/server/test_registration_watch.py::test_normal PASSED  [ 68%]
+tests/integration/server/test_registration_watch.py::test_error_when_check_fails PASSED [ 69%]
+tests/integration/server/test_registration_watch.py::test_error_when_hook_keeps_failing PASSED [ 70%]
+tests/integration/server/test_registration_watch.py::test_normal_when_start_hook_running PASSED [ 71%]
+tests/integration/server/test_registration_watch.py::test_error_when_start_hook_timeout PASSED [ 72%]
+tests/integration/server/test_registration_watch.py::test_normal_when_check_hook_missing PASSED [ 73%]
+tests/integration/plugin/test_session_hook.py::test_normal PASSED        [ 74%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_config_dir_not_set PASSED [ 75%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_ordinary_session PASSED [ 75%]
+tests/integration/plugin/test_session_hook.py::test_error_when_server_down PASSED [ 76%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_resumed PASSED [ 77%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_resume_unavailable PASSED [ 78%]
+tests/integration/plugin/test_session_hook.py::test_error_when_resume_timeout PASSED [ 79%]
+tests/integration/plugin/test_session_hook.py::test_error_when_session_end_timeout PASSED [ 80%]
+tests/integration/plugin/test_session_hook.py::test_error_when_workspace_unresolved PASSED [ 81%]
+tests/integration/plugin/test_session_hook.py::test_error_when_session_prompts_unavailable PASSED [ 82%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_changes_overflow PASSED [ 83%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_interrupted PASSED [ 83%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_child_claude PASSED [ 84%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-start] PASSED [ 85%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-end] PASSED [ 86%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[prompt-submit] PASSED [ 87%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop] PASSED [ 88%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop-failure] PASSED [ 89%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[interrupt] PASSED [ 90%]
+tests/integration/plugin/test_session_hook.py::test_error_when_event_response_unavailable PASSED [ 91%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[waiting] PASSED [ 91%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[empty] PASSED [ 92%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[missing] PASSED [ 93%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_stop_blocked PASSED [ 94%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[shell] PASSED [ 95%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[no-status] PASSED [ 96%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-message] PASSED [ 97%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-notification] PASSED [ 98%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[long] PASSED [ 99%]
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[quoted] PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ab171b1f-5d4c-4315-94e9-314b3fbf8ebb'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-643c5852-8e30-4364-a6a8-422f089cdcc0'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a6561abd-ad00-40d6-99f2-6372788c7446'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-aca2c8b6-9eb1-49b3-8c6c-e2e2800c0303'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08/popen-gw7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-85c3c8a1-10ba-4066-ad5d-66f379e07c08'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220/popen-gw3'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52310683-ba7e-4dc0-96d6-7d41571ad220'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 112 passed, 42 warnings in 374.29s (0:06:14) =================
+rc 0
+
