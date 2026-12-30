@@ -2,6 +2,12 @@ id: DATA-1121-14
 title: 書き換えのまとまり
 lead: '`commit` でまとめた書き換えのまとまりと、まだまとめていない変更'
 visibility: internal
+tags:
+  - name: topic:書き換えのまとまり
+    main: true
+  - name: topic:変更履歴
+  - name: topic:履歴
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/changes.yaml`。読み込み方: 全件'
 fields:
   - key: last_seq

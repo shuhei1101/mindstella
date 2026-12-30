@@ -2,6 +2,12 @@ id: DATA-1121-29
 title: ワークスペースの ID の一覧
 lead: MindStella が作ったワークスペースの配信元の ID の一覧。MindStella の MCP と API は、project-index の配信元の行のうち、この一覧にある行だけをワークスペースとして扱う
 visibility: internal
+tags:
+  - name: topic:ワークスペース
+    main: true
+  - name: topic:ID
+  - name: topic:一覧
+  - name: topic:データ
 datastore: 'YAML。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces.yaml`。読み込み方: 全件'
 fields:
   - key: ids

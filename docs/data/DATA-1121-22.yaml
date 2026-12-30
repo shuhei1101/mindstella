@@ -2,6 +2,11 @@ id: DATA-1121-22
 title: ファイルのフォルダ
 lead: 資料に埋め込む動画・音声・画像などのファイル。資料の本文から `../files/{名前}` で指す。記録ではなく、変更の検知は見ず、ワークスペースを作ったときには作らない
 visibility: internal
+tags:
+  - name: topic:ファイル
+    main: true
+  - name: topic:フォルダ
+  - name: topic:データ
 datastore: 'ファイル。ワークスペースの `files/`。読み込み方: パスで引く（配信の `/files/{path}`・点検）'
 fields:
   - key: (中身)

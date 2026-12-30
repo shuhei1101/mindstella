@@ -2,6 +2,11 @@ id: DATA-1121-37
 title: 決まっていない検討事項
 lead: 資料を自動で完成にする判定で、前回の判定の後に決まった検討事項を見分けるための記録。『変更の検知』が無いときに作り、『書き換えのまとまり』と『MindStella のセッションの出来事の受け取り』が書き換える
 visibility: internal
+tags:
+  - name: topic:検討事項
+    main: true
+  - name: topic:状態
+  - name: topic:データ
 datastore: |-
   JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/open_decisions.json`。
   読み込み方: キー（ワークスペースの ID）

@@ -2,6 +2,11 @@ id: DATA-1121-12
 title: 書き換えのロック
 lead: 同じワークスペースを書き換えるプロセスどうしの排他に使う空のファイル
 visibility: internal
+tags:
+  - name: topic:ロック
+    main: true
+  - name: topic:並行処理
+  - name: topic:データ
 datastore: 'テキスト。ワークスペースの `.mindstella/.mindstella.lock`。読み込み方: `fcntl.flock` の排他ロックだけを取り、中身は読み書きしない'
 fields:
   - key: (中身)

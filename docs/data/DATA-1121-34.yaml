@@ -2,6 +2,11 @@ id: DATA-1121-34
 title: 前回参照した時点
 lead: AI が前回参照した時点。『前回読んだ時点からの変更』と『前回参照した時点の更新』だけが書き換え、『再開の状況』は読むだけ（D-326）
 visibility: internal
+tags:
+  - name: topic:既読
+    main: true
+  - name: topic:差分
+  - name: topic:データ
 datastore: |-
   JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/read_point.json`。
   読み込み方: キー（ワークスペースの ID）

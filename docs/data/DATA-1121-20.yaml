@@ -2,6 +2,11 @@ id: DATA-1121-20
 title: スレッド
 lead: 利用者と AI が書き込みを積むスレッド。状態・タグ・要約・クローズとオープンへの戻しの記録・残す指定・指摘の登録の指定を持つ
 visibility: internal
+tags:
+  - name: topic:スレッド
+    main: true
+  - name: topic:コメント
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/threads.yaml`。読み込み方: 全件'
 fields:
   - key: id

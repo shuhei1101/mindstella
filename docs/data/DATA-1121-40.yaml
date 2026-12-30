@@ -2,6 +2,12 @@ id: DATA-1121-40
 title: ペインのコマンドの終了コード
 lead: MindStella のセッションのペインで動かしたコマンドの終了コード。起動の失敗の理由の判定にのみ使用する
 visibility: internal
+tags:
+  - name: topic:ペイン
+    main: true
+  - name: topic:起動
+  - name: topic:エラー
+  - name: topic:データ
 datastore: 'テキスト。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/pane-exit`。読み込み方: キー（ワークスペースの ID）'
 fields:
   - key: (本文)

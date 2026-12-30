@@ -2,6 +2,11 @@ id: DATA-1121-7
 title: 用語集
 lead: 話し合いの中で決めた言い方
 visibility: internal
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:記録
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/terms.yaml`。読み込み方: 全件'
 fields:
   - key: meaning

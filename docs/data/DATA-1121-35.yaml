@@ -2,6 +2,11 @@ id: DATA-1121-35
 title: 移し替えの報告
 lead: 『ワークスペースの作成』と『常駐サーバーの起動時の照合』が記録を移し替えた報告のうち、まだ『再開の状況』で知らせていないもの。『前回参照した時点の更新』が削除する
 visibility: internal
+tags:
+  - name: topic:移行
+    main: true
+  - name: topic:通知
+  - name: topic:データ
 datastore: |-
   JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/migration.json`。
   読み込み方: キー（ワークスペースの ID）

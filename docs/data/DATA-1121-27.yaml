@@ -2,6 +2,11 @@ id: DATA-1121-27
 title: ローカルルール
 lead: AI に覚えておかせる、このワークスペースのみの決まりを持つ Markdown
 visibility: internal
+tags:
+  - name: topic:ローカルルール
+    main: true
+  - name: topic:ルール
+  - name: topic:データ
 datastore: 'ファイル。ワークスペースの `CLAUDE.local.md`。読み込み方: 全文'
 fields:
   - key: (本文)

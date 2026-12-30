@@ -2,6 +2,11 @@ id: DATA-1121-28
 title: ワークスペースの直下以外の CLAUDE.md
 lead: ワークスペースの直下の 2 つのファイルのほかに、MindStella のセッションに適用される決まりの Markdown
 visibility: internal
+tags:
+  - name: topic:ルール
+    main: true
+  - name: topic:フォルダ
+  - name: topic:データ
 datastore: 'ファイル。ワークスペースの `CLAUDE.md（ワークスペースの直下以外）`。読み込み方: 全文'
 fields:
   - key: (実体の絶対パス)

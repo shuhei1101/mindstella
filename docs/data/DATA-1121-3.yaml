@@ -2,6 +2,11 @@ id: DATA-1121-3
 title: 検討事項
 lead: 質問と回答の単位（未決定のものも入る）
 visibility: internal
+tags:
+  - name: topic:検討事項
+    main: true
+  - name: topic:記録
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/decisions.yaml`。読み込み方: 全件'
 fields:
   - key: status

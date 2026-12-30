@@ -2,6 +2,12 @@ id: DATA-1121-42
 title: 取り込んでいない送信の入力の状況
 lead: 取り込んでいない送信の通知を MindStella のセッションへ入力した結果と、動かせないことの通知・表示の記録。見回りが、入力をやり直すかと、通知を重ねて送信しないかの判定に使用する
 visibility: internal
+tags:
+  - name: topic:入力
+    main: true
+  - name: topic:通知
+  - name: topic:状態
+  - name: topic:データ
 datastore: |-
   JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/input-watch.json`。
   読み込み方: キー（ワークスペースの ID）

@@ -2,6 +2,11 @@ id: DATA-1121-4
 title: タスク
 lead: 検討事項を決めるための作業と「後でやっといて」
 visibility: internal
+tags:
+  - name: topic:タスク
+    main: true
+  - name: topic:記録
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/tasks.yaml`。読み込み方: 全件'
 fields:
   - key: task_type

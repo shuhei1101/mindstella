@@ -2,6 +2,11 @@ id: DATA-1121-24
 title: ワークスペースのセッションプロンプト
 lead: このワークスペースの MindStella のセッションにのみ、起動・再開・圧縮の際に入力する文書
 visibility: internal
+tags:
+  - name: topic:プロンプト
+    main: true
+  - name: topic:セッション
+  - name: topic:データ
 datastore: 'ファイル。ワークスペースの `.mindstella/session-prompts.md`。読み込み方: 全文'
 fields:
   - key: (本文)

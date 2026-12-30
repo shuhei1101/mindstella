@@ -2,6 +2,11 @@ id: DATA-1121-1
 title: 設定
 lead: ワークスペースの ID・進め方の文書・題名・話し合いの概要・関連する場所・変更履歴を保持する回数・表示の既定・絞り込みのプリセット・プレビューの配信のポート・圧縮の後に注入する文書・指摘の登録漏れの確認
 visibility: internal
+tags:
+  - name: topic:設定
+    main: true
+  - name: topic:ワークスペース
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/config.yaml`。読み込み方: 全件'
 fields:
   - key: id

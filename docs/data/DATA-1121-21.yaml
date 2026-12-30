@@ -2,6 +2,11 @@ id: DATA-1121-21
 title: 保存待ちの編集
 lead: プレビューで利用者が溜め、まだ保存していない項目・設定・CLAUDE.md の編集
 visibility: internal
+tags:
+  - name: topic:編集
+    main: true
+  - name: topic:保存
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/edits.yaml`。読み込み方: 全件'
 fields:
   - key: id

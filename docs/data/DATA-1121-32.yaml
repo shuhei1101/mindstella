@@ -2,6 +2,11 @@ id: DATA-1121-32
 title: 重ねたシステムプロンプト
 lead: MindStella のセッションの作成・起動し直しのたびに、土台のシステムプロンプトと `launch.json` の `system_prompt_files` の中身を空行で区切って重ねて書き出したファイル
 visibility: internal
+tags:
+  - name: topic:プロンプト
+    main: true
+  - name: topic:起動
+  - name: topic:データ
 datastore: |-
   Markdown。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/system-prompt.md`。
   読み込み方: キー（ワークスペースの ID）

@@ -2,6 +2,11 @@ id: DATA-1121-9
 title: 会話ログ
 lead: 会話の要約と残しておきたい言葉。後から書き換えない
 visibility: internal
+tags:
+  - name: topic:会話ログ
+    main: true
+  - name: topic:記録
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/logs.yaml`。読み込み方: 全件'
 fields:
   - key: date

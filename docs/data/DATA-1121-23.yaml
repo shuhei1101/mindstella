@@ -2,6 +2,10 @@ id: DATA-1121-23
 title: お気に入り
 lead: 利用者と AI が登録した、ワークスペースで共有するお気に入りの項目
 visibility: internal
+tags:
+  - name: topic:お気に入り
+    main: true
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/favorites.yaml`。読み込み方: 全件'
 fields:
   - key: id

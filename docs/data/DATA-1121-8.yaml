@@ -2,6 +2,11 @@ id: DATA-1121-8
 title: メモ
 lead: 検討事項にしない覚え書き（脱線で調べたことはタグ `脱線`）
 visibility: internal
+tags:
+  - name: topic:メモ
+    main: true
+  - name: topic:記録
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/notes.yaml`。読み込み方: 全件'
 fields:
   - key: content

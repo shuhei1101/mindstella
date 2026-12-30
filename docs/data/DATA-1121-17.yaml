@@ -2,6 +2,10 @@ id: DATA-1121-17
 title: レビュー中のコメント
 lead: プレビューで書いて溜め、まだ送信していないコメント
 visibility: internal
+tags:
+  - name: topic:コメント
+    main: true
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/comments.yaml`。読み込み方: 全件'
 fields:
   - key: id

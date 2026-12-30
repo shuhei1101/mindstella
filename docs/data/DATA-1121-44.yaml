@@ -2,6 +2,12 @@ id: DATA-1121-44
 title: 許可の確認画面の判断
 lead: MindStella のセッションで開いている許可の確認画面 1 つについての、判断の進み具合の記録。見回りが、判断と選択と通知を重ねて実行しないかの判定に使用する
 visibility: internal
+tags:
+  - name: topic:確認画面
+    main: true
+  - name: topic:救助
+  - name: topic:通知
+  - name: topic:データ
 datastore: |-
   JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/permission-dialog.json`。
   読み込み方: キー（ワークスペースの ID）

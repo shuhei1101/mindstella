@@ -163,6 +163,9 @@ documents:
     metadata:
       name: title
       description: lead
+      tags: tags[].name
+      main_tags: tags[main].name
+      related: refs
       visibility: visibility
   - id: config
     title: 設定

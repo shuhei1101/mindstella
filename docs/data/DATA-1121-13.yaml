@@ -2,6 +2,12 @@ id: DATA-1121-13
 title: 項目の履歴
 lead: 項目ごとの作成日時・更新日時・編集した人・連番・変更履歴
 visibility: internal
+tags:
+  - name: topic:変更履歴
+    main: true
+  - name: topic:履歴
+  - name: topic:項目
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/history.yaml`。読み込み方: キー（項目の ID）'
 fields:
   - key: items.{ID}.created

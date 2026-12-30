@@ -2,6 +2,12 @@ id: DATA-1121-15
 title: 記録の配信の設定
 lead: 種類ごとの YAML の項目と本文を project-index の配信元として配る設定
 visibility: internal
+tags:
+  - name: topic:配信
+    main: true
+  - name: topic:設定
+  - name: topic:配信元
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/project-index.yaml`。読み込み方: 全件'
 fields:
   - key: version

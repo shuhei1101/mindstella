@@ -2,6 +2,11 @@ id: DATA-1121-2
 title: 共通のキー
 lead: 種類ごとの YAML の項目が共通で持つキー（各種類のスキーマが `$ref` で指す）
 visibility: internal
+tags:
+  - name: topic:スキーマ
+    main: true
+  - name: topic:記録
+  - name: topic:データ
 datastore: 'JSON。`plugins/mindstella/skills/mindmap/schemas/common.schema.json`。読み込み方: 全件'
 fields:
   - key: id

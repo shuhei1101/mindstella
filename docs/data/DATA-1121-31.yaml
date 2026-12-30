@@ -2,6 +2,12 @@ id: DATA-1121-31
 title: 追加の MCP・プラグイン・追加のシステムプロンプト
 lead: MindStella のセッションを起動するたびに指定する追加の MCP の定義・プラグインのフォルダ・追加するシステムプロンプトのファイル。指定が空でもファイルを作り、ファイルが無いことと区別する（D-320）
 visibility: internal
+tags:
+  - name: topic:プラグイン
+    main: true
+  - name: topic:プロンプト
+  - name: topic:起動
+  - name: topic:データ
 datastore: |-
   JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/launch.json`。
   読み込み方: キー（ワークスペースの ID）

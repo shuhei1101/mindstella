@@ -2,6 +2,12 @@ id: DATA-1121-18
 title: 下書き
 lead: コメントの入力欄に書いて、まだ溜めていない本文
 visibility: internal
+tags:
+  - name: topic:下書き
+    main: true
+  - name: topic:コメント
+  - name: topic:入力
+  - name: topic:データ
 datastore: 'YAML。ワークスペースの `.mindstella/drafts.yaml`。読み込み方: 全件'
 fields:
   - key: target

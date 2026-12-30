@@ -2,6 +2,12 @@ id: DATA-1121-43
 title: 応答の終わりとバックグラウンド待ち
 lead: MindStella のセッションの最後の応答の終わり方と、完了か実行を待っている作業
 visibility: internal
+tags:
+  - name: topic:応答
+    main: true
+  - name: topic:バックグラウンド待ち
+  - name: topic:状態
+  - name: topic:データ
 datastore: |-
   JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/response.json`。
   読み込み方: キー（ワークスペースの ID）
