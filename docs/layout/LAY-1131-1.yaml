@@ -8,7 +8,7 @@ tags:
 - name: action:配置
 aliases:
 - mindstella のフォルダ構成
-title: mindstella のフォルダ構成
+title: フォルダ構成
 repository: shuhei1101/mindstella
 lead: mindstella のフォルダとファイルの構成を定め、新規のファイルの配置先を決める際に参照する。
 content_types:

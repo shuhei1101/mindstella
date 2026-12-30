@@ -26,5 +26,5 @@
 | --- | --- |
 | 反映作業（`mdmark.config.yaml` の `map.kinds`） | 作成しない。理由は[要件](./要件.mark.md)の「AI Monitor v0.5.0 への追従」 |
 | mdmark のマーカーの JSON の記載 | 以前の記法が残る 3 件（`IF-489-43`・`IF-489-52`・`SC-489-17`）は、点検と移し替えのテストデータの記載のため、変更しない |
-| 結合テストの実行範囲・並列数 | `docs/test-procedure/TP-489-1.yaml` の `folder_map`・`excluded_paths` の要否を、実行場所と上限の記載とあわせて確認する |
+| 結合テストの実行範囲・並列数 | [テスト実行方法](../../test-procedure/TP-489-1.yaml)の TL-3・TL-4 に `excluded_paths`、TL-3 に `folder_map` を追加した。`full_run_paths` は追加していない |
 | フェーズ手順・MCP ツール | エージェントの作業手順の変更で、mindstella の成果物の変更は不要 |
