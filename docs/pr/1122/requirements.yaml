@@ -87,4 +87,7 @@ scope_out:
   - item: rules.yaml の knowledge の規約を指す 4 エントリへの read_tool の記載と、移動前のクローンを指すパスの修正
     reason: 配布元のルール索引で増えた行の追加ではなく、別の Issue が受け持つ
     plan: '#595'
+  - item: 公開サイトのサイドバーで、同じタブのページの全てに、タブの外へ移るマーク（↗）が表示される不具合の修正（docs/_theme/assets/app.js の isOutsideTab）
+    reason: 配布元の共通部品の不具合で、今回の要望に含まれない。mindstella で修正しても次の取り込みで上書きされるため、配布元で修正する
+    plan: shuhei1101/ai-monitor#4290
 use_cases: []
