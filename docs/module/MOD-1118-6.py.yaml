@@ -211,6 +211,12 @@ functions:
         condition: '`parametrize`: 100 件 / 101 件 / 2,500 件。最も古いファイルは、名前の順の最後にある'
         mock: '`subprocess.run`'
         expected: 並ぶ件数が 100 件 / 100 件 / 100 件、`total` が 100 / 101 / 2500 で、`oldest_created_at` が最も古い時刻。`stat` の呼び出しが 1 回 / 1 回 / 3 回
+      - name: test_list_existing_files_when_max_count
+        case: 正常
+        summary: 想定する最大の件数の時刻を、上限の時間までに求める
+        condition: 一時フォルダの 10,000 件の空のファイル
+        mock: なし（本物の `stat`）
+        expected: 100 件が並び、`total` が 10000。10 秒以内に終わる
       - name: test_list_existing_files_when_no_birth_time
         case: 正常
         summary: 作成時刻を取得できないファイルを示す

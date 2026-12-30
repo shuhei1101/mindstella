@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -83,6 +84,20 @@ def test_list_existing_files_when_over_limit(
     assert (len(found.files), found.total) == (listed, count)
     assert found.oldest_created_at == dialog_judge._iso(1700000000)
     assert called == calls
+
+
+def test_list_existing_files_when_max_count(tmp_path: Path) -> None:
+    """想定する最大の件数の時刻を、上限の時間までに求める（正常系）。"""
+    # 準備
+    for index in range(10000):
+        (tmp_path / f"f{index:05}").touch()
+    # 実行
+    started = time.perf_counter()
+    found = dialog_judge.list_existing_files(_targets(f"{tmp_path}/*"))
+    elapsed = time.perf_counter() - started
+    # 検証
+    assert (len(found.files), found.total) == (100, 10000)
+    assert elapsed < 10
 
 
 def test_list_existing_files_when_no_birth_time(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

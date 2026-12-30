@@ -44,8 +44,13 @@ _HOOK_REASON = re.compile(r"Hook PreToolUse\S* requires confirmation")
 _OPERATOR_CHARS = ";&|()\n"
 _OPERATOR = re.compile(r"&&|\|\||[;&|()\n]")
 
+# 前の区間と同じ並びが続く区切り
+_LIST_OPERATORS = frozenset({"&&", "||", "|", "(", ")"})
+
 # 区間の先頭で、コマンドの前に置かれる単語
-_LEADING_WORDS = frozenset({"do", "then", "else", "elif", "if", "while", "until", "!", "{", "sudo", "command"})
+_LEADING_WORDS = frozenset(
+    {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "sudo", "command", "builtin", "time"}
+)
 _ASSIGNMENT = re.compile(r"^\w+=")
 
 # ループ・条件分岐・`{ }` の始まりと終わり
@@ -54,6 +59,9 @@ _BLOCK_ENDS = frozenset({"fi", "done", "esac", "}"})
 
 # 作業フォルダを変える場合があり、変更先を求めないコマンド
 _UNTRACKED_MOVES = frozenset({"pushd", "popd", "eval", "source", "."})
+
+# 先頭以外にあっても、作業フォルダを変える場合がある単語（`time -p cd` など）
+_MOVE_WORDS = frozenset({"cd", "pushd", "popd", "eval"})
 
 _REMOVE_COMMANDS = frozenset({"rm", "rmdir"})
 _REMOVE_WORD = re.compile(r"\brm(?:dir)?\b")
@@ -123,12 +131,18 @@ class _Walk:
     home: str
     # 相対パスの基準（特定できなければ None）
     here: str | None
+    # `&&`・`||`・`|` の並びの始まりの基準
+    list_here: str | None = None
     # `&&` の並びが続く間だけ有効な基準か
     is_chained: bool = False
-    # ヒアドキュメントの後か（本文の行を、コマンドと区別できない）
+    # ヒアドキュメントか case の後か（本文の行とパターンの括弧を、コマンドと区別できない）
     is_untracked: bool = False
     # ループ・条件分岐の深さ
     depth: int = 0
+    # 関数の定義の後か（中の処理が、後ろで呼ばれる）
+    has_function: bool = False
+    # 繰り返して実行される場合がある、相対パスの削除を記録したか
+    has_repeated: bool = False
     paths: list[TargetPath] = field(default_factory=list)
     is_resolved: bool = True
 
@@ -173,7 +187,8 @@ def is_in_scope(target: TargetPath, scope: GuardScope) -> bool:
         return True
     roots = [os.path.realpath(root) for root in (scope.workspace, *scope.temp_folders)]
     found = _WILDCARD.search(target.path)
-    if found is None:
+    # 編集のツールはワイルドカードを受けず、`[id].tsx` のような名前のファイルもある
+    if found is None or target.kind == "write" or os.path.lexists(target.path):
         return _is_allowed(target.path, target.kind, roots)
     # ワイルドカードより前のフォルダと、今一致するファイルのそれぞれを判定する
     folder = target.path[: target.path.rfind("/", 0, found.start())] or "/"
@@ -256,7 +271,8 @@ def _split_segments(command: str) -> list[_Segment]:
                 _Segment(words=tuple(words), before=before, after=operator, is_nested=nesting > 0)
             )
             words, before = [], operator
-            nesting += {"(": 1, ")": -1}.get(operator, 0)
+            # case のパターンの `)` は、対応する `(` を持たない
+            nesting = max(nesting + {"(": 1, ")": -1}.get(operator, 0), 0)
     segments.append(_Segment(words=tuple(words), before=before, after="", is_nested=nesting > 0))
     return segments
 
@@ -282,6 +298,9 @@ def _visit(walk: _Walk, segment: _Segment) -> None:
     # `&&` の並びが終わった: 並びの中の cd が実行されたかを特定できない
     if walk.is_chained and segment.before != "&&":
         walk.here, walk.is_chained = None, False
+    # 括弧とブロックの中の区切りでは、外側の並びが続く
+    if segment.before not in _LIST_OPERATORS and not segment.is_nested and walk.depth == 0:
+        walk.list_here = walk.here
     words = list(segment.words)
     first = words[0] if words else ""
     walk.depth += (first in _BLOCK_STARTS) - (first in _BLOCK_ENDS)
@@ -289,22 +308,39 @@ def _visit(walk: _Walk, segment: _Segment) -> None:
         words.pop(0)
         walk.depth += bool(words) and words[0] in _BLOCK_STARTS
     name = os.path.basename(words[0]) if words else ""
-    walk.is_untracked = walk.is_untracked or any(_HERE_DOCUMENT in word for word in words)
-    if name in _UNTRACKED_MOVES or walk.is_untracked:
+    walk.is_untracked = (
+        walk.is_untracked or name == "case" or any(_HERE_DOCUMENT in word for word in words)
+    )
+    is_other = name != "cd" and name not in _REMOVE_COMMANDS
+    is_untracked_move = name in _UNTRACKED_MOVES or (is_other and not _MOVE_WORDS.isdisjoint(words))
+    if is_untracked_move or walk.is_untracked:
         walk.here = None
+    walk.has_function = walk.has_function or (segment.before, words, segment.after) == ("(", [], ")")
+    # 後ろの cd が、繰り返しの 2 回目以降の削除先を変える
+    if walk.has_repeated and (name == "cd" or is_untracked_move):
+        walk.is_resolved = False
     if name == "cd":
         _change_folder(walk, segment, words[1:])
     elif name in _REMOVE_COMMANDS:
         _collect_removed(walk, words[1:])
     elif any(_REMOVE_WORD.search(word) for word in words):
         walk.is_resolved = False
+    # `&` は、並びの全体をサブシェルで実行する: 並びの中の cd は、後ろのコマンドに影響しない
+    if segment.after == "&" and walk.here != walk.list_here:
+        walk.here, walk.is_chained = None, False
 
 
 def _change_folder(walk: _Walk, segment: _Segment, arguments: Sequence[str]) -> None:
     """`cd` の変更先を、以後の相対パスの基準にする。実際に変わるかを特定できなければ None にする。"""
     names = [word for word in _without_redirects(arguments) if word == "-" or not word.startswith("-")]
     target = _expanded(names[0], walk.home) if names else walk.home
-    is_conditional = segment.is_nested or walk.depth > 0 or bool({segment.before, segment.after} & {"|", "&"})
+    # `||` の後の cd は、前のコマンドが成功すると実行されない
+    is_conditional = (
+        segment.is_nested
+        or walk.depth > 0
+        or segment.before in ("|", "||", "&")
+        or segment.after in ("|", "&")
+    )
     if (
         is_conditional
         or walk.is_untracked
@@ -318,7 +354,7 @@ def _change_folder(walk: _Walk, segment: _Segment, arguments: Sequence[str]) -> 
     folder = os.path.normpath(os.path.join(walk.here or "/", target))
     # 無いフォルダへの cd は失敗し、後ろのコマンドが元のフォルダで実行される
     walk.here = folder if os.path.isdir(folder) else None
-    walk.is_chained = segment.before in ("&&", "||")
+    walk.is_chained = segment.before == "&&"
 
 
 def _collect_removed(walk: _Walk, arguments: Sequence[str]) -> None:
@@ -337,6 +373,7 @@ def _collect_removed(walk: _Walk, arguments: Sequence[str]) -> None:
         if _UNRESOLVED.search(path) or path.startswith("~") or (walk.here is None and is_relative):
             walk.is_resolved = False
             continue
+        walk.has_repeated |= is_relative and (walk.depth > 0 or walk.has_function)
         joined = _joined(walk.here or "/", path)
         # 末尾の `/` は、リンク先を対象にする
         kind: TargetKind = "unknown" if joined.endswith("/") else "delete"

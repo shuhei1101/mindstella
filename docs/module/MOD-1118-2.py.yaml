@@ -138,6 +138,7 @@ functions:
     process: |-
       1. ファイルごとに 1 行ずつ JSON として読み込み、`tool_use` と、`tool_result` の `tool_use_id` を集める
          - JSON として読み込めない行（書き込みの途中の行）は読み飛ばす
+         - 結果を読み込んだ時点で、その呼び出しを保持する対象から除く（長い会話でも、メモリの使用量を増やさないため）
       2. メインの会話では、利用者の入力の行（`type` が `user`・内容が `tool_result` でない・`isMeta` が真でない）の時刻を、後に続く呼び出しの作業の開始時刻にする
       3. 結果が無い呼び出しを、確認画面と照合する（`_matches`）
     unit_tests:
@@ -153,6 +154,12 @@ functions:
         condition: '`parametrize`: メインの会話に利用者の入力が 2 件あり、後の入力に `tool_result` とメタの行が続く / サブエージェントの記録'
         mock: なし
         expected: 後の利用者の入力の時刻 / 最初の行の時刻
+      - name: test_find_matching_calls_when_max_rows
+        case: 正常
+        summary: 想定する最大の行数の記録を、上限の時間までに読み込む
+        condition: 約 3.7 万行の記録。結果がまだ無い呼び出しは最後の 1 件。1 行の長さは短くし、最大の容量（730 MB）での時間は、計画書の「変更方針」の実測で代える
+        mock: なし
+        expected: 最後の 1 件を返却し、10 秒以内に終わる
       - name: test_find_matching_calls_when_line_incomplete
         case: 正常
         summary: 書き込みの途中の行を読み飛ばす

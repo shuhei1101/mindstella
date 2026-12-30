@@ -89,6 +89,8 @@ def _pending_calls(path: Path) -> list[ToolCall]:
         for block in blocks:
             if block.get("type") == "tool_result":
                 done.add(block.get("tool_use_id"))
+                # 長い会話でも、結果がまだ無い呼び出しの入力だけを保持する
+                calls.pop(str(block.get("tool_use_id")), None)
             call = _call_of(block, row, path, started_at)
             if call is not None:
                 calls[call.id] = call

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 
 import pytest
@@ -149,6 +150,26 @@ def test_find_matching_calls_when_work_started(tmp_path: Path, name: str, expect
     found = tool_calls.find_matching_calls(dialog_of(bash_rows(RM["command"])), [path])
     # 検証
     assert [call.work_started_at for call in found] == [expected]
+
+
+def test_find_matching_calls_when_max_rows(tmp_path: Path) -> None:
+    """想定する最大の行数の記録を、上限の時間までに読み込む（正常系）。"""
+    # 準備（結果がある呼び出し 18,500 件と、結果がまだ無い呼び出し 1 件）
+    rows = [
+        row
+        for index in range(18500)
+        for row in (call_row(f"t{index}", "Bash", dict(RM), cwd=tmp_path), result_row(f"t{index}"))
+    ]
+    path = write_transcript(
+        tmp_path / "main.jsonl", user_row(), *rows, call_row("last", "Bash", dict(RM), cwd=tmp_path)
+    )
+    # 実行
+    started = time.perf_counter()
+    found = tool_calls.find_matching_calls(dialog_of(bash_rows(RM["command"])), [path])
+    elapsed = time.perf_counter() - started
+    # 検証
+    assert [call.id for call in found] == ["last"]
+    assert elapsed < 10
 
 
 def test_find_matching_calls_when_line_incomplete(tmp_path: Path) -> None:

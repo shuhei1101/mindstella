@@ -51,7 +51,7 @@ def world(tmp_path: Path) -> _World:
         folder.mkdir(parents=True)
     for file in (workspace / "a.txt", outside / "o.txt"):
         file.write_text("x", encoding="utf-8")
-    links = {"out": outside, "file": outside / "o.txt", "home": home, "loop": workspace / "loop"}
+    links = {"out": outside, "file": outside / "o.txt", "[id].tsx": outside / "o.txt", "home": home, "loop": workspace / "loop"}
     for name, destination in links.items():
         (workspace / name).symlink_to(destination)
     (home / "alias").symlink_to(workspace)
@@ -90,6 +90,11 @@ def _bash(world: _World, command: str) -> ToolCall:
         pytest.param("X=1 command rm x", [("{ws}/x", "delete")], id="assignment"),
         pytest.param("for d in a b; do rm -rf x; done", [("{ws}/x", "delete")], id="loop"),
         pytest.param("if true; then rm x; else rmdir y; fi", [("{ws}/x", "delete"), ("{ws}/y", "delete")], id="condition"),
+        pytest.param("time cd sub && rm x", [("{ws}/sub/x", "delete")], id="time"),
+        pytest.param("builtin cd sub; rm x", [("{ws}/sub/x", "delete")], id="builtin"),
+        pytest.param("f() { rm x; }; f", [("{ws}/x", "delete")], id="function"),
+        pytest.param("cd sub; sleep 1 & rm x", [("{ws}/sub/x", "delete")], id="background-after-cd"),
+        pytest.param("cd sub && rm x & ls", [("{ws}/sub/x", "delete")], id="background-list"),
         pytest.param("rm x 2>/dev/null", [("{ws}/x", "delete")], id="redirect"),
         pytest.param("rm x > log 2>&1 && ls", [("{ws}/x", "delete")], id="descriptor"),
         pytest.param("rm x &> log", [("{ws}/x", "delete")], id="both"),
@@ -144,6 +149,16 @@ def test_find_targets_when_not_bash(world: _World, name: str, key: str, expected
         "for d in a b; do cd /tmp; rm -rf b; done",
         "false && cd /tmp; rm -rf b",
         "cd /tmp/none-1118; rm -rf b",
+        "cd /tmp && sleep 1 & rm -rf *",
+        "cd sub && npm start & rm -rf dist/*",
+        "cd /tmp && (true; true) & rm -rf *",
+        "cd /tmp && { true; true; } & rm -rf *",
+        "case a in a) :;; esac; (cd /tmp); rm -rf *",
+        "(case a in a) :;; esac; cd /tmp); rm -rf *",
+        "true || cd /tmp && rm -rf a",
+        "time -p cd /tmp; rm -rf a",
+        "for i in 1 2; do rm -rf a; cd /tmp; done",
+        "f() { rm -rf a; }; cd /tmp; f",
         "pushd /tmp; rm -rf a",
         "eval 'cd /tmp'; rm -rf a",
         "cat <<EOF\ncd /tmp\nEOF\nrm -rf a",
@@ -210,7 +225,10 @@ def test_is_critical_path(world: _World, path: str, expected: bool) -> None:  # 
         pytest.param("{ws}/out/n.txt", "write", False, id="link-new"),
         pytest.param("{ws}/file", "delete", True, id="link-delete"),
         pytest.param("{ws}/file", "unknown", False, id="link-unknown"),
-        pytest.param("{ws}/fil*", "write", False, id="link-wildcard"),
+        pytest.param("{ws}/fil*", "unknown", False, id="link-wildcard"),
+        pytest.param("{ws}/[id].tsx", "write", False, id="link-bracket"),
+        pytest.param("{ws}/[id].tsx", "unknown", False, id="link-bracket-unknown"),
+        pytest.param("{ws}/[new].tsx", "write", True, id="new-bracket"),
         pytest.param("{ws}/fil*", "delete", True, id="wildcard-delete"),
         pytest.param("{ws}/out/*", "delete", False, id="wildcard-through-link"),
         pytest.param("{ws}/loop", "write", False, id="loop"),
