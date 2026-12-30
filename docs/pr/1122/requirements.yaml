@@ -67,7 +67,7 @@ docs:
     updated_at: '2026-12-30T17:42:59.346369+00:00'
   - page: README.md
     new: false
-    change: ドキュメントのリンク先を、公開サイトから docs/guide/index.yaml に変更する
+    change: ドキュメントのリンク先を、公開サイトから docs/guide/ に変更する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T17:42:59.346369+00:00'
@@ -105,6 +105,9 @@ scope_out:
   - item: 使い方のページ（docs/guide/）の、機能ごとの YAML の手順書への移行
     reason: 公開サイトの停止には必要が無く、今回の要望にも含まれない。今の Markdown のまま dev-docs と GitHub で参照できる
     plan: none
+  - item: リポジトリの直下の README.md を、knowledge の template-project-readme の書式に合わせる
+    reason: 必須のセクション（主な機能・導入・ドキュメント）などが無い。この PR より前からの逸脱で、今回の要望と公開サイトの停止に必須の変更ではない
+    plan: '#1124'
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-2.yaml
