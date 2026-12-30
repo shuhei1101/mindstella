@@ -866,6 +866,7 @@ flows:
       - 偽の Claude Code が貼り付けを受けておらず、Enter を 1 回だけ受けている
       - '`entered` が `true`'
       - '`first-message.json` の `status` が `delivered` で、`input-watch.json` の `last_input.delivered` が偽'
+      - '`first-message.json` の `response.prompt_id` が、確定で始まった応答の ID になる'
     test: test_normal_when_first_message_remains
 lead: 一覧でチェックしたレビュー中の書き込みをスレッドへ送信し、届いた件数を MindStella のセッションのペインへ入力する。
 idempotent: false

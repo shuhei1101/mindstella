@@ -1,4 +1,4 @@
-"""応答の記録（状態のフォルダの `response.json`）を作る・読み書きする、結合テストの補助。"""
+"""応答の記録（状態のフォルダの `response.json`）と、起動メッセージの状況（`first-message.json`）を作る・読み書きする、結合テストの補助。"""
 
 from __future__ import annotations
 
@@ -60,6 +60,38 @@ def response_file(session_file: Path) -> Path:
 def read_response(session_file: Path) -> dict[str, object]:
     """応答の記録を読み込む。"""
     return as_dict(cast("object", json.loads(response_file(session_file).read_text(encoding="utf-8"))))
+
+
+def first_message_record(
+    session_id: str, status: str, prompt_id: str | None = None
+) -> dict[str, object]:
+    """起動メッセージの状況を作る。"""
+    return {
+        "session": session_id,
+        "status": status,
+        "response": None if prompt_id is None else {"prompt_id": prompt_id},
+        "notifications": [],
+    }
+
+
+def first_message_file(session_file: Path) -> Path:
+    """`session.json` と同じフォルダの、起動メッセージの状況のファイルを返却する。"""
+    return session_file.with_name("first-message.json")
+
+
+def read_first_message(session_file: Path) -> dict[str, object]:
+    """起動メッセージの状況を読み込む（記録が無ければ空）。"""
+    path = first_message_file(session_file)
+    return as_dict(cast("object", json.loads(path.read_text(encoding="utf-8")))) if path.exists() else {}
+
+
+def write_first_message(session_file: Path, record: dict[str, object] | None) -> None:
+    """起動メッセージの状況を置き換える。None なら、記録が無い状態にする。"""
+    path = first_message_file(session_file)
+    if record is None:
+        path.unlink(missing_ok=True)
+        return
+    replace_json(path, record)
 
 
 def replace_json(path: Path, value: dict[str, object]) -> None:

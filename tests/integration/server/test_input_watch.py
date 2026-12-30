@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from json_values import as_dict, as_list
-from session_fixtures import SessionWorld, wait_until
+from session_fixtures import FIRST_INPUT, SessionWorld, wait_until
 from workspace_fixtures import PORT_ENV, RECORD_DIR, write_yaml
 
 from .pane_claude_helpers import (
@@ -26,9 +26,12 @@ from .response_helpers import (
     INTERRUPT,
     STOP,
     TASK,
+    first_message_record,
+    read_first_message,
     replace_json,
     response_file,
     response_record,
+    write_first_message,
 )
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 
@@ -86,15 +89,19 @@ ONE_CHOICE = "[mindstella] ユーザーからの案の選択が 1 件届きま�
 
 # 動かせないことの通知の本文の 1 行目
 BLOCKED_LINE = "家計簿: 送信したコメントを処理できません（{reason}）"
+START_BLOCKED_LINE = "家計簿: 起動後の作業を始められません（端末へ入力できない）"
 
 # 通知を受けると応答する、空の入力欄
 ANSWERING = PaneView(answer="respond", answer_sec=ANSWER_SEC)
 
-# 合図のファイルがある間、`load-buffer` を記録して失敗させる tmux
+# 起動メッセージが入力欄に残っていて、確定すると応答する画面
+FIRST_REMAINS = PaneView(typed=FIRST_INPUT, answer="respond", answer_sec=ANSWER_SEC)
+
+# 合図のファイルがある間、指定した操作を記録して失敗させる tmux
 FAILING_TMUX = """#!/bin/sh
 unset TMUX TMUX_PANE
 case " $* " in
-  *" load-buffer "*) if [ -e {flag} ]; then echo tried >> {log}; exit 1; fi ;;
+  *" {command} "*) if [ -e {flag} ]; then echo tried >> {log}; exit 1; fi ;;
 esac
 exec {tmux} -u "$@"
 """
@@ -150,8 +157,9 @@ class _Watched:
         interrupted: str | None = None,
         notified: tuple[str, ...] = (),
         claude_session_id: str | None = None,
+        delivered: bool = True,
     ) -> None:
-        """通知が届いた後の入力の状況を書き込む。claude_session_id を省くと、今の会話の ID にする。"""
+        """入力の状況を書き込む（delivered が真なら、通知が届いた後）。claude_session_id を省くと、今の会話の ID にする。"""
         session = self.world.read_session(self.claude.workspace_id)
         assert session is not None
         record: dict[str, object] = {
@@ -160,7 +168,7 @@ class _Watched:
                 "claude_session_id": claude_session_id or session["claude_session_id"],
                 "sends": [{"type": "comment", "comment": {"id": post_id}} for post_id in sends],
                 "newlines": 0,
-                "delivered": True,
+                "delivered": delivered,
                 "prompt_id": prompt_id,
             },
             "last_interrupt": None if interrupted is None else {"prompt_id": interrupted},
@@ -179,6 +187,20 @@ class _Watched:
         """応答の記録を書き込む。session_id を省くと、今の MindStella のセッションの記録にする。"""
         record = response_record(session_id or self.claude.session_id, last_end, tasks=tasks, crons=crons)
         replace_json(self.response_path, record)
+
+    @property
+    def session_path(self) -> Path:
+        """session.json のファイル。"""
+        return self.world.session_file(self.claude.workspace_id)
+
+    def write_first_message(self, status: str | None) -> None:
+        """起動メッセージの状況を書き込む。None なら、記録が無い状態にする。"""
+        record = None if status is None else first_message_record(self.claude.session_id, status, "p1")
+        write_first_message(self.session_path, record)
+
+    def first_status(self) -> object:
+        """起動メッセージの状況の `status`（記録が無ければ None）。"""
+        return read_first_message(self.session_path).get("status")
 
     def reasons(self) -> list[object]:
         """通知か表示をした理由。"""
@@ -751,6 +773,17 @@ def test_error_when_unidentified(
     assert watched.reasons() == []
 
 
+def _fail_tmux(watched: _Watched, command: str) -> tuple[Path, Path]:
+    """tmux の command を失敗させ、削除すると正常に戻るファイルと、失敗するたびに 1 行が増えるログを返却する。"""
+    world = watched.world
+    flag, log = world.record_dir / "fail-tmux", world.record_dir / "fail-tmux.log"
+    flag.touch()
+    (world.tools_dir / "tmux").write_text(
+        FAILING_TMUX.format(command=command, flag=flag, log=log, tmux=world.real_tmux), encoding="utf-8"
+    )
+    return flag, log
+
+
 def test_error_when_input_failed(
     session_world: SessionWorld,
     webhook: FakeWebhook,
@@ -759,14 +792,8 @@ def test_error_when_input_failed(
 ) -> None:
     """失敗が続く間は上限なしでやり直し、1 件だけ通知する（異常系）。"""
     # 準備
-    world = session_world
-    watched = _start(world, webhook, ANSWERING)
-    flag = world.record_dir / "fail-load-buffer"
-    log = world.record_dir / "load-buffer.log"
-    flag.touch()
-    (world.tools_dir / "tmux").write_text(
-        FAILING_TMUX.format(flag=flag, log=log, tmux=world.real_tmux), encoding="utf-8"
-    )
+    watched = _start(session_world, webhook, ANSWERING)
+    flag, log = _fail_tmux(watched, "load-buffer")
     # 実行
     write_threads(watched.folder, make_thread("TH-1"))
     wait_until(lambda: webhook.requests)
@@ -940,3 +967,197 @@ def _send_comment(
     )
     assert status == 201, body
     return body["entered"]
+
+
+@pytest.mark.parametrize(
+    ("thread_ids", "events"),
+    [
+        pytest.param([], [("enter", FIRST_INPUT)], id="no-sends"),
+        pytest.param(
+            ["TH-1"], [("enter", FIRST_INPUT), ("paste", ONE_COMMENT), ("enter", ONE_COMMENT)], id="send"
+        ),
+    ],
+)
+def test_normal_when_first_message_remains(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_thread: MakeThread,
+    make_post: MakePost,
+    write_threads: WriteThreads,
+    thread_ids: list[str],
+    events: list[tuple[str, str]],
+) -> None:
+    """残った起動メッセージを Enter のみで確定し、送信があれば続けて通知を入力する（正常系）。"""
+    # 準備（書き込み終えるまで、見回りの対象から外す）
+    watched = _start(session_world, webhook, ANSWERING)
+    watched.update_session(close_pending=True)
+    write_threads(watched.folder, *[make_thread(thread_id) for thread_id in thread_ids])
+    watched.write_first_message("pending")
+    watched.claude.show(FIRST_REMAINS)
+    # 実行（通知を受けた後に、スレッドを取り込む）
+    started = time.monotonic()
+    watched.update_session(close_pending=False)
+    wait_until(lambda: len(watched.claude.events()) >= len(events))
+    taken = [
+        make_thread(thread_id, make_post(f"{thread_id}-1", read=True, taken=TAKEN_AT)) for thread_id in thread_ids
+    ]
+    write_threads(watched.folder, *taken)
+    time.sleep(ANSWER_SEC + QUIET_SEC)
+    # 検証
+    assert watched.claude.events() == events
+    assert watched.claude.entered()[0][1] - started >= STALL_SEC
+    assert watched.first_status() == "delivered"
+    assert webhook.requests == []
+
+
+def _hide_screen(watched: _Watched) -> None:
+    """見回りが画面を参照できないようにする。"""
+    _fail_tmux(watched, "capture-pane")
+
+
+def _restore_screen(watched: _Watched) -> None:
+    """新規の送信を見回りが見つけた後に、画面を参照できるように戻す。"""
+    wait_until(lambda: watched.first_status() == "pending")
+    (watched.world.record_dir / "fail-tmux").unlink()
+
+
+@pytest.mark.parametrize(
+    ("status", "view", "hide", "restore", "stopped_status", "resumed"),
+    [
+        pytest.param(
+            "delivered", FIRST_REMAINS, _nothing, _nothing, "interrupted", [("enter", FIRST_INPUT)], id="delivered"
+        ),
+        pytest.param(
+            "interrupted", FIRST_REMAINS, _nothing, _nothing, "interrupted", [("enter", FIRST_INPUT)], id="interrupted"
+        ),
+        pytest.param(
+            "interrupted",
+            ANSWERING,
+            _nothing,
+            _nothing,
+            "interrupted",
+            [("paste", TWO_COMMENTS), ("enter", TWO_COMMENTS)],
+            id="empty-input",
+        ),
+        pytest.param(None, FIRST_REMAINS, _nothing, _nothing, None, [("enter", FIRST_INPUT)], id="no-record"),
+        pytest.param(
+            "interrupted",
+            FIRST_REMAINS,
+            _hide_screen,
+            _restore_screen,
+            "interrupted",
+            [("enter", FIRST_INPUT)],
+            id="screen-unreadable",
+        ),
+    ],
+)
+def test_normal_when_first_message_interrupted(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    status: str | None,
+    view: PaneView,
+    hide: Callable[[_Watched], None],
+    restore: Callable[[_Watched], None],
+    stopped_status: str | None,
+    resumed: list[tuple[str, str]],
+) -> None:
+    """割り込みの前の送信があっても入力せず、新規の送信が届いた後に再開する（正常系）。"""
+    # 準備（書き込み終えるまで、見回りの対象から外す）
+    watched = _start(session_world, webhook, ANSWERING)
+    watched.update_session(close_pending=True)
+    write_threads(watched.folder, make_thread("TH-1"))
+    watched.write_record("TH-1-1", delivered=False)
+    watched.write_first_message(status)
+    watched.claude.show(view)
+    hide(watched)
+    # 実行
+    watched.update_session(close_pending=False)
+    time.sleep(QUIET_SEC)
+    during = (watched.claude.events(), list(webhook.requests), watched.first_status())
+    write_threads(watched.folder, make_thread("TH-1"), make_thread("TH-2"))
+    restore(watched)
+    watched.wait_notices(1)
+    # 検証
+    assert during == ([], [], stopped_status)
+    assert watched.claude.events() == resumed
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [pytest.param(f"{FIRST_INPUT}確認中", id="after-first-message"), pytest.param("確認中", id="only-user-text")],
+)
+def test_normal_when_user_text_without_send(
+    session_world: SessionWorld, webhook: FakeWebhook, typed: str
+) -> None:
+    """送信が無く、入力欄に利用者の文があれば、入力も確定も通知もしない（正常系）。"""
+    # 準備（書き込み終えるまで、見回りの対象から外す）
+    watched = _start(session_world, webhook, ANSWERING)
+    watched.update_session(close_pending=True)
+    watched.write_first_message("pending")
+    watched.claude.show(PaneView(typed=typed, answer="respond"))
+    # 実行
+    watched.update_session(close_pending=False)
+    time.sleep(QUIET_SEC)
+    # 検証
+    assert watched.claude.events() == []
+    assert watched.first_status() == "pending"
+    assert webhook.requests == []
+
+
+def test_error_when_first_message_not_confirmed(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """起動メッセージを確定できない間はやり直し、送信が届いた後も含めて 1 件だけ通知する（異常系）。"""
+    # 準備（書き込み終えるまで、見回りの対象から外す）
+    watched = _start(session_world, webhook, ANSWERING)
+    watched.update_session(close_pending=True)
+    watched.write_first_message("pending")
+    watched.claude.show(FIRST_REMAINS)
+    flag, log = _fail_tmux(watched, "send-keys")
+    # 実行
+    watched.update_session(close_pending=False)
+    wait_until(lambda: webhook.requests)
+    wait_until(lambda: len(log.read_text(encoding="utf-8").splitlines()) >= MIN_RETRIES)
+    write_threads(watched.folder, make_thread("TH-1"))
+    time.sleep(QUIET_SEC)
+    during = (watched.claude.events(), _first_lines(webhook))
+    flag.unlink()
+    watched.wait_notices(1)
+    wait_until(lambda: watched.first_status() == "delivered")
+    # 検証
+    assert during == ([], [START_BLOCKED_LINE])
+    assert watched.claude.events() == [("enter", FIRST_INPUT)]
+    assert read_first_message(watched.session_path)["notifications"] == []
+    assert _first_lines(webhook) == [START_BLOCKED_LINE]
+
+
+def test_normal_when_first_message_interrupt_lost(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """起動メッセージの直後の割り込みが届かなくても、止めた応答を新規の送信まで再開しない（正常系）。"""
+    # 準備（起動メッセージが届いた後に利用者が止めて、入力欄に戻っている。割り込みのフックは届かない）
+    watched = _start(session_world, webhook, ANSWERING)
+    watched.update_session(close_pending=True, responding=True)
+    write_threads(watched.folder, make_thread("TH-1"))
+    watched.record_file.unlink(missing_ok=True)
+    watched.write_first_message("pending")
+    watched.claude.send_hook("prompt-submit", prompt=FIRST_INPUT, prompt_id="p1")
+    watched.claude.show(FIRST_REMAINS)
+    # 実行
+    watched.update_session(close_pending=False)
+    wait_until(lambda: watched.first_status() == "interrupted")
+    time.sleep(QUIET_SEC)
+    during = (watched.claude.events(), list(webhook.requests), watched.first_status())
+    write_threads(watched.folder, make_thread("TH-1"), make_thread("TH-2"))
+    watched.wait_notices(1)
+    # 検証
+    assert during == ([], [], "interrupted")
+    assert watched.claude.events() == [("enter", FIRST_INPUT)]

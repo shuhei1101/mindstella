@@ -14,7 +14,7 @@ import pytest
 import yaml
 
 from json_values import as_dict, as_dicts, as_int, as_list, as_str
-from session_fixtures import PASTE_BUFFER_PREFIX
+from session_fixtures import FIRST_INPUT, PASTE_BUFFER_PREFIX
 from workspace_fixtures import (
     CONFIG_HOME_ENV,
     RECORD_DIR,
@@ -35,6 +35,12 @@ from .pane_claude_helpers import (
     start_answering_claude,
 )
 from .registration_helpers import override_env
+from .response_helpers import (
+    first_message_record,
+    read_first_message,
+    replace_json,
+    write_first_message,
+)
 from .thread_helpers import read_threads, threads_path
 from .transcriber_helpers import wait_overrides
 
@@ -1073,6 +1079,45 @@ def test_normal_when_previous_notice_remains(
     # 検証
     assert result == (201, True)
     assert claude.events() == [("enter", pasted or typed)]
+
+
+@pytest.mark.parametrize(
+    ("status", "is_responding"),
+    [
+        pytest.param("pending", False, id="pending"),
+        pytest.param("interrupted", False, id="interrupted"),
+        pytest.param(None, False, id="no-file"),
+        # 割り込みのフックが届かず、応答の途中の記録だけが残っている
+        pytest.param("delivered", True, id="interrupt-lost"),
+    ],
+)
+def test_normal_when_first_message_remains(
+    session_world: SessionWorld,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    status: str | None,
+    *,
+    is_responding: bool,
+) -> None:
+    """入力欄に起動メッセージが残っていれば、貼らずに Enter のみを送信する（正常系）。"""
+    # 準備
+    world = session_world
+    claude = _start_screen_claude(world, PaneView(typed=FIRST_INPUT, answer="respond"))
+    session_file = world.session_file(claude.workspace_id)
+    record = None if status is None else first_message_record(claude.session_id, status)
+    write_first_message(session_file, record)
+    session = as_dict(world.read_session(claude.workspace_id))
+    replace_json(session_file, {**session, "responding": is_responding})
+    # 実行
+    result = _send_comment(world, claude, write_comments, make_comment)
+    # 検証
+    assert result == (201, True)
+    assert claude.events() == [("enter", FIRST_INPUT)]
+    first_message = read_first_message(session_file)
+    # 起動の時点の応答が p-1 で、今回の確定で始まった応答が p-2 になる
+    assert (first_message["status"], first_message["response"]) == ("delivered", {"prompt_id": "p-2"})
+    watched = as_dict(cast("object", json.loads(_input_watch(world, claude).read_text(encoding="utf-8"))))
+    assert as_dict(watched["last_input"])["delivered"] is False
 
 
 @pytest.mark.parametrize(

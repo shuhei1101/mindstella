@@ -14,6 +14,7 @@ from json_values import as_dict, as_dicts, as_list, as_str
 from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, write_original
 from session_fixtures import FIRST_INPUT, FakeBalancerApi, SessionWorld, wait_until
 
+from .response_helpers import first_message_record, read_first_message, write_first_message
 from .test_work_done_notify import FakeWebhook
 
 if TYPE_CHECKING:
@@ -134,6 +135,8 @@ def test_normal(session_world: SessionWorld) -> None:
     world.start({"CLAUDE_CONFIG_DIR": str(config_dir)})
     workspace_id, session_id, first_claude = _running(world)
     _transcript(config_dir, world.folder(), first_claude)
+    session_file = world.session_file(workspace_id)
+    write_first_message(session_file, first_message_record(session_id, "interrupted", "p1"))
     # 実行
     status, body = _restart(world, workspace_id, session_id)
     wait_until(lambda: len(world.balancer_calls()) == 2, timeout=RESTARTED_WAIT_SEC)
@@ -152,6 +155,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert second[second.index("--") + 1 :][-2:] == ["--resume", first_claude]
     assert "--account" not in second
     assert as_dict(session)["session"] == session_id
+    assert read_first_message(session_file)["status"] != "interrupted"
 
 
 def test_normal_when_responding(session_world: SessionWorld) -> None:

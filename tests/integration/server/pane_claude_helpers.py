@@ -161,7 +161,7 @@ def confirm(screen):
         append({{"type": "user", "cwd": os.getcwd(), "promptId": prompt_id, "message": {{"role": "user", "content": text}}}})
         if screen["answer"] == "respond":
             time.sleep(screen["answer_delay"])
-            send("prompt-submit", prompt_id=prompt_id)
+            send("prompt-submit", prompt_id=prompt_id, prompt=text)
             stop_due = time.monotonic() + screen["answer_sec"]
     return None
 
