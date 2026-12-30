@@ -110,7 +110,11 @@ def _without(key: str) -> dict[str, object]:
         pytest.param(
             lambda: _without("MINDSTELLA_CRASH_WATCH_INTERVAL"), "MINDSTELLA_CRASH_WATCH_INTERVAL", id="interval_missing"
         ),
-        pytest.param(lambda: {**_content(), "claude_balancer": {"url": 1}}, "claude_balancer.url", id="url_number"),
+        pytest.param(
+            lambda: {**_content(), "claude_balancer": {**as_dict(_content()["claude_balancer"]), "url": 1}},
+            "claude_balancer.url",
+            id="url_number",
+        ),
         pytest.param(
             lambda: {**_content(), "account": {"release_on_limit": "true"}}, "account.release_on_limit", id="bool_string"
         ),
@@ -255,7 +259,7 @@ def test_shipped_screen_waits() -> None:
     # 準備
     source = (REPO_ROOT / "frontend/src/shared/core/wait-limits.ts").read_text(encoding="utf-8")
     block = source.split("WAIT_LIMIT_DEFAULTS = {")[1].split("}")[0]
-    screen = {name: int(value) for name, value in re.findall(r"(\w+)_sec: (\d+)", block)}
+    screen = {match[1]: int(match[2]) for match in re.finditer(r"(\w+)_sec: (\d+)", block)}
     # 実行
     waits = config_defaults.load_defaults(DEFAULTS_FILE).waits
     # 検証
