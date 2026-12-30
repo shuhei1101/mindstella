@@ -2,4 +2,4 @@
 
 | 案 | 説明 |
 | --- | --- |
-| [standard](./standard/index.html) <span class="badge ok">採用</span> | トップバーの入口か / キーで開くモーダル |
+| [standard](./standard/index.html) <span class="badge ok">採用</span> | トップバーの検索のボタンか / キーで開くモーダル |

@@ -44,17 +44,17 @@
     /* 状態を見せるための見本のクラス: キーボードのフォーカス */
     .is-focus { outline: 2px solid var(--accent); outline-offset: 2px; opacity: 1 !important; }
   </style>
-  <!-- 描画のライブラリ: 雛形と同じバージョンを固定して読み、integrity でファイルの中身を確かめる -->
+  <!-- 描画のライブラリ: 雛形と同じバージョンを固定して読み込み、integrity でファイルの中身を確認する -->
   <script src="https://cdn.jsdelivr.net/npm/marked@18.0.14/lib/marked.umd.js" integrity="sha384-2vpGtuKqJvFlwJqYnf/wUMuzUfhUnYBt9oay0e2yaFcq0Dh6/aEbQ8YAOeKGzlYo" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.16/dist/purify.min.js" integrity="sha384-a7SzOxErzJ3ZpQz0zJ32d67dSitNzPcbfybc/ykU9KJhMgZkwqfSxlhhdJRS+XGL" crossorigin="anonymous" defer></script>
-  <!-- 今のプレビューのスクリプトにこの PR の変更を当てたもの（記録の要素が無い文書では起動しない） -->
+  <!-- 今のプレビューのスクリプトにこの PR の変更を適用したもの（記録の要素が無い文書では起動しない） -->
   <script src="../../refs/327/assets/app.js" defer></script>
 </head>
 <body>
   <main class="content">
     <!-- パンくず -->
-    <nav class="crumbs" aria-label="パンくず"><a href="../index.md">components</a> / markdown-body</nav>
-    <!-- タイトルと、見本をダークで見るボタン -->
+    <nav class="crumbs" aria-label="パンくず"><a href="../index.mark.md">components</a> / markdown-body</nav>
+    <!-- タイトルと、見本をダークで参照するボタン -->
     <div class="cat-head">
       <h1 style="margin: 0; font-size: var(--fs-h1); letter-spacing: -.02em;">本文の Markdown</h1>
       <button class="btn" type="button" id="theme" aria-pressed="false">ダークで見る</button>

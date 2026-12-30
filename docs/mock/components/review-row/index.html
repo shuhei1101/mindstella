@@ -22,7 +22,7 @@
 <body>
   <main class="catalog">
     <!-- パンくず -->
-    <nav class="crumbs" aria-label="パンくず"><a href="../index.md">components</a> / review-row</nav>
+    <nav class="crumbs" aria-label="パンくず"><a href="../index.mark.md">components</a> / review-row</nav>
     <h1>レビュー中の書き込みの行</h1>
 
     <!-- 新規スレッド（項目へ向けたもの） -->
@@ -53,7 +53,7 @@
       <div class="stage" id="s-blocked"></div>
     </section>
 
-    <!-- チェックを外した行 -->
+    <!-- チェックを解除した行 -->
     <section class="cat-sec">
       <h2>チェックを外した行</h2>
       <p>チェックした行だけをまとめて送信する。</p>
@@ -82,7 +82,7 @@
     </section>
   </main>
 
-  <!-- 台ごとの見本: app.js の部品へ状態ごとの引数を渡して置く -->
+  <!-- 台ごとの見本: app.js の部品へ状態ごとの引数を指定して配置する -->
   <script>
     const R = Catalog.REVIEW;
     const list = (rows) => Catalog.pane(MindmapPreview.h({ tag: "div", attrs: { class: "comments-body" }, children: [MindmapPreview.h({ tag: "ul", attrs: { class: "comments-list" }, children: rows })] }));
