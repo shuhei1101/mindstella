@@ -27,7 +27,9 @@ docs:
   - page: docs/interface
     new: false
     change: '未変換の図 831 件を map の範囲へ変換する。『設定: サーバー』の参照の表記を統一する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:21:30.996074+00:00'
   - page: docs/interface/IF-1131-1.yaml
     new: true
     change: テストの workflow（GitHub Actions）のインターフェース定義を新設する
@@ -91,11 +93,15 @@ docs:
   - page: docs/layout/LAY-1131-1.yaml
     new: true
     change: リポジトリのフォルダ構成の設計書を新設する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:21:30.996074+00:00'
   - page: docs/layout/index.yaml
     new: true
     change: フォルダ構成の設計書の目次を新設する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:21:30.996074+00:00'
   - page: docs/mock
     new: false
     change: refs/ を除く index.md に手順 3〜6、HTML の説明文に手順 4 を適用し、記法を含む目次を index.mark.md へ改名する
@@ -123,7 +129,9 @@ docs:
   - page: ai-monitor-version.ini
     new: false
     change: v0.5.0 に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:21:30.996074+00:00'
   - page: files.yml
     new: false
     change: 追加・変更するファイルの行と、設計書への関連を修正する
