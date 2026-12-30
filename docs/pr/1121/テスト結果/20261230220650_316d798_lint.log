@@ -2,11 +2,9 @@ $ ruff check plugins tests tools --no-cache
 All checks passed!
 rc 0
 
-$ basedpyright --writebaseline（コピーとの差分なし）
-updated undefined with 41 errors (error count didn't change)
+$ basedpyright
 0 errors, 0 warnings, 0 notes
 rc 0
-diff rc 0
 
 $ python tools/lint_imports.py
 
@@ -39,6 +37,13 @@ $ npm run typecheck
 
 rc 0
 
+$ npm run lint
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+rc 0
+
 $ npm run lint:css
 
 > lint:css
@@ -46,5 +51,3 @@ $ npm run lint:css
 
 rc 0
 
-$ npm run lint
-出力なし（違反 0 件）

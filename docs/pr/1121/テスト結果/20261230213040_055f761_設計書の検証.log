@@ -1,2 +1,0 @@
-$ python -m ai_monitor.design_docs validate --root {worktree} --format json
-checked 354 problems 0

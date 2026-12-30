@@ -1,0 +1,2 @@
+$ python -m ai_monitor.design_docs validate --format json
+{"checked": 354, "problems": [], "content_type_groups": []}
