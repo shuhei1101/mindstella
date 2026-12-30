@@ -81,7 +81,15 @@ docs:
   - page: plugins/mindstella/content/prompts/dialog-rescue.yaml
     new: true
     change: 確認画面の操作を判断する救助エージェントのプロンプトファイルを新設
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T09:23:27.746724+00:00'
+  - page: plugins/mindstella/content/prompts/dialog-rescue-request.yaml
+    new: true
+    change: 救助エージェントに標準入力で指定する、判断の材料のプロンプトファイルを新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T09:23:29.066124+00:00'
 scope_out:
   - item: PermissionRequest フックによる自動の拒否
     reason: 利用者がフックの使用を望まないため（起点 Issue で見送り済み）
