@@ -18,6 +18,7 @@ import pytest
 from wait_helpers import set_waits
 
 import claude_input
+import first_message_records
 import input_records
 import state
 import wait_limits
@@ -25,6 +26,7 @@ from claude_input import InputPlan
 from claude_screen import PaneScreen, parse_screen
 from errors import SchemaMismatchError
 from fakes import ignoring_args
+from first_message_records import FirstMessageRecord
 from input_records import ChoiceSend, CommentSend, InputRecord, LastInput
 from state import SessionState
 
@@ -32,6 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from claude_screen import BoxState
+    from first_message_records import FirstMessageStatus
     from input_records import Send
     from response_state import InputOutcome
 
@@ -45,6 +48,9 @@ TEXT = "[mindstella] ユーザーからのコメントが 3 件届きました�
 # 件数 2 で入力する文字列と、その UTF-8 のバイト列
 INPUT_TEXT_2 = "[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。"
 INPUT_BYTES_2 = INPUT_TEXT_2.encode("utf-8")
+
+# 起動の後に入力する起動メッセージ
+FIRST_MESSAGE = "[mindstella] MindStella のセッションを起動しました"
 
 # 名前が 230 文字になる作業フォルダと、その名前の先頭 200 文字（`-` を含む）
 LONG_CWD = Path("/" + "a" * 229)
@@ -1121,6 +1127,8 @@ def test_read_screen(
             id="wrapped",
         ),
         pytest.param(_screen(f"{INPUT_TEXT_2} 追記"), "draft", id="notice_with_text"),
+        pytest.param(_screen(FIRST_MESSAGE), "first_message", id="first_message"),
+        pytest.param(_screen(f"{FIRST_MESSAGE} 確認中"), "draft", id="first_message_with_text"),
         pytest.param(_screen("あとで書く"), "draft", id="draft"),
         pytest.param(_screen(visible=False), "dialog", id="dialog"),
     ],
@@ -1218,12 +1226,15 @@ def _enter(
     on_judged: Callable[[BoxState], None] | None = None,
     on_entering: Callable[[dict[Path, int]], None] | None = None,
     on_enter_failed: Callable[[], None] | None = None,
+    plan: Callable[[], InputPlan | None] | None = None,
+    is_first_message_delivered: Callable[[], bool] | None = None,
 ) -> InputOutcome:
     """偽のコマンドと時計で enter_to_claude を呼ぶ。省いた鍵は新規に作る。"""
     return claude_input.enter_to_claude(
         target,
-        _plan(text),
+        plan or _plan(text),
         pane_lock=pane_lock or threading.Lock(),
+        is_first_message_delivered=is_first_message_delivered,
         on_judged=on_judged,
         on_entering=on_entering,
         on_enter_failed=on_enter_failed,
@@ -1425,6 +1436,77 @@ def test_enter_to_claude_when_notice_remains(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("delivered", "expected"),
+    [
+        pytest.param([False, False, True], "delivered", id="delivered"),
+        pytest.param([], "unconfirmed", id="unconfirmed"),
+    ],
+)
+def test_enter_to_claude_when_first_message_remains(
+    tmp_path: Path, delivered: list[bool], expected: InputOutcome
+) -> None:
+    """残った起動メッセージは Enter だけで確定し、届いたかを確認する（正常系）。"""
+    # 準備
+    run = _Runner(screens=[_screen(FIRST_MESSAGE)])
+    states: list[str] = []
+    answers = iter(delivered)
+    # 実行
+    result = _enter(
+        _target(tmp_path),
+        run,
+        _FakeTime(),
+        on_judged=states.append,
+        is_first_message_delivered=lambda: next(answers, False),
+    )
+    # 検証
+    assert result == expected
+    assert states == ["first_message"]
+    called = run.tmux_subcommands()
+    assert "load-buffer" not in called
+    assert called.count("send-keys") == 1
+
+
+def test_enter_to_claude_when_first_message_not_accepted(tmp_path: Path) -> None:
+    """届いたかを確認できない入力では、起動メッセージを確定しない（正常系）。"""
+    # 準備
+    run = _Runner(screens=[_screen(FIRST_MESSAGE)])
+    # 実行
+    result = _enter(_target(tmp_path), run, _FakeTime())
+    # 検証
+    assert result == "draft"
+    assert "send-keys" not in run.tmux_subcommands()
+
+
+@pytest.mark.parametrize(
+    ("screen", "expected", "keys"),
+    [
+        pytest.param(_screen(FIRST_MESSAGE), "delivered", 1, id="remains"),
+        pytest.param(_screen(), "skipped", 0, id="empty"),
+        pytest.param(_screen(INPUT_TEXT_2), "skipped", 0, id="notice"),
+        pytest.param(_screen("あとで書く"), "skipped", 0, id="draft"),
+    ],
+)
+def test_enter_to_claude_when_first_message_only(
+    tmp_path: Path, screen: str, expected: InputOutcome, keys: int
+) -> None:
+    """起動メッセージのみの確定では、残っていなければ入力しない（正常系）。"""
+    # 準備
+    run = _Runner(screens=[screen])
+    # 実行
+    result = _enter(
+        _target(tmp_path),
+        run,
+        _FakeTime(),
+        plan=lambda: InputPlan(text="", record=None, confirms_first_message_only=True),
+        is_first_message_delivered=lambda: True,
+    )
+    # 検証
+    assert result == expected
+    assert "load-buffer" not in run.tmux_subcommands()
+    assert run.tmux_subcommands().count("send-keys") == keys
+
+
+@pytest.mark.parametrize(
     ("screen", "outcomes", "expected", "judged"),
     [
         pytest.param(_screen("あとで書く"), {}, "draft", ["draft"], id="draft"),
@@ -1585,6 +1667,26 @@ class _Managed:
         """入力の状況を順に書き込む（無ければ書き込まない）。"""
         for record in records:
             input_records.update_input_record(
+                self.state_root,
+                MINDSTELLA_WORKSPACE,
+                self.session(),
+                lambda _record, value=record: value,
+            )
+
+    def first_message(self) -> FirstMessageStatus | None:
+        """今の起動メッセージの状況を返却する。"""
+        record = first_message_records.read_first_message_record(
+            self.state_root, MINDSTELLA_WORKSPACE, self.session()
+        )
+        return None if record is None else record.status
+
+    def write_first_message(self, *statuses: FirstMessageStatus) -> None:
+        """起動メッセージの状況を順に書き込む（無ければ書き込まない）。"""
+        for status in statuses:
+            record = FirstMessageRecord(
+                session=SESSION_ID, status=status, prompt_id=None, input_failed_notified=False
+            )
+            first_message_records.update_first_message_record(
                 self.state_root,
                 MINDSTELLA_WORKSPACE,
                 self.session(),
@@ -1858,6 +1960,185 @@ def test_enter_recorded_when_write_failed(
     # 検証
     assert result is True
     assert "mindstella.input_record.write_failed" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "statuses",
+    [
+        pytest.param(["pending"], id="pending"),
+        pytest.param(["interrupted"], id="interrupted"),
+        pytest.param([], id="no_record"),
+    ],
+)
+def test_enter_when_first_message_remains(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch, statuses: list[FirstMessageStatus]
+) -> None:
+    """残った起動メッセージを確定し、送信は届いたものにしない（正常系）。"""
+    # 準備
+    managed.write_first_message(*statuses)
+    managed.write_record(_record(newlines=9, delivered=True))
+    during: list[FirstMessageStatus | None] = []
+
+    def _on_call(command: list[str]) -> None:
+        """`send-keys` を受けた時点の状況を記録し、届いたことにする。"""
+        if command[3] == "send-keys":
+            during.append(managed.first_message())
+            managed.write_first_message("delivered")
+
+    run = _Runner(screens=[_screen(FIRST_MESSAGE)], on_call=_on_call)
+    _use_runner(monkeypatch, run)
+    # 実行
+    result = managed.targets.enter(managed.folder, 2, choices=1)
+    # 検証
+    assert result is True
+    assert during == ["pending"]
+    assert run.tmux_subcommands().count("send-keys") == 1
+    assert "load-buffer" not in run.tmux_subcommands()
+    record = managed.record()
+    assert record is not None
+    assert (record.last_input.sends, record.last_input.delivered) == (SENDS, False)
+    # 通知の確定として記録しないため、応答の始まりで、送信が届いた扱いにならない
+    assert managed.targets.responses.response_started(SESSION_ID) == "other"
+
+
+@pytest.mark.parametrize(
+    ("judged", "outcome", "expected"),
+    [
+        pytest.param("empty", "delivered", "delivered", id="empty"),
+        pytest.param("dialog", "dialog", "pending", id="dialog"),
+        pytest.param("draft", "draft", "delivered", id="draft"),
+    ],
+)
+def test_enter_when_first_message_interrupted(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    judged: BoxState,
+    outcome: InputOutcome,
+    expected: FirstMessageStatus,
+) -> None:
+    """割り込みの後の送信で、止めた状況を解除する（正常系）。"""
+    # 準備
+    managed.write_first_message("interrupted")
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=False))
+    # 実行
+    managed.targets.enter(managed.folder, 2, choices=1)
+    # 検証
+    assert managed.first_message() == expected
+
+
+def test_enter_when_first_message_unwritable(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """起動メッセージの記録の失敗で入力を止めない（異常系）。"""
+    # 準備
+    def _raise(*_args: object) -> None:
+        """記録を書き込めない。"""
+        msg = "書き込めません"
+        raise OSError(msg)
+
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+    monkeypatch.setattr(first_message_records, "update_first_message_record", _raise)
+    # 実行
+    result = managed.targets.enter(managed.folder, 2, choices=1)
+    # 検証
+    assert result is True
+    assert "mindstella.first_message.write_failed" in caplog.text
+
+
+def test_retry_when_first_message_remains(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """通知の入力のやり直しでは、起動メッセージを確定しない（正常系）。"""
+    # 準備
+    run = _Runner(screens=[_screen(FIRST_MESSAGE)])
+    _use_runner(monkeypatch, run)
+    record = input_records.reset_for_sends(None, managed.session(), SENDS)
+    managed.write_record(record)
+    # 実行
+    result = managed.targets.retry(managed.folder, record)
+    # 検証
+    assert result == "draft"
+    assert "send-keys" not in run.tmux_subcommands()
+
+
+@pytest.mark.parametrize(
+    ("exit_code", "expected", "started"),
+    [
+        pytest.param(0, "delivered", "other", id="success"),
+        pytest.param(1, "failed", None, id="failed"),
+    ],
+)
+def test_confirm_first_message(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    exit_code: int,
+    expected: InputOutcome,
+    started: str | None,
+) -> None:
+    """残った起動メッセージを確定する（正常系）。"""
+    # 準備
+    managed.write_first_message("pending")
+
+    def _on_call(command: list[str]) -> None:
+        """`send-keys` を受けたら、届いたことにする。"""
+        if command[3] == "send-keys":
+            managed.write_first_message("delivered")
+
+    run = _Runner(
+        screens=[_screen(FIRST_MESSAGE)], outcomes={"send-keys": exit_code}, on_call=_on_call
+    )
+    _use_runner(monkeypatch, run)
+    # 実行
+    result = managed.targets.confirm_first_message(managed.folder)
+    # 検証
+    assert result == expected
+    assert "load-buffer" not in run.tmux_subcommands()
+    assert run.tmux_subcommands().count("send-keys") == 1
+    assert managed.record() is None
+    assert managed.targets.responses.response_started(SESSION_ID) == started
+
+
+def _first_message_delivered(managed: _Managed) -> None:
+    """待つ間に、起動メッセージが届く。"""
+    managed.write_first_message("delivered")
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        pytest.param(_first_message_delivered, "skipped", id="delivered"),
+        pytest.param(_responding, "skipped", id="responding"),
+        pytest.param(_confirmed, "skipped", id="confirmed"),
+        pytest.param(_closing, "ended", id="closing"),
+    ],
+)
+def test_confirm_first_message_when_changed(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    change: Callable[[_Managed], None],
+    expected: InputOutcome,
+) -> None:
+    """状況が変わっていれば入力しない（正常系）。"""
+    # 準備
+    managed.write_first_message("pending")
+    run = _Runner(screens=[_screen(FIRST_MESSAGE)])
+    _use_runner(monkeypatch, run)
+    change(managed)
+    # 実行
+    result = managed.targets.confirm_first_message(managed.folder)
+    # 検証
+    assert result == expected
+    assert run.tmux_subcommands() == []
+
+
+def test_confirm_first_message_when_not_managed(tmp_path: Path) -> None:
+    """MindStella のセッションが無ければ入力しない（正常系）。"""
+    # 準備
+    targets = claude_input.InputTargets()
+    # 実行
+    result = targets.confirm_first_message(tmp_path)
+    # 検証
+    assert result == "ended"
 
 
 def _keep(_managed: _Managed) -> None:

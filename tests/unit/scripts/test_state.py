@@ -622,6 +622,30 @@ def test_update_permission_dialog(
     assert state.read_input_watch(tmp_path, WORKSPACE_ID) == {"session": "S-1"}
 
 
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        pytest.param(None, {"session": "S-1"}, id="created"),
+        pytest.param({"session": "S-1"}, None, id="removed"),
+    ],
+)
+def test_update_first_message(
+    tmp_path: Path, before: dict[str, object] | None, after: dict[str, object] | None
+) -> None:
+    """鍵の中で書き換え、None で削除する（正常系）。"""
+    # 準備
+    _write_watch(tmp_path, {"session": "S-1"})
+    state.update_first_message(tmp_path, WORKSPACE_ID, lambda _current: before)
+    # 実行
+    result = state.update_first_message(tmp_path, WORKSPACE_ID, lambda _current: after)
+    # 検証
+    assert result == after
+    assert state.read_first_message(tmp_path, WORKSPACE_ID) == after
+    path = state.workspace_dir(tmp_path, WORKSPACE_ID) / "first-message.json"
+    assert path.exists() is (after is not None)
+    assert state.read_input_watch(tmp_path, WORKSPACE_ID) == {"session": "S-1"}
+
+
 def test_update_input_watch_when_concurrent(tmp_path: Path) -> None:
     """同時の書き換えを失わない（正常系）。"""
     # 準備
