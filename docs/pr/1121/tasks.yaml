@@ -45,8 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T11:53:51.667269+00:00'
   - process: データ設計
-    status: todo
+    status: done
     note: 設計書のスキーマの移行（ドキュメント修正の範囲）を先に完了し、レビューの合格の後に着手する。設定の既定値の記載先と settings[].file を決める
+    updated_by: planner
+    updated_at: '2026-12-30T13:50:05.712780+00:00'
   - process: インターフェース定義設計
     status: skipped
     reason: 機能を呼ぶインターフェースを追加・変更せず、入出力と処理の流れも変えない（判定フローチャート『機能を呼ぶインターフェースの選び方』の対象外）。スキーマに合わせる修正はドキュメント修正で扱う
