@@ -1,0 +1,57 @@
+常駐サーバーの再起動:
+  説明: 'マージで入った README の書き出しの文面の変更を、稼働中の常駐サーバー（systemd --user の mindstella.service）へ有効にする。インストールしたプラグイン（mindstella@mindstella の user の範囲）を更新し、変更を含むことを確認してから、更新後のプラグインの起動のコマンドで再起動する。変更する本物の対象は、mindstella.service とインストールしたプラグイン'
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: mindstella.service
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: '常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が、変更を含むプラグインのフォルダを指し、mindstella.service の ExecStart が同じフォルダを指す'
+  状態: skipped
+端末の設定からの廃止した種類の削除:
+  説明: '端末の設定（~/.config/project-index/settings.yaml）の mindstella の行の direct_commit.write_api_kinds から、廃止済みの種類 module と er を削除する。書き換えの前にバックアップを取る。このファイルは反映作業の外でも更新されるため、必ず満たす値は「mindstella の write_api_kinds に module と er が無い」のみとし、ほかの行とほかの種類の追加・変更は許容する。変更する本物の対象は、この設定ファイル'
+  タグ: [端末の設定]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: '端末の設定の mindstella の write_api_kinds に module と er が無く、project-index の check_project の違反が「なし」である'
+  状態: skipped
+リポジトリの説明文の変更:
+  説明: 'GitHub のリポジトリ shuhei1101/mindstella の説明文を、README.md の一言と同じ文に変更する。ボットの権限では変更できないため、ユーザー自身の gh の認証で実行する。変更の前の値を記録し、切り戻しで戻す。変更する本物の対象は、リポジトリの説明文'
+  タグ: [GitHub の設定]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 'GitHub の API が返却するリポジトリの description が、develop の README.md の一言と一致する'
+  状態: skipped
+ランナーでの全件実行の確認:
+  説明: 'develop に入った workflow を、実行場所が runner の層ごとに手動で起動し、結論と skip の件数を確認する。workflow は既定のブランチに入るまで起動できないため、マージの後に実行する。ランナーから除外したマーカーのテストを除き、skip の件数を手元の全件実行と比較する。変更する本物の対象は無く、GitHub Actions の実行の記録のみが増える'
+  タグ: [GitHub Actions, 確認]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 失敗した層を 1 回だけ再実行し、再び失敗したら依頼元へ返却する
+  確認方法: '実行場所が runner の全ての層で、実行の conclusion が success であり、skip の件数が手元の全件実行と一致する'
+  状態: skipped
