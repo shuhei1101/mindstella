@@ -2,12 +2,12 @@
 # ボットの認証はリポジトリの管理者の権限を持たないため、環境変数を外して利用者自身の認証で呼び出す
 #
 # 値の導き方
-# - 1 回の打ち切り 10 秒: gh api の実測の最大値 0.58 秒（2026-12-22 に 3 回）の 10 倍（5.8 秒）を切り上げた値
-# - 回数 4 回と間隔 2・4・8 秒: 1 回の呼び出しの最長が 10 × 4 + 14 = 54 秒で、下の合計の上限に収まる
-# - 合計の上限 240 秒: スクリプトを起動するコマンドの待ちの上限 600 秒に収まる値
-GH_CALL_LIMIT_SEC=10
+# - 1 回の打ち切り 60 秒: ネットワークの応答を待つ下限の 60 秒と、実測の最大値 0.58 秒（2026-12-22 に 3 回）の 3 倍の、長い方
+# - 回数 4 回と間隔 2・4・8 秒（それぞれ 0〜50% のジッターを加える）: 1 回の呼び出しの最長が 60 × 4 + 21 = 261 秒で、下の合計の上限に収まる
+# - 合計の上限 400 秒: スクリプトを起動するコマンドの待ちの上限 600 秒から、余裕の 50% を引いた値
+GH_CALL_LIMIT_SEC=60
 GH_TRIES=4
-GH_TOTAL_LIMIT_SEC=240
+GH_TOTAL_LIMIT_SEC=400
 GH_STARTED_AT=$(date +%s)
 
 # 直前の呼び出しの結果
@@ -55,6 +55,11 @@ gh_once() {
   esac
 }
 
+# 間隔の秒数に、0〜50% のジッターを加えた値を出力する
+gh_jitter() {
+  awk -v base="$1" -v seed="$$$1" 'BEGIN { srand(seed); print base + int(rand() * (base / 2 + 1)) }'
+}
+
 # 次の呼び出しまで待つ。待つと合計の上限を超える場合は、待たずに失敗にする
 gh_wait() {
   elapsed=$(($(date +%s) - GH_STARTED_AT))
@@ -75,7 +80,7 @@ gh_read() {
     gh_once "$@" || result=$?
     [ "$result" -eq 0 ] && return 0
     { [ "$result" -eq 1 ] || [ "$try" -ge "$GH_TRIES" ]; } && return 1
-    gh_wait "${GH_WAIT_SEC:-$delay}" || return 1
+    gh_wait "${GH_WAIT_SEC:-$(gh_jitter "$delay")}" || return 1
     try=$((try + 1))
     delay=$((delay * 2))
   done
@@ -102,7 +107,7 @@ gh_write() {
       GH_ERROR=$write_error
       return 1
     fi
-    gh_wait "${GH_WAIT_SEC:-$write_delay}" || return 1
+    gh_wait "${GH_WAIT_SEC:-$(gh_jitter "$write_delay")}" || return 1
     "$read_current" || return 1
     [ "$GH_BODY" = "$desired" ] && return 0
     write_try=$((write_try + 1))
