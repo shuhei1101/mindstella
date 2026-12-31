@@ -30,8 +30,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T14:03:28.369268+00:00'
   - process: 画面一覧・画面遷移
-    status: todo
+    status: done
     note: '#1144 のアイコンから開くセッションの情報の表示'
+    updated_by: planner
+    updated_at: '2026-12-31T14:34:05.557676+00:00'
   - process: 単一ユースケース設計
     status: todo
   - process: モック作成
