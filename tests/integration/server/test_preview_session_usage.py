@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING, override
 
@@ -16,7 +17,8 @@ from workspace_fixtures import LISTEN_HOST, unreachable_port
 from .response_helpers import replace_json
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Generator, Iterator
+    from contextlib import AbstractContextManager
 
     from session_fixtures import FakeBalancerApi, SessionWorld
 
@@ -35,8 +37,8 @@ ROW_B: dict[str, object] = {
 SHOWN_FIVE_HOUR = {"used_percentage": 24.0, "resets_at": "2026-12-31T20:00:00Z"}
 SHOWN_SEVEN_DAY = {"used_percentage": 27.0, "resets_at": "2027-01-05T00:00:00Z"}
 
-# 問い合わせを待つ上限の秒数と、その間にほかの要求が応答するまでの秒数
-QUERY_TIMEOUT_SEC = 3
+# 問い合わせを待つ上限の秒数（設定できる最小の値）と、その間にほかの要求が応答するまでの秒数
+QUERY_TIMEOUT_SEC = 10
 OTHER_REQUEST_SEC = 1.5
 TIMEOUT_REASON = f"{QUERY_TIMEOUT_SEC} 秒（設定のキー: claude_balancer.query.timeout_sec）"
 
@@ -192,31 +194,36 @@ def failing_balancer() -> Iterator[Callable[..., _FailingBalancer]]:
         fake.close()
 
 
-def _refused(_start: Callable[..., _FailingBalancer]) -> str:
+@contextmanager
+def _refused(_start: Callable[..., _FailingBalancer]) -> Generator[str]:
     """待ち受けの無い URL を返却する。"""
-    return f"http://{LISTEN_HOST}:{unreachable_port()}"
+    with unreachable_port() as port:
+        yield f"http://{LISTEN_HOST}:{port}"
 
 
-def _held(start: Callable[..., _FailingBalancer]) -> str:
+@contextmanager
+def _held(start: Callable[..., _FailingBalancer]) -> Generator[str]:
     """応答しない待ち受けの URL を返却する。"""
-    return start(held=True).url
+    yield start(held=True).url
 
 
-def _server_error(start: Callable[..., _FailingBalancer]) -> str:
+@contextmanager
+def _server_error(start: Callable[..., _FailingBalancer]) -> Generator[str]:
     """500 を返却する待ち受けの URL を返却する。"""
-    return start(500, {}).url
+    yield start(500, {}).url
 
 
-def _no_accounts(start: Callable[..., _FailingBalancer]) -> str:
+@contextmanager
+def _no_accounts(start: Callable[..., _FailingBalancer]) -> Generator[str]:
     """accounts の無い JSON を返却する待ち受けの URL を返却する。"""
-    return start(200, {}).url
+    yield start(200, {}).url
 
 
 @pytest.mark.parametrize(
     ("arrange", "reason"),
     [
-        pytest.param(_refused, "/accounts", id="refused"),
-        pytest.param(_server_error, "500", id="server-error"),
+        pytest.param(_refused, "Connection refused", id="refused"),
+        pytest.param(_server_error, "Internal Server Error", id="server-error"),
         pytest.param(_no_accounts, "accounts が配列ではありません", id="no-accounts"),
         pytest.param(_held, TIMEOUT_REASON, id="timeout"),
     ],
@@ -224,14 +231,15 @@ def _no_accounts(start: Callable[..., _FailingBalancer]) -> str:
 def test_error_when_balancer_unavailable(
     session_world: SessionWorld,
     failing_balancer: Callable[..., _FailingBalancer],
-    arrange: Callable[[Callable[..., _FailingBalancer]], str],
+    arrange: Callable[[Callable[..., _FailingBalancer]], AbstractContextManager[str]],
     reason: str,
 ) -> None:
     """取得できない理由を返却する（異常系）。"""
-    # 準備
-    workspace_id = _running(session_world, arrange(failing_balancer))
-    # 実行
-    status, body = session_world.api("GET", _usage_path(workspace_id))
+    with arrange(failing_balancer) as url:
+        # 準備
+        workspace_id = _running(session_world, url)
+        # 実行
+        status, body = session_world.api("GET", _usage_path(workspace_id))
     # 検証
     assert status == 502
     assert reason in as_str(body["detail"])
