@@ -52,7 +52,9 @@ scenarios:
         description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` は、エンドポイントの URL を記載した一時ファイル'
       - name: project-index
         description: テストごとに起動した project-index。グローバルの設定のファイル（一時ファイル）に、ワークスペース A・B の行
-        notes: 今の `content/agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行がある
+      - name: project-index の補足
+        description: 今のプラグインの `content/agent-flows/project-index.yaml` を指す配信元の行がある
+        notes: 行の ID は `mindstella-agent-flows`
       - name: 状態
         description: ID の一覧に A・B がある。A の MindStella のセッションは `running` で、ペインと Claude Code のプロセスがある
       - name: 状態の補足

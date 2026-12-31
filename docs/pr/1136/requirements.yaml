@@ -59,6 +59,36 @@ use_cases:
     impact: run_only
     detail: 話し合いの流れの連鎖は変わらない。全ての処理の場所が変わるため、連鎖の全体が動作することを確認する
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-2.yaml
+    impact: run_only
+    detail: README の書き直しの流れは変わらない。起動のコマンドに記載するプラグインのフォルダが正しいことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1118-1.yaml
+    impact: run_only
+    detail: 確認画面への対応の流れは変わらない。救助エージェントに指定する文を参照できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 外部のアプリからの起動の流れは変わらない。セッションに指定する共通の指示を参照できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: run_only
+    detail: 見回りの流れは変わらない。応答の終了を止める場合に伝える文を参照できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: run_only
+    detail: 設定の更新の流れは変わらない。書き込む前の検査が、移動後のスキーマで動作することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 画面での編集の流れは変わらない。保存の前の検査が、移動後のスキーマで動作することを確認する
+    depends_on: []
 docs:
   - page: docs/layout/LAY-1131-1.yaml
     new: false

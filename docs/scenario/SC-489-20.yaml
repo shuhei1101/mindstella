@@ -672,6 +672,8 @@ scenarios:
       sequenceDiagram
         actor W as 反映作業の実行者
         participant CMD as 起動のコマンド（新しいバージョン）
+        participant CC as Claude Code（新しいバージョン）
+        participant HK as SessionStart のフック
         participant SV as 常駐サーバー
 
         W->>CMD: 常駐サーバーのコードを確認する
@@ -682,6 +684,9 @@ scenarios:
         CMD->>SV: 前のバージョンの起点で再起動する
         SV-->>CMD: 待ち受けている
         CMD-->>W: 再起動したこと
+        W->>SV: 常駐サーバーを止める
+        CC->>HK: SessionStart
+        HK->>SV: 指定したフォルダを維持し、前のバージョンの起点で起動する
       ```
 
       <!-- /map -->
@@ -689,6 +694,7 @@ scenarios:
       - 再起動の前の確認の出力に、常駐サーバーが読み込んだ前のバージョンのフォルダの名前と、起動のコマンドで再起動する手順がある
       - 再起動した後、常駐サーバーの状態のプラグインのフォルダと、ユニットの `ExecStart` が、新しいバージョンのフォルダを指す
       - フォルダを指定して再起動した後、常駐サーバーの状態のプラグインのフォルダと、ユニットの `ExecStart` が、前のバージョンのフォルダを指す
+      - 止めた後に新しいバージョンのフックが起動しても、常駐サーバーの状態のプラグインのフォルダと、ユニットの `ExecStart` が、前のバージョンのフォルダのままである
   - name: 異常シナリオ（指定したフォルダがプラグインでない）
     setup:
       - name: Mock
