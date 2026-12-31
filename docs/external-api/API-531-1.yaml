@@ -124,7 +124,7 @@ endpoints:
           理由の例: `BranchNotAllowedError`・`CommitWorktreeNotFoundError`・`DirectCommitNotConfiguredError`
 lead: project-index の端末の設定と文書の読み取りの API を定め、ワークスペースの配信元の登録や文書の参照を変更する際に参照する。
 used_in:
-  - plugins/mindstella/skills/mindmap/scripts/server.py
+  - plugins/mindstella/src/mindstella/server/server.py
 verification:
   state: 未確認
   detail: |-

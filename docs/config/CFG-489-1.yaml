@@ -1483,7 +1483,7 @@ files:
 
       次のものは YAML を読み込めないため、同じ値を持ち、単体テストで一致を確認する。
       - システムの `python3` で動作するフック・スクリプト: `ports.py` の `MINDSTELLA_DEFAULT_PORT`・`wait_limits.py` の `ENV_WAITS`
-      - `.mcp.json`・`bin/mindstella`・`skills/mindmap/README.md` のポート
+      - `.mcp.json`・`bin/mindstella`・`plugins/mindstella/README.md` のポート
       - 常駐サーバーを持たない配る書き出しの画面: `wait-limits.ts` の `WAIT_LIMIT_DEFAULTS`
   - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml
     manages: |-

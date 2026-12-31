@@ -41,7 +41,7 @@ supplier: Git プロジェクト
 dependency_scope: 任意
 adoption: 採用
 used_in:
-  - plugins/mindstella/skills/mindmap/scripts/backup.py
+  - plugins/mindstella/src/mindstella/features/migration/backup.py
 upstream: git/git
 verification:
   state: 済

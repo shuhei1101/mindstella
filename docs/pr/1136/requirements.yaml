@@ -99,7 +99,9 @@ docs:
   - page: docs/architecture/ARCH-489-1.yaml
     new: false
     change: 廃止済みのサブシステム「スキル」を削除し、プラグインの構成の説明を移動後に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/interface/IF-489-38.yaml
     new: false
     change: 起点のパスを移動後にし、移動前のユニットとプラグインのフォルダの扱いを追加する
@@ -139,39 +141,57 @@ docs:
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: ポートを記載したファイルのパスを移動後にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/data
     new: false
     change: スキーマの配置先のパスを移動後にする（DATA-1121-2・DATA-1121-16）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/external-api
     new: false
     change: 使用箇所のパスを移動後にする（API-489-2・API-531-1・API-568-1・API-900-1）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/library
     new: false
     change: 使用箇所と設定のパスを移動後にする。import-linter（LIB-859-1）は、lint-imports を直接実行する方法にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: テストが追加する import の起点・スキーマと手順のパス・folder_map を移動後にし、import-linter の実行方法を変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/rule/rule-migration-steps.yaml
     new: false
     change: 手順とスキーマの配置先のパスを移動後にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/rule/rule-reflection-server-restart.yaml
     new: false
     change: 共通処理の読み込み方法を移動後のパスにする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/rule/rule-reflection-temp-server.yaml
     new: false
     change: 一時の常駐サーバーの読み込み方法を移動後のパスにする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/guide
     new: false
     change: コマンド・スキーマ・エージェントフローのパスを移動後にする。コマンドのページに残る、削除済みのファイル（起動時の指示.md）の記載を今の仕様に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
   - page: docs/mock
     new: false
     change: スタイルシートなどへの相対リンクを移動後のパスにする

@@ -39,8 +39,8 @@ supplier: Model Context Protocol
 dependency_scope: 必須
 adoption: 採用
 used_in:
-  - plugins/mindstella/skills/mindmap/scripts/server.py
-  - plugins/mindstella/skills/mindmap/scripts/project_index.py
+  - plugins/mindstella/src/mindstella/server/server.py
+  - plugins/mindstella/src/mindstella/integrations/project_index/project_index.py
 upstream: modelcontextprotocol/python-sdk
 verification:
   state: 済

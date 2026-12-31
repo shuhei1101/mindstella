@@ -21,7 +21,7 @@ supplier: sysid
 dependency_scope: 必須
 adoption: 採用
 used_in:
-  - plugins/mindstella/skills/mindmap/scripts/server.py
+  - plugins/mindstella/src/mindstella/server/server.py
 upstream: sysid/sse-starlette
 verification:
   state: 済

@@ -33,8 +33,8 @@ dependency_scope: 必須
 adoption: 採用
 upstream: mermaid-js/mermaid
 used_in:
-  - plugins/mindstella/skills/mindmap/preview/libraries.json
-  - plugins/mindstella/skills/mindmap/scripts/builder.py
+  - plugins/mindstella/preview/libraries.json
+  - plugins/mindstella/src/mindstella/features/preview/builder.py
   - frontend/src/shared/adapters/libraries.ts
 verification:
   state: 済
@@ -60,7 +60,7 @@ license: |-
   配る書き出しに入れる場合は、バージョン・著作権の表示（Copyright (c) 2014 - 2022 Knut Sveidqvist）・MIT の本文・ソースの入手先を残す。
   参照: https://github.com/mermaid-js/mermaid の `mermaid@{バージョン}` のタグ。
   配布ファイルが中に含む依存（d3・cytoscape・katex など）の名前・バージョン・ライセンスの本文も配る書き出しに含める。
-  含む依存は `plugins/mindstella/skills/mindmap/preview/licenses/mermaid-bundled.txt` に集め、バージョンを上げたら再収集する
+  含む依存は `plugins/mindstella/preview/licenses/mermaid-bundled.txt` に集め、バージョンを上げたら再収集する
 official_url: https://mermaid.js.org/
 selection:
   candidates: |-

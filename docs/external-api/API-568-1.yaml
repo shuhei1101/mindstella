@@ -3,7 +3,7 @@ visibility: internal
 title: Discord
 lead: Webhook でチャンネルへメッセージを投稿する Discord の API を定め、通知の送信を変更する際に参照する。
 used_in:
-  - plugins/mindstella/skills/mindmap/scripts/
+  - plugins/mindstella/src/mindstella/integrations/notify.py
 verification:
   state: 済
   detail: |-

@@ -912,11 +912,6 @@ entries:
     contents: CSS Modules の型宣言の生成
     content_types:
     - code
-  - type: file
-    name: lint_imports.py
-    contents: Python の依存の向きの検査
-    content_types:
-    - code
 - type: file
   name: .gitignore
   contents: Git で管理しないファイルのパターン

@@ -8,8 +8,8 @@ layers:
       systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=1G -p MemorySwapMax=0 -p RuntimeMaxSec=300 pytest tests/unit -v --timeout 30
       ```
     description: |-
-      pytest で、サーバーの関数を `tests/unit/scripts/` から直接呼んで確認する。`conftest.py` が `plugins/mindstella/skills/mindmap/scripts` を
-      `sys.path` に追加するので、各モジュールを `import store` のように同じ名前で読み込む。
+      pytest で、サーバーの関数を `tests/unit/mindstella/` から直接呼んで確認する。フォルダの分け方は `plugins/mindstella/src/mindstella/` に合わせる。
+      `conftest.py` が `plugins/mindstella/src` を `sys.path` に追加するので、各モジュールを `from mindstella.shared import store` のように読み込む。
       ファイルの入出力は `tmp_path` の一時フォルダで行い、利用者の環境に触れない。
       MCP のツールは SDK の `MCPServer` を同じプロセスの中で呼び、配信は `127.0.0.1` の空きポートで本物の待ち受けを起動して止める。
     prerequisites:
@@ -17,21 +17,24 @@ layers:
       - PyYAML 5.1 以上・jsonschema 4.18.0 以上・mcp 2.3.0 以上・sse-starlette 3.2.0 以上が、テストを動かす Python に入っている
       - 実行はリポジトリの直下で行う
       - |-
-        開発側の点検（`tests/unit/scripts/test_migration_coverage.py`）は `v*` のタグを読み込む。
+        開発側の点検（`tests/unit/mindstella/features/migration/test_migration_coverage.py`）は `v*` のタグを読み込む。
         タグを取っていない clone では `git fetch --tags` を先に実行する（タグが 1 つも無ければ skip する）。
-        タグから中身が変わったスキーマが全て「手順の要らない変更の一覧」（`plugins/mindstella/skills/mindmap/migrations/no-steps.yaml`）に今の中身のハッシュで載っていれば、手順を求めない。
+        タグから中身が変わったスキーマが全て「手順の要らない変更の一覧」（`plugins/mindstella/migrations/no-steps.yaml`）に今の中身のハッシュで載っていれば、手順を求めない。
         消えたスキーマは一覧で受け付けない
-      - git のコピーのテスト（`tests/unit/scripts/test_backup.py`）は git を使用する。テストの中で一時フォルダに `git init` し、作者の名前とメールはそのリポジトリの設定に配置する
+      - |-
+        git のコピーのテスト（`tests/unit/mindstella/features/migration/test_backup.py`）は git を使用する。
+        テストの中で一時フォルダに `git init` し、作者の名前とメールはそのリポジトリの設定に配置する
       - |-
         記録の型とスキーマの突き合わせ（`tests/unit/test_record_schemas.py`）は、次の 2 つを比べる。
         - `record_types.py` の `TypedDict` のキー・必須
-        - `plugins/mindstella/skills/mindmap/schemas/` のスキーマの `properties`・`required`
+        - `plugins/mindstella/schemas/` のスキーマの `properties`・`required`
 
         ずれが出たら `TypedDict` かスキーマを修正する
       - |-
         既存の移し替えの手順の書き換えの点検は、次の時点の `migrations/` を git で参照する。
         最新の `v*` のタグと、`origin/develop` との分岐点。
-        点検は `tests/unit/scripts/test_migration_coverage.py` の `test_released_steps_unchanged`。
+        時点ごとに、`plugins/mindstella/migrations/`・移動前の `plugins/mindstella/skills/mindmap/migrations/` の順に確認し、どちらも無ければ失敗にする。
+        点検は `tests/unit/mindstella/features/migration/test_migration_coverage.py` の `test_released_steps_unchanged`。
         `origin/develop` を取っていない clone では、`git fetch origin develop` と `git fetch --tags` を先に実行する。
         git が無い・タグか `origin/develop` が無い時点は飛ばす
     run_one:
@@ -249,7 +252,6 @@ layers:
       - eslint.config.d.ts
       - stylelint.config.js
       - vitest.config.ts
-      - tools/lint_imports.py
       - tests/unit/**
       - tests/nfr/**
       - tests/e2e/**
@@ -259,7 +261,7 @@ layers:
       - tests/integration/preview/**
       - tests/integration/storybook_react/**
     folder_map:
-      - source: plugins/mindstella/agent-flows/**
+      - source: plugins/mindstella/content/agent-flows/**
         tests:
           - tests/integration/plugin/test_agent_flows.py
           - tests/integration/plugin/test_plugin_loading.py
@@ -287,7 +289,7 @@ layers:
           - tests/integration/server/test_register.py
           - tests/integration/server/test_readme.py
           - tests/integration/plugin/test_plugin_loading.py
-      - source: plugins/mindstella/skills/mindmap/migrations/**
+      - source: plugins/mindstella/migrations/**
         tests:
           - tests/integration/server/test_migrate.py
           - tests/integration/server/test_startup_reconcile.py
@@ -375,9 +377,9 @@ layers:
         reason: 画面のビルドと Storybook が使用する設定で、全ての結合テストが開く画面が変わる
       - path: vite.export.config.ts
         reason: 配る書き出しのビルドの設定で、配る書き出しを開く全てのテストが変わる
-      - path: plugins/mindstella/skills/mindmap/preview/spa/**
+      - path: plugins/mindstella/preview/spa/**
         reason: 画面のビルドの出力で、`tests/integration/preview/` の全てのテストがこれを開く
-      - path: plugins/mindstella/skills/mindmap/preview/export/**
+      - path: plugins/mindstella/preview/export/**
         reason: 配る書き出しのビルドの出力で、配る書き出しを開く全てのテストがこれを開く
       - path: .storybook-react/**
         reason: Storybook の共通の設定と Provider で、`tests/integration/storybook_react/` の全てのテストが開くストーリーが変わる
@@ -438,14 +440,13 @@ layers:
       - eslint.config.d.ts
       - stylelint.config.js
       - vitest.config.ts
-      - tools/lint_imports.py
       - tests/unit/**
       - tests/nfr/**
       - tests/e2e/**
       - tests/screenshots/**
       - tests/integration/server/test_*.py
       - tests/integration/plugin/**
-      - plugins/mindstella/agent-flows/**
+      - plugins/mindstella/content/agent-flows/**
       - frontend/src/**/*.test.ts
       - frontend/src/**/*.test.tsx
   - id: TL-5
@@ -483,9 +484,9 @@ layers:
     name: lint
     description: |-
       次の検査を実行する。
-      - ruff の check: Python の `plugins/`・`tests/`・`tools/`
+      - ruff の check: Python の `plugins/`・`tests/`
       - basedpyright の型検査: ruff と同じ範囲
-      - import-linter: `plugins/mindstella/skills/mindmap/scripts/` の依存の向き
+      - import-linter: `plugins/mindstella/src/mindstella/` の依存の向き
       - tsc の型検査: React の側（`frontend/tsconfig.json`）
       - ESLint: React の側の `frontend/src/` のみ
       - Stylelint: `frontend/src/` の CSS
@@ -495,7 +496,7 @@ layers:
       設定とコマンドは次のとおり。
       - ruff: リポジトリの直下の `pyproject.toml` の `[tool.ruff]`。import の並びを含み、formatter の検査は含めない
       - basedpyright: `pyproject.toml` の `[tool.basedpyright]`
-      - import-linter: `python tools/lint_imports.py`。契約は `pyproject.toml` の `[tool.importlinter]`
+      - import-linter: `PYTHONPATH=plugins/mindstella/src lint-imports`。契約は `pyproject.toml` の `[tool.importlinter]`
       - tsc: `npm run typecheck`
       - ESLint: `npm run lint` の `eslint frontend/src`。設定は `eslint.config.js`
       - Stylelint: `npm run lint:css`。設定は `stylelint.config.js`
@@ -516,8 +517,8 @@ layers:
       - 実行はリポジトリの直下で行う。`/mnt/c` の上の worktree では ESLint に約 60 秒かかる
       - basedpyright は Python 3.14 の仮想環境で回す（外部ライブラリ『basedpyright』の制約「検査する環境」）
       - |-
-        `scripts` にモジュールを追加・削除したら、`[tool.importlinter]` の `root_packages` と層を同じ commit で修正する。
-        `root_packages` と `scripts/*.py` が食い違うと、`tools/lint_imports.py` は検査せずに終了コード 2 で止まる
+        `mindstella`・`features`・`integrations`・`shared` の直下にフォルダかモジュールを追加・削除したら、`[tool.importlinter]` の層を同じ commit で修正する。
+        層に記載していないものがあると、`exhaustive` の契約が違反になる
       - |-
         `.basedpyright/baseline.json` に記録してある違反は、変更できない `migrations/` の既存の手順のもののみである。
         ruff の違反は、`migrations/` の既存の手順のものと、循環的複雑度（`C901`）と誤検出のもののみを `pyproject.toml` の `per-file-ignores` に記録してある。
@@ -527,7 +528,7 @@ layers:
         差分が違反の減少か既存の違反の移動のみであることを確認し、`basedpyright --writebaseline` で記録を更新して同じ commit に含める
     run_all: |-
       ```bash
-      (rc=0; ruff check plugins tests tools --no-cache || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.12.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc)
+      (rc=0; ruff check plugins tests --no-cache || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; PYTHONPATH=plugins/mindstella/src lint-imports --no-cache || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.12.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc)
       ```
     run_one:
       label: ファイル

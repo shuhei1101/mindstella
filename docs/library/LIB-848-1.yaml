@@ -78,7 +78,9 @@ catalogs:
       - name: extraPaths
         kind: 設定のキー
         purpose: import を解決するフォルダを追加する
-        description: サーバーのモジュールを `import store` のように同じ名前で参照するため、`plugins/mindstella/skills/mindmap/scripts` を指定する
+        description: |-
+          パッケージ `mindstella` を import するため、`plugins/mindstella/src` を指定する。
+          適用済みの変換のスクリプトがモジュール名のみで import する名前は、`features/migration/legacy_imports` で解決する
       - name: executionEnvironments
         kind: 設定のキー
         purpose: フォルダごとに規則を上書きする
