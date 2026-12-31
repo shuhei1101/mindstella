@@ -724,10 +724,10 @@ def test_normal_when_steps_added(session_world: SessionWorld) -> None:
     second_before = _snapshot(second / ".mindstella", skip=("schemas", "project-index.yaml"))
     # 実行
     server = world.start()
-    # 検証
+    # 検証（移し替えと配り始めはワークスペースごとに並行するため、両方を待つ）
     wait_until(lambda: _preview_status(world, second_id) == 200)
+    wait_until(lambda: _preview_status(world, first_id) == 200)
     assert _version_lines(first) == expected_lines
-    assert _preview_status(world, first_id) == 200
     migrated = _event_lines(server.stderr_text(), MIGRATED_EVENT)
     assert len([line for line in migrated if first_id in line]) == 1, server.stderr_text()
     assert [line for line in migrated if second_id in line] == []

@@ -4990,6 +4990,8 @@ def _assert_opened_in_pane(page: Page, _root: Path, rule: str) -> None:
 
 def _assert_input_opened(page: Page, root: Path, rule: str) -> None:
     """残っている録音の帯の「入力欄を開く」で、向けた先の CLAUDE.md のペインのコメントの入力が開くことを確認する。"""
+    # 一覧を取得する前に押すと「CLAUDE.md」タブを開くため、タブの件数が出るまで待つ
+    expect(page.locator(f"{CLAUDE_MD_TAB} > span")).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
     page.get_by_role("button", name="入力欄を開く").click(timeout=VOICE_TIMEOUT_MS)
     _assert_opened_in_pane(page, root, rule)
 
