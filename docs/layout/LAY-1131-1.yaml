@@ -899,6 +899,14 @@ entries:
     - test
     children:
     - type: folder
+      name: fonts
+      contents: 書体の適用の結合テストが使用する固定の書体と、作り直すスクリプト
+      content_types:
+      - test
+      naming:
+      - '{font}.woff'
+      - build_{font}_font.py
+    - type: folder
       name: plugin
       contents: プラグインの読み込みとフックの結合テスト
       content_types:
