@@ -7,14 +7,17 @@ project-index は、手元のクローンの `project-index serve` をテスト�
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -32,13 +35,13 @@ from workspace_fixtures import (
     STATE_HOME_ENV,
     McpClient,
     McpServer,
+    ToolResult,
     free_port,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from http.client import HTTPResponse
-    from pathlib import Path
 
 # エージェントフローの配信元の ID
 SOURCE_ID = "mindstella-agent-flows"
@@ -51,6 +54,26 @@ REQUIRED_KEYS = {"id", "title", "summary", "condition", "steps"}
 
 # 削除したツール（工程が指してはいけない）
 REMOVED_TOOLS = {"next", "goal", "write_release", "clear_release", "status", "migrate"}
+
+# プラグインのエージェントフローのフォルダと、MCP サーバーの設計書のフォルダ・配信元の設定
+FLOW_DIR = PLUGIN_DIR / "content" / "agent-flows"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+MCP_SERVER_DOC_DIR = REPO_ROOT / "docs" / "mcp-server"
+DOC_SETTINGS = REPO_ROOT / "project-index.yaml"
+
+# ファイルの先頭のコメントが示す、MCP サーバーの設計書の ID とサーバーの名前の対応
+SERVER_COMMENT = re.compile(r"(MCP-\d+-\d+)# は MCP サーバー ([a-z-]+)")
+
+# 工程を指す参照（`{エージェントフローの ID}#steps[{工程の名前}]`）
+STEP_REFERENCE = re.compile(r"(?P<flow>[^#]+)#steps\[(?P<step>.+)\]")
+
+# 同梱するスキーマのコピー元のタグと、タグの時点のファイルの内容のハッシュ（`git rev-parse {タグ}:schemas/design/{ファイル}`）
+SCHEMA_REF = "design-schemas/v17.0.0"
+SCHEMA_BLOBS = {
+    "agent_flow.schema.yaml": "a8d9236f8b43457f99f4898d583ac36292762a23",
+    "common.schema.yaml": "4df442d4c4f0782f89af27e5d9547a66e1dc3b0c",
+    "human_escalation.schema.yaml": "b9a64188833fc7148ee84ad757bc5414c60e9b0e",
+}
 
 # 1 回の HTTP を待つ上限秒数
 HTTP_TIMEOUT_SEC = 60
@@ -153,13 +176,36 @@ def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
         pi_log.close()
 
 
+def _load_yaml(path: Path) -> dict[str, object]:
+    """YAML のファイルを読み込む。"""
+    return as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
+
+
+def _flow_paths() -> list[Path]:
+    """プラグインの `content/agent-flows/` のエージェントフローのファイルを、名前の順に返却する。"""
+    return [path for path in sorted(FLOW_DIR.glob("*.yaml")) if path.name != "project-index.yaml"]
+
+
 def _flow_files() -> list[dict[str, object]]:
     """プラグインの `content/agent-flows/` のエージェントフローを、ファイルの名前の順に読み込む。"""
-    return [
-        as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
-        for path in sorted((PLUGIN_DIR / "content" / "agent-flows").glob("*.yaml"))
-        if path.name != "project-index.yaml"
-    ]
+    return [_load_yaml(path) for path in _flow_paths()]
+
+
+def _calls_of(flow: dict[str, object]) -> list[dict[str, object]]:
+    """エージェントフローの全ての工程の calls を並べて返却する。"""
+    return [call for step in as_dicts(flow["steps"]) for call in as_dicts(step.get("calls", []))]
+
+
+def _find_flow(client: McpClient, flow_id: str, folder: Path) -> ToolResult:
+    """project-index の `search_docs` で、エージェントフローの本文を取得する。"""
+    return client.call(
+        "search_docs",
+        source=SOURCE_ID,
+        filter={"field": "id", "op": "eq", "values": [flow_id]},
+        view="full",
+        format="json",
+        cwd=str(folder),
+    )
 
 
 def test_normal(agent_flow_world: AgentFlowWorld) -> None:
@@ -173,14 +219,7 @@ def test_normal(agent_flow_world: AgentFlowWorld) -> None:
     client = world.pi_client()
     # 実行
     found = {
-        flow_id: client.call(
-            "search_docs",
-            source=SOURCE_ID,
-            filter={"field": "id", "op": "eq", "values": [flow_id]},
-            view="full",
-            format="json",
-            cwd=str(folder),
-        )
+        flow_id: _find_flow(client, flow_id, folder)
         for flow_id in FLOW_IDS
     }
     client.close()
@@ -189,7 +228,9 @@ def test_normal(agent_flow_world: AgentFlowWorld) -> None:
         assert result.is_error is False, result.text
         items = as_dicts(as_dict(cast("object", json.loads(result.text)))["items"])
         assert [item["id"] for item in items] == [flow_id]
-    row = next(row for row in world.pi_sources() if row["id"] == SOURCE_ID)
+    rows = {row["id"]: row for row in world.pi_sources()}
+    assert "knowledge" not in rows
+    row = rows[SOURCE_ID]
     assert row["config"] == [str(world.plugin_dir / "content" / "agent-flows" / "project-index.yaml")]
     assert row["scope"] == {"read": [str(world.allowed), f"{world.allowed}/**"], "write": None}
     # どのエージェントフローも必須のキーを持ち、進み具合を持たない
@@ -200,23 +241,59 @@ def test_normal(agent_flow_world: AgentFlowWorld) -> None:
 
 
 def test_normal_when_calls_exist(agent_flow_world: AgentFlowWorld) -> None:
-    """どの工程の calls も今の MCP のツールを指す（正常系）。"""
+    """どの工程の calls も、今の MCP のツールか、実在するエージェントフローの工程を指す（正常系）。"""
     # 準備
     world = agent_flow_world
+    folder = world.allowed / "kakeibo"
+    status, body = world.api("POST", "/workspaces", {"folder": str(folder)})
+    assert status == 201, body
     client = world.pi_client()
+    # 実行
     tools = {
         "mindstella": {tool["name"] for tool in world.server.list_tools()},
         "project-index": {tool["name"] for tool in client.list_tools()},
     }
+    found = {flow_id: _find_flow(client, flow_id, folder) for flow_id in FLOW_IDS}
     client.close()
-    # 実行
-    calls = [
-        (call["server"], call["tool"])
-        for flow in _flow_files()
-        for step in as_dicts(flow["steps"])
-        for call in as_dicts(step.get("calls", []))
-    ]
     # 検証
-    assert calls
-    assert [(server, tool) for server, tool in calls if tool not in tools[as_str(server)]] == []
-    assert {tool for _server, tool in calls} & REMOVED_TOOLS == set()
+    names = {path.stem: as_str(_load_yaml(path)["server"]) for path in MCP_SERVER_DOC_DIR.glob("MCP-*.yaml")}
+    flows = {as_str(flow["id"]): flow for flow in _flow_files()}
+    steps = {flow_id: {step["name"] for step in as_dicts(flow["steps"])} for flow_id, flow in flows.items()}
+    for path in _flow_paths():
+        flow = _load_yaml(path)
+        calls = _calls_of(flow)
+        by_type = {kind: [call for call in calls if call["type"] == kind] for kind in ("mcp", "flow")}
+        assert by_type["mcp"], path.name
+        assert len(by_type["mcp"]) + len(by_type["flow"]) == len(calls), path.name
+        # ツール: 設計書が指す MCP のツールの一覧にあり、削除したツールを指さない
+        servers = {as_str(call["server"]).removesuffix("#") for call in by_type["mcp"]}
+        missing = [call for call in by_type["mcp"] if call["tool"] not in tools[names[as_str(call["server"]).removesuffix("#")]]]
+        assert missing == [], path.name
+        assert {call["tool"] for call in by_type["mcp"]} & REMOVED_TOOLS == set()
+        # 工程: 同梱したエージェントフローの工程の名前を指す
+        for call in by_type["flow"]:
+            reference = STEP_REFERENCE.fullmatch(as_str(call["flow"]))
+            assert reference is not None, call
+            assert reference["step"] in steps[reference["flow"]], call
+        # 先頭のコメント: 出現する ID とサーバーの名前の対応を持ち、参照した本文にも含まれる
+        comment = path.read_text(encoding="utf-8").splitlines()[0]
+        assert comment.startswith("#"), path.name
+        described = dict(SERVER_COMMENT.findall(comment))
+        assert {server: described.get(server) for server in servers} == {server: names[server] for server in servers}
+        result = found[as_str(flow["id"])]
+        assert result.is_error is False, result.text
+        assert comment in result.text
+
+
+def test_normal_when_schemas_bundled() -> None:
+    """同梱するスキーマが、設計書のスキーマのタグの原本と一致する（正常系）。"""
+    # 実行
+    blobs = {}
+    for path in sorted((FLOW_DIR / "schemas").iterdir()):
+        data = path.read_bytes()
+        # git のファイルの内容のハッシュ
+        blobs[path.name] = hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
+    settings = DOC_SETTINGS.read_text(encoding="utf-8")
+    # 検証
+    assert blobs == SCHEMA_BLOBS
+    assert set(re.findall(r"design-schemas/v[\d.]+", settings)) == {SCHEMA_REF}

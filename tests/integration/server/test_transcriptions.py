@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import time
 from typing import TYPE_CHECKING
 
 import pytest
 
 from .http_helpers import HttpResult, http_request
-from .transcriber_helpers import FAILED_REASON, wait_overrides
+from .transcriber_helpers import (
+    CONNECT_LIMIT_KEY,
+    CONNECT_LIMIT_SEC,
+    FAILED_REASON,
+    QUICK_RESPONSE_SEC,
+    wait_overrides,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -99,6 +106,25 @@ def test_normal_when_no_preset(
     assert [job.preset for job in fake.jobs] == [None]
 
 
+def test_normal_when_service_slow(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_server: StartVoiceServer,
+) -> None:
+    """接続した後の応答が接続の上限より遅くても、打ち切らずに待つ（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    fake = start_fake_transcriber("slow")
+    url = _preview_url(start_voice_server(fake.url), root)
+    # 実行
+    result = _post_audio(url, AUDIO)
+    # 検証
+    assert result.status == 200
+    assert result.json() == {"text": "案 A にする"}
+    assert len(fake.jobs) == 1
+
+
 def test_error_when_service_stopped(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
@@ -115,6 +141,29 @@ def test_error_when_service_stopped(
     assert result.status == 503
     assert result.json()["reason"] == "stopped"
     assert result.json()["detail"] == "文字起こしのサービスが起動していないため、音声で入力できません。"
+
+
+def test_error_when_service_unreachable(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    start_voice_server: StartVoiceServer,
+    unaccepted_transcriber_url: str,
+) -> None:
+    """接続が拒否も受理もされないときは、接続の上限で打ち切り、使用できない理由を返却する（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    server = start_voice_server(unaccepted_transcriber_url)
+    url = _preview_url(server, root)
+    # 実行
+    started = time.monotonic()
+    result = _post_audio(url, AUDIO)
+    elapsed = time.monotonic() - started
+    # 検証
+    assert result.status == 503
+    assert result.json()["reason"] == "stopped"
+    assert CONNECT_LIMIT_SEC <= elapsed < QUICK_RESPONSE_SEC
+    assert f"{CONNECT_LIMIT_SEC} 秒" in server.stderr_text()
+    assert CONNECT_LIMIT_KEY in server.stderr_text()
 
 
 def test_error_when_service_unsupported(

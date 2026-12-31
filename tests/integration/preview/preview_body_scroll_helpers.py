@@ -25,7 +25,6 @@ __all__ = [
     "assert_kept_at",
     "assert_scrollable_at_top",
     "assert_scrolls_to_end",
-    "block_web_fonts",
     "open_settings_screen",
     "overflows_horizontally",
     "scroll_area_to",
@@ -33,9 +32,6 @@ __all__ = [
     "wait_area_position",
     "wait_area_scrolled",
 ]
-
-# 画面が読み込む Web フォントの配信元（CSS とフォントのファイル）
-WEB_FONTS_URL_PATTERNS = ("https://fonts.googleapis.com/**", "https://fonts.gstatic.com/**")
 
 # 本文のスクロール領域に違反が出る axe の規則
 SCROLLABLE_REGION_RULE = "scrollable-region-focusable"
@@ -105,16 +101,6 @@ def overflows_horizontally(page: Page, selector: str) -> bool:
     """`selector` の要素が横にあふれている（中身が枠より広い）か。"""
     overflowing = cast("bool", page.eval_on_selector(selector, "e => e.scrollWidth > e.clientWidth"))
     return overflowing
-
-
-def block_web_fonts(page: Page) -> None:
-    """Web フォントを読み込ませず、代わりのフォントで描かせる。
-
-    スクロールの位置を決めた後に Web フォントが届くと本文の高さが変わり、
-    ブラウザのスクロールの位置の補正で位置がずれるため、位置を数で比べるテストの前に呼ぶ。
-    """
-    for pattern in WEB_FONTS_URL_PATTERNS:
-        page.route(pattern, lambda route: route.abort())
 
 
 # 概要と設定の画面のスクロール領域

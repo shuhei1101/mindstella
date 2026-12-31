@@ -12,7 +12,6 @@ if TYPE_CHECKING:
 
 __all__ = [
     "DIFF_URL",
-    "FONT_URL",
     "LIBRARY_DRAWN_MS",
     "LIBRARY_TIMEOUT_MS",
     "LOADING_TEXT",
@@ -32,11 +31,10 @@ __all__ = [
     "watch_loading",
 ]
 
-# 読み込みを止めるライブラリとフォントの URL
+# 読み込みを止めるライブラリの URL
 DIFF_URL = "https://cdn.jsdelivr.net/npm/diff@*/**"
 MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@*/**"
 MDMARK_URL = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@*/**"
-FONT_URL = "https://fonts.gstatic.com/**"
 
 # ライブラリの読み込みを再開してから描き終えるまで待つ上限ミリ秒
 LIBRARY_DRAWN_MS = 60_000

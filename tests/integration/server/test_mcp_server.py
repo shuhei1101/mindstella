@@ -11,6 +11,7 @@ import sys
 import textwrap
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
@@ -19,7 +20,8 @@ import yaml
 
 from external_access_helpers import read_hook_lines, read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_dicts, as_list, as_str
-from launch_fixtures import copy_plugin
+from launch_fixtures import PLUGIN_DIR, copy_plugin
+from mcp_prompt_helpers import schema_descriptions
 from session_fixtures import SOURCE_DIR, wait_until
 from workspace_fixtures import (
     LISTEN_HOST,
@@ -37,8 +39,6 @@ from workspace_fixtures import (
 from .http_helpers import http_request
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from .fixture_types import MakeItem, MakeWorkspace, StartServer
 
 # サーバーが名乗る名前
@@ -113,6 +113,9 @@ TOOL_NAMES = [
     "server_stop",
 ]
 
+# MCP の説明文のファイル（プラグインのフォルダからの位置）
+MCP_PROMPT_PATH = Path("content") / "prompts" / "mcp" / "mindstella.yaml"
+
 # 待ち受けられずに終わる常駐サーバーを待つ上限秒数
 EXIT_WAIT_SEC = 60
 
@@ -149,6 +152,26 @@ def _run_server(port: str, script: Path = SERVER_SCRIPT) -> subprocess.Completed
             timeout=EXIT_WAIT_SEC,
             check=False,
         )
+
+
+def _load_yaml(path: Path) -> dict[str, object]:
+    """YAML のファイルを読み込む。"""
+    return as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
+
+
+def _prompt_text(node: dict[str, object]) -> str:
+    """説明文のファイルの項目の本文を返却する。"""
+    return as_str(as_dicts(node["texts"])[0]["text"])
+
+
+def _prompt_descriptions(node: dict[str, object], key: str, path: str) -> dict[str, object]:
+    """説明文のファイルの項目の `key` にある引数と入れ子の項目の、パス → 本文を返却する。"""
+    result: dict[str, object] = {}
+    for name, value in as_dict(node.get(key, {})).items():
+        child = as_dict(value)
+        result[f"{path}.{name}"] = _prompt_text(child)
+        result |= _prompt_descriptions(child, "properties", f"{path}.{name}")
+    return result
 
 
 def _edit_many(server: McpServer, root: Path, first: int, errors: list[str]) -> None:
@@ -195,6 +218,14 @@ def test_normal(start_server: StartServer) -> None:
         "server_status",
         "server_stop",
     ]
+    # instructions と、全てのツール・引数・入れ子の項目の説明が、説明文のファイルと一致する
+    prompts = _load_yaml(PLUGIN_DIR / MCP_PROMPT_PATH)
+    texts = {name: as_dict(node) for name, node in as_dict(prompts["tools"]).items()}
+    assert server.client.instructions == _prompt_text(as_dict(prompts["instructions"]))
+    assert {as_str(tool["name"]): tool["description"] for tool in tools} == {name: _prompt_text(node) for name, node in texts.items()}
+    for tool in tools:
+        name = as_str(tool["name"])
+        assert schema_descriptions(as_dict(tool["inputSchema"]), name) == _prompt_descriptions(texts[name], "args", name)
 
 
 def test_normal_when_launch_arguments(start_server: StartServer) -> None:
@@ -400,7 +431,7 @@ def test_error_when_defaults_invalid(tmp_path: Path) -> None:
     # 準備
     plugin = copy_plugin(tmp_path / "plugin")
     defaults = plugin / "config" / "defaults.yaml"
-    data = as_dict(cast("object", yaml.safe_load(defaults.read_text(encoding="utf-8"))))
+    data = _load_yaml(defaults)
     del as_dict(as_dict(data["tmux"])["command"])["timeout_sec"]
     defaults.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     port = free_port()
@@ -410,4 +441,23 @@ def test_error_when_defaults_invalid(tmp_path: Path) -> None:
     assert result.returncode == 1
     assert "defaults.yaml" in result.stderr
     assert "tmux.command.timeout_sec" in result.stderr
+    assert is_listening(port) is False
+
+
+def test_error_when_mcp_prompt_invalid(tmp_path: Path) -> None:
+    """MCP の説明文のファイルに不足があれば、待ち受けずにファイルとツール・引数を示して終わる（異常系）。"""
+    # 準備
+    plugin = copy_plugin(tmp_path / "plugin")
+    prompt = plugin / MCP_PROMPT_PATH
+    data = _load_yaml(prompt)
+    del as_dict(as_dict(as_dict(data["tools"])["next_id"])["args"])["kind"]
+    prompt.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    port = free_port()
+    # 実行
+    result = _run_server(str(port), plugin / "entrypoints" / "server.py")
+    # 検証
+    assert result.returncode == 1
+    assert str(prompt) in result.stderr
+    assert "next_id" in result.stderr
+    assert "kind" in result.stderr
     assert is_listening(port) is False

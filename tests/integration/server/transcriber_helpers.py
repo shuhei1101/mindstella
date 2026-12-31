@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import socket
 import threading
+import time
 from dataclasses import dataclass, field
 from email.parser import BytesParser
 from email.policy import HTTP
@@ -22,6 +23,13 @@ FAKE_HOST = "127.0.0.1"
 # 用語集のプリセットの一覧の応答
 PRESETS_BODY: dict[str, object] = {"presets": ["一般", "開発"], "active": "一般"}
 
+# 接続の上限の既定値（秒）と設定のキー（`config/defaults.yaml`）
+CONNECT_LIMIT_SEC = 2
+CONNECT_LIMIT_KEY = "local_service.connect.timeout_sec"
+
+# 接続の上限で打ち切った応答と判定する秒数（文字起こしのサービスの応答の上限の 90 秒まで待たない）
+QUICK_RESPONSE_SEC = 10
+
 # 偽のサーバーが払い出すジョブの ID
 JOB_ID = "job-1"
 
@@ -34,7 +42,11 @@ FAILED_REASON = "文字起こしワーカー無応答"
 # 偽のサーバーの振る舞い
 # done: 1 回目は running、2 回目に done / failed: 1 回目は running、2 回目に failed
 # running: いつまでも同じ progress の running / unsupported: /web/ の下の全てに 404
-type FakeMode = Literal["done", "failed", "running", "unsupported"]
+# slow: 依頼を受けてから SLOW_SUBMIT_SEC 秒後に応答し、その後は done と同じ
+type FakeMode = Literal["done", "failed", "running", "slow", "unsupported"]
+
+# slow で依頼の応答を遅らせる秒数（接続の上限の 2 秒より長い値）
+SLOW_SUBMIT_SEC = 3
 
 # 常駐サーバーのモジュールを読み込んだ後に、定数と関数の戻り値を差し替える sitecustomize の雛形（{overrides} に JSON を入れる）
 OVERRIDE_TEMPLATE = """\
@@ -190,6 +202,8 @@ class FakeTranscriber:
             return
         with self._lock:
             self.jobs.append(_parse_job(handler.headers.get("Content-Type", ""), body))
+        if self.mode == "slow":
+            time.sleep(SLOW_SUBMIT_SEC)
         _reply(handler, HTTPStatus.ACCEPTED, {"job_id": JOB_ID})
 
 

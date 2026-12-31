@@ -27,6 +27,7 @@ from starlette.testclient import TestClient
 from context_fixtures import FakeContext
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list
+from mcp_prompt_helpers import schema_descriptions
 from mindstella.features import external_docs
 from mindstella.features.claude_input import claude_input
 from mindstella.features.migration import migrator
@@ -884,19 +885,6 @@ def test_build_server_descriptions() -> None:
     }
 
 
-def _schema_descriptions(schema: dict[str, object], defs: dict[str, object], path: str) -> dict[str, object]:
-    """入力のスキーマの項目のパス → 説明を、入れ子の型の項目を含めて返却する。"""
-    result: dict[str, object] = {}
-    for name, value in as_dict(schema.get("properties", {})).items():
-        item = as_dict(value)
-        result[f"{path}.{name}"] = item.get("description")
-        # 配列の要素と、複数の型のどれかが指す型の項目
-        for part in (item, as_dict(item.get("items", {})), *as_dicts(item.get("anyOf", []))):
-            reference = str(part.get("$ref", "")).removeprefix("#/$defs/")
-            result |= _schema_descriptions(as_dict(defs.get(reference, {})), defs, f"{path}.{name}")
-    return result
-
-
 def _prompt_descriptions(args: Mapping[str, ArgPrompt], path: str) -> dict[str, object]:
     """説明文のファイルの項目のパス → 説明を、入れ子の項目を含めて返却する。"""
     result: dict[str, object] = {}
@@ -914,7 +902,7 @@ def test_build_server_argument_descriptions(name: str) -> None:
     mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
     schema = _tool_schemas(_run_async(mcp_server.list_tools()))[name]
     # 実行
-    result = _schema_descriptions(schema, as_dict(schema.get("$defs", {})), name)
+    result = schema_descriptions(schema, name)
     # 検証
     assert result == _prompt_descriptions(prompts.tools[name].args, name)
 

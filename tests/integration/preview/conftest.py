@@ -1,7 +1,7 @@
 """プレビューの結合テストの共通 fixture。
 
 MCP サーバーが `preview_url` で配る URL を開き、search で画面を指す。
-描画のライブラリと文字は、配信元（jsDelivr・Google Fonts）から読み込む。
+描画のライブラリは、配信元（jsDelivr）から読み込む。書体は配信元へ通信せず、端末の代わりの書体で描く（web_font_helpers.py）。
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from preview_removed_helpers import build_removed_workspace
 
 from integration.browser_tab_helpers import link_target
 from integration.server.transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port
+from integration.web_font_helpers import drop_web_fonts
 from mdmark_cdn_fixtures import BROWSER_MDMARK_PATTERN, FakeMdmarkCdn
 
 if TYPE_CHECKING:
@@ -499,9 +500,10 @@ def unreachable_transcriber_url() -> Iterator[str]:
 
 @pytest.fixture
 def webkit_page(playwright: Playwright, fake_mdmark_cdn: FakeMdmarkCdn) -> Iterator[Page]:
-    """WebKit を起動して新規のページを返却し、テストの後で閉じる。mdmark の要求は、ほかのテストと同じく偽のサーバーの中身で返却する。"""
+    """WebKit を起動して新規のページを返却し、テストの後で閉じる。mdmark と書体の要求は、ほかのテストと同じく差し替える。"""
     browser = playwright.webkit.launch()
     context = browser.new_context()
     context.route(BROWSER_MDMARK_PATTERN, fake_mdmark_cdn.fulfill)
+    drop_web_fonts(context)
     yield context.new_page()
     browser.close()

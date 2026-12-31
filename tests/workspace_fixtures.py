@@ -227,20 +227,20 @@ class McpClient:
     """
 
     def __init__(self, url: str) -> None:
-        """つないで初期化を済ませ、サーバーの名前を記録する。"""
+        """つないで初期化を済ませ、サーバーの名前と instructions を記録する。"""
         self._loop = asyncio.new_event_loop()
         self._requests: asyncio.Queue[Callable[[ClientSession], Awaitable[None]] | None]
-        ready: Future[str] = Future()
+        ready: Future[tuple[str, str | None]] = Future()
         self._thread = threading.Thread(target=self._run, args=(url, ready), daemon=True)
         self._thread.start()
-        self.server_name = ready.result(timeout=CLIENT_TIMEOUT_SEC)
+        self.server_name, self.instructions = ready.result(timeout=CLIENT_TIMEOUT_SEC)
 
-    def _run(self, url: str, ready: Future[str]) -> None:
+    def _run(self, url: str, ready: Future[tuple[str, str | None]]) -> None:
         """イベントループを動かし、つないだクライアントでリクエストを待つ。"""
         asyncio.set_event_loop(self._loop)
         self._loop.run_until_complete(self._serve(url, ready))
 
-    async def _serve(self, url: str, ready: Future[str]) -> None:
+    async def _serve(self, url: str, ready: Future[tuple[str, str | None]]) -> None:
         """つないで初期化し、閉じるまで届いたリクエストを順に呼ぶ。"""
         self._requests = asyncio.Queue()
         try:
@@ -251,7 +251,7 @@ class McpClient:
                 initialized = await session.initialize()
                 # 出力のスキーマが無いと call_tool が結果の後に一覧を取得するため、停止を始めたサーバーへ送信しないよう先に取得する
                 await session.list_tools()
-                ready.set_result(initialized.server_info.name)
+                ready.set_result((initialized.server_info.name, initialized.instructions))
                 while (call := await self._requests.get()) is not None:
                     await call(session)
         except BaseException as error:
@@ -275,9 +275,9 @@ class McpClient:
         return result.result(timeout=CLIENT_TIMEOUT_SEC)
 
     def list_tools(self) -> list[dict[str, object]]:
-        """ツールの一覧（名前・入力のスキーマ）を返却する。"""
+        """ツールの一覧（名前・説明・入力のスキーマ）を返却する。"""
         listed = self._request(lambda session: session.list_tools())
-        return [{"name": tool.name, "inputSchema": tool.input_schema} for tool in listed.tools]
+        return [{"name": tool.name, "description": tool.description, "inputSchema": tool.input_schema} for tool in listed.tools]
 
     def call(self, name: str, /, **arguments: object) -> ToolResult:
         """ツールを呼び、結果の本文・エラーかどうか・構造化の結果を返却する。"""

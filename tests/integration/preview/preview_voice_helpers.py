@@ -28,9 +28,8 @@ STOPPED_REASON = "文字起こしのサービスが起動していないため�
 # 文字起こしの可否のパス
 TRANSCRIPTION_PATH = "/api/transcription"
 
-# 文字起こしの可否を取得して描き直すまで待つ上限ミリ秒。画面を開く時間を含み、Google Fonts の CSS の応答まで画面の処理が始まらない。
-# CSS の応答がランナーで 10 秒を超える場合があるため、外部のネットワークの応答を待つ下限値にする
-STATUS_TIMEOUT_MS = 60_000
+# 文字起こしの可否を取得して描き直すまで待つ上限ミリ秒。画面を開く時間を含むため、`SPA_RENDER_TIMEOUT_MS` と同じ値にする
+STATUS_TIMEOUT_MS = 30_000
 
 # 要素とその祖先で動いているアニメーション（パネルのすべり込みの transition）が終わるまで待つ
 SETTLE_ANIMATIONS_JS = """async (element) => {
