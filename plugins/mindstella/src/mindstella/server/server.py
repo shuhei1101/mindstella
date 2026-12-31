@@ -16,12 +16,11 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Literal, Protocol, cast
+from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import uvicorn
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import CallToolResult, TextContent
-from pydantic import Field
 from sse_starlette.sse import AppStatus
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -51,7 +50,7 @@ from mindstella.integrations.transcription.transcriber_registry import (
     InvalidTranscriberError,
     load_transcriber,
 )
-from mindstella.server import api, server_log, startup, stop_after_response
+from mindstella.server import api, mcp_prompts, server_log, startup, stop_after_response
 from mindstella.shared import config_defaults, state, wait_limits
 from mindstella.shared.errors import (
     ApiError,
@@ -66,7 +65,6 @@ from mindstella.shared.home_settings import (
     home_settings_path,
     load_home_settings,
 )
-from mindstella.shared.kinds import KINDS
 from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
 from mindstella.shared.server_context import ResidentContext
 from mindstella.shared.store import (
@@ -80,6 +78,8 @@ from mindstella.shared.versions import PLUGIN_VERSION_FILE, read_plugin_version
 from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
+    from mcp.server.mcpserver.tools import Tool
+
     from mindstella.features.checks.body_check import BodyInspection
 
 # MCP サーバーの名前（`server_status` の `name`）。Claude Code の中のツールの名前は `mcp__plugin_mindstella_mindstella__{ツール}` になる
@@ -130,16 +130,6 @@ TOOL_NAMES = (
 # MindStella のセッションの呼び出しだけを受け付けるツール
 MINDSTELLA_SESSION_TOOLS = ("commit", "new_thread", "reply", "set_thread_status", "update_thread")
 
-# MCP の初期化の応答の `instructions`
-INSTRUCTIONS = (
-    "記録の検索・書き込み・削除・関連のたどりは、project-index の search_docs・write_docs・"
-    "delete_docs・trace_related で行う（source はワークスペースの ID）。"
-    "項目を足す前に next_id でその種類の ID を取る。"
-    "commit とスレッドの書き込み（new_thread・reply・set_thread_status・update_thread）は、"
-    "そのワークスペースの MindStella のセッションだけが呼べる。"
-    "記録の進め方は、project-index の配信元 mindstella-agent-flows のエージェントフローに従う。"
-)
-
 # 待ち受けのポートを読み込む環境変数の名前
 PORT_ENV = "MINDSTELLA_PORT"
 
@@ -167,19 +157,6 @@ _STOP_WAIT_RATIO = 2 / 3
 
 # `MindmapError` でない例外をツールのエラーにするときの文言
 UNEXPECTED_ERROR = "予期しないエラー（{type}）: {message}"
-
-# ツールの引数の型（入力のスキーマに説明が載る）
-type _WorkspaceArg = Annotated[str, Field(description="ワークスペースのフォルダのパス")]
-type _ItemIdArg = Annotated[str, Field(description="項目の ID（例 D-1）")]
-type _SessionArg = Annotated[
-    dict[str, object] | None,
-    Field(description="ツールを呼んだセッションの値（PreToolUse のフックが入れる）"),
-]
-
-type _WorkspaceIdArg = Annotated[
-    str, Field(description="ワークスペースの ID（create_workspace が返す id）")
-]
-
 
 # 配信の経路で受けるメソッド
 PREVIEW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
@@ -415,12 +392,18 @@ def main(
         stop_requested.append(time.monotonic())
         http_server.should_exit = True
 
-    mcp_server = (build or build_server)(
-        previews=previews,
-        write_lock=write_lock,
-        status=status,
-        context=context,
-    )
+    # MCP の説明文を読み込めないか、説明が不足していれば待ち受けずに止まる
+    try:
+        mcp_server = (build or build_server)(
+            previews=previews,
+            write_lock=write_lock,
+            status=status,
+            context=context,
+        )
+    except mcp_prompts.InvalidMcpPromptError as error:
+        listening.close()
+        logger.error("常駐サーバーを待ち受けられません: %s", error)  # noqa: TRY400
+        return 1
     app = mcp_server.streamable_http_app(streamable_http_path=MCP_PATH, host=LISTEN_HOST)
     # server_stop の結果を送信し終えてから終わり始める
     app.add_middleware(stop_after_response.StopAfterResponse, begin_stop=request_stop)
@@ -571,8 +554,20 @@ def build_server(
     status: Callable[[], dict[str, object]],
     context: ToolContext,
 ) -> MCPServer:
-    """`TOOL_NAMES` のツールを登録した MCP サーバーを作る。"""
-    server = MCPServer(SERVER_NAME, instructions=INSTRUCTIONS)
+    """`TOOL_NAMES` のツールを登録した MCP サーバーを作る。説明文に誤りがあれば InvalidMcpPromptError。"""
+    prompts = mcp_prompts.load_mcp_prompts(mcp_prompts.MCP_PROMPT_FILE)
+    tools: list[Tool] = []
+
+    def register[F: Callable[..., object]](name: str) -> Callable[[F], F]:
+        """関数を、説明文のファイルの説明を付けたツールとして登録するデコレーターを返却する。"""
+
+        def add(fn: F) -> F:
+            """ツールの一覧に追加する。"""
+            tools.append(mcp_prompts.build_tool(fn, name=name, prompts=prompts))
+            return fn
+
+        return add
+
     # ツールの `status` が同じ名前を覆うので、常駐サーバーの状態を作る関数は別の名前で持つ
     server_state = status
 
@@ -651,52 +646,30 @@ def build_server(
             before_lock=None if prepare is None else lambda: prepare(root),
         )
 
-    @server.tool(
-        name="next_id",
-        description="項目を project-index の write_docs で書き込む前に、種類ごとの次の ID を返す。返した ID は予約として常駐サーバーが持ち、並行して取った ID と重ならない",
-    )
+    @register("next_id")
     def next_id(
-        workspace: _WorkspaceArg,
-        kind: Annotated[
-            str,
-            Field(description=f"足す項目の種類（{'・'.join(KINDS)}）"),
-        ],
-        count: Annotated[int, Field(description="続けて取る ID の数（1〜50）")] = 1,
-        session: _SessionArg = None,
+        workspace: str,
+        kind: str,
+        count: int = 1,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return read(workspace, session, lambda root: commands.run_next_id(root, kind, count=count))
 
-    @server.tool(
-        name="update_settings",
-        description="設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こし・mdmark の版・圧縮の後に注入する文書）を書き換える",
-    )
+    @register("update_settings")
     def update_settings(
-        workspace: _WorkspaceArg,
-        settings: Annotated[
-            dict[str, object],
-            Field(
-                description="置き換える設定のキーと値。description・links・history_limit・display・transcription・compact_docs・feedback_check は null で消す"
-            ),
-        ],
-        session: _SessionArg = None,
+        workspace: str,
+        settings: dict[str, object],
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(workspace, session, lambda root: commands.run_update_settings(root, settings))
 
-    @server.tool(
-        name="create_preset",
-        description="タグの式に名前を付けた絞り込みのプリセットを設定の末尾に追加し、該当する項目の件数を返す",
-    )
+    @register("create_preset")
     def create_preset(
-        workspace: _WorkspaceArg,
-        name: Annotated[str, Field(description="プリセットの名前（1〜40 字。ほかのプリセットと重ならない）")],
-        filter: Annotated[
-            dict[str, object],
-            Field(
-                description="タグの式。条件 {field: tags, op: eq|ne, values: [タグ], match: any|all} か and・or・not の束（3 レイヤーまで）"
-            ),
-        ],
-        description: Annotated[str | None, Field(description="何を開くプリセットかを 1 文で")] = None,
-        session: _SessionArg = None,
+        workspace: str,
+        name: str,
+        filter: dict[str, object],
+        description: str | None = None,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(
             workspace,
@@ -704,57 +677,46 @@ def build_server(
             lambda root: presets.create_preset(root, name=name, description=description, expr=filter),
         )
 
-    @server.tool(
-        name="update_preset",
-        description="名前で指したプリセットの名前・説明・タグの式・並び順のうち指定したものを置き換え、該当する項目の件数を返す",
-    )
+    @register("update_preset")
     def update_preset(
-        workspace: _WorkspaceArg,
-        name: Annotated[str, Field(description="書き換えるプリセットの今の名前")],
-        new_name: Annotated[str | None, Field(description="変更後の名前")] = None,
-        description: Annotated[str | None, Field(description="変更後の説明。空の文字列で説明を消す")] = None,
-        filter: Annotated[dict[str, object] | None, Field(description="変更後のタグの式")] = None,
-        position: Annotated[int | None, Field(description="移す先の並び順（1 始まり）")] = None,
-        session: _SessionArg = None,
+        workspace: str,
+        name: str,
+        new_name: str | None = None,
+        description: str | None = None,
+        filter: dict[str, object] | None = None,
+        position: int | None = None,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         changes = presets.PresetChanges(new_name=new_name, description=description, expr=filter, position=position)
         return write(workspace, session, lambda root: presets.update_preset(root, name=name, changes=changes))
 
-    @server.tool(name="delete_preset", description="名前で指したプリセットを設定から消す")
+    @register("delete_preset")
     def delete_preset(
-        workspace: _WorkspaceArg,
-        name: Annotated[str, Field(description="消すプリセットの名前")],
-        session: _SessionArg = None,
+        workspace: str,
+        name: str,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(workspace, session, lambda root: presets.delete_preset(root, name=name))
 
-    @server.tool(
-        name="set_favorite",
-        description="AI が、ID で指した項目をワークスペースのお気に入り（favorites.yaml）に登録・解除する。書き込んだら開いている画面へ知らせる。",
-    )
+    @register("set_favorite")
     def set_favorite(
-        workspace: _WorkspaceArg,
-        id: Annotated[
-            str,
-            Field(description="登録・解除する項目の ID。登録は記録にある ID に限り、解除は記録に無い ID も受け付ける"),
-        ],
-        favorite: Annotated[bool, Field(description="true で登録、false で解除")],
-        session: _SessionArg = None,
+        workspace: str,
+        id: str,
+        *,
+        favorite: bool,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(
             workspace, session, lambda root: favorites.set_favorite(root, item_id=id, favorite=favorite)
         )
 
-    @server.tool(
-        name="register_external_doc",
-        description="ほかの project-index の配信元のブランチの文書を、本文のファイルを持たない外部の資料としてワークスペースに登録する。登録済みの文書は書き込まずにその ID を返す。AI が直コミットできない文書も登録し、その理由を返す",
-    )
+    @register("register_external_doc")
     def register_external_doc(
-        workspace: _WorkspaceArg,
-        source: Annotated[str, Field(description="登録する文書の配信元の ID（project-index の端末の設定の sources[].id）")],
-        ref: Annotated[str, Field(description="文書を取得するブランチ。本文の取得・見回り・直コミットの先をこのブランチに限る")],
-        path: Annotated[str, Field(description="配信元の直下からの文書のパス（拡張子は問わない。Markdown・HTML でない文書は配信元の変換の結果を本文にする）")],
-        session: _SessionArg = None,
+        workspace: str,
+        source: str,
+        ref: str,
+        path: str,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         try:
             root = locate(workspace, session)
@@ -776,14 +738,11 @@ def build_server(
 
         return call_tool(run, write_lock=write_lock)
 
-    @server.tool(
-        name="unregister_external_doc",
-        description="外部の資料の登録を解除し、docs.yaml とお気に入りからその資料の行を削除する。配信元の文書は変えない。本文の資料は削除しない",
-    )
+    @register("unregister_external_doc")
     def unregister_external_doc(
-        workspace: _WorkspaceArg,
-        id: Annotated[str, Field(description="登録を解除する外部の資料の ID")],
-        session: _SessionArg = None,
+        workspace: str,
+        id: str,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         try:
             root = locate(workspace, session)
@@ -806,88 +765,43 @@ def build_server(
         previews.discard_external(root, ref)
         previews.discard_records(root)
 
-    @server.tool(
-        name="adopt",
-        description="検討事項ごとに採用する案を 1 つに切り替え、状態を決定済みにする（1 回で 100 件まで。無い件は件ごとの error で返す）",
-    )
+    @register("adopt")
     def adopt(
-        workspace: _WorkspaceArg,
-        items: Annotated[
-            list[AdoptItem], Field(description="切り替える検討事項と案の並び（1〜100 件）")
-        ],
-        session: _SessionArg = None,
+        workspace: str,
+        items: list[AdoptItem],
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(workspace, session, lambda root: commands.run_adopt(root, items))
 
-    @server.tool(
-        name="edit_option",
-        description="検討事項の案を記号で指して、1 つ足す・中身と推奨の印を直す・消す。指さない案はそのまま残る",
-    )
+    @register("edit_option")
     def edit_option(
-        workspace: _WorkspaceArg,
-        id: _ItemIdArg,
-        action: Annotated[
-            Literal["add", "update", "remove"],
-            Field(description="add は末尾に足す、update は指した案を直す、remove は指した案を消す"),
-        ],
-        key: Annotated[
-            str, Field(description="案の記号。add では足す案、update・remove では指す案")
-        ],
-        option: Annotated[
-            dict[str, object] | None,
-            Field(
-                description="add・update の案の中身（content・pros・cons・note・reason・recommended）。recommended は true で推奨の印を立て（ほかの案の印は外れる）、false か null で外す。update は null のキーを消す。remove では渡さない"
-            ),
-        ] = None,
-        session: _SessionArg = None,
+        workspace: str,
+        id: str,
+        action: Literal["add", "update", "remove"],
+        key: str,
+        option: dict[str, object] | None = None,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(
             workspace, session, lambda root: commands.run_edit_option(root, id, action, key, option)
         )
 
-    @server.tool(
-        name="changes_since_read",
-        description="AI が最後に読んだ時点より後に足した・変えた項目を、変わったキーと読んだ時点の値つきで返し、読んだ時点を今に進める",
-    )
-    def changes_since_read(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
+    @register("changes_since_read")
+    def changes_since_read(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return write(workspace, session, commands.run_changes_since_read)
 
-    @server.tool(
-        name="user_choices",
-        description="利用者がプレビューで案を選んで送信した検討事項（選んだ案・送信した日時）を、送信した日時の古い順に返す",
-    )
-    def user_choices(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
+    @register("user_choices")
+    def user_choices(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return read(workspace, session, commands.run_user_choices)
 
-    @server.tool(
-        name="commit",
-        description=(
-            "まだまとめていない書き換えを、日時と一言の説明を付けた 1 つのまとまりにする。"
-            "変えた Markdown の本文に、プレビューで記載の警告が出る箇所があれば、まとめずに箇所と修正方法を返す"
-        ),
-    )
+    @register("commit")
     def commit(
-        workspace: _WorkspaceArg,
-        summary: Annotated[
-            str, Field(description="このまとまりで何をしたかの一言の説明（1〜200 文字）")
-        ],
-        session: _SessionArg = None,
+        workspace: str,
+        summary: str,
+        session: dict[str, object] | None = None,
         *,
-        hand_back: Annotated[
-            bool,
-            Field(
-                description="手番を利用者へ返す直前の commit なら true。成功したら作業の完了を通知する"
-            ),
-        ] = False,
-        force: Annotated[
-            bool,
-            Field(
-                description=(
-                    "本文の記載の警告を残してまとめるなら true。本文が正しく、点検の誤りと確認できたときだけ指定する。"
-                    "強制したことと残した警告を記録する。タスクとスレッドの確認は省かない"
-                )
-            ),
-        ] = False,
+        hand_back: bool = False,
+        force: bool = False,
     ) -> CallToolResult:
         inspections: list[BodyInspection] = []
 
@@ -917,22 +831,19 @@ def build_server(
             )
         return result
 
-    @server.tool(
-        name="pending",
-        description="まだまとめていない変更（足した項目・変えた項目とキー・削除した項目）を返す",
-    )
-    def pending(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
+    @register("pending")
+    def pending(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return read(workspace, session, commands.run_pending)
 
-    @server.tool(name="check", description="スキーマ違反・参照切れ・本文のずれを洗い出す")
-    def check(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
+    @register("check")
+    def check(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return read(workspace, session, lambda root: commands.run_check(root, port=context.pi_port))
 
-    @server.tool(name="export", description="見るだけの 1 枚の HTML（配る書き出し）を書き出す")
+    @register("export")
     def export(
-        workspace: _WorkspaceArg,
-        out: Annotated[str, Field(description="書き出す HTML のパス（.html で終わる）")],
-        session: _SessionArg = None,
+        workspace: str,
+        out: str,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         try:
             out_path = resolve_workspace(out, parse_session(session), argument="out")
@@ -940,15 +851,11 @@ def build_server(
             return error_result(error)
         return read(workspace, session, lambda root: commands.run_export(root, out_path))
 
-    @server.tool(
-        name="preview_url", description="プレビューを配る URL を返す（無ければ配信を立てる）"
-    )
+    @register("preview_url")
     def preview_url(
-        workspace: _WorkspaceArg,
-        diff: Annotated[
-            str | None, Field(description="差分を開くまとまりの ID（`commit` の `id`。例 V-3）")
-        ] = None,
-        session: _SessionArg = None,
+        workspace: str,
+        diff: str | None = None,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return read(
             workspace,
@@ -956,35 +863,19 @@ def build_server(
             lambda root: commands.run_preview_url(root, previews=previews, diff=diff),
         )
 
-    @server.tool(
-        name="readme",
-        description="直下の README.md を、起動・接続のコマンドと配っているプレビューの URL で書き直す",
-    )
-    def readme(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
+    @register("readme")
+    def readme(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return read(workspace, session, lambda root: commands.run_readme(root, previews=previews))
 
-    @server.tool(
-        name="threads",
-        description="スレッドを状態・タグ・AI の未読・取り込み待ちで絞り、本文を含めないキーだけを返す（読むだけ。seen は利用者の既読、keep は残す指定）",
-    )
+    @register("threads")
     def threads(
-        workspace: _WorkspaceArg,
-        status: Annotated[
-            Literal["open", "closed", "all"] | None,
-            Field(
-                description="返す状態。省略は、awaiting が偽ならオープンだけ、真ならオープンとクローズの両方"
-            ),
-        ] = None,
-        tag: Annotated[str | None, Field(description="このタグを持つスレッドだけ")] = None,
+        workspace: str,
+        status: Literal["open", "closed", "all"] | None = None,
+        tag: str | None = None,
         *,
-        ai_unread: Annotated[
-            bool, Field(description="真なら AI の未読の書き込みを持つスレッドだけ")
-        ] = False,
-        awaiting: Annotated[
-            bool,
-            Field(description="真なら AI が取り込んでいない利用者の書き込みを持つスレッドだけ"),
-        ] = False,
-        session: _SessionArg = None,
+        ai_unread: bool = False,
+        awaiting: bool = False,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return read(
             workspace,
@@ -992,20 +883,13 @@ def build_server(
             lambda root: commands.run_threads(root, status, tag, ai_unread=ai_unread, awaiting=awaiting),
         )
 
-    @server.tool(
-        name="thread",
-        description="指定したスレッドの書き込みと状態の記録を返し、返した書き込みを AI の既読にする（1 回で 100 件まで。取り込み済みにはしない）",
-    )
+    @register("thread")
     def thread(
-        workspace: _WorkspaceArg,
-        ids: Annotated[
-            list[str], Field(description="スレッドの ID の並び（1〜100 件。例 TH-1）")
-        ],
+        workspace: str,
+        ids: list[str],
         *,
-        unread_only: Annotated[
-            bool, Field(description="真なら AI の未読の書き込みだけ、偽なら全ての書き込み")
-        ] = True,
-        session: _SessionArg = None,
+        unread_only: bool = True,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         try:
             root = locate(workspace, session)
@@ -1021,22 +905,14 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="new_thread",
-        description="AI から利用者へ返事を求めるスレッドを立てる（最初の書き込みは AI の本文）",
-    )
+    @register("new_thread")
     def new_thread(
-        workspace: _WorkspaceArg,
-        body: Annotated[str, Field(description="最初の書き込みの本文（1〜10000 文字）")],
-        summary: Annotated[str, Field(description="スレッドの要約（1〜400 文字）")],
-        tags: Annotated[list[str] | None, Field(description="付けるタグ")] = None,
-        target: Annotated[
-            str | None,
-            Field(
-                description="向ける項目の ID か、適用されている CLAUDE.md の向け先（`local-rule`・`workspace-rule`・`claude-md:{絶対パス}`）"
-            ),
-        ] = None,
-        session: _SessionArg = None,
+        workspace: str,
+        body: str,
+        summary: str,
+        tags: list[str] | None = None,
+        target: str | None = None,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(
             workspace,
@@ -1047,31 +923,21 @@ def build_server(
             tool="new_thread",
         )
 
-    @server.tool(
-        name="reply",
-        description="オープンのスレッドごとに AI の返信を足し、要約を書き直し、既読にした利用者の書き込みを取り込み済みにする（1 回で 100 件まで。返信できない件は件ごとの error で返す）",
-    )
+    @register("reply")
     def reply(
-        workspace: _WorkspaceArg,
-        items: Annotated[
-            list[ReplyItem], Field(description="返信するスレッドと本文の並び（1〜100 件）")
-        ],
-        session: _SessionArg = None,
+        workspace: str,
+        items: list[ReplyItem],
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(
             workspace, session, lambda root: commands.run_reply(root, items), tool="reply"
         )
 
-    @server.tool(
-        name="set_thread_status",
-        description="AI がスレッドごとに、クローズにする・オープンに戻す・オープンのまま残すと決める（1 回で 100 件まで。拒まれた件は件ごとの error で返す）",
-    )
+    @register("set_thread_status")
     def set_thread_status(
-        workspace: _WorkspaceArg,
-        items: Annotated[
-            list[StatusItem], Field(description="状態を変えるスレッドの並び（1〜100 件）")
-        ],
-        session: _SessionArg = None,
+        workspace: str,
+        items: list[StatusItem],
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(
             workspace,
@@ -1080,16 +946,11 @@ def build_server(
             tool="set_thread_status",
         )
 
-    @server.tool(
-        name="update_thread",
-        description="スレッドごとに要約とタグを書き換え、既読にした利用者の書き込みを取り込み済みにする（1 回で 100 件まで。クローズのスレッドも書き換える）",
-    )
+    @register("update_thread")
     def update_thread(
-        workspace: _WorkspaceArg,
-        items: Annotated[
-            list[UpdateItem], Field(description="書き換えるスレッドの並び（1〜100 件）")
-        ],
-        session: _SessionArg = None,
+        workspace: str,
+        items: list[UpdateItem],
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return write(
             workspace,
@@ -1098,77 +959,34 @@ def build_server(
             tool="update_thread",
         )
 
-    @server.tool(
-        name="workspaces",
-        description="クローズしていないワークスペースの ID・題名・画面の URL を、何も書き換えずに返す",
-    )
+    @register("workspaces")
     def list_workspaces(
         *,
-        include_closed: Annotated[
-            bool, Field(description="真ならクローズしたワークスペースも含める")
-        ] = False,
-        session: _SessionArg = None,
+        include_closed: bool = False,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return call_tool(
             lambda: workspaces.list_workspaces(context, include_closed=include_closed), write_lock=write_lock
         )
 
-    @server.tool(
-        name="workspace",
-        description="ワークスペースと MindStella のセッションの状態を、何も書き換えずに返す",
-    )
+    @register("workspace")
     def workspace_status(
-        workspace_id: _WorkspaceIdArg, session: _SessionArg = None
+        workspace_id: str, session: dict[str, object] | None = None
     ) -> CallToolResult:
         return call_tool(
             migrated(workspace_id, lambda: workspaces.workspace_status(workspace_id, context)),
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="create_workspace",
-        description=(
-            "許可するフォルダの下に、ワークスペースの記録を作るか残っている記録を開き、"
-            "project-index の配信元に登録して、ワークスペースの ID と画面の URL を返す"
-        ),
-    )
+    @register("create_workspace")
     def create_workspace(
-        folder: Annotated[
-            str, Field(description="ワークスペースのフォルダの絶対パス。無ければ作る")
-        ],
-        flow: Annotated[
-            dict[str, str] | None,
-            Field(
-                description="進め方の文書 {source: 配信元の ID, doc: 文書の ID}。記録が無いフォルダにだけ記録する"
-            ),
-        ] = None,
-        mcp_config: Annotated[
-            dict[str, object] | None,
-            Field(description="Claude Code の --mcp-config に渡す JSON（{mcpServers: {...}}）"),
-        ] = None,
-        plugin_dirs: Annotated[
-            list[str] | None,
-            Field(description="Claude Code の --plugin-dir に渡すフォルダの絶対パス"),
-        ] = None,
-        system_prompt_files: Annotated[
-            list[str] | None,
-            Field(
-                description=(
-                    "MindStella のセッションの土台のシステムプロンプトの後ろへ、並びの順に重ねるファイルのパス"
-                    "（/ で始まる絶対パスか ~/ で始まるパス）"
-                )
-            ),
-        ] = None,
-        claude_md_imports: Annotated[
-            list[str] | None,
-            Field(
-                description=(
-                    "直下の CLAUDE.local.md（ローカルルール）の先頭へ @ で取り込むファイルのパス（/ で始まる絶対パスか ~/ で始まるパス。空白と \\ は使用できない）。"
-                    "まだ無い行だけを追加し、ほかの行は変えない"
-                )
-            ),
-        ] = None,
-        session: _SessionArg = None,
+        folder: str,
+        flow: dict[str, str] | None = None,
+        mcp_config: dict[str, object] | None = None,
+        plugin_dirs: list[str] | None = None,
+        system_prompt_files: list[str] | None = None,
+        claude_md_imports: list[str] | None = None,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         request: dict[str, object] = {
             "folder": folder,
@@ -1182,20 +1000,11 @@ def build_server(
             lambda: workspaces.create_workspace(request, context)[1], write_lock=write_lock
         )
 
-    @server.tool(
-        name="create_session",
-        description=(
-            "ワークスペースの MindStella のセッションを tmux のペインの中で起動し、準備ができてから、"
-            "MindStella のセッションの ID・tmux のペイン・画面の URL を返す"
-        ),
-    )
+    @register("create_session")
     def create_session(
-        workspace_id: _WorkspaceIdArg,
-        claude_config_dir: Annotated[
-            str | None,
-            Field(description="claude-balancer が無い端末で使う Claude Code の設定のフォルダ"),
-        ] = None,
-        session: _SessionArg = None,
+        workspace_id: str,
+        claude_config_dir: str | None = None,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return call_tool(
             migrated(
@@ -1205,31 +1014,20 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="sessions",
-        description="ワークスペースの最後の MindStella のセッション 1 つの状態を返す。停止の完了はこれで確かめる",
-    )
-    def list_sessions(workspace_id: _WorkspaceIdArg, session: _SessionArg = None) -> CallToolResult:
+    @register("sessions")
+    def list_sessions(workspace_id: str, session: dict[str, object] | None = None) -> CallToolResult:
         return call_tool(
             migrated(workspace_id, lambda: sessions.list_sessions(workspace_id, context)),
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="stop_session",
-        description=(
-            "停止の依頼をすぐに受け付けて返し、クローズ待ちにしてから、最後の書き込みが終わるのを待って"
-            " MindStella のセッションを止める"
-        ),
-    )
+    @register("stop_session")
     def stop_session(
-        workspace_id: _WorkspaceIdArg,
-        session_id: Annotated[
-            str, Field(description="MindStella のセッションの ID（S- で始まる）")
-        ],
+        workspace_id: str,
+        session_id: str,
         *,
-        force: Annotated[bool, Field(description="真なら応答の終わりを待たずに止める")] = False,
-        session: _SessionArg = None,
+        force: bool = False,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return call_tool(
             migrated(
@@ -1239,25 +1037,14 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="restart_session",
-        description=(
-            "起動し直しの依頼をすぐに受け付けて返し、MindStella のセッションを同じ ID のまま止めて、"
-            "システムプロンプトを重ね直して起動し直す。前の会話は、resume が偽でなく、重ねたシステムプロンプトが前回と同じときだけ引き継ぐ"
-        ),
-    )
+    @register("restart_session")
     def restart_session(
-        workspace_id: _WorkspaceIdArg,
-        session_id: Annotated[
-            str, Field(description="MindStella のセッションの ID（S- で始まる）")
-        ],
+        workspace_id: str,
+        session_id: str,
         *,
-        force: Annotated[bool, Field(description="真なら応答の終わりを待たずに止める")] = False,
-        resume: Annotated[
-            bool | None,
-            Field(description="偽なら前の会話を引き継がず新規の会話で起動する。省くと会話の記録があれば引き継ぐ"),
-        ] = None,
-        session: _SessionArg = None,
+        force: bool = False,
+        resume: bool | None = None,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return call_tool(
             migrated(
@@ -1269,20 +1056,11 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="reconnect_mcp",
-        description=(
-            "MindStella のセッションの Claude Code で、接続が切れた MCP サーバーへの接続をやり直し、結果を返す。"
-            "会話とプロセスはそのまま残る。ほかの MCP サーバーのツールを使用できないときに使用する。"
-            "自動の再接続の途中のサーバーは対象に含まれない"
-        ),
-    )
+    @register("reconnect_mcp")
     def reconnect_mcp(
-        workspace_id: _WorkspaceIdArg,
-        session_id: Annotated[
-            str, Field(description="MindStella のセッションの ID（S- で始まる）")
-        ],
-        session: _SessionArg = None,
+        workspace_id: str,
+        session_id: str,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         return call_tool(
             migrated(
@@ -1291,79 +1069,42 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="close_workspace",
-        description="MindStella のセッションが無いワークスペースの配信元の行を outside_read: false にしてクローズにする",
-    )
-    def close_workspace(workspace_id: _WorkspaceIdArg, session: _SessionArg = None) -> CallToolResult:
+    @register("close_workspace")
+    def close_workspace(workspace_id: str, session: dict[str, object] | None = None) -> CallToolResult:
         return call_tool(
             migrated(workspace_id, lambda: workspaces.close_workspace(workspace_id, context)),
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="reopen_workspace",
-        description="クローズしたワークスペースの配信元の行を outside_read: true に戻し、クローズ待ちを解く。クローズしていなければクローズ待ちだけを解く",
-    )
+    @register("reopen_workspace")
     def reopen_workspace(
-        workspace_id: _WorkspaceIdArg, session: _SessionArg = None
+        workspace_id: str, session: dict[str, object] | None = None
     ) -> CallToolResult:
         return call_tool(
             migrated(workspace_id, lambda: workspaces.reopen_workspace(workspace_id, context)),
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="delete_workspace",
-        description="クローズしたワークスペースの配信元の行と状態のフォルダの記録を削除する。記録のフォルダは残す",
-    )
+    @register("delete_workspace")
     def delete_workspace(
-        workspace_id: _WorkspaceIdArg, session: _SessionArg = None
+        workspace_id: str, session: dict[str, object] | None = None
     ) -> CallToolResult:
         return call_tool(
             migrated(workspace_id, lambda: workspaces.delete_workspace(workspace_id, context)),
             write_lock=write_lock,
         )
 
-    @server.tool(
-        name="update_workspace",
-        description=(
-            "ワークスペースの設定のキー・進め方の文書・追加の MCP・プラグイン・追加のシステムプロンプトを書き換える。"
-            "起動中の MindStella のセッションには反映せず、起動し直し（restart_session）か次の作成から有効になる"
-        ),
-    )
+    @register("update_workspace")
     def update_workspace(
-        workspace_id: _WorkspaceIdArg,
-        settings: Annotated[
-            dict[str, object] | None,
-            Field(description="置き換える設定のキー（update_settings と同じキー）"),
-        ] = None,
-        flow: Annotated[
-            dict[str, str] | None,
-            Field(description="進め方の文書 {source: 配信元の ID, doc: 文書の ID}"),
-        ] = None,
-        mcp_config: Annotated[
-            dict[str, object] | None,
-            Field(description="Claude Code の --mcp-config に渡す JSON（{mcpServers: {...}}）"),
-        ] = None,
-        plugin_dirs: Annotated[
-            list[str] | None,
-            Field(description="Claude Code の --plugin-dir に渡すフォルダの絶対パス"),
-        ] = None,
-        system_prompt_files: Annotated[
-            list[str] | None,
-            Field(
-                description=(
-                    "MindStella のセッションの土台のシステムプロンプトの後ろへ、並びの順に重ねるファイルのパス"
-                    "（/ で始まる絶対パスか ~/ で始まるパス）。空にするときは []"
-                )
-            ),
-        ] = None,
+        workspace_id: str,
+        settings: dict[str, object] | None = None,
+        flow: dict[str, str] | None = None,
+        mcp_config: dict[str, object] | None = None,
+        plugin_dirs: list[str] | None = None,
+        system_prompt_files: list[str] | None = None,
         *,
-        remove_flow: Annotated[
-            bool, Field(description="真のとき進め方の文書を外す（flow と同時には指定できない）")
-        ] = False,
-        session: _SessionArg = None,
+        remove_flow: bool = False,
+        session: dict[str, object] | None = None,
     ) -> CallToolResult:
         # SDK は省いた引数に既定値を入れて引き渡すので、null でない引数だけを本文にする
         given = {
@@ -1384,18 +1125,12 @@ def build_server(
 
         return call_tool(migrated(workspace_id, run), write_lock=write_lock)
 
-    @server.tool(
-        name="server_status",
-        description="常駐サーバーの待ち受けのポート・バージョン・プロセスと、配信しているワークスペースごとのポートを返す",
-    )
-    def server_status(session: _SessionArg = None) -> CallToolResult:
+    @register("server_status")
+    def server_status(session: dict[str, object] | None = None) -> CallToolResult:
         return call_tool(server_state, write_lock=write_lock)
 
-    @server.tool(
-        name="server_stop",
-        description="常駐サーバーを止める。配っているワークスペースごとに終了時のフックを呼び、プロセスを終える",
-    )
-    def server_stop(ctx: Context, session: _SessionArg = None) -> CallToolResult:
+    @register("server_stop")
+    def server_stop(ctx: Context, session: dict[str, object] | None = None) -> CallToolResult:
         def request_stop() -> None:
             """このツールの呼び出しを受けた HTTP の要求の応答の後に、停止を依頼する。"""
             request = ctx.request_context.request
@@ -1409,6 +1144,7 @@ def build_server(
             lambda: run_server_stop(previews, request_stop=request_stop), write_lock=write_lock
         )
 
+    server = MCPServer(SERVER_NAME, instructions=prompts.instructions, tools=tools)
     # MindStella の API の経路を、MCP と同じ待ち受けに追加する
     for route in api.build_routes(context):
         methods = sorted((route.methods or set()) - {"HEAD"})

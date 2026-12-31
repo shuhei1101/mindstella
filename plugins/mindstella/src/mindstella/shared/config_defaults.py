@@ -40,6 +40,7 @@ WAIT_NAMES = (
     "mcp_reconnect.result",
     "mcp_reconnect.panel",
     "migration.wait",
+    "local_service.connect",
     "project_index.request",
     "transcriber.request",
     "transcriber.progress",
