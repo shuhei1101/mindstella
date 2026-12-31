@@ -1,6 +1,5 @@
 develop の workflow: missing
 develop の依存のキャッシュ: missing
-tests/e2e/workflow: missing
 前提確認: ok
 uv venv --quiet --clear --python 3.12 /home/shuhei2441/.local/state/mindstella/reflection/pr1131-venv
 uv pip sync --quiet --python /home/shuhei2441/.local/state/mindstella/reflection/pr1131-venv/bin/python requirements-dev.txt

@@ -161,21 +161,21 @@ def test_normal_when_paths_given(
     branch = branch_factory(
         lambda worktree: _replace_folder(
             worktree,
-            "tests/integration/server",
+            "tests/integration/plugin",
             {"a/test_probe_a.py": PASSING_TEST, "b/test_probe_b.py": PASSING_TEST},
         )
     )
     # 実行
     run_id = workflow_dispatcher(
-        branch, {"layer": "integration_back", "paths": "tests/integration/server/a", "workers": "2"}
+        branch, {"layer": "integration_back", "paths": "tests/integration/plugin/a", "workers": "2"}
     )
     result = run_waiter(run_id)
     # 検証
     assert result.conclusion == "success"
     _assert_steps(result.jobs["test"], PASSED_STEPS)
     log = log_reader(run_id)
-    assert "PASSED tests/integration/server/a/test_probe_a.py::test_pass" in log
-    assert "tests/integration/server/b/" not in log
+    assert "PASSED tests/integration/plugin/a/test_probe_a.py::test_pass" in log
+    assert "tests/integration/plugin/b/" not in log
     assert "created: 2/2 workers" in log
 
 

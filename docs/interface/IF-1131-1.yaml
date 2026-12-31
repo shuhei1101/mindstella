@@ -255,8 +255,8 @@ flows:
       - name: 'develop'
         description: '依存のキャッシュがある'
       - name: 'ブランチ'
-        description: '`tests/integration/server/` を、pass するテストを 1 件ずつ持つフォルダ `a/`・`b/` のみに置き換えたブランチ'
-        notes: '`layer: integration_back`・`paths: tests/integration/server/a`・`workers: 2`'
+        description: '`tests/integration/plugin/` を、pass するテストを 1 件ずつ持つフォルダ `a/`・`b/` のみに置き換えたブランチ'
+        notes: '`layer: integration_back`・`paths: tests/integration/plugin/a`・`workers: 2`'
     flow: |-
       <!-- map -->
 
@@ -271,7 +271,7 @@ flows:
       <!-- /map -->
     expected:
       - '実行の結論が `success`'
-      - '`test.log` に `tests/integration/server/a/` のテストの結果があり、`b/` のテストの結果が無い'
+      - '`test.log` に `tests/integration/plugin/a/` のテストの結果があり、`b/` のテストの結果が無い'
       - '`test.log` に、2 つのワーカーの起動の記録がある'
     test: test_normal_when_paths_given
   - name: '正常系（結合テスト（フロント））'
