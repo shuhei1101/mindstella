@@ -33,36 +33,52 @@ docs:
     updated_at: '2026-12-31T11:51:44.200236+00:00'
   - page: docs/mock/index.md
     new: false
-    change: 残すモックに合わせて目次を修正
-    status: todo
+    change: 残すデザインスタイルの見本のみの目次に修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
   - page: docs/mock/pages/index.mark.md
     new: false
-    change: 削除したモックの行と「現役の案」のリンクを削除（全て削除する場合はページを削除）
-    status: todo
+    change: 全ての画面のモックと合わせてページを削除
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
   - page: docs/mock/components/index.mark.md
     new: false
-    change: 削除したモックの行を削除（全て削除する場合はページを削除）
-    status: todo
+    change: 全ての部品のモックと合わせてページを削除
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
   - page: docs/mock/refs/index.mark.md
     new: false
-    change: 削除したモックの行を削除（全て削除する場合はページを削除）
-    status: todo
+    change: 削除したモックへのリンク集と専用のアセットを削除
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
   - page: docs/mock/files.yml
     new: false
     change: 削除したページの行を削除
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
   - page: docs/layout/LAY-1131-1.yaml
     new: false
     change: docs/mock/ の構成を、残すモックに合わせて修正
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
-    change: docs/mock/ の範囲の指定を確認し、構成が変わる場合に修正
-    status: todo
+    change: 確認のみ。docs/mock/** の指定は残す見本にも当てはまるため、変更しない
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:53.401539+00:00'
   - page: project-index.yaml
     new: false
     change: docs/mock/ の除外の範囲を、残すモックに合わせて修正
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
 scope_out:
   - item: エージェントフローのヒューマンエスカレーションの表と確認観点の表（#663）
     reason: '#1141 で解消済みのため、task-planner が束から除外した'

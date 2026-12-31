@@ -81,8 +81,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T12:18:07.035160+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: モックの目次・files.yml・設定の範囲の指定。236 件の扱いは、ユーザーの回答の後に着手する
+    updated_by: planner
+    updated_at: '2026-12-31T12:25:13.094901+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
