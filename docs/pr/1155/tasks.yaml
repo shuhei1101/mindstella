@@ -15,7 +15,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T19:52:21.890624+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T20:28:52.789862+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: ユースケースの連鎖は変わらない
