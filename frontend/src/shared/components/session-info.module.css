@@ -26,7 +26,7 @@
   }
 
   &[data-activity="working"] {
-    color: var(--mantine-color-topbar-unread);
+    color: var(--mantine-color-topbar-working);
   }
 }
 

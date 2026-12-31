@@ -1,0 +1,205 @@
+id: SCR-1149-1
+title: セッションの情報
+screen: frontend/src/shared/components/session-info.tsx
+lead: どのタブでもトップバーに表示する、セッションの状態のアイコンと、押すと重ねて開く情報の画面で、値の取得元と更新の時機を確認する際に参照する。
+screen_type: other
+leave_guard: none
+elements:
+  - name: 状態のアイコン
+    kind: button
+    component: CMP-1149-1#
+    args:
+      - name: activity
+        value: 補足「状態の対応」のとおり
+      - name: info
+        value: 補足「値の対応」のとおり
+      - name: now
+        value: 今の時刻。情報を開いている間のみ、1 分ごとに更新する
+    position: トップバー > 題名の右（題名とツール名を隠す幅では左端）
+    fixed_area: true
+    description: セッションの状態を形状で示し、押すとセッションの情報を開く
+    icon: spin・waiting・keyboard・power-off・unknown
+    label_display: icon_only
+    accessible_name: 'セッションの状態: {状態の名前}'
+    tooltip: 'セッションの状態: {状態の名前}'
+    toggle_state: expanded
+    confirm: none
+    visible_when: サーバーの配信の間。配る書き出しでは表示しない
+    source: 画面の MindStella のセッションの状態.activity
+    overflow:
+      type: wrap
+      max_length: 24
+    action: 開いた時点で、セッションの状態と利用枠を取得し直す。もう一度押すと閉じる
+    action_ref: IF-733-1#
+    status: planned
+  - name: 情報
+    kind: popover
+    position: 状態のアイコンの下（左端を合わせる）
+    description: セッションの 7 種類の情報を、今の画面に重ねて表示する
+    modal: false
+    initial_focus: 情報
+    return_focus: 状態のアイコン
+    close:
+      outside_click: close
+      escape: close
+    visible_when: 状態のアイコンで開いている間
+    width: 21rem。画面の幅から左右 8px を引いた幅を超える場合は縮める
+    status: planned
+  - name: 今の作業
+    kind: label
+    position: 情報 > 一覧
+    description: 今の作業の開始時刻と経過時間
+    io: output
+    source: 画面の MindStella のセッションの状態.current_work.started_at
+    overflow:
+      type: wrap
+      max_length: 40
+    display_format: "{MM/DD HH:mm} 開始・{n} 分（1 時間以上は {h} 時間 {m} 分）"
+    status: planned
+  - name: モデル
+    kind: label
+    position: 情報 > 一覧
+    description: 最後の応答のモデルの ID
+    io: output
+    source: 画面の MindStella のセッションの状態.model.name
+    overflow:
+      type: wrap
+      unbounded: true
+    status: planned
+  - name: エフォート
+    kind: label
+    position: 情報 > 一覧
+    description: 最後の応答のエフォート
+    io: output
+    source: 画面の MindStella のセッションの状態.model.effort
+    overflow:
+      type: wrap
+      max_length: 10
+    status: planned
+  - name: アカウント
+    kind: label
+    position: 情報 > 一覧
+    description: 使用中のアカウントの名前。名前が無い場合は、設定のフォルダの名前
+    io: output
+    source: 画面の MindStella のセッションの状態.balancer_account（無ければ account の末尾のフォルダ名）
+    overflow:
+      type: wrap
+      unbounded: true
+    status: planned
+  - name: tmux のセッション
+    kind: label
+    position: 情報 > 一覧
+    description: 動作中のセッションの tmux の名前
+    io: output
+    source: 画面の MindStella のセッションの状態.tmux.session
+    overflow:
+      type: wrap
+      unbounded: true
+    status: planned
+  - name: tmux のコマンドをコピー
+    kind: button
+    component: CMP-825-1#
+    args:
+      - name: path
+        value: 画面の MindStella のセッションの状態の `tmux.attach_command`
+      - name: label
+        value: tmux のコマンドをコピー
+      - name: failedText
+        value: コマンドをコピーできませんでした。下のコマンドを選んでコピーしてください。
+      - name: nested
+        value: 'true'
+    position: 情報 > 一覧 > tmux のセッションの右端
+    description: 端末で同じセッションを開くコマンドをコピーする
+    icon: copy
+    label_display: icon_only
+    accessible_name: tmux のコマンドをコピー
+    tooltip: tmux のコマンドをコピー
+    confirm: none
+    feedback:
+      success: アイコンを 2 秒のみチェックに替える
+      failure: 選択した状態のコマンドを、情報の中に出す
+    visible_when: '`tmux` が `null` でない'
+    action: クリップボードへ書き込む。情報は開いたままにする
+    status: planned
+  - name: コンテキスト
+    kind: label
+    position: 情報 > 割合の並び
+    description: 上限に対する使用量の割合・割合のバー・使用量と上限
+    io: output
+    source: 画面の MindStella のセッションの状態.context
+    overflow:
+      type: wrap
+      max_length: 60
+    display_format: "上限の {n}%、使用量 {n,nnn}・上限 {n,nnn}"
+    status: planned
+  - name: 5 時間の利用枠
+    kind: label
+    position: 情報 > 割合の並び
+    description: 使用率・割合のバー・リセットの時刻
+    io: output
+    source: 使用中のアカウントの利用枠.five_hour
+    overflow:
+      type: wrap
+      max_length: 40
+    display_format: "{n}%（小数は四捨五入）、{MM/DD HH:mm} にリセット"
+    live: polite
+    status: planned
+  - name: 週間の利用枠
+    kind: label
+    position: 情報 > 割合の並び
+    description: 使用率・割合のバー・リセットの時刻
+    io: output
+    source: 使用中のアカウントの利用枠.seven_day
+    overflow:
+      type: wrap
+      max_length: 40
+    display_format: "{n}%（小数は四捨五入）、{MM/DD HH:mm} にリセット"
+    live: polite
+    status: planned
+notes:
+  状態の対応: |-
+    | 条件 | `activity` |
+    | --- | --- |
+    | 書き換えの通知の接続が切れている、または最後の状態の取得に失敗した | `unknown` |
+    | 最初の取得の応答を待っている | 引数 `session` を指定せず、アイコンを表示しない。右側のボタンの位置は、表示の前後で変わらない |
+    | ほか | 応答の `activity` |
+
+    接続が戻ると、書き換えの通知の `open` で状態を取得し直し、操作をせずに今の状態へ戻す
+  値の対応: |-
+    | 引数 | 取得元 |
+    | --- | --- |
+    | `info.context` | `context`（`used_tokens`・`max_tokens`・`used_percentage`） |
+    | `info.model`・`info.effort` | `model.name`・`model.effort` |
+    | `info.account` | `balancer_account`。`null` の場合は `account` の末尾のフォルダ名 |
+    | `info.work` | `current_work` |
+    | `info.tmux` | `tmux`（`session`・`attach_command`） |
+    | `info.usage` | 利用枠の応答。取得中は `loading`、失敗した場合は両方を `null` |
+  取得の時機: |-
+    | 値 | 時機 |
+    | --- | --- |
+    | 利用枠以外 | 画面を開いたとき・書き換えの通知の `session`・情報を開いたとき |
+    | 利用枠 | 情報を開いたときのみ。開いていない間は取得しない |
+
+    情報を開き直した場合は、前回の利用枠を表示したまま取得し直す。アカウントが前回と異なる場合は、前回の値を使用せず、取得中にする。
+    利用枠の取得を待つ間と失敗した場合も、アイコンとほかの値は表示する
+  状態の保持: 開いているかは保存しない。再読み込みすると、閉じた状態で始まる
+test_file: tests/integration/preview/test_spa_session_info.py
+refs:
+  - to: SC-1149-1
+    type: references
+    when: 利用者の操作の流れと期待値を確認する場合
+  - to: IF-1149-2
+    type: references
+    when: 利用枠の応答を確認する場合
+  - to: IF-489-44
+    type: references
+    when: 状態を取得し直す契機の通知を確認する場合
+visibility: internal
+tags:
+  - name: topic:セッション
+    main: true
+  - name: topic:状態
+  - name: topic:画面
+  - name: topic:利用枠
+  - name: topic:コンテキスト
+  - name: action:表示

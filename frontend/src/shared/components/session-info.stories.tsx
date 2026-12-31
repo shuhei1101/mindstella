@@ -13,11 +13,11 @@ const NOW = new Date("2026-12-31T05:32:00+00:00");
 const INFO: SessionInfoData = {
   context: { percent: 42, used: 420_000, limit: 1_000_000 },
   usage: { fiveHour: { percent: 24, resetsAt: "2026-12-31T09:00:00+00:00" }, weekly: { percent: 27, resetsAt: "2027-01-04T00:00:00+00:00" } },
-  model: "Haiku 5.5",
+  model: "claude-haiku-5-5",
   effort: "high",
   account: "account-a",
-  workStartedAt: "2026-12-31T05:22:00+00:00",
-  tmux: { name: "mindstella-tech-notes-8ad443", command: "tmux attach -t =mindstella-tech-notes-8ad443" },
+  work: { startedAt: "2026-12-31T05:22:00+00:00" },
+  tmux: { name: "mindstella-tech-notes-8ad443", command: "tmux attach-session -t '=mindstella-tech-notes-8ad443'" },
 };
 
 /** 60 文字を超える、切れ目の無い値 */
@@ -29,8 +29,8 @@ const LONG_INFO: SessionInfoData = {
   usage: { fiveHour: { percent: 100, resetsAt: "2026-12-31T09:00:00+00:00" }, weekly: { percent: 100, resetsAt: "2027-01-04T00:00:00+00:00" } },
   model: longOf("model"),
   account: longOf("account"),
-  workStartedAt: "2026-12-26T02:01:00+00:00",
-  tmux: { name: longOf("workspace"), command: `tmux -S /tmp/${longOf("socket")} attach -t =${longOf("workspace")}` },
+  work: { startedAt: "2026-12-26T02:01:00+00:00" },
+  tmux: { name: longOf("workspace"), command: `tmux -S '/tmp/${longOf("socket")}' attach-session -t '=${longOf("workspace")}'` },
 };
 
 const meta = {
@@ -58,10 +58,10 @@ export const Working: Story = {};
 export const Background: Story = { args: { activity: "background" } };
 
 /** 待機。今の作業が無い */
-export const Idle: Story = { args: { activity: "idle", info: { ...INFO, workStartedAt: null } } };
+export const Idle: Story = { args: { activity: "idle", info: { ...INFO, work: null } } };
 
-/** 停止。動作中のセッションが無く、tmux のコピーのボタンを出さない */
-export const Stopped: Story = { args: { activity: "stopped", info: { ...INFO, context: null, model: null, effort: null, workStartedAt: null, tmux: null } } };
+/** 停止。動作中のセッションが無く、アカウントのみを出す */
+export const Stopped: Story = { args: { activity: "stopped", info: { ...INFO, context: null, usage: { fiveHour: null, weekly: null }, model: null, effort: null, work: null, tmux: null } } };
 
 /** 利用枠を取得している間。バーの高さを保つ */
 export const UsageLoading: Story = { args: { info: { ...INFO, usage: "loading" } } };
@@ -72,11 +72,17 @@ export const UsageUnavailable: Story = { args: { info: { ...INFO, usage: { fiveH
 /** 5 時間の利用枠のみを取得できない */
 export const FiveHourUnavailable: Story = { args: { info: { ...INFO, usage: { fiveHour: null, weekly: { percent: 27, resetsAt: "2027-01-04T00:00:00+00:00" } } } } };
 
-/** 起動した直後で、ステータスラインの入力が一度も届いていない。コンテキスト・モデル・エフォートのみを取得できない */
-export const JustStarted: Story = { args: { activity: "idle", info: { ...INFO, context: null, model: null, effort: null, workStartedAt: null } } };
+/** 起動した直後で、応答が一度も無い。コンテキスト・モデル・エフォートのみを取得できない */
+export const JustStarted: Story = { args: { activity: "idle", info: { ...INFO, context: null, model: null, effort: null, work: null } } };
+
+/** 最初の応答の途中。コンテキストの上限を受信しておらず、使用量のみを出す */
+export const LimitUnavailable: Story = { args: { info: { ...INFO, context: { percent: null, used: 104_886, limit: null } } } };
+
+/** 作業中に、始めた時刻を取得できない */
+export const WorkStartUnavailable: Story = { args: { info: { ...INFO, work: { startedAt: null } } } };
 
 /** セッションを一度も作成していない。全ての値が無い（Empty） */
-export const Empty: Story = { args: { activity: "stopped", info: { context: null, usage: { fiveHour: null, weekly: null }, model: null, effort: null, account: null, workStartedAt: null, tmux: null } } };
+export const Empty: Story = { args: { activity: "stopped", info: { context: null, usage: { fiveHour: null, weekly: null }, model: null, effort: null, account: null, work: null, tmux: null } } };
 
 /** 値が長い。折り返して全文を出し、コピーのボタンを押し出さない */
 export const LongText: Story = { args: { info: LONG_INFO } };
@@ -149,6 +155,9 @@ export const OpenedUnknown: Story = {
     await expect(within(dialog).getAllByText("取得できません")).toHaveLength(8);
   },
 };
+
+/** 幅 390px で開いた。画面の幅に収まる */
+export const OpenedNarrow: Story = { ...topbarStory, globals: { viewport: { value: "narrow", isRotated: false } }, play: async ({ canvasElement }) => { await openInfo(canvasElement); } };
 
 /** 長い値で開いた */
 export const OpenedLongText: Story = { ...topbarStory, args: { info: LONG_INFO }, play: async ({ canvasElement }) => { await openInfo(canvasElement); } };

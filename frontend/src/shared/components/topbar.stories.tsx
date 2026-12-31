@@ -831,11 +831,11 @@ const SESSION: NonNullable<TopbarProps["session"]> = {
   info: {
     context: { percent: 42, used: 420_000, limit: 1_000_000 },
     usage: { fiveHour: { percent: 24, resetsAt: "2026-12-31T09:00:00+00:00" }, weekly: { percent: 27, resetsAt: "2027-01-04T00:00:00+00:00" } },
-    model: "Haiku 5.5",
+    model: "claude-haiku-5-5",
     effort: "high",
     account: "account-a",
-    workStartedAt: "2026-12-31T05:22:00+00:00",
-    tmux: { name: "mindstella-tech-notes-8ad443", command: "tmux attach -t =mindstella-tech-notes-8ad443" },
+    work: { startedAt: "2026-12-31T05:22:00+00:00" },
+    tmux: { name: "mindstella-tech-notes-8ad443", command: "tmux attach-session -t '=mindstella-tech-notes-8ad443'" },
   },
 };
 

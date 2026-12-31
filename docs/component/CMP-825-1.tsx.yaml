@@ -14,6 +14,16 @@ args:
     type: string
     required: true
     description: 読み上げの名前と、Idle のツールチップ。3 つの画面とも「パスをコピー」を指定する
+  - name: failedText
+    type: string
+    required: false
+    default: パスをコピーできませんでした。下のパスを選んでコピーしてください。
+    description: コピーできなかったときに出す文。パス以外をコピーする場合に指定する
+  - name: nested
+    type: boolean
+    required: false
+    default: 'false'
+    description: ポップオーバーの中に配置するか。真の場合、Failed の表示を同じ面の中に描く
   - name: className
     type: string
     required: false
@@ -46,6 +56,10 @@ accessibility:
     - 押せる的は 24px 四方以上。見出しの並びのほかのアイコンだけのボタンと同じ大きさにする
     - コピーできたかを色だけで伝えず、アイコンの形状（コピー・チェック）と読み上げで伝える
 notes:
+  重ねた面の中での動作: |-
+    `nested` が真の場合、Failed のポップオーバーを、外側の面の中に描く。入力欄を押しても、外側の面の「外側を押した」操作にしない。
+    幅は、外側の面の幅から 2rem を引いた幅にする。Esc は Failed の表示のみを閉じ、外側の面は閉じない。
+    セッションの情報の tmux のコマンドのコピーで使用する（部品設計『セッションの情報』）
   再利用と新規作成の判定: 既存の部品に、クリップボードへ書き込んで結果をボタンの上で示すボタンは無い（コメントの入力の本文のコピー・音声入力の通知のコピーは、書き込むだけで結果を示さない）。3 つの画面の見出しで同じ振る舞いを使用するため、新規の共有の部品にする
   失敗の表示: |-
     Clipboard API は、安全なコンテキスト（HTTPS か localhost）でないとき `navigator.clipboard` を持たず、ブラウザが許可しないときは書き込みを拒否する。

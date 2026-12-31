@@ -16,14 +16,15 @@ type UsageWindow = { percent: number; resetsAt: string };
 
 /** 情報の中身。`null` は、取得できない値か、該当するものが無い値 */
 export type SessionInfoData = {
-  context: { percent: number; used: number; limit: number } | null;
+  /** コンテキスト。`limit` と `percent` は、上限を取得できなければ `null` */
+  context: { percent: number | null; used: number; limit: number | null } | null;
   /** 利用枠。`loading` は取得中 */
   usage: "loading" | { fiveHour: UsageWindow | null; weekly: UsageWindow | null };
   model: string | null;
   effort: string | null;
   account: string | null;
-  /** 今の作業を始めた時刻。作業をしていなければ `null` */
-  workStartedAt: string | null;
+  /** 今の作業。作業をしていなければ `null`。`startedAt` は、始めた時刻を取得できなければ `null` */
+  work: { startedAt: string | null } | null;
   /** 動作中のセッションの tmux の名前と、つなぐコマンド。動作中のセッションが無ければ `null` */
   tmux: { name: string; command: string } | null;
 };
@@ -43,7 +44,7 @@ const numberFormat = new Intl.NumberFormat("ja-JP");
 const ActivityIcon = ({ activity }: { activity: SessionActivity }) => <Icon name={ACTIVITIES[activity].icon} className={activity === "working" ? classes.spin : undefined} />;
 
 /** 状態を取得できない間の情報。直前に取得した値を残すと、今の値と誤認するため、どの値も出さない */
-const UNKNOWN_INFO: SessionInfoData = { context: null, usage: { fiveHour: null, weekly: null }, model: null, effort: null, account: null, workStartedAt: null, tmux: null };
+const UNKNOWN_INFO: SessionInfoData = { context: null, usage: { fiveHour: null, weekly: null }, model: null, effort: null, account: null, work: null, tmux: null };
 
 /** 値の代わりに出す文 */
 const Absent = ({ children }: { children: ReactNode }) => <span className={classes.absent}>{children}</span>;
@@ -51,7 +52,7 @@ const Absent = ({ children }: { children: ReactNode }) => <span className={class
 const UNAVAILABLE_TEXT = "取得できません";
 const UNAVAILABLE = <Absent>{UNAVAILABLE_TEXT}</Absent>;
 
-/** 割合のバーを持つ値。割合が `null` のときは、バーと補足の代わりに `absent` を出す */
+/** 割合のバーを持つ値。割合が `null` のときは、割合の代わりに `absent` を出す */
 const Meter = ({ label, percent, prefix = "", detail, absent = UNAVAILABLE }: { label: string; percent: number | null; prefix?: string; detail: string; absent?: ReactNode }) => (
   <div className={classes.meter}>
     <dt className={classes.meterLabel}>{label}</dt>
@@ -59,7 +60,7 @@ const Meter = ({ label, percent, prefix = "", detail, absent = UNAVAILABLE }: { 
     <dd className={classes.meterBody}>
       {/* 値が無い間も高さを保ち、取得した後に下の行を動かさない */}
       <Progress value={percent ?? 0} size="sm" transitionDuration={0} color="var(--mantine-color-mark)" aria-label={`${label}の使用率`} aria-hidden={percent === null || undefined} />
-      <span className={classes.detail}>{percent === null ? "" : detail}</span>
+      <span className={classes.detail}>{detail}</span>
     </dd>
   </div>
 );
@@ -76,6 +77,21 @@ const UsageMeter = ({ label, usage }: { label: string; usage: "loading" | UsageW
   return <Meter label={label} percent={usageWindow?.percent ?? null} detail={usageWindow === null ? "" : `${formatJst(usageWindow.resetsAt)} にリセット`} absent={usage === "loading" ? <span role="status"><Absent>取得中</Absent></span> : UNAVAILABLE} />;
 };
 
+/** 今の作業の開始時刻と経過時間。作業をしていない場合と、時刻を取得できない場合を分ける */
+const Work = ({ work, unknown, now }: { work: SessionInfoData["work"]; unknown: boolean; now: Date }) => {
+  if (unknown) return UNAVAILABLE;
+  if (work === null) return <Absent>作業していません</Absent>;
+  if (work.startedAt === null) return UNAVAILABLE;
+  return `${formatJst(work.startedAt)} 開始・${formatElapsedMinutes({ from: work.startedAt, now })}`;
+};
+
+/** コンテキストの補足。上限を取得できなければ、使用量のみを出す */
+const contextDetail = (context: SessionInfoData["context"]): string => {
+  if (context === null) return "";
+  const used = `使用量 ${numberFormat.format(context.used)}`;
+  return context.limit === null ? used : `${used}・上限 ${numberFormat.format(context.limit)}`;
+};
+
 type SessionInfoProps = {
   activity: SessionActivity;
   info: SessionInfoData;
@@ -86,7 +102,7 @@ type SessionInfoProps = {
 /** 情報の中身。開閉は `SessionInfoControl` が持つ */
 export const SessionInfo = ({ activity, info, now }: SessionInfoProps) => {
   const unknown = activity === "unknown";
-  const { context, usage, model, effort, account, workStartedAt, tmux } = unknown ? UNKNOWN_INFO : info;
+  const { context, usage, model, effort, account, work, tmux } = unknown ? UNKNOWN_INFO : info;
   return (
     <div className={classes.info}>
       <p className={classes.heading}>
@@ -94,7 +110,7 @@ export const SessionInfo = ({ activity, info, now }: SessionInfoProps) => {
         {ACTIVITIES[activity].label}
       </p>
       <dl className={classes.list}>
-        <Row label="今の作業">{workStartedAt === null ? <Absent>{unknown ? UNAVAILABLE_TEXT : "作業していません"}</Absent> : `${formatJst(workStartedAt)} 開始・${formatElapsedMinutes({ from: workStartedAt, now })}`}</Row>
+        <Row label="今の作業"><Work work={work} unknown={unknown} now={now} /></Row>
         <Row label="モデル">{model ?? UNAVAILABLE}</Row>
         <Row label="エフォート">{effort ?? UNAVAILABLE}</Row>
         <Row label="アカウント">{account ?? UNAVAILABLE}</Row>
@@ -108,7 +124,7 @@ export const SessionInfo = ({ activity, info, now }: SessionInfoProps) => {
         </Row>
       </dl>
       <dl className={`${classes.list} ${classes.meters}`}>
-        <Meter label="コンテキスト" percent={context?.percent ?? null} prefix="使用できる範囲の " detail={context === null ? "" : `使用量 ${numberFormat.format(context.used)}・上限 ${numberFormat.format(context.limit)}`} />
+        <Meter label="コンテキスト" percent={context?.percent ?? null} prefix="上限の " detail={contextDetail(context)} />
         <UsageMeter label="5 時間の利用枠" usage={usage === "loading" ? usage : usage.fiveHour} />
         <UsageMeter label="週間の利用枠" usage={usage === "loading" ? usage : usage.weekly} />
       </dl>
@@ -121,10 +137,14 @@ const focusOnOpen = (node: HTMLDivElement | null): void => {
   node?.focus({ preventScroll: true });
 };
 
-type SessionInfoControlProps = SessionInfoProps & { className?: string };
+type SessionInfoControlProps = SessionInfoProps & {
+  className?: string;
+  /** 情報を開いた時点で呼ぶ。使用する側が、状態と利用枠を取得し直す */
+  onOpen?: () => void;
+};
 
 /** トップバーの状態のアイコン。押すと、今の画面に重ねて情報を開く */
-export const SessionInfoControl = ({ className, ...info }: SessionInfoControlProps) => {
+export const SessionInfoControl = ({ className, onOpen, ...info }: SessionInfoControlProps) => {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const name = `セッションの状態: ${ACTIVITIES[info.activity].label}`;
@@ -132,7 +152,7 @@ export const SessionInfoControl = ({ className, ...info }: SessionInfoControlPro
     // Esc で閉じたら、アイコンへフォーカスを戻す（Mantine の Esc の処理は、開いた時点でフォーカスを移した中身へ戻すため使用しない）
     <Popover opened={open} onChange={setOpen} withRoles={false} returnFocus={false} closeOnEscape={false} position="bottom-start" width="21rem">
       <Popover.Target>
-        <button ref={button} type="button" aria-label={name} data-tooltip={name} aria-haspopup="dialog" aria-expanded={open} data-activity={info.activity} className={`${classes.button} ${className ?? ""}`} onClick={() => { setOpen(!open); }}>
+        <button ref={button} type="button" aria-label={name} data-tooltip={name} aria-haspopup="dialog" aria-expanded={open} data-activity={info.activity} className={`${classes.button} ${className ?? ""}`} onClick={() => { setOpen(!open); if (!open) onOpen?.(); }}>
           <ActivityIcon activity={info.activity} />
         </button>
       </Popover.Target>
