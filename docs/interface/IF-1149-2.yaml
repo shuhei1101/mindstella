@@ -168,7 +168,7 @@ flows:
       - Mock が要求を受けていない
     test: test_normal_when_no_balancer_account
   - name: 異常系（claude-balancer から取得できない・502）
-    summary: 取得できない理由を返却し、その間もセッションの状態を返却する
+    summary: 取得できない理由を返却する
     setup:
       - name: Mock
         description: '`parametrize` で分ける'
@@ -196,8 +196,40 @@ flows:
       <!-- /map -->
     expected:
       - ステータスが 502 で、`detail` に理由がある。時間切れの場合は、上限の秒数と設定のキーを含む
-      - 応答しない場合の待つ間に、`GET /w/{workspace}/api/session` が 200 を返却する
     test: test_error_when_balancer_unavailable
+  - name: 異常系（claude-balancer の応答を待つ間のほかの要求）
+    summary: 利用枠を取得し終える前も、セッションの状態を返却する
+    setup:
+      - name: Mock
+        description: 要求を受けた後、上限まで応答しない claude-balancer
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: 問い合わせを待つ上限を、テスト用に短くする
+      - name: ワークスペース
+        description: 正常系と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session/usage
+        participant CB as claude-balancer（Mock）
+        participant ST as GET /w/{workspace}/api/session
+
+        画面->>IF: GET
+        IF->>CB: GET /accounts
+        画面->>ST: GET
+        ST-->>画面: 200
+        CB--xIF: 時間切れ
+        IF-->>画面: 502 と理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - Mock が要求を受けた後の `GET /w/{workspace}/api/session` が、利用枠の応答より先に 200 を返却する
+      - 利用枠のステータスが 502 である
+    test: test_error_when_balancer_slow
   - name: 異常系（送信元が違う・403）
     summary: 受けないホストの要求を断る
     setup:
