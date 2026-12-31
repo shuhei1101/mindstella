@@ -203,7 +203,7 @@ constraints:
       | `context.max_tokens` | `response.json` の `context.max_tokens`。`response.json` の `context.model` が `model.name` と異なる場合は `null` |
 
       モデルの比較では、末尾の `[1m]` などの角括弧を除く。`isSidechain` が真の行と、`message.model` が `<synthetic>` の行は対象にしない。
-      末尾の 1 MiB までに見つからない場合・会話の記録が無い場合・動作中のペインが無い場合は、`context` と `model` を `null` にする。
+      末尾から非機能要件『会話の記録を検索する大きさの上限』までに見つからない場合・会話の記録が無い場合・動作中のペインが無い場合は、`context` と `model` を `null` にする。
       `/model`・`/effort` の変更と圧縮は、次の応答から反映される。
       会話の本文は、応答とログに出さない
   - item: 今の作業
