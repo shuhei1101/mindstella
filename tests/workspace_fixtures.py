@@ -41,6 +41,8 @@ from server_watchdog import spawn as spawn_watchdog
 if TYPE_CHECKING:
     from http.client import HTTPResponse
 
+    from mcp.types import CallToolResult
+
     from mdmark_cdn_fixtures import FakeMdmarkCdn
 
 # このファイルを基準にしたリポジトリの直下（tests の 1 つ上）
@@ -275,17 +277,40 @@ class McpClient:
         return result.result(timeout=CLIENT_TIMEOUT_SEC)
 
     def list_tools(self) -> list[dict[str, object]]:
-        """ツールの一覧（名前・説明・入力のスキーマ）を返却する。"""
+        """ツールの一覧（名前・タイトル・説明・注釈・入力のスキーマ）を返却する。"""
         listed = self._request(lambda session: session.list_tools())
-        return [{"name": tool.name, "description": tool.description, "inputSchema": tool.input_schema} for tool in listed.tools]
+        return [
+            {
+                "name": tool.name,
+                "title": tool.title,
+                "description": tool.description,
+                "annotations": tool.annotations,
+                "inputSchema": tool.input_schema,
+            }
+            for tool in listed.tools
+        ]
 
     def call(self, name: str, /, **arguments: object) -> ToolResult:
         """ツールを呼び、結果の本文・エラーかどうか・構造化の結果を返却する。"""
-        result = self._request(lambda session: session.call_tool(name, arguments))
-        text = "".join(part.text for part in result.content if part.type == "text")
-        return ToolResult(
-            is_error=bool(result.is_error), text=text, data=cast("dict[str, object] | None", result.structured_content)
-        )
+        return self.call_together((name, arguments))[0]
+
+    def call_together(self, *calls: tuple[str, dict[str, object]]) -> list[ToolResult]:
+        """ツールの名前と引数の組を、応答を待たずに続けて呼び、結果を組の並びのまま返却する。"""
+
+        async def _call(session: ClientSession) -> list[CallToolResult]:
+            """全てのツールを同時に呼ぶ。"""
+            async with asyncio.TaskGroup() as group:
+                tasks = [group.create_task(session.call_tool(name, arguments)) for name, arguments in calls]
+            return [task.result() for task in tasks]
+
+        return [
+            ToolResult(
+                is_error=bool(result.is_error),
+                text="".join(part.text for part in result.content if part.type == "text"),
+                data=cast("dict[str, object] | None", result.structured_content),
+            )
+            for result in self._request(_call)
+        ]
 
     def close(self) -> None:
         """セッションを閉じて、クライアントのスレッドを終える（既に閉じていれば何もしない）。"""

@@ -321,6 +321,22 @@ def test_narrow(open_story: OpenStory) -> None:
     assert cast("object", page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 
 
+def test_long_unbroken_text(open_story: OpenStory) -> None:
+    """画面の幅 320px。切れ目の無い長い URL とインラインコードを本文の幅で折り返し、本文の区画もページも横にスクロールしない（正常系）。"""
+    # 準備・実行
+    page = _open(open_story, "long-unbroken-text")
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_timeout(SETTLE_MS)
+    # 検証（URL とインラインコードを 2 行以上に折り返し、画面の幅に収める）
+    for selector in (".md a", ".md code"):
+        rights = cast("list[float]", cast("object", page.locator(selector).evaluate("e => [...e.getClientRects()].map((r) => r.right)")))
+        assert len(rights) > 1
+        assert max(rights) <= NARROW_SIZE["width"]
+    # 検証
+    assert cast("object", page.locator(".md").evaluate("e => e.scrollWidth <= e.clientWidth")) is True
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")) is True
+
+
 def test_in_thread_post(open_story: OpenStory) -> None:
     """スレッドの書き込みの本文。コードブロックは mdmark のバー・行の部品・色分けのまま描き、Alert の見出しのアイコンを適用し、表は mdmark の表の機能をオフにした共通のスタイルのまま描き、セクションの開閉は適用しない（正常系）。"""
     # 準備・実行
