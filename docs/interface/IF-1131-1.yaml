@@ -431,7 +431,7 @@ flows:
         description: '依存のキャッシュがある'
       - name: 'ブランチ'
         description: 'develop と同じ内容の検証用のブランチ'
-        notes: '入力ごとに起動し、前の実行の完了を待ってから次を起動する'
+        notes: '入力ごとに検証用のブランチを作成し、互いの実行を取り消さずに並行して起動する'
       - name: '入力 1'
         description: '`layer: unit_back`・`paths: tests/unit`（結合テスト以外の層）'
       - name: '入力 2'

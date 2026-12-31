@@ -451,8 +451,26 @@ layers:
   - id: TL-5
     name: E2E テスト
     run_all: |-
-      未確定
+      ```bash
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=3600 pytest tests/e2e -n 4 -v --timeout 1800
+      ```
+    run_one:
+      label: ファイル
+      command: |-
+        ```bash
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=3600 pytest {テストファイルパス} -n 4 -v --timeout 1800
+        ```
+    limits:
+      memory_gb: 2
+      test_timeout_sec: 1800
+      run_timeout_sec: 3600
+    description: |-
+      workflow の E2E テスト（`tests/e2e/workflow/`）は、検証用のブランチを push し、`gh` で本物の GitHub Actions を起動して、結論・step・ログ・キャッシュを確認する。
+      ブランチの名前は `test-workflow/{テスト名}-{日時}-{乱数}` で、ブランチと、その ref のキャッシュは、テストの後に削除する。
     prerequisites:
+      - |-
+        workflow の E2E テスト: `gh` 2.87.0 以上で認証し、リポジトリへ push・Actions の起動・キャッシュの削除ができる。
+        `.github/workflows/test.yml` が `develop` にあり、ジョブ `cache` が依存のキャッシュを保存した後に実行する（インターフェース定義『[テストの全件実行](id:IF-1131-1)』）
       - |-
         `python -m playwright install --only-shell chromium` と `python -m playwright install webkit` でブラウザを入れてある（Linux で
         WebKit の依存が足りなければ `--with-deps` を付ける）。
@@ -605,6 +623,9 @@ notes:
     - 1 件の上限: 最長の約 4 倍（単体テスト（バック）は 30 秒に切り上げる）。ランナーの無出力の時間の上限（360 秒）より短くする
     - 単体テスト（フロント）の 1 件の上限: `WAIT_TIMEOUT_MS`（50 秒）より長くし、`vitest.config.ts` の `testTimeout` を同じ値にする
     - 1 回の上限: 全体の約 2.5〜5 倍
+    - E2E テスト: `gh` と `git` の実行と待機のみのため、メモリは 2GB とする。
+      1 件の上限は、最長のフロー（無出力の上限 360 秒までの待機と、ランナーの準備）の見積もり約 10 分の 3 倍、
+      1 回の上限は、19 件を 4 並列で実行した見積もり約 25 分の約 2.5 倍とする
     - 長い処理の下限値（10 分と実測の 10 倍）は、停止に気付くのが遅れるため適用しない
 
     上限で停止した場合の出力は、次のとおり。
@@ -622,6 +643,9 @@ prerequisites:
   - |-
     conftest がテスト全体の始まる前に `PROJECT_INDEX_CONFIG` を、テストの一時フォルダの下の無いファイルへ向けて走らせる。
     グローバルの設定のファイルを指定せずに常駐サーバーを起動するテストも、利用者の配信元の行を参照せず、利用者のワークスペースを配らない
+  - |-
+    conftest がテスト全体の始まる前に `MINDSTELLA_TRANSCRIBER_URL` を、接続が拒否されるポートへ向けて走らせる。
+    既定の URL の待ち受けが無い場合、WSL の mirrored モードでは接続が拒否されずに待たされ、常駐サーバーのスレッドを使い切って応答しなくなる
   - フックと許可するホスト名を確認するテストは、値を `start_server` の `extra_env` や関数の引数で自分で指定する
   - |-
     実行場所が `runner` の層の「ランナーでの実行」は、`gh` 2.87.0 以上で認証し、作業ブランチを push してから実行する。

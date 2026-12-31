@@ -639,6 +639,21 @@ entries:
     - conftest.py
     - '{subject}_helpers.py'
   - type: folder
+    name: e2e
+    contents: E2E テスト
+    content_types:
+    - test
+    children:
+    - type: folder
+      name: workflow
+      contents: GitHub Actions の workflow の E2E テスト
+      content_types:
+      - test
+      naming:
+      - conftest.py
+      - test_{workflow}_yml.py
+      - '{subject}_types.py'
+  - type: folder
     name: nfr
     contents: 非機能要件テスト
     content_types:
