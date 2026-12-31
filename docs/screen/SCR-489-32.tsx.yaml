@@ -1777,6 +1777,7 @@ notes:
     | 形式の札 | `Shared/BodyFormatBadge` |
     | HTML の本文と差分 | `Shared/HtmlBodyFrame`・`Shared/HtmlBodyDiff` |
     | 差分のミニマップ | `Shared/DiffMinimap` |
+    | 本文の長い URL とインラインコード | `Shared/MarkdownBody` の `LongUnbrokenText` |
     | 本文の長い表 | `Shared/MarkdownBody` の `WideTableInNarrowPane`・`Narrow` |
     | 埋め込んだ HTML | `Shared/MarkdownBody` の `EmbeddedHtml` |
     | エクスポートのメニュー | `Shared/DocExportMenu` |

@@ -146,6 +146,9 @@ states:
     args:
       - name: showLoading
         value: 'true'
+  - name: LongUnbrokenText
+    description: 画面の幅 320px。切れ目の無い長い URL とインラインコードを本文の幅で折り返して全文を出し、本文の区画を横にスクロールさせない
+    viewport: mobile
 lead: Markdown の本文を mdmark の `mount` で描き、mdmark の共通のスタイルに重ねるスタイルを当てる
 args:
   - name: source
