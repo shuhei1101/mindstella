@@ -1,0 +1,12 @@
+workflow の登録: missing（test.yml が develop に無い。マージで満たされる）
+前提確認: ok
+gh workflow run test.yml --repo shuhei1101/mindstella --ref develop -f layer=unit_back
+unit_back の起動: changed
+gh workflow run test.yml --repo shuhei1101/mindstella --ref develop -f layer=unit_front
+unit_front の起動: changed
+gh workflow run test.yml --repo shuhei1101/mindstella --ref develop -f layer=integration_back
+integration_back の起動: changed
+gh workflow run test.yml --repo shuhei1101/mindstella --ref develop -f layer=integration_front
+integration_front の起動: changed
+gh workflow run test.yml --repo shuhei1101/mindstella --ref develop -f layer=nfr
+nfr の起動: changed

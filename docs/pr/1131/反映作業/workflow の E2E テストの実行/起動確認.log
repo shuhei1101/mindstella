@@ -1,0 +1,12 @@
+$ python3 "docs/pr/1131/反映作業/workflow の E2E テストの実行/疎通確認.py"
+GitHub の API: ok
+develop の workflow: missing（マージで満たされる）
+develop の依存のキャッシュ: missing（マージの後のジョブ cache で満たされる）
+push と起動の権限: ok
+systemd のユーザーのサービス: ok（mindstella-pr1131-workflow-e2e は inactive）
+終了コード: 0
+
+$ python3 "docs/pr/1131/反映作業/workflow の E2E テストの実行/確認.py"
+E2E テストの結果: failed
+/home/shuhei2441/.local/state/mindstella/reflection/pr1131-workflow-e2e.log がありません
+終了コード: 1

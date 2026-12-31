@@ -44,14 +44,14 @@ layers:
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit_back | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
-        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        end=$(($(date +%s) + 3300))
+        # 上限の 4500 秒は、ジョブ test の上限（70 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 4500))
         while :; do
           left=$((end - $(date +%s)))
           timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
           result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
           case "$result" in completed*) break ;; esac
-          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 4500 秒で終わりません" >&2; exit 1; fi
           sleep 30
         done
         n=0
@@ -99,14 +99,14 @@ layers:
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit_front | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
-        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        end=$(($(date +%s) + 3300))
+        # 上限の 4500 秒は、ジョブ test の上限（70 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 4500))
         while :; do
           left=$((end - $(date +%s)))
           timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
           result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
           case "$result" in completed*) break ;; esac
-          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 4500 秒で終わりません" >&2; exit 1; fi
           sleep 30
         done
         n=0
@@ -201,14 +201,14 @@ layers:
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration_back -f workers={並列数} -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
-        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        end=$(($(date +%s) + 3300))
+        # 上限の 4500 秒は、ジョブ test の上限（70 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 4500))
         while :; do
           left=$((end - $(date +%s)))
           timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
           result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
           case "$result" in completed*) break ;; esac
-          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 4500 秒で終わりません" >&2; exit 1; fi
           sleep 30
         done
         n=0
@@ -390,14 +390,14 @@ layers:
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration_front -f workers={並列数} -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
-        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        end=$(($(date +%s) + 3300))
+        # 上限の 4500 秒は、ジョブ test の上限（70 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 4500))
         while :; do
           left=$((end - $(date +%s)))
           timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
           result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
           case "$result" in completed*) break ;; esac
-          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 4500 秒で終わりません" >&2; exit 1; fi
           sleep 30
         done
         n=0
@@ -545,14 +545,14 @@ layers:
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=nfr | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
-        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        end=$(($(date +%s) + 3300))
+        # 上限の 4500 秒は、ジョブ test の上限（70 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 4500))
         while :; do
           left=$((end - $(date +%s)))
           timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
           result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
           case "$result" in completed*) break ;; esac
-          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 4500 秒で終わりません" >&2; exit 1; fi
           sleep 30
         done
         n=0

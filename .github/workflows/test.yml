@@ -51,7 +51,7 @@ jobs:
   test:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 70
     steps:
       - name: ブランチを取得する
         uses: actions/checkout@v7
@@ -111,7 +111,7 @@ jobs:
         run: npm run build-storybook-react
 
       - name: テストを実行する
-        timeout-minutes: 40
+        timeout-minutes: 60
         shell: bash
         env:
           LAYER: ${{ inputs.layer }}

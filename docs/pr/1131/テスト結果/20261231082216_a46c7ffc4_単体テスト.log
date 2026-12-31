@@ -1,0 +1,117 @@
+$ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=7G -p MemorySwapMax=0 -p RuntimeMaxSec=110 npx vitest run frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx
+Running as unit: run-u11299.service; invocation ID: ae27fa61ed6441f9a248b842b80a92e1
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/docs-design-docs-mdmark-migration-bundle
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen_when_links_table
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen_when_compact_docs
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen_when_scroll_id
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen tooltips > workspace_settings_screen_when_row_button_title
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_library_loading (completed)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_library_loading (failed)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_required
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_feedback_check (missing)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_feedback_check (off)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_feedback_check (on)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓  jsdom  frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx (12 tests) 1451ms
+   ✓ WorkspaceSettingsScreen (5)
+     ✓ workspace_settings_screen 335ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  08:22:12
+   Duration  3.47s (tests 43%, environment 19%, transform 15%, setup 12%, import 11%)
+
+Finished with result: success
+Main processes terminated with: code=exited/status=0
+Service runtime: 3.957s
+CPU time consumed: 4.579s
+Memory peak: 3.4M
+Memory swap peak: 0B
+
+==> 実装の前から pass した理由
+- workspace_settings_screen_when_transcription: 確認する振る舞い（文字起こしのサービスが使用できない場合の文の表示）は、frontend/src/features/settings/workspace-settings/workspace-settings-screen.tsx に既にある。修正は、文の表示を待ってから確認するテストの変更のみで、振る舞いを変えない。
+
+==> 実装の工程に残っている変更（振る舞いを変えないか、単体テストの対象ではないため Red にならない）
+- readme.py の接続のコマンドの説明（文面のみ。結合テストの期待値で確認する）
+- .github/workflows/test.yml の新設（E2E テストとランナーでの実行で確認する）
+- pytest-timeout の追加と、vitest.config.ts の testTimeout
+- plugin.json・marketplace.json の説明文
