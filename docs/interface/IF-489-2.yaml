@@ -299,3 +299,5 @@ tags:
     main: true
   - name: topic:ワークスペース
   - name: action:生成
+read_only: false
+destructive: false

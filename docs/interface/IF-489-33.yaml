@@ -326,9 +326,15 @@ constraints:
       読んだ時点より後に追加して削除した項目は、読んだ時点にも今にも無いため返さない
   - item: 参照した時点が進むとき
     constraint: このツールを呼んだときだけ。ほかのツールの書き込みは `read_seq` を書き換えない
+  - item: 読み取りのみとしない理由
+    constraint: |-
+      状態のフォルダの `read_point.json` に参照した時点を書き込み、続けて呼ぶと結果が変わる。
+      同時に呼ぶと、後の呼び出しの結果から変更が除かれるため、並列の実行の対象にしない
 refs:
   - to: IF-540-2
     type: references
     when: 『変更の検知』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_changes_since_read.py
 visibility: internal
+read_only: false
+destructive: false

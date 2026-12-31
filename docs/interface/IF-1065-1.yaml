@@ -702,3 +702,5 @@ refs:
   when: tmux の使用方法と制約を確認する場合
 test_file: tests/integration/server/test_reconnect_mcp.py
 visibility: internal
+read_only: false
+destructive: false

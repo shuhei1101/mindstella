@@ -436,3 +436,5 @@ flows:
     test: test_error_when_doc_without_body
 id: IF-813-1
 visibility: internal
+read_only: false
+destructive: false

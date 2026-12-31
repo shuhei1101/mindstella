@@ -536,3 +536,5 @@ callers:
 test_file: tests/integration/server/test_update_workspace.py
 id: IF-604-1
 visibility: internal
+read_only: false
+destructive: true

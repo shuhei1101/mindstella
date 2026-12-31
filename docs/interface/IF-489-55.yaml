@@ -763,3 +763,5 @@ tags:
   - name: action:変更
   - name: action:検査
   - name: tool:mcp
+read_only: false
+destructive: true

@@ -544,3 +544,5 @@ callers:
   - SC-531-2#
 test_file: tests/integration/server/test_stop_session.py
 visibility: internal
+read_only: false
+destructive: true

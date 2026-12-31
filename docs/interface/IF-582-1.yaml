@@ -1034,3 +1034,5 @@ callers:
   - IF-489-6#
 test_file: tests/integration/server/test_restart_session.py
 visibility: internal
+read_only: false
+destructive: true

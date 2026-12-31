@@ -697,3 +697,5 @@ response_example: |-
   ```json
   {"items": [{"id": "TH-1", "error": null, "status": "closed", "changed": true, "kept": false, "taken": ["TH-1-1"], "published": false}, {"id": "TH-9", "error": "スレッドがありません: TH-9"}]}
   ```
+read_only: false
+destructive: true

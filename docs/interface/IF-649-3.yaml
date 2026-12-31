@@ -162,3 +162,5 @@ flows:
       - フォルダにファイルが増えていない
     test: test_error_when_workspace_not_found
 visibility: internal
+read_only: false
+destructive: true

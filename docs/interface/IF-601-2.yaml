@@ -240,3 +240,5 @@ callers:
   - SC-601-1#
 test_file: tests/integration/server/test_delete_workspace.py
 visibility: internal
+read_only: false
+destructive: true

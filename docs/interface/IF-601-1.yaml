@@ -208,3 +208,5 @@ callers:
   - IF-603-1#
 test_file: tests/integration/server/test_reopen_workspace.py
 visibility: internal
+read_only: false
+destructive: true

@@ -192,3 +192,4 @@ callers:
   - SC-531-2#
 test_file: tests/integration/server/test_list_sessions.py
 visibility: internal
+read_only: true

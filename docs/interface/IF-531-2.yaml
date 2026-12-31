@@ -938,3 +938,5 @@ callers:
   - SC-489-41#
 test_file: tests/integration/server/test_create_session.py
 visibility: internal
+read_only: false
+destructive: true

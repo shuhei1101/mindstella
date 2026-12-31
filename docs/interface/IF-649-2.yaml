@@ -281,3 +281,5 @@ flows:
       - '`config.yaml` が呼ぶ前と同じ'
     test: test_error_when_nothing_given
 visibility: internal
+read_only: false
+destructive: true

@@ -194,3 +194,5 @@ flows:
     test: test_error_when_item_not_found
 id: IF-813-2
 visibility: internal
+read_only: false
+destructive: true

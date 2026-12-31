@@ -36,7 +36,11 @@ catalogs:
       - name: mcp.server.mcpserver.tools.Tool.from_function
         kind: メソッド
         purpose: 関数からツールを作り、入力のスキーマへ説明を付ける
-        description: 作成したツールの一覧を、`MCPServer` の `tools` に指定して登録する
+        description: 作成したツールの一覧を、`MCPServer` の `tools` に指定して登録する。`title`・`annotations` を指定すると、ツールの一覧に載る
+      - name: mcp.types.ToolAnnotations
+        kind: クラス
+        purpose: ツールの注釈（読み取りのみ・破壊的）を指定する
+        description: '`read_only_hint`・`destructive_hint` は、ツールの一覧の応答で `readOnlyHint`・`destructiveHint` になる。指定しない項目は応答に含まれない'
 lead: MCP の公式の Python SDK の利用方法を定め、常駐サーバーのツールと HTTP のエンドポイントを変更する際に参照する。
 purl: pkg:pypi/mcp
 supplier: Model Context Protocol
@@ -63,6 +67,9 @@ verification:
 
     2026-12-31: `Tool.from_function` で作ったツールの `parameters` に説明を追加し、`MCPServer` の `tools` に指定した。
     引数と、`$defs` にある入れ子の項目の説明が、ツールの一覧に反映された。ツールの呼び出しと引数の検証も動作した。
+
+    2026-12-31: `Tool.from_function` に `title` と `annotations` を指定し、`MCPServer` に接続したクライアントで、ツールの一覧の応答を確認した。
+    `title` と、指定した `readOnlyHint`・`destructiveHint` が偽の値を含めて載り、指定しない項目は載らなかった。ツールの呼び出しも動作した。
 
     出典: [Issue #338](https://github.com/shuhei1101/mindstella/issues/338)
 license: MIT（商用利用可）
