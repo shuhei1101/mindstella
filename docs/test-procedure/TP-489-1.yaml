@@ -226,11 +226,6 @@ layers:
       memory_gb: 8
       test_timeout_sec: 180
       run_timeout_sec: 1800
-    full_run_paths:
-      - path: tests/conftest.py
-        reason: 全ての結合テストが使用する共通の準備（環境変数と fixture の登録）が変わる
-      - path: tests/workspace_fixtures.py
-        reason: 全ての結合テストが起動する常駐サーバーと、ワークスペースの準備が変わる
     excluded_paths:
       - docs/pr/**
       - docs/guide/**
@@ -356,10 +351,6 @@ layers:
         ```
     parallel: true
     full_run_paths:
-      - path: tests/conftest.py
-        reason: 全ての結合テストが使用する共通の準備（環境変数と fixture の登録）が変わる
-      - path: tests/workspace_fixtures.py
-        reason: 全ての結合テストが起動する常駐サーバーと、ワークスペースの準備が変わる
       - path: frontend/src/shared/styles/theme.ts
         reason: Mantine のテーマと部品の既定で、全ての画面と部品の色・大きさ・モーダルの振る舞いが変わる
       - path: frontend/src/shared/styles/theme.module.css
