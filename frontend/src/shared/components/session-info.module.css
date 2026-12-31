@@ -1,0 +1,155 @@
+/* トップバーのアイコンのボタン */
+.button {
+  display: inline-grid;
+  width: rem(32px);
+  height: rem(32px);
+  flex: none;
+  cursor: var(--mantine-cursor-type);
+  place-items: center;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background-color: transparent;
+  color: var(--mantine-color-topbar-fg-2);
+
+  @mixin hover {
+    background-color: var(--mantine-color-topbar-hover);
+    color: var(--mantine-color-topbar-fg);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark-line);
+  }
+
+  &[aria-expanded="true"] {
+    background-color: var(--mantine-color-topbar-hover);
+    color: var(--mantine-color-topbar-fg);
+  }
+
+  &[data-activity="working"] {
+    color: var(--mantine-color-topbar-unread);
+  }
+}
+
+.spin {
+  animation: spin 1.5s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 情報の面: 低い画面では中で縦にスクロールする */
+.dropdown {
+  max-width: calc(100% - rem(16px));
+  max-height: calc(100dvh - rem(72px));
+  overflow-y: auto;
+  padding: rem(16px);
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.info {
+  display: grid;
+  gap: rem(16px);
+}
+
+.heading {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: rem(8px);
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  gap: rem(8px);
+}
+
+/* 割合のバーの並び: 補足と次の見出しの間を、バーの中の行の間より広くする */
+.meters {
+  gap: rem(12px);
+}
+
+.row {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: rem(12px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.rowLabel {
+  width: rem(76px);
+  flex: none;
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+}
+
+.rowValue {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: rem(8px);
+  overflow-wrap: anywhere;
+}
+
+.tmuxName {
+  min-width: 0;
+  font-family: var(--mantine-font-family-monospace);
+}
+
+/* 行の高さを変えずに、押せる範囲を保つ */
+.copy {
+  margin-block: rem(-6px);
+}
+
+.absent {
+  color: var(--mantine-color-dimmed);
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: rem(4px) rem(12px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.meterLabel {
+  white-space: nowrap;
+}
+
+.meterValue {
+  margin: 0;
+  text-align: right;
+}
+
+.percent {
+  font-family: var(--mantine-font-family-monospace);
+  font-weight: 600;
+}
+
+.meterBody {
+  display: grid;
+  margin: 0;
+  grid-column: 1 / -1;
+  gap: rem(4px);
+}
+
+.detail {
+  min-height: calc(var(--mantine-font-size-xs) * var(--mantine-line-height-md));
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}

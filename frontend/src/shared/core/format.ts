@@ -19,6 +19,14 @@ export const formatItemDateTime = ({ iso, now = new Date() }: { iso: string; now
   return year === yearOf(now) ? formatJst(iso) : `${year}/${formatJst(iso)}`;
 };
 
+/** 開始の時刻からの経過時間を、`5 分`・`1 時間 5 分` にする。1 分に満たなければ `1 分未満` */
+export const formatElapsedMinutes = ({ from, now }: { from: string; now: Date }): string => {
+  const minutes = Math.floor((now.getTime() - Date.parse(from)) / 60_000);
+  if (minutes < 1) return "1 分未満";
+  const hours = Math.floor(minutes / 60);
+  return hours === 0 ? `${String(minutes)} 分` : `${String(hours)} 時間 ${String(minutes % 60)} 分`;
+};
+
 /** 値が無いときに出す文字 */
 export const NO_VALUE = "（なし）";
 
