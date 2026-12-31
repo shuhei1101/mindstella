@@ -242,10 +242,17 @@ def _work(
     snapshot: Callable[[Path], object] | None = None,
     restore: Callable[[Path, object], list[str]] | None = None,
     verify: Callable[[Path], str | None] | None = None,
+    read_check: Callable[[Path], str | None] | None = None,
 ) -> ReflectionWork:
     """端末の反映作業を作る。"""
     return ReflectionWork(
-        pr_number=1, name="再起動", folder=machine.folder, snapshot=snapshot, restore=restore, verify=verify
+        pr_number=1,
+        name="再起動",
+        folder=machine.folder,
+        snapshot=snapshot,
+        restore=restore,
+        verify=verify,
+        read_check=read_check,
     )
 
 
@@ -258,7 +265,7 @@ def _write_record(machine: Machine, previous: Path, installed: Path) -> str:
     return machine.record_file.read_text(encoding="utf-8")
 
 
-def _raise(*_args: object) -> object:
+def _raise(*_args: object, **_kwargs: object) -> object:
     """作業に固有の処理の失敗。"""
     msg = "設定を読み込めません"
     raise ValueError(msg)
@@ -299,18 +306,91 @@ def _reply_foreign(machine: Machine) -> None:
     machine.foreign = True
 
 
+def _corrupt_unit(machine: Machine) -> None:
+    """ユニットを、文字として読み込めない内容にする。"""
+    machine.unit_file.write_bytes(b"\xff\xfe")
+
+
+def _set_secret_port(machine: Machine) -> None:
+    """待ち受けのポートに、整数でない値を設定する。"""
+    text = machine.unit_file.read_text(encoding="utf-8")
+    machine.unit_file.write_text(text.replace("18999", SECRET_VALUE), encoding="utf-8")
+
+
+def _steps(output: str) -> dict[str, str]:
+    """結果の行を、判定の名前と結果（括弧を除く）の組にする。"""
+    rows = [line.partition(": ") for line in output.splitlines() if not line.startswith(" ")]
+    return {step: result.partition("（")[0] for step, _separator, result in rows}
+
+
 @pytest.mark.parametrize(
-    "arrange",
+    ("arrange", "expected", "reason"),
     [
-        pytest.param(_drop_user_row, id="no_user_row"),
-        pytest.param(_drop_unit, id="no_unit"),
-        pytest.param(_reply_foreign, id="foreign"),
+        pytest.param(
+            _drop_user_row,
+            {
+                "ユニットの設定": "ok",
+                "常駐サーバーの状態": "ok",
+                "インストールしたプラグイン": "failed",
+                "変更を含むプラグイン": "missing",
+            },
+            "フォルダが見つかりません",
+            id="no_user_row",
+        ),
+        pytest.param(
+            _drop_unit,
+            {
+                "ユニットの設定": "failed",
+                "常駐サーバーの状態": "ok",
+                "インストールしたプラグイン": "ok",
+                "変更を含むプラグイン": "ok",
+            },
+            "mindstella.service がありません",
+            id="no_unit",
+        ),
+        pytest.param(
+            _corrupt_unit,
+            {
+                "ユニットの設定": "failed",
+                "常駐サーバーの状態": "missing",
+                "インストールしたプラグイン": "ok",
+                "変更を含むプラグイン": "ok",
+            },
+            "未実行: ユニットの設定を読み込めないため",
+            id="unreadable_unit",
+        ),
+        pytest.param(
+            _reply_foreign,
+            {
+                "ユニットの設定": "ok",
+                "常駐サーバーの状態": "failed",
+                "インストールしたプラグイン": "ok",
+                "変更を含むプラグイン": "ok",
+            },
+            "mindstella でないプロセス",
+            id="foreign",
+        ),
+        pytest.param(
+            _set_secret_port,
+            {
+                "ユニットの設定": "ok",
+                "常駐サーバーの状態": "failed",
+                "インストールしたプラグイン": "ok",
+                "変更を含むプラグイン": "ok",
+            },
+            "MINDSTELLA_PORT が整数ではありません",
+            id="invalid_port",
+        ),
     ],
 )
 def test_probe_when_unavailable(
-    machine: Machine, capsys: pytest.CaptureFixture[str], arrange: Callable[[Machine], None]
+    machine: Machine,
+    capsys: pytest.CaptureFixture[str],
+    arrange: Callable[[Machine], None],
+    expected: dict[str, str],
+    reason: str,
 ) -> None:
-    """前提が欠けていれば失敗にする（異常系）。"""
+    """前提が欠けていても、依存しない判定を続けてから失敗にする（異常系）。"""
     # 準備
     arrange(machine)
     # 実行
@@ -318,8 +398,24 @@ def test_probe_when_unavailable(
     # 検証
     captured = capsys.readouterr()
     assert code == 1
-    assert ": failed" in captured.out
-    assert captured.err.strip() != ""
+    assert _steps(captured.out) == expected
+    assert reason in captured.out
+    assert SECRET_VALUE not in captured.out + captured.err
+
+
+def test_probe_when_unexpected_error(
+    machine: Machine, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """想定外の例外も判定の失敗にし、種類と内容を出力して続ける（異常系）。"""
+    # 準備
+    monkeypatch.setattr(reflection_restart, "find_installed_root", _raise)
+    # 実行
+    code = reflection_restart.probe(_work(machine))
+    # 検証
+    output = capsys.readouterr().out
+    assert code == 1
+    assert "インストールしたプラグイン: failed（ValueError: 設定を読み込めません）" in output
+    assert "変更を含むプラグイン: missing（未実行: " in output
 
 
 # --- restart ---
@@ -667,15 +763,63 @@ def _keep(_machine: Machine) -> None:
     """何も変えない。"""
 
 
+# 全て満たす場合の、確認の結果
+CONFIRMED = {
+    "ユニットの環境変数": "ok",
+    "待ち受け": "ok",
+    "ユニットが起動するプラグイン": "ok",
+    "動いているコード": "ok",
+    "ワークスペースの読み取り": "ok",
+    "ワークスペースの確認": "ok",
+}
+
+
 @pytest.mark.parametrize(
-    ("arrange", "verify", "reason"),
+    ("arrange", "verify", "changes", "reason"),
     [
-        pytest.param(_stop_reply, _satisfied, "応答しません", id="no_reply"),
-        pytest.param(_run_before, _satisfied, "変更を含みません", id="before"),
-        pytest.param(_point_unit_elsewhere, _satisfied, "ユニット", id="unit"),
-        pytest.param(_change_env, _satisfied, "MINDSTELLA_TOKEN", id="env"),
-        pytest.param(_keep, _unsatisfied, "移し替えが終わっていません", id="verify"),
-        pytest.param(_keep, _raise_in_verify, "設定を読み込めません", id="verify_raises"),
+        pytest.param(
+            _stop_reply,
+            _satisfied,
+            {
+                "待ち受け": "failed",
+                "ユニットが起動するプラグイン": "missing",
+                "動いているコード": "missing",
+                "ワークスペースの確認": "missing",
+            },
+            "応答しません",
+            id="no_reply",
+        ),
+        pytest.param(
+            _run_before,
+            _satisfied,
+            {"動いているコード": "failed", "ワークスペースの確認": "missing"},
+            "変更を含みません",
+            id="before",
+        ),
+        pytest.param(
+            _point_unit_elsewhere,
+            _satisfied,
+            {"ユニットが起動するプラグイン": "failed"},
+            "ユニットは",
+            id="unit",
+        ),
+        pytest.param(
+            _change_env, _satisfied, {"ユニットの環境変数": "failed"}, "MINDSTELLA_TOKEN", id="env"
+        ),
+        pytest.param(
+            _keep,
+            _unsatisfied,
+            {"ワークスペースの確認": "failed"},
+            "移し替えが終わっていません",
+            id="verify",
+        ),
+        pytest.param(
+            _keep,
+            _raise_in_verify,
+            {"ワークスペースの確認": "failed"},
+            "ValueError: 設定を読み込めません",
+            id="verify_raises",
+        ),
     ],
 )
 def test_confirm_when_mismatched(
@@ -684,20 +828,137 @@ def test_confirm_when_mismatched(
     capsys: pytest.CaptureFixture[str],
     arrange: Callable[[Machine], None],
     verify: Callable[[Path], str | None],
+    changes: dict[str, str],
     reason: str,
 ) -> None:
-    """1 つでも異なれば失敗にする（異常系）。"""
+    """1 つでも異なれば、依存しない判定を続けてから失敗にする（異常系）。"""
     # 準備
     _write_record(machine, machine.before, machine.changed)
+    capsys.readouterr()
     arrange(machine)
     # 実行
-    code = reflection_restart.confirm(_work(machine, verify=verify))
+    code = reflection_restart.confirm(_work(machine, verify=verify, read_check=_satisfied))
     # 検証
-    errors = capsys.readouterr().err
+    captured = capsys.readouterr()
     assert code == 1
-    assert reason in errors
-    assert "another-value" not in errors
+    assert _steps(captured.out) == {**CONFIRMED, **changes}
+    assert reason in captured.out
+    assert "another-value" not in captured.out + captured.err
+    assert SECRET_VALUE not in captured.out + captured.err
     assert clock.now <= reflection_restart.TOTAL_TIMEOUT_SEC + reflection_restart.POLL_SEC
+
+
+def test_confirm_when_not_reflected(
+    machine: Machine, clock: Clock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """反映の前では、待たずに全ての判定の行を出力する（異常系）。"""
+    # 準備
+    checked: list[Path] = []
+
+    def read_check(workspace: Path) -> str | None:
+        """確認したワークスペースを控える。"""
+        checked.append(workspace)
+        return None
+
+    # 実行
+    code = reflection_restart.confirm(_work(machine, verify=_unsatisfied, read_check=read_check))
+    # 検証
+    assert code == 1
+    assert _steps(capsys.readouterr().out) == {
+        "ユニットの環境変数": "skipped",
+        "待ち受け": "ok",
+        "ユニットが起動するプラグイン": "ok",
+        "動いているコード": "failed",
+        "ワークスペースの読み取り": "ok",
+        "ワークスペースの確認": "missing",
+    }
+    assert checked == machine.workspaces
+    assert clock.slept == []
+
+
+def test_confirm_when_read_check_failed(
+    machine: Machine, clock: Clock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """読み取りの失敗は待たずに失敗にし、ワークスペースの確認を続ける（異常系）。"""
+    # 準備
+    _write_record(machine, machine.before, machine.changed)
+    capsys.readouterr()
+    # 実行
+    code = reflection_restart.confirm(
+        _work(machine, verify=_satisfied, read_check=_raise_in_verify)
+    )
+    # 検証
+    output = capsys.readouterr().out
+    assert code == 1
+    assert _steps(output) == {**CONFIRMED, "ワークスペースの読み取り": "failed"}
+    assert "ValueError: 設定を読み込めません" in output
+    assert clock.slept == []
+
+
+@pytest.mark.parametrize(
+    ("arrange", "expected"),
+    [
+        pytest.param(
+            _drop_unit,
+            {
+                "ユニットの設定": "failed",
+                "ユニットの環境変数": "missing",
+                "待ち受け": "failed",
+                "ユニットが起動するプラグイン": "missing",
+                "動いているコード": "missing",
+            },
+            id="no_unit",
+        ),
+        pytest.param(
+            _corrupt_unit,
+            {
+                "ユニットの設定": "failed",
+                "ユニットの環境変数": "missing",
+                "待ち受け": "missing",
+                "ユニットが起動するプラグイン": "missing",
+                "動いているコード": "missing",
+            },
+            id="unreadable_unit",
+        ),
+    ],
+)
+def test_confirm_when_unit_unavailable(
+    machine: Machine,
+    clock: Clock,
+    capsys: pytest.CaptureFixture[str],
+    arrange: Callable[[Machine], None],
+    expected: dict[str, str],
+) -> None:
+    """ユニットの設定が無ければ、応答を待たずに、残りの判定の行を出力する（異常系）。"""
+    # 準備
+    machine.running = None
+    arrange(machine)
+    # 実行
+    code = reflection_restart.confirm(_work(machine))
+    # 検証
+    assert code == 1
+    assert _steps(capsys.readouterr().out) == expected
+    assert clock.slept == []
+
+
+def test_confirm_when_record_corrupt(
+    machine: Machine, clock: Clock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """記録を読み込めなくても、待ち受けているワークスペースで確認を続ける（異常系）。"""
+    # 準備
+    _write_record(machine, machine.before, machine.changed)
+    capsys.readouterr()
+    machine.record_file.write_text("[]", encoding="utf-8")
+    # 実行
+    code = reflection_restart.confirm(_work(machine, verify=_satisfied, read_check=_satisfied))
+    # 検証
+    assert code == 1
+    assert _steps(capsys.readouterr().out) == {
+        **CONFIRMED,
+        "前の状態の記録": "failed",
+        "ユニットの環境変数": "missing",
+    }
+    assert clock.slept == []
 
 
 @pytest.mark.parametrize(
@@ -729,7 +990,7 @@ def test_confirm_when_no_record(
     captured = capsys.readouterr()
     assert code == expected
     assert "ユニットの環境変数: skipped" in captured.out
-    assert reason in captured.err
+    assert reason in captured.out
     assert verified == set(machine.workspaces)
 
 

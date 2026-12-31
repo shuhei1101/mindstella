@@ -400,6 +400,12 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:確認画面
+- path: integration/server/activity_helpers.py
+  name: 応答の状態の結合テストの補助
+  description: 選択待ちの画面を描くセッションの起動・記録の書き換え・応答の行の作成をまとめた補助。応答の状態の結合テストの準備を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
 - path: integration/server/response_helpers.py
   name: 応答の記録の結合テストの補助
   description: 応答の記録（response.json）・起動メッセージの状況（first-message.json）と、待っている作業の値を作る・読み書きする補助。応答の終わりや、待っている作業を使用する結合テストの準備を変更する際に参照する。
@@ -1002,6 +1008,16 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+- path: integration/storybook_react/test_session_info_stories.py
+  name: セッションの情報の部品の結合テスト
+  description: セッションの情報の部品設計の状態を、Storybook のストーリーで確認する結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - tool:storybook
+  related:
+  - to: CMP-1149-1
+    type: see_also
 - path: integration/storybook_react/test_session_status_banner_stories.py
   name: 部品設計『MindStellaのセッションの状態のバー.tsx』の状態の結合テスト
   description: 部品設計『MindStellaのセッションの状態のバー.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1100,7 +1116,7 @@ files:
   - topic:ヘルパー
 - path: preview_clock_helpers.py
   name: ブラウザの時刻を止めるテストの補助
-  description: プレビューのテストが共有する、ブラウザの時刻を止めるスクリプト。テストの準備や共有の操作を追加・変更するときに読む。
+  description: プレビューのテストが共有する、ブラウザの時刻を止めるスクリプトと、固定する日時。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:playwright
   - tool:pytest
@@ -1557,6 +1573,15 @@ files:
   - topic:テスト
   - topic:ヘルパー
   - topic:確認画面
+- path: unit/mindstella/features/claude_input/test_transcript_reply.py
+  name: 会話の記録の最後の応答の単体テスト
+  description: transcript_reply.py（会話の記録の末尾から、最後の応答のモデル・エフォート・使用量を取得する処理）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/features/claude_input/transcript_reply.py
+    type: tests
 - path: unit/mindstella/features/claude_input/test_response_records.py
   name: 応答の終わりと待っている作業の記録の単体テスト
   description: response_records.py（応答の終わりと待っている作業の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
@@ -2616,6 +2641,16 @@ files:
   related:
   - to: SCR-489-9
     type: see_also
+- path: integration/preview/test_spa_session_info.py
+  name: セッションの情報の画面の結合テスト
+  description: トップバーの状態のアイコンと、セッションの情報の値の取得元・開閉・コピーを、配信した画面で確認する結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - tool:playwright
+  related:
+  - to: SCR-1149-1
+    type: see_also
 - path: integration/preview/test_spa_search_screen.py
   name: 画面設計『全体の検索.tsx』の結合テスト
   description: 画面設計『全体の検索.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2815,6 +2850,25 @@ files:
   - topic:結合テスト
   related:
   - to: IF-604-1
+    type: see_also
+- path: integration/server/test_preview_session_usage.py
+  name: 使用中のアカウントの利用枠の結合テスト
+  description: GET /w/{workspace}/api/session/usage が返却する利用枠と、claude-balancer から取得できない場合の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:利用枠
+  related:
+  - to: IF-1149-2
+    type: see_also
+- path: integration/server/test_activity_watch.py
+  name: 応答の状態の見回りの結合テスト
+  description: 選択待ちと、始まりのフックが届かない応答を、ペインの表示から検知する見回りの結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-1149-3
     type: see_also
 - path: integration/server/test_usage_watch.py
   name: 利用枠の見回りの結合テスト
@@ -3339,6 +3393,34 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
+- path: unit/mindstella/features/sessions/test_account_usage.py
+  name: 使用中のアカウントの利用枠の単体テスト
+  description: account_usage.py（使用中のアカウントの利用枠を、画面の値にする処理）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:利用枠
+  related:
+  - to: plugins/mindstella/src/mindstella/features/sessions/account_usage.py
+    type: tests
+- path: unit/mindstella/features/sessions/test_activity_watch.py
+  name: 応答の状態の見回りの単体テスト
+  description: activity_watch.py（選択待ちと、始まりのフックが届かない応答を画面から記録する見回り）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/features/sessions/activity_watch.py
+    type: tests
+- path: unit/mindstella/features/sessions/test_session_info.py
+  name: 画面のセッションの情報の単体テスト
+  description: session_info.py（画面へ返却するセッションの状態・コンテキスト・モデル・今の作業・tmux の値）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/features/sessions/session_info.py
+    type: tests
 - path: unit/mindstella/features/sessions/test_usage_watch.py
   name: 利用枠の見回りの単体テスト
   description: usage_watch.py（利用枠の見回り）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

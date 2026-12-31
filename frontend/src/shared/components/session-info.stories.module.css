@@ -1,0 +1,8 @@
+.box {
+  max-width: rem(336px);
+  padding: rem(16px);
+}
+
+.page {
+  padding: rem(20px);
+}

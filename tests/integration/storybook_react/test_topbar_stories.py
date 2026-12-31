@@ -1898,3 +1898,51 @@ def test_claude_md_pending_narrow(open_story: OpenStory, page: Page) -> None:
     expect(page.locator(CLAUDE_MD_TAB)).to_be_in_viewport(ratio=0.99)
     assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth")) is True
     assert cast("object", page.get_by_role("banner").evaluate("(element) => element.scrollWidth <= element.clientWidth")) is True
+
+
+@pytest.mark.parametrize(
+    ("state", "activity", "name"),
+    [
+        pytest.param("session-working", "working", "作業中", id="working"),
+        pytest.param("session-background", "background", "バックグラウンド待ち", id="background"),
+        pytest.param("session-idle", "idle", "待機", id="idle"),
+        pytest.param("session-stopped", "stopped", "停止", id="stopped"),
+        pytest.param("session-unknown", "unknown", "状態を取得できません", id="unknown"),
+    ],
+)
+def test_session_activity(open_story: OpenStory, state: str, activity: str, name: str) -> None:
+    """題名の右に、セッションの状態のアイコンを出す（正常系）。"""
+    # 準備・実行
+    page = open_story(f"shared-topbar--{state}")
+    # 検証
+    button = page.locator("header button[data-activity]")
+    assert button.get_attribute("data-activity") == activity
+    assert button.get_attribute("aria-label") == f"セッションの状態: {name}"
+    title, icon = page.locator("header > span[title]:not([role])").bounding_box(), button.bounding_box()
+    search = page.locator("header button[aria-label=すべての項目を検索]").bounding_box()
+    assert title is not None
+    assert icon is not None
+    assert search is not None
+    assert title["x"] + title["width"] <= icon["x"]
+    assert icon["x"] + icon["width"] <= search["x"]
+
+
+@pytest.mark.parametrize(
+    ("state", "size"),
+    [
+        pytest.param("session-narrow", NARROW_SIZE, id="narrow"),
+        pytest.param("session-narrowest", {"width": 320, "height": 600}, id="narrowest"),
+    ],
+)
+def test_session_activity_when_narrow(open_story: OpenStory, state: str, size: ViewportSize) -> None:
+    """題名を隠す幅では、アイコンを左端に出し、横にはみ出さない（正常系）。"""
+    # 準備
+    page = open_story(f"shared-topbar--{state}")
+    # 実行
+    page.set_viewport_size(size)
+    page.wait_for_function("(width) => innerWidth === width", arg=size["width"])
+    # 検証
+    lefts = "(() => [...document.querySelectorAll('header button')].filter((e) => e.offsetParent !== null).map((e) => [e.getBoundingClientRect().left, e.hasAttribute('data-activity')]).sort((a, b) => a[0] - b[0])[0][1])()"
+    assert cast("object", page.evaluate(lefts)) is True
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth")) is True
+    assert cast("object", page.evaluate("[...document.querySelectorAll('header button')].every((e) => e.getBoundingClientRect().right <= innerWidth)")) is True

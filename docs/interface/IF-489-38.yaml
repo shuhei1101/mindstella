@@ -722,50 +722,6 @@ flows:
       - 起動中に `--hook` を呼ぶと、標準出力に、フォルダを指定して起動していることと `mindstella server restart` がある
       - 指定しない `--restart` の後、`plugin_root` がこのスクリプトのプラグインのフォルダで、ユニットに `PluginDir` が無い
     test: test_normal_when_plugin_dir_given
-  - name: 正常系（フォルダ構成の異なる前のバージョンから更新して切り戻す）
-    summary: 前のバージョンの起点を持つユニットとフォルダを判別し、更新と切り戻しができる
-    setup:
-      - name: systemctl
-        description: 正常系（再起動する）と同じ
-      - name: プラグインのフォルダ
-        description: このスクリプトのフォルダと、別の名前の前のバージョンのフォルダ
-        notes: 前のバージョンのフォルダは、起点を `skills/mindmap/scripts/server.py` に持つ
-      - name: 既存のユニット
-        description: 前のバージョンのフォルダの起点を `ExecStart` に持ち、常駐サーバーがそのフォルダで動いている
-        notes: '`Environment=` に `MINDSTELLA_ALLOWED_HOSTS` を持つ'
-      - name: 呼び出し
-        description: '`--restart` には `--unit-watch 0` を付け、同じ `MINDSTELLA_ALLOWED_HOSTS` を環境に指定する'
-    flow: |-
-      <!-- map -->
-
-      ```mermaid
-      sequenceDiagram
-        participant CMD as 起動のコマンド
-        participant IF as ensure_server.py
-        participant SV as 常駐サーバー
-
-        CMD->>IF: --check
-        IF-->>CMD: 動いているフォルダとインストールしたフォルダが違う、終了コード 1
-        CMD->>IF: --restart
-        IF->>SV: このスクリプトのフォルダの entrypoints/server.py で再起動する
-        CMD->>IF: --restart --plugin-dir {前のバージョンのフォルダ}
-        IF->>SV: 前のバージョンのフォルダの skills/mindmap/scripts/server.py で再起動する
-        CMD->>SV: 停止する
-        CMD->>IF: --hook
-        IF->>SV: 記録した前のバージョンのフォルダの起点で起動する
-      ```
-
-      <!-- /map -->
-    expected:
-      - '`--check` の標準出力に、2 つのフォルダの名前と `mindstella server restart` がある'
-      - |-
-        `--restart` の後、`GET /_admin/status` の `plugin_root` がこのスクリプトのプラグインのフォルダである。
-        ユニットの `ExecStart` が、`entrypoints/server.py` で終わる
-      - |-
-        `--plugin-dir` の指定の後と `--hook` の後、`plugin_root` が前のバージョンのフォルダである。
-        ユニットの `ExecStart` が、そのフォルダの `skills/mindmap/scripts/server.py` で終わる
-      - どの再起動の後も、ユニットの `MINDSTELLA_ALLOWED_HOSTS` の値が同じである
-    test: test_normal_when_previous_layout
   - name: 正常系（指定したフォルダが無くなっている）
     summary: 記録したフォルダが無ければ、このスクリプトのプラグインのフォルダで起動する
     setup:
@@ -1221,16 +1177,10 @@ constraints:
       システムの `python3` で動き、標準ライブラリだけを使う（仮想環境が無くても依存の不足を案内できる）
   - item: 常駐サーバーの起点
     constraint: |-
-      プラグインのフォルダからの次のパスを、上から順に探し、最初にあるものを使用する。
-      - `entrypoints/server.py`
-      - `skills/mindmap/scripts/server.py`: 前のバージョンのフォルダ構成
-
-      次の判定と処理は、どちらの起点も受け付ける。
+      プラグインのフォルダの `entrypoints/server.py`。次の判定と処理で使用する。
       - `--plugin-dir` のフォルダと、ユニットに記録したフォルダがプラグインかの判定
       - ユニットの `ExecStart` が起動するプラグインのフォルダの判別
       - ユニットの `ExecStart` の作成
-
-      どちらの起点も無い場合に無いファイルとして示すのは、`entrypoints/server.py`
   - item: 待ち受けているかの判定
     constraint: |-
       `http://127.0.0.1:{MINDSTELLA_PORT}/_admin/status` へ GET を送信する。

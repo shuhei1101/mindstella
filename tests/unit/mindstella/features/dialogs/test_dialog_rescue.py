@@ -343,3 +343,45 @@ def test_target_of(tmp_path: Path) -> None:
     assert (str(given.config_dir), given.socket, given.pane) == ("/config", "/s", "%3")
     assert default.config_dir.name == ".claude"
     assert default.socket.endswith("/default")
+
+
+@pytest.mark.parametrize(
+    ("screen", "session", "status", "expected"),
+    [
+        pytest.param(
+            screen_of(*bash_rows("rm -f a")), "S-1", "confirmation_requested", True, id="requested"
+        ),
+        pytest.param(screen_of(*bash_rows("rm -f a")), "S-1", "judging", False, id="judging"),
+        pytest.param(
+            screen_of(*bash_rows("rm -f a")),
+            "S-2",
+            "confirmation_requested",
+            False,
+            id="other_session",
+        ),
+        pytest.param(SCREEN, "S-1", "confirmation_requested", False, id="closed"),
+    ],
+)
+def test_is_confirmation_requested(
+    tmp_path: Path, screen: PaneScreen, session: str, status: DialogStatus, *, expected: bool
+) -> None:
+    """確認画面が開いていて、利用者へ確認を求めた場合のみ真にする（正常系）。"""
+    # 準備
+    dialog_records.write_dialog_record(
+        tmp_path,
+        WORKSPACE,
+        DialogRecord(
+            session=session, dialog=DialogId(fingerprint="f", tool_use_ids=("t1",)), status=status
+        ),
+    )
+    # 実行
+    result = dialog_rescue.is_confirmation_requested(tmp_path, WORKSPACE, CURRENT, screen)
+    # 検証
+    assert result is expected
+
+
+def test_is_confirmation_requested_when_no_record(tmp_path: Path) -> None:
+    """記録が無ければ偽（正常系）。"""
+    # 実行・検証
+    screen = screen_of(*bash_rows("rm -f a"))
+    assert dialog_rescue.is_confirmation_requested(tmp_path, WORKSPACE, CURRENT, screen) is False

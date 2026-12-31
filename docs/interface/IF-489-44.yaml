@@ -311,6 +311,39 @@ flows:
     expected:
       - 'どちらの接続でも、つないでから 2 秒の間に届いた `event: duplicate_ids` が 1 回のみで、`data` が `["D-1"]`'
     test: test_normal_when_already_duplicated
+  - name: 正常系（応答の終了より遅れた会話の記録）
+    summary: 応答の終了の後に書き込まれた会話の記録を通知する
+    setup:
+      - name: Mock
+        description: なし。常駐サーバーを起動し、`/w/{workspace}/api/events` へ接続する
+      - name: 状態
+        description: '`responding` が真の `session.json` と、assistant の行を持つ会話の記録'
+      - name: 変更
+        description: 応答の途中の行の追加・`stop` の送信・最後の応答の行の追加を、順に行う
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/events
+        participant ST as 状態のフォルダ
+        participant TR as 会話の記録
+
+        クライアント->>IF: GET
+        TR->>TR: 応答の途中の行を追加する
+        ST->>ST: 応答の終了を記録する
+        IF-->>クライアント: event: session
+        TR->>TR: 最後の応答の行を追加する
+        IF-->>クライアント: event: session
+      ```
+
+      <!-- /map -->
+    expected:
+      - '応答の途中の行の追加から 2 秒の間に、`event: session` が届かない'
+      - '最後の応答の行を追加してから 1 秒以内に、2 回目の `event: session` が届く'
+      - 続けて『画面の MindStella のセッションの状態』を取得すると、最後の応答の `context` と `model` が返却される
+    test: test_normal_when_transcript_written_after_stop
 lead: 配信しているワークスペースのファイルが書き換わったら、開いている画面へ Server-Sent Events で知らせる。画面は知らせを受けて『記録の取得』を再読み込みする。
 idempotent: true
 side_effects: なし（読むだけ。接続ごとにワークスペースのファイルの更新日時を見続ける）
@@ -380,6 +413,15 @@ constraints:
       常駐サーバーが、そのワークスペースの次のファイルのどれかを書き換えたか、作成・削除したときに `event: session` を送る。
       `session.json`・`response.json`・`input-watch.json`。
       状態・`last_error`・待っている作業・状態を確認できないことの変化に当たる。
+      次のどれかが変わったときも送る。
+      - 入力を確定してから、応答の始まりが届くまでの間か（『MindStella のセッションの停止』の制約「応答の途中の判定」の ②）
+      - 利用者の選択を待っているか（『応答の状態の見回り』）
+      - `responding` が偽の間の、会話の記録（`session.json` の `claude_session_id` の jsonl）の更新日時と大きさ
+
+      会話の記録を含めるのは、最後の応答の行が、応答の終了のフックより遅れて書き込まれる場合があるため（公式の資料の Stop）。
+      更新日時と大きさのみを参照し、中身は読み込まない。
+      `session.json` を読み込めない場合は、警告を記録し、最後に読み込めた値で判定を続ける。ほかの通知も止めない。ファイルが変わると読み込み直す。
+      `responding` が真の間は、会話の記録の変化では送らない。数秒ごとに変わり、そのたびに画面が状態を再取得するため。
       画面は受けたら『画面の MindStella のセッションの状態』を取得し直す。接続が切れている間の変化は通知しないため、画面は接続の時点と再接続の時点（`open`）でも再取得する
   - item: 外部の資料の変化
     constraint: '『外部の資料の見回り』が外部の資料の配信元・ブランチの先頭の commit の変化を見つけたときも、ワークスペースのファイルが書き換わらなくても `event: changed` を送信する（確認は『外部の資料の見回り』のフローが持つ）'

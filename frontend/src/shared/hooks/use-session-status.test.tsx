@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import type { SessionStatusReply } from "@/shared/api/generated/model";
 import type { SessionStatus } from "@/shared/components/session-status-banner";
 import { toSessionStatus, useSessionStatus } from "@/shared/hooks/use-session-status";
+import { SESSION_REPLY } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderPreviewHook } from "@/testing/render";
 
@@ -17,7 +18,7 @@ describe("toSessionStatus", () => {
     { name: "launch_record_missing", response: { status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"], account: null, specified_account: null, closed: false, background_tasks: [], session_crons: [], unidentified: false }, retrying: false, warningClosed: false, expected: { kind: "launch_record_missing" } },
     { name: "warning_closed", response: { status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"], account: null, specified_account: null, closed: false, background_tasks: [], session_crons: [], unidentified: false }, retrying: false, warningClosed: true, expected: { kind: "running" } },
   ] as const)("to_session_status: $name", ({ response, retrying, warningClosed, expected }) => {
-    expect(toSessionStatus({ response: { ...response, warnings: [...response.warnings], background_tasks: [], session_crons: [] }, retrying, warningClosed, reopening: false, reopenError: null })).toEqual(expected);
+    expect(toSessionStatus({ response: { ...SESSION_REPLY, ...response, warnings: [...response.warnings], background_tasks: [], session_crons: [] }, retrying, warningClosed, reopening: false, reopenError: null })).toEqual(expected);
   });
 
   // クローズをほかの状態より先に出す（正常系）
@@ -26,7 +27,7 @@ describe("toSessionStatus", () => {
     { name: "reopening", response: { status: "crashed", last_error: "x", waiting: 0, warnings: [], account: null, specified_account: null, closed: true, background_tasks: [], session_crons: [], unidentified: false }, reopening: true, reopenError: null, expected: { kind: "closed", reopening: true, error: null } },
     { name: "reopen_failed", response: { status: "stopped", last_error: null, waiting: 0, warnings: [], account: null, specified_account: null, closed: true, background_tasks: [], session_crons: [], unidentified: false }, reopening: false, reopenError: "project-index へつながりません", expected: { kind: "closed", reopening: false, error: "project-index へつながりません" } },
   ] as const)("to_session_status_when_closed: $name", ({ response, reopening, reopenError, expected }) => {
-    expect(toSessionStatus({ response: { ...response, warnings: [...response.warnings], background_tasks: [], session_crons: [] }, retrying: false, warningClosed: false, reopening, reopenError })).toEqual(expected);
+    expect(toSessionStatus({ response: { ...SESSION_REPLY, ...response, warnings: [...response.warnings], background_tasks: [], session_crons: [] }, retrying: false, warningClosed: false, reopening, reopenError })).toEqual(expected);
   });
 
   // 待っている作業と確認できないことを、優先順位のとおりに選ぶ（正常系）
@@ -55,16 +56,9 @@ describe("toSessionStatus", () => {
   ])("to_session_status_when_waiting: $name", ({ changes, warningClosed, expected }) => {
     // 準備
     const response: SessionStatusReply = {
-      status: "running",
-      last_error: null,
-      waiting: 0,
-      warnings: [],
-      account: null,
-      specified_account: null,
-      closed: false,
+      ...SESSION_REPLY,
       background_tasks: [{ id: "t1", name: "調査", started_at: "2026-12-29T11:14:00+00:00" }],
       session_crons: [{ id: "c1", prompt: "確認する", schedule: "*/15 * * * *", next_at: null }],
-      unidentified: false,
       ...changes,
     };
     // 実行

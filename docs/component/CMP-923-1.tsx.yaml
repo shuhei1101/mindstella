@@ -7,7 +7,7 @@ args:
   - name: name
     type: enum
     required: true
-    choices: spin・board・back・hash・star・code・graph・cards・table・plus・minus・changed・bubble・main・mainOff・trash・check・edit・expand・shrink・copy・download・cols・updown・pin・pin-off・lock・unlock・save・undo・arrow・chain・link・search・sun・moon・x・locate・chev・filter・layers・rule・history・refresh・comment・mic・sliders・offline・alert・pause・waiting・up・down・grip・home・decision・task・research・doc・term・note・log・keep・imported
+    choices: spin・board・back・hash・star・code・graph・cards・table・plus・minus・changed・bubble・main・mainOff・trash・check・edit・expand・shrink・copy・download・cols・updown・pin・pin-off・lock・unlock・save・undo・arrow・chain・link・search・sun・moon・x・locate・chev・filter・layers・rule・history・refresh・comment・mic・sliders・offline・alert・pause・waiting・keyboard・power-off・unknown・up・down・grip・home・decision・task・research・doc・term・note・log・keep・imported
     description: アイコンの用途の名前。補足「絵の割り当て」の lucide-react の絵を決める
   - name: className
     type: string
@@ -33,7 +33,7 @@ notes:
     - layers=Layers・rule=BookOpen・imported=CornerDownRight・history=History・refresh=RotateCw
     - comment=MessageSquareText・mic=Mic・sliders=SlidersHorizontal
   絵の割り当て（2）: |-
-    offline=CloudOff・alert=TriangleAlert・pause=Pause・waiting=Hourglass・up=ChevronUp・down=ChevronDown・grip=GripVertical・home=House・decision=CircleCheck・doc=FileText・note=StickyNote
+    offline=CloudOff・alert=TriangleAlert・pause=Pause・waiting=Hourglass・power-off=PowerOff・up=ChevronUp・down=ChevronDown・grip=GripVertical・home=House・decision=CircleCheck・doc=FileText・note=StickyNote
   近い絵を割り当てたアイコン: |
     lucide-react に用途をそのまま表す絵が無く、近い意味の絵を割り当てたアイコン
 
@@ -46,6 +46,8 @@ notes:
     | task | タスクのタブとタイル | ListTodo |
     | term | 用語集のタブとタイル | BookA |
     | log | 会話ログのタブとタイル | MessagesSquare |
+    | keyboard | セッションの待機（利用者の入力を待っている） | Keyboard |
+    | unknown | セッションの状態を取得できない | CircleQuestionMark |
     | keep | スレッドの保持のボタン・マーカー・記録（保持している間は塗る） | Bookmark |
   lucide-react に置き換えない絵: |
     | 絵 | 理由 |

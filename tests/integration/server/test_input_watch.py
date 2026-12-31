@@ -28,6 +28,7 @@ from .response_helpers import (
     TASK,
     first_message_record,
     read_first_message,
+    read_response,
     replace_json,
     response_file,
     response_record,
@@ -424,19 +425,25 @@ def test_normal_when_end_hook_lost(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """応答中の表示が無い画面が続けば、応答が終わったとして入力する（正常系）。"""
+    """応答中の表示が無い画面が続けば、応答が終わったとして今の作業を取り除き、入力する（正常系）。"""
     # 準備（UserPromptSubmit の後に、Stop のフックが届かない）
     watched = _start(session_world, webhook, ANSWERING)
     watched.claude.send_hook("prompt-submit")
+    session_file = session_world.session_file(watched.claude.workspace_id)
+    before = read_response(session_file)["current_work"]
     # 実行
     started = time.monotonic()
     write_threads(watched.folder, make_thread("TH-1"))
+    wait_until(lambda: not as_dict(session_world.read_session(watched.claude.workspace_id))["responding"])
+    after = read_response(session_file)["current_work"]
     watched.wait_notices(1)
     time.sleep(ANSWER_SEC / 2)
     # 検証（応答が終わったと判定するまでと、動いていないと判定するまでの、2 つの時間が過ぎている）
     [(text, at)] = watched.claude.entered()
     assert text == ONE_COMMENT
     assert at - started >= STALL_SEC * 2
+    assert before is not None
+    assert after is None
     assert "mindstella.session.end_hook_missed" in watched.server.stderr_text()
 
 

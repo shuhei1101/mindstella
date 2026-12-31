@@ -189,7 +189,8 @@ constraints:
     子の Claude かが分からないまま、起動元の前回参照した時点を進めないため。起動元では、注入した状況が次の注入で再度出る
 - item: 応答の終了の送信
   constraint: |-
-    `stop` で、標準入力の `background_tasks`・`session_crons`・`stop_hook_active` を、受けた値のまま送信する。標準入力に無い項目は送信しない。
+    `stop` で、標準入力の `background_tasks`・`session_crons`・`stop_hook_active`・`model`・`context_window` を、
+      受けた値のまま送信する。標準入力に無い項目は送信しない。
     Claude Code が作業の一覧を参照できない場合は、`background_tasks` と `session_crons` の項目が無い。無いことと空の並びを区別するため、空の並びで補わない
 - item: 応答の始まりの送信
   constraint: |-
@@ -689,7 +690,7 @@ flows:
 
     <!-- /map -->
   expected:
-  - Mock が受けた `background_tasks`・`session_crons`・`stop_hook_active` が標準入力と同じ値で、標準入力に無い項目は要求にも無い
+  - Mock が受けた `background_tasks`・`session_crons`・`stop_hook_active`・`model`・`context_window` が標準入力と同じ値で、標準入力に無い項目は要求にも無い
   - 標準出力が空で、終了コードが 0
   test: test_normal_when_stopped
 - name: 正常系（応答の終了を止める）

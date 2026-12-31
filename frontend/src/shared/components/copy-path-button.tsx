@@ -20,9 +20,13 @@ type CopyPathButtonProps = {
   /** 読み上げの名前と待機の間の title */
   label: string;
   className?: string;
+  /** コピーできなかったときに出す文 */
+  failedText?: string;
+  /** 重ねる面（ポップオーバー）の中に配置するか。コピーできなかったときの表示を同じ面の中に描き、押しても外側の面を閉じさせない */
+  nested?: boolean;
 };
 
-export const CopyPathButton = ({ path, label, className }: CopyPathButtonProps) => {
+export const CopyPathButton = ({ path, label, className, failedText = FAILED_TEXT, nested = false }: CopyPathButtonProps) => {
   const [status, setStatus] = useState<CopyStatus>("idle");
   const messageId = useId();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -63,7 +67,8 @@ export const CopyPathButton = ({ path, label, className }: CopyPathButtonProps) 
       opened={status === "failed"}
       position="bottom-end"
       // 幅は Mantine がドロップダウンの style に持つため、クラスでなく props で指定する
-      width="24rem"
+      width={nested ? "calc(100% - 2rem)" : "24rem"}
+      withinPortal={!nested}
       returnFocus={false}
       closeOnEscape={false}
       onChange={(next) => {
@@ -96,7 +101,7 @@ export const CopyPathButton = ({ path, label, className }: CopyPathButtonProps) 
         <div data-mantine-escape-popover className={classes.content}>
           <p id={messageId} role="alert" className={classes.text}>
             <Icon name="alert" className={classes.icon} />
-            {FAILED_TEXT}
+            {failedText}
           </p>
           <TextInput ref={selectAll} readOnly aria-label={label} value={path} classNames={{ input: classes.input }} />
         </div>

@@ -33,7 +33,7 @@ from mindstella.features.claude_input import (
 from mindstella.features.claude_input.claude_input import new_buffer_name
 from mindstella.features.history import read_point
 from mindstella.features.records.doc_completion import log_completion_skipped
-from mindstella.features.sessions import resume, stop_guard
+from mindstella.features.sessions import resume, session_info, stop_guard
 from mindstella.features.threads import threads
 from mindstella.features.tools import commands
 from mindstella.integrations import notify
@@ -45,7 +45,15 @@ from mindstella.shared.inject_session import process_started_at
 from mindstella.shared.kinds import SETTINGS_FILE, records_root
 from mindstella.shared.plugin_paths import PROMPTS_DIR
 from mindstella.shared.state import LaunchOptions, SessionState
-from mindstella.shared.store import as_dict, as_list, is_dict, is_list, now_utc, workspace_lock
+from mindstella.shared.store import (
+    as_dict,
+    as_list,
+    as_str,
+    is_dict,
+    is_list,
+    now_utc,
+    workspace_lock,
+)
 from mindstella.shared.workspace_rule import link_workspace_rule
 
 if TYPE_CHECKING:
@@ -53,6 +61,7 @@ if TYPE_CHECKING:
 
     from mindstella.features.claude_input.claude_screen import PaneScreen
     from mindstella.features.claude_input.input_records import InputRecord
+    from mindstella.features.claude_input.response_records import ResponseRecord
     from mindstella.features.claude_input.response_state import ResponsePhase
     from mindstella.features.sessions.stop_guard import StopBlock
     from mindstella.shared.server_context import (
@@ -310,18 +319,10 @@ def resume_id_for(current: SessionState | None, folder: Path, *, system_prompt_h
     # 重ねたシステムプロンプトが変わった（記録が無いときを含む）: 前の会話は変わる前のシステムプロンプトで続くため引き継がない
     if current.system_prompt_hash != system_prompt_hash:
         return None
-    target = claude_input.InputTarget(
-        socket="",
-        pane="",
-        config_dir=Path(current.claude_config_dir),
-        cwd=folder.resolve(),
-        claude_pid=0,
-        claude_started_at="",
+    transcript = claude_input.main_transcript(
+        Path(current.claude_config_dir), folder.resolve(), current.claude_session_id
     )
-    for directory in claude_input.transcript_dirs(target):
-        if (directory / f"{current.claude_session_id}.jsonl").is_file():
-            return current.claude_session_id
-    return None
+    return None if transcript is None else current.claude_session_id
 
 
 def check_launch_options(options: LaunchOptions) -> str | None:
@@ -678,8 +679,8 @@ def list_sessions(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
     }
 
 
-def screen_session_status(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
-    """画面の状態のバーに出す MindStella のセッションの状態を組み立てる。何も書き込まず、停止の通知も呼ばない。"""
+def screen_session_status(workspace_id: str, ctx: ResidentContext, folder: Path) -> dict[str, object]:
+    """画面の状態のバーと、セッションの情報に出す状態を組み立てる。何も書き込まず、停止の通知も呼ばない。"""
     # 配信だけを起動した（MindStella の API で作っていない）ワークスペース: MindStella のセッションを作っていないのと同じ
     if workspace_id not in state.read_ids(ctx.state_root):
         return {
@@ -693,6 +694,14 @@ def screen_session_status(workspace_id: str, ctx: ResidentContext) -> dict[str, 
             "background_tasks": [],
             "session_crons": [],
             "unidentified": False,
+            **session_info.info_values(
+                None,
+                None,
+                status="none",
+                workspace_id=workspace_id,
+                folder=folder,
+                responses=ctx.input_targets.responses,
+            ),
         }
     listed = list_sessions(workspace_id, ctx)
     sessions = as_list(listed["sessions"])
@@ -714,24 +723,44 @@ def screen_session_status(workspace_id: str, ctx: ResidentContext) -> dict[str, 
     # MindStella のセッションがあり、追加の MCP とプラグインの記録が無い
     if entry is not None and state.read_launch(ctx.state_root, workspace_id) is None:
         warnings.insert(0, LAUNCH_RECORD_MISSING)
+    status = "none" if entry is None else as_str(entry["status"])
+    current = state.read_session(ctx.state_root, workspace_id)
+    record = (
+        None
+        if current is None
+        else response_records.read_response_record(ctx.state_root, workspace_id, current)
+    )
     return {
-        "status": "none" if entry is None else entry["status"],
+        "status": status,
         "last_error": None if entry is None else entry["last_error"],
         "waiting": waiting,
         "warnings": warnings,
         "account": None if entry is None else entry["account"],
         "specified_account": listed["specified_account"],
         "closed": row is not None and project_index.is_closed(row),
-        **_waiting_values(ctx, workspace_id, is_running=entry is not None and entry["status"] == "running"),
+        **_waiting_values(ctx, workspace_id, current, record, is_running=status == "running"),
+        **session_info.info_values(
+            current,
+            record,
+            status=status,
+            workspace_id=workspace_id,
+            folder=folder,
+            responses=ctx.input_targets.responses,
+        ),
     }
 
 
-def _waiting_values(ctx: ResidentContext, workspace_id: str, *, is_running: bool) -> dict[str, object]:
+def _waiting_values(
+    ctx: ResidentContext,
+    workspace_id: str,
+    current: SessionState | None,
+    record: ResponseRecord | None,
+    *,
+    is_running: bool,
+) -> dict[str, object]:
     """待っている作業と、止まった理由を特定できないかを返却する。応答の途中と、起動中でない間は空と偽。"""
-    current = state.read_session(ctx.state_root, workspace_id)
     if not is_running or current is None or current.responding:
         return {"background_tasks": [], "session_crons": [], "unidentified": False}
-    record = response_records.read_response_record(ctx.state_root, workspace_id, current)
     watched = input_records.read_input_record(ctx.state_root, workspace_id, current)
     return {
         "background_tasks": [
@@ -904,8 +933,13 @@ def _apply_event(
         by_waiting.append(
             kind == "prompt_submit" and response_records.is_started_by_waiting(record, event)
         )
-        updated_record = response_records.next_record(
-            record, session_id, kind, event, now=datetime.now(UTC)
+        now = datetime.now(UTC)
+        updated_record = response_records.with_current_work(
+            response_records.next_record(record, session_id, kind, event, now=now),
+            kind,
+            event,
+            responding=current.responding,
+            now=now,
         )
         # 応答が終わったことを session.json で知った側が参照するため、先に書き込む
         if updated_record != record:
@@ -1930,15 +1964,19 @@ def check_response(ctx: ResidentContext, workspace_id: str, current: SessionStat
         "mindstella.session.end_hook_missed",
         extra={"workspace_id": workspace_id, "session_id": current.session},
     )
-    state.update_session(
-        ctx.state_root,
-        workspace_id,
-        lambda latest: (
-            latest
-            if latest is None or latest.session != current.session
-            else latest.replace(responding=False)
-        ),
-    )
+
+    def finish(latest: SessionState | None) -> SessionState | None:
+        """応答の終わりを記録し、待っている作業が無ければ、今の作業を取り除く。"""
+        if latest is None or latest.session != current.session:
+            return latest
+        record = response_records.read_response_record(ctx.state_root, workspace_id, latest)
+        if record is not None:
+            response_records.write_response_record(
+                ctx.state_root, workspace_id, response_records.without_finished_work(record)
+            )
+        return latest.replace(responding=False)
+
+    state.update_session(ctx.state_root, workspace_id, finish)
     return ResponseCheck(phase="idle", screen=screen, alive=alive)
 
 

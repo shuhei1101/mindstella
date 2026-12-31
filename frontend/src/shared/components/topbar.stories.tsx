@@ -824,3 +824,38 @@ export const RefreshNarrowest: Story = {
   parameters: refreshViewports,
   globals: { viewport: { value: "w320", isRotated: false } },
 };
+
+const SESSION: NonNullable<TopbarProps["session"]> = {
+  activity: "working",
+  now: new Date("2026-12-31T05:32:00+00:00"),
+  info: {
+    context: { percent: 42, used: 420_000, limit: 1_000_000 },
+    usage: { fiveHour: { percent: 24, resetsAt: "2026-12-31T09:00:00+00:00" }, weekly: { percent: 27, resetsAt: "2027-01-04T00:00:00+00:00" } },
+    model: "claude-haiku-5-5",
+    effort: "high",
+    account: "account-a",
+    work: { startedAt: "2026-12-31T05:22:00+00:00" },
+    tmux: { name: "mindstella-tech-notes-8ad443", command: "tmux attach-session -t '=mindstella-tech-notes-8ad443'" },
+  },
+};
+
+/** セッションが作業中。題名の右に、回る輪のアイコン */
+export const SessionWorking: Story = { args: { comments: true, commentCount: 3, session: SESSION } };
+
+/** セッションがバックグラウンド待ち。砂時計のアイコン */
+export const SessionBackground: Story = { args: { comments: true, commentCount: 3, session: { ...SESSION, activity: "background" } } };
+
+/** セッションが待機。キーボードのアイコン */
+export const SessionIdle: Story = { args: { comments: true, commentCount: 3, session: { ...SESSION, activity: "idle" } } };
+
+/** セッションが停止。電源を切ったアイコン */
+export const SessionStopped: Story = { args: { comments: true, commentCount: 3, session: { ...SESSION, activity: "stopped" } } };
+
+/** サーバーにつながらず、セッションの状態を取得できない。疑問符のアイコン */
+export const SessionUnknown: Story = { args: { comments: true, commentCount: 3, connection: "offline", readAt: "2026-10-04T02:21:00+00:00", session: { ...SESSION, activity: "unknown" } } };
+
+/** 幅 320px で、`RefreshNarrowest` に状態のアイコンが加わる。横にはみ出さない */
+export const SessionNarrowest: Story = { ...RefreshNarrowest, args: { ...RefreshNarrowest.args, session: { ...SESSION, activity: "unknown" } } };
+
+/** 幅 390px で、`RefreshOfflineVoiceNarrow` に状態のアイコンが加わる。横にはみ出さない */
+export const SessionNarrow: Story = { ...RefreshOfflineVoiceNarrow, args: { ...RefreshOfflineVoiceNarrow.args, session: { ...SESSION, activity: "unknown" } } };

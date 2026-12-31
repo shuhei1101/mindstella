@@ -50,9 +50,15 @@ import type {
   SeenReply,
   SendInput,
   SendReply,
+  SessionContext,
+  SessionCurrentWork,
+  SessionModel,
   SessionRestartReply,
   SessionRestartRequest,
   SessionStatusReply,
+  SessionTmux,
+  SessionUsageReply,
+  SessionUsageWindow,
   ThreadStatusInput,
   ThreadStatusReply,
   Threads,
@@ -105,7 +111,19 @@ export const getGetTranscriptionResponseMock = (overrideResponse: Partial<Extrac
 
 export const getPostTranscriptionResponseMock = (overrideResponse: Partial<Extract<TranscriptionReply, object>> = {}): TranscriptionReply => ({text: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
-export const getGetSessionResponseMock = (overrideResponse: Partial<Extract<SessionStatusReply, object>> = {}): SessionStatusReply => ({status: faker.helpers.arrayElement(['none','running','stopping','restarting','stopped','crashed'] as const), last_error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), waiting: faker.number.int(), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), specified_account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), closed: faker.datatype.boolean(), background_tasks: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), started_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})), session_crons: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), prompt: faker.string.alpha({length: {min: 10, max: 20}}), schedule: faker.string.alpha({length: {min: 10, max: 20}}), next_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), unidentified: faker.datatype.boolean(), ...overrideResponse})
+export const getGetSessionResponseSessionContextMock = (overrideResponse: Partial<SessionContext> = {}): SessionContext => ({...{used_tokens: faker.number.int(), max_tokens: faker.helpers.arrayElement([faker.number.int(), null]), used_percentage: faker.helpers.arrayElement([faker.number.int(), null])}, ...overrideResponse});
+
+export const getGetSessionResponseSessionModelMock = (overrideResponse: Partial<SessionModel> = {}): SessionModel => ({...{name: faker.string.alpha({length: {min: 10, max: 20}}), effort: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])}, ...overrideResponse});
+
+export const getGetSessionResponseSessionCurrentWorkMock = (overrideResponse: Partial<SessionCurrentWork> = {}): SessionCurrentWork => ({...{started_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])}, ...overrideResponse});
+
+export const getGetSessionResponseSessionTmuxMock = (overrideResponse: Partial<SessionTmux> = {}): SessionTmux => ({...{session: faker.string.alpha({length: {min: 10, max: 20}}), attach_command: faker.string.alpha({length: {min: 10, max: 20}})}, ...overrideResponse});
+
+export const getGetSessionResponseMock = (overrideResponse: Partial<Extract<SessionStatusReply, object>> = {}): SessionStatusReply => ({status: faker.helpers.arrayElement(['none','running','stopping','restarting','stopped','crashed'] as const), last_error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), waiting: faker.number.int(), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), specified_account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), closed: faker.datatype.boolean(), background_tasks: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), started_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})), session_crons: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), prompt: faker.string.alpha({length: {min: 10, max: 20}}), schedule: faker.string.alpha({length: {min: 10, max: 20}}), next_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), unidentified: faker.datatype.boolean(), activity: faker.helpers.arrayElement(['working','background','idle','stopped'] as const), balancer_account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), context: faker.helpers.arrayElement([{...getGetSessionResponseSessionContextMock()},null,]), model: faker.helpers.arrayElement([{...getGetSessionResponseSessionModelMock()},null,]), current_work: faker.helpers.arrayElement([{...getGetSessionResponseSessionCurrentWorkMock()},null,]), tmux: faker.helpers.arrayElement([{...getGetSessionResponseSessionTmuxMock()},null,]), ...overrideResponse})
+
+export const getGetSessionUsageResponseSessionUsageWindowMock = (overrideResponse: Partial<SessionUsageWindow> = {}): SessionUsageWindow => ({...{used_percentage: faker.number.float({fractionDigits: 2}), resets_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])}, ...overrideResponse});
+
+export const getGetSessionUsageResponseMock = (overrideResponse: Partial<Extract<SessionUsageReply, object>> = {}): SessionUsageReply => ({five_hour: faker.helpers.arrayElement([{...getGetSessionUsageResponseSessionUsageWindowMock()},null,]), seven_day: faker.helpers.arrayElement([{...getGetSessionUsageResponseSessionUsageWindowMock()},null,]), ...overrideResponse})
 
 export const getListClaudeMdResponseMock = (overrideResponse: Partial<Extract<ClaudeMdListReply, object>> = {}): ClaudeMdListReply => ({files: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), target: faker.string.alpha({length: {min: 10, max: 20}}), scope: faker.helpers.arrayElement(['managed','user','ancestor','workspace'] as const), path: faker.string.alpha({length: {min: 10, max: 20}}), real_path: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), imported_by: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), status: faker.helpers.arrayElement(['ok','missing','unreadable'] as const), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['broken_link','permission','not_utf8','not_file'] as const), null]), writable: faker.datatype.boolean(), outside_workspace: faker.datatype.boolean(), git_tracked: faker.datatype.boolean(), shared_original: faker.datatype.boolean()})), ...overrideResponse})
 
@@ -356,6 +374,18 @@ export const getGetSessionMockHandler = (overrideResponse?: SessionStatusReply |
   }, options)
 }
 
+export const getGetSessionUsageMockHandler = (overrideResponse?: SessionUsageReply | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SessionUsageReply> | SessionUsageReply), options?: RequestHandlerOptions) => {
+  return http.get('*/api/session/usage', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetSessionUsageResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getListClaudeMdMockHandler = (overrideResponse?: ClaudeMdListReply | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ClaudeMdListReply> | ClaudeMdListReply), options?: RequestHandlerOptions) => {
   return http.get('*/api/claude-md', async (info: Parameters<HttpResponseResolver>[0]) => {
 
@@ -436,6 +466,7 @@ export const getMindstellaPreviewMock = () => [
   getGetTranscriptionMockHandler(),
   getPostTranscriptionMockHandler(),
   getGetSessionMockHandler(),
+  getGetSessionUsageMockHandler(),
   getListClaudeMdMockHandler(),
   getGetClaudeMdMockHandler(),
   getGetExternalDocCommitCheckMockHandler(),

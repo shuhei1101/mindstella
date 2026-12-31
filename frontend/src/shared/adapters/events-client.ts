@@ -10,6 +10,7 @@ import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { voiceDestinationExists } from "@/shared/core/voice";
 import { recheckDrawnFiles } from "@/shared/core/body-links";
 import { invalidatePreview } from "@/shared/hooks/preview-queries";
+import { SESSION_USAGE_QUERY_KEY } from "@/shared/hooks/use-session-info";
 import { SESSION_QUERY_KEY } from "@/shared/hooks/use-session-status";
 import { useConnectionStore } from "@/shared/stores/connection-store";
 import { useDuplicateIdsStore } from "@/shared/stores/duplicate-ids-store";
@@ -60,7 +61,7 @@ export const EVENTS_REOPEN_MS = 3000;
 /** `connectEvents` でつないでいる間だけ持つ、EventSource を作り直す関数（配る書き出しでは null） */
 let recreate: (() => void) | null = null;
 
-/** `EVENTS_URL` へつなぎ、`changed` と再接続で記録の query の再読み込みを反映の依頼に引き渡し（入力中・音声入力中は保留して離れたときに再読み込みする）、`open` と `session` でセッションの状態を保留せずに再取得し、`duplicate_ids` で重なった ID を、接続の状態を書き換える。再接続は EventSource に任せ、閉じた接続は `EVENTS_REOPEN_MS` の後に、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときは閉じていた接続を作り直す。閉じる関数を返却する */
+/** `EVENTS_URL` へつなぎ、`changed` と再接続で記録の query の再読み込みを反映の依頼に引き渡し（入力中・音声入力中は保留して離れたときに再読み込みする）、`open` と `session` でセッションの状態を保留せずに再取得し（`open` では利用枠も再取得する）、`duplicate_ids` で重なった ID を、接続の状態を書き換える。再接続は EventSource に任せ、閉じた接続は `EVENTS_REOPEN_MS` の後に、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときは閉じていた接続を作り直す。閉じる関数を返却する */
 export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const { setConnection, setRefreshing } = useConnectionStore.getState();
   const refresh = (): void => {
@@ -87,6 +88,8 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
       requestRefresh(refresh);
       // 切れている間のセッションの状態の変化は `session` で届かない
       refreshSession();
+      // 情報を開いている間の利用枠（閉じている間は、開いた時点で取得する）
+      void queryClient.invalidateQueries({ queryKey: SESSION_USAGE_QUERY_KEY });
     });
     created.addEventListener("changed", () => {
       requestRefresh(refresh);

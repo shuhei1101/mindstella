@@ -63,6 +63,7 @@ from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_describ
 from preview_spa_helpers import open_spa
 
 from external_source_fixtures import EXT_HTML_NAME, EXT_HTML_PATH, external_item
+from preview_clock_helpers import DATED_ITEMS_TODAY
 
 if TYPE_CHECKING:
     from preview_fixture_types import WritePreview, WriteReviewPreview
@@ -453,6 +454,7 @@ def test_card_sort_hidden_in_table(page: Page, write_preview: WritePreview, make
 def test_card_dates_visible(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str) -> None:
     """カードの種類・状態の行の次に「作成 {日時}」「更新 {日時}」を出す（正常系）。"""
     # 準備・実行
+    page.clock.set_fixed_time(DATED_ITEMS_TODAY)
     open_spa(page, write_preview(*_three_docs(make_item)), f"?tab=docs&view={view}")
     card = page.locator("[data-card='A-2']")
     # 検証

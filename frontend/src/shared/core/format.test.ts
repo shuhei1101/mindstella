@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { formatItemDateTime, toText } from "@/shared/core/format";
+import { formatElapsedMinutes, formatItemDateTime, toText } from "@/shared/core/format";
 
 describe("formatItemDateTime", () => {
   // 今年は年を出さない（正常系）
@@ -13,6 +13,26 @@ describe("formatItemDateTime", () => {
     const now = new Date("2026-11-24T03:00:00+00:00");
     // 実行・検証
     expect(formatItemDateTime({ iso, now })).toBe(expected);
+  });
+});
+
+describe("formatElapsedMinutes", () => {
+  // 1 時間以上は時間と分にする（正常系）
+  test.each([
+    { now: "2026-12-31T05:22:59+00:00", expected: "1 分未満" },
+    { now: "2026-12-31T05:23:00+00:00", expected: "1 分" },
+    { now: "2026-12-31T06:21:59+00:00", expected: "59 分" },
+    { now: "2026-12-31T06:22:00+00:00", expected: "1 時間 0 分" },
+    { now: "2027-01-01T06:27:00+00:00", expected: "25 時間 5 分" },
+  ])("format_elapsed_minutes: $expected", ({ now, expected }) => {
+    // 実行・検証
+    expect(formatElapsedMinutes({ from: "2026-12-31T05:22:00+00:00", now: new Date(now) })).toBe(expected);
+  });
+
+  // 端末の時計がサーバーより遅れていても、負の時間にしない（正常系）
+  test("format_elapsed_minutes_when_clock_behind", () => {
+    // 実行・検証
+    expect(formatElapsedMinutes({ from: "2026-12-31T05:22:00+00:00", now: new Date("2026-12-31T05:20:00+00:00") })).toBe("1 分未満");
   });
 });
 

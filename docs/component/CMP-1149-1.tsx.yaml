@@ -1,0 +1,208 @@
+id: CMP-1149-1
+title: セッションの情報
+lead: セッションの状態を形状で見分けるトップバーのアイコンと、押すと今の画面に重ねて開く、セッションの 7 種類の情報
+implementation: frontend/src/shared/components/session-info.tsx#SessionInfoControl
+story: Shared/SessionInfo
+test_file: tests/integration/storybook_react/test_session_info_stories.py
+args:
+  - name: activity
+    type: enum
+    required: true
+    choices: working・background・idle・stopped・unknown
+    description: セッションの状態。アイコンと見出しを決める
+  - name: info
+    type: object
+    required: true
+    description: 情報の中身。`null` は、取得できない値か、該当するものが無い値
+  - name: info.context
+    type: object
+    required: true
+    description: コンテキストの使用状況。取得できなければ `null`
+  - name: info.context.used
+    type: integer
+    required: true
+    choices: 0 以上
+    description: 使用量（トークン数）
+  - name: info.context.limit
+    type: integer
+    required: true
+    choices: 1 以上
+    description: 上限（トークン数）。取得できなければ `null`
+  - name: info.context.percent
+    type: integer
+    required: true
+    choices: 0 以上。100 を超えた値はそのまま表示し、バーは 100 で止める
+    description: 上限に対する割合（%）。上限が無ければ `null`
+  - name: info.usage
+    type: object
+    required: true
+    description: 利用枠。取得中は、オブジェクトの代わりに文字列 `loading`
+  - name: info.usage.fiveHour
+    type: object
+    required: true
+    description: 5 時間の利用枠。取得できなければ `null`
+  - name: info.usage.fiveHour.percent
+    type: integer
+    required: true
+    choices: 0〜100
+    description: 使用率（%）
+  - name: info.usage.fiveHour.resetsAt
+    type: string
+    required: true
+    description: リセットの時刻（UTC の ISO 8601）。JST の `MM/DD HH:mm` で表示する。無ければ `null`
+  - name: info.usage.weekly
+    type: object
+    required: true
+    description: 週間の利用枠。構造は `fiveHour` と同じ
+  - name: info.model
+    type: string
+    required: true
+    description: モデルの ID。取得できなければ `null`
+  - name: info.effort
+    type: string
+    required: true
+    description: エフォート。取得できなければ `null`
+  - name: info.account
+    type: string
+    required: true
+    description: アカウントの名前。取得できなければ `null`
+  - name: info.work
+    type: object
+    required: true
+    description: 今の作業。作業をしていなければ `null`
+  - name: info.work.startedAt
+    type: string
+    required: true
+    description: 始めた時刻（UTC の ISO 8601）。取得できなければ `null`
+  - name: info.tmux
+    type: object
+    required: true
+    description: 動作中のセッションの tmux。動作中のセッションが無ければ `null`
+  - name: info.tmux.name
+    type: string
+    required: true
+    description: tmux のセッションの名前
+  - name: info.tmux.command
+    type: string
+    required: true
+    description: 端末で実行すると、セッションにつながるコマンド
+  - name: now
+    type: object
+    required: true
+    description: 経過時間を求める今の時刻（`Date`）。使用する側が、開いた時点で今の時刻にし、開いている間のみ 1 分ごとに更新する
+  - name: className
+    type: string
+    required: false
+    default: なし
+    description: トップバーでの配置を指す CSS Modules のクラス
+events:
+  - name: 開閉の変化
+    when: アイコンを押したとき、情報の外側を押したとき、Esc を押したとき
+    value: '`onOpenChange(open)`。開いた場合は真、閉じた場合は偽'
+    description: 開閉は部品が持つ。使用する側は、時刻の更新と利用枠の取得を、開いている間に限定する
+states:
+  - name: Working
+    description: 作業中。7 種類の情報を全て取得できている
+  - name: Background
+    description: バックグラウンド待ち。今の作業の開始時刻を維持する
+  - name: Idle
+    description: 待機。今の作業が無い
+  - name: Stopped
+    description: 停止。動作中のセッションが無く、アカウントのみを表示する
+  - name: UsageLoading
+    description: 利用枠を取得している間。「取得中」を出し、バーの高さを保つ
+  - name: UsageUnavailable
+    description: 利用枠を取得できない
+  - name: FiveHourUnavailable
+    description: 5 時間の利用枠のみを取得できない
+  - name: JustStarted
+    description: 応答が一度も無い。コンテキスト・モデル・エフォートを取得できない
+  - name: LimitUnavailable
+    description: 最初の応答の途中。上限を取得できず、使用量のみを出す
+  - name: WorkStartUnavailable
+    description: 作業中に、始めた時刻を取得できない
+  - name: Empty
+    description: セッションを一度も作成していない。全ての値が無い
+  - name: LongText
+    description: 60 文字を超える値。折り返して全文を出し、コピーのボタンを押し出さない
+  - name: Closed
+    description: トップバーのアイコンのみを表示している
+  - name: Opened
+    description: アイコンを押して開いた
+  - name: OpenedDark
+    description: ダークで開いた
+  - name: OpenedUnknown
+    description: サーバーにつながらない間に開いた。全ての値が「取得できません」になる
+  - name: OpenedLongText
+    description: 長い値で開いた
+  - name: CopyFailed
+    description: tmux のコマンドをコピーできない
+  - name: OpenedNarrow
+    description: 幅 390px で開いた。画面の幅に収まる
+    viewport: mobile
+uses:
+  - component: CMP-923-1#
+    how: 状態のアイコン。`spin`・`waiting`・`keyboard`・`power-off`・`unknown`
+  - component: CMP-825-1#
+    how: tmux のコマンドのコピー。`path` にコマンド、`nested` に真を指定する
+  - component: CMP-1001-1#
+    how: アイコンのボタンに `data-tooltip` を付け、「セッションの状態」と状態の名前を出す
+accessibility:
+  label_display:
+    - icon_only
+  accessible_name_arg: activity
+  keyboard: |-
+    Enter と Space でアイコンを押す。開くと情報の面へフォーカスを移し、Tab でコピーのボタンへ移る。
+    Esc で閉じて、アイコンへフォーカスを戻す。ツールチップが出ている間の Esc は、先にツールチップのみを閉じる（部品設計『ボタンのツールチップ』）。コピーできなかったときの表示が開いている間の Esc は、その表示のみを閉じる
+  rules:
+    - 'アイコンの読み上げの名前は「セッションの状態: {状態の名前}」。状態の名前は、作業中・バックグラウンド待ち・待機・停止・状態を取得できません'
+    - 状態を色のみで伝えず、アイコンの形状と、情報の見出しの文字で伝える
+    - アイコンのボタンに `aria-haspopup="dialog"` と `aria-expanded`、情報の面に `role="dialog"` と名前「セッションの情報」を付ける
+    - 状態の変化は読み上げない。作業のたびに変わり、入力の読み上げを妨げるため
+    - 利用枠の値は `role="status"` の範囲に入れ、取得中から値に替わったことを読み上げる
+    - 作業中のアイコンは、端末が動きを減らす設定の場合は回さない
+    - 割合のバーに「{見出し}の使用率」の名前を付け、値が無い間は読み上げから除外する
+notes:
+  状態ごとのアイコン: |-
+    | `activity` | アイコン | 見出し |
+    | --- | --- | --- |
+    | working | `spin`（回る） | 作業中 |
+    | background | `waiting` | バックグラウンド待ち |
+    | idle | `keyboard` | 待機 |
+    | stopped | `power-off` | 停止 |
+    | unknown | `unknown` | 状態を取得できません |
+
+    作業中の色は、トップバーの未読の色とは別のトークン `color-topbar-working` を使用する。値は同じで、意味が異なるため分ける
+  値の表示: |-
+    | 項目 | 表示 | 値が無い場合 |
+    | --- | --- | --- |
+    | 今の作業 | 「{開始時刻} 開始・{経過時間}」 | `work` が `null` は「作業していません」、`startedAt` が `null` は「取得できません」 |
+    | モデル・エフォート・アカウント | 値 | 「取得できません」 |
+    | tmux | 名前と、コマンドのコピーのボタン | 「動作中のセッションはありません」 |
+    | コンテキスト | 「上限の {割合}%」・バー・「使用量 {数}・上限 {数}」 | 割合は「取得できません」。使用量のみある場合は、使用量を出す |
+    | 5 時間・週間の利用枠 | 割合・バー・「{時刻} にリセット」 | 「取得できません」。取得中は「取得中」。`resetsAt` のみが `null` なら、割合のみを出す |
+
+    `activity` が `unknown` の間は、指定された値によらず、全て「取得できません」にする。直前の値を今の値と誤認させないため。
+    値が無い間もバーの高さを保ち、取得した後に下の行を動かさない
+  重ね方: |-
+    アイコンの下に、左端を合わせたポップオーバー（幅 21rem）で重ねる。画面の幅から左右 8px を引いた幅を超えない。
+    低い画面では、情報の中で縦にスクロールする。開閉は保存せず、履歴に追加しない。
+    コメントの一覧などのパネルを開いたまま、その上に重ねる。情報を開いた状態でほかのボタンを押すと、情報を閉じて、押した操作を行う
+refs:
+  - to: SC-1149-1
+    type: references
+    when: 状態の対応と、開閉の期待値を確認する場合
+  - to: CMP-489-20
+    type: references
+    when: 『トップバー』での配置を確認する場合
+visibility: internal
+tags:
+  - name: topic:セッション
+    main: true
+  - name: topic:状態
+  - name: topic:アイコン
+  - name: topic:利用枠
+  - name: topic:コンテキスト
+  - name: tool:react
+  - name: tool:mantine
+  - name: action:表示

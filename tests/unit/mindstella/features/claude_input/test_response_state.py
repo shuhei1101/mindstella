@@ -215,3 +215,60 @@ def test_last_event_at(session_id: str, expected: float | None) -> None:
     result = tracker.last_event_at(session_id)
     # 検証
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("elapsed", "expected"),
+    [pytest.param(29.0, True, id="waiting"), pytest.param(30.0, False, id="timeout")],
+)
+def test_is_awaiting_start(elapsed: float, *, expected: bool) -> None:
+    """入力を確定してから、待つ上限までの間のみ真にする（正常系）。"""
+    # 準備
+    clock = _Clock()
+    tracker = _tracker(clock)
+    tracker.input_confirmed(SESSION, "notice")
+    clock.now = elapsed
+    # 実行・検証
+    assert tracker.is_awaiting_start(SESSION) is expected
+
+
+def test_is_awaiting_start_when_started() -> None:
+    """応答の始まりが届いた後と、入力していない場合は偽（正常系）。"""
+    # 準備
+    tracker = _tracker(_Clock())
+    before = tracker.is_awaiting_start(SESSION)
+    tracker.input_confirmed(SESSION, "notice")
+    # 実行
+    tracker.response_started(SESSION)
+    # 検証
+    assert (before, tracker.is_awaiting_start(SESSION)) == (False, False)
+
+
+def test_set_waiting_for_choice() -> None:
+    """セッションごとに、選択待ちを記録・取り消しする（正常系）。"""
+    # 準備
+    tracker = _tracker(_Clock())
+    initial = tracker.is_waiting_for_choice(SESSION)
+    # 実行
+    tracker.set_waiting_for_choice(SESSION, waiting=True)
+    waiting = tracker.is_waiting_for_choice(SESSION)
+    other = tracker.is_waiting_for_choice("S-other")
+    tracker.set_waiting_for_choice(SESSION, waiting=False)
+    # 検証
+    assert (initial, waiting, other, tracker.is_waiting_for_choice(SESSION)) == (
+        False,
+        True,
+        False,
+        False,
+    )
+
+
+def test_event_received_when_waiting_for_choice() -> None:
+    """応答の始まりか終わりが届くと、選択待ちを取り消す（正常系）。"""
+    # 準備
+    tracker = _tracker(_Clock())
+    tracker.set_waiting_for_choice(SESSION, waiting=True)
+    # 実行
+    tracker.event_received(SESSION)
+    # 検証
+    assert tracker.is_waiting_for_choice(SESSION) is False

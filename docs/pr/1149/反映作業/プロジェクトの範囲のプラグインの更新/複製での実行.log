@@ -1,0 +1,27 @@
+==> 置き換えた箇所
+/home/shuhei2441 -> /tmp/pr1149-gkzX（一覧・設定・プラグインのキャッシュ・マーケットプレイスの複製。認証情報はコピーしない）
+HOME・CLAUDE_CONFIG_DIR -> /tmp/pr1149-gkzX・/tmp/pr1149-gkzX/.claude（claude のコマンドの書き込み先）
+==> 複製に加えた別の作業のバックアップ
+installed_plugins.json.bak-20990101-000000（プロジェクトの範囲の version=other-work）
+==> 実行
+前提確認: ok（da997001ada9）
+  /tmp/pr1149-gkzX で実行するコマンド: claude plugin update mindstella@mindstella --scope project --yes
+  変わる対象: /tmp/pr1149-gkzX/.claude/plugins/installed_plugins.json のプロジェクトの範囲の行（更新前の installPath: /tmp/pr1149-gkzX/.claude/plugins/cache/mindstella/mindstella/da997001ada9）
+バックアップ: changed（/tmp/pr1149-gkzX/.config/mindstella/bk/installed_plugins.json.bak-20270101-024052-pr1149）
+プラグインの更新: changed（da997001ada9 → 96e8c3d0bfa2）
+ほかの範囲の行と有効の設定: ok
+終了コード: 0
+==> 確認
+全ての範囲のプラグインの構成: ok（entrypoints/server.py の有無 {'user': True, 'project': True}。user: /tmp/pr1149-gkzX/.claude/plugins/cache/mindstella/mindstella/96e8c3d0bfa2、project: /tmp/pr1149-gkzX/.claude/plugins/cache/mindstella/mindstella/96e8c3d0bfa2）
+有効の設定: ok（True）
+終了コード: 0
+==> 切り戻し
+バックアップ: ok（/tmp/pr1149-gkzX/.config/mindstella/bk/installed_plugins.json.bak-20270101-024052-pr1149）
+行の書き戻し: changed（da997001ada9）
+終了コード: 0
+==> 切り戻しの後の比較
+プロジェクトの範囲の行: ok（元の内容と一致）
+ほかの範囲の行: ok
+==> 実行後の片付け
+/tmp/pr1149-gkzX: 削除済み
+本物の一覧・設定・バックアップ: 変更なし

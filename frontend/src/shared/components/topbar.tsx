@@ -4,6 +4,7 @@ import { type MouseEvent, useLayoutEffect, useRef, useState } from "react";
 
 import { BandFold } from "@/shared/components/band-fold";
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
+import { SessionInfoControl, type SessionActivity, type SessionInfoData } from "@/shared/components/session-info";
 import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { SessionStatusBanner, type SessionStatus } from "@/shared/components/session-status-banner";
 import { Icon, type IconName } from "@/shared/components/icon";
@@ -102,6 +103,8 @@ export type TopbarProps = {
   duplicateIds?: { id: string; kind: string }[];
   onOpenDuplicate?: (id: string) => void;
   onCloseDuplicate?: () => void;
+  /** セッションの状態のアイコンと、押すと開く情報。引き渡さないと出さない */
+  session?: { activity: SessionActivity; info: SessionInfoData; now: Date; onOpenChange?: (open: boolean) => void };
   /** MindStella のセッションの状態。running 以外なら、タブのバーの下・重なった ID の通知の上に状態のバーを出す */
   sessionStatus?: SessionStatus;
   /** 状態のバーの「再起動」を押したとき */
@@ -592,6 +595,7 @@ export const Topbar = (props: TopbarProps) => {
           {/* eslint-disable-next-line no-restricted-syntax -- ワークスペースの題名で、記録の項目・スレッドの文字ではない */}
           {title}
         </span>
+        {props.session === undefined ? null : <SessionInfoControl {...props.session} className={classes.iconFit} />}
         <span className={classes.spacer} />
         {fit.offline ? <ConnectionNotice readAt={readAt} /> : null}
         {onRefresh === undefined ? null : <RefreshButton stale={stale} refreshing={refreshing} onClick={onRefresh} />}

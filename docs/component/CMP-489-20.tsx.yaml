@@ -187,6 +187,33 @@ args:
     required: false
     default: なし（出さない）
     description: 'MindStella のセッションの状態（部品設計『MindStellaのセッションの状態のバー』の `status`）'
+  - name: session
+    type: object
+    required: false
+    default: なし（アイコンを出さない）
+    description: セッションの状態のアイコンと情報。部品設計『セッションの情報』の引数を持つ
+  - name: session.activity
+    type: enum
+    required: true
+    choices: working・background・idle・stopped・unknown
+    enabled_when: '`session` を指定した場合'
+    description: セッションの状態
+  - name: session.info
+    type: object
+    required: true
+    enabled_when: '`session` を指定した場合'
+    description: 情報の中身。構造は『セッションの情報』の `info`
+  - name: session.now
+    type: object
+    required: true
+    enabled_when: '`session` を指定した場合'
+    description: 経過時間を求める今の時刻（`Date`）
+  - name: session.onOpenChange
+    type: function
+    required: false
+    default: なし（呼ばない）
+    enabled_when: '`session` を指定した場合'
+    description: 情報を開いた時点で真、閉じた時点で偽を指定して呼ぶ関数
   - name: diffPoint.name
     type: string
     required: true
@@ -1190,11 +1217,28 @@ states:
             "items": [{"kind": "task", "id": "a1", "name": "設計書の影響範囲を調べる", "startedAt": "2026-12-29T11:14:00+00:00"}]
           }
           ```
+  - name: SessionWorking
+    description: セッションが作業中。題名の右に、回る輪のアイコン
+  - name: SessionBackground
+    description: セッションがバックグラウンド待ち。砂時計のアイコン
+  - name: SessionIdle
+    description: セッションが待機。キーボードのアイコン
+  - name: SessionStopped
+    description: セッションが停止。電源を切ったアイコン
+  - name: SessionUnknown
+    description: サーバーにつながらず、セッションの状態を取得できない。疑問符のアイコン
+  - name: SessionNarrowest
+    description: 幅 320px で、`RefreshNarrowest` に状態のアイコンが加わる。横にはみ出さない
+  - name: SessionNarrow
+    description: 幅 390px で、`RefreshOfflineVoiceNarrow` に状態のアイコンが加わる
+    viewport: mobile
 refs:
   - to: IF-603-1
     type: references
     when: 『画面からのワークスペースの再オープン』の仕様を確認するとき
 uses:
+  - component: CMP-1149-1#
+    how: 題名の右（題名とツール名を隠す幅では左端）の、状態のアイコンと情報
   - component: CMP-540-2#
     how: タブの帯の下の、重なった ID の通知の帯
   - component: CMP-775-1#

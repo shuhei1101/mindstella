@@ -2348,6 +2348,16 @@ files:
   related:
   - to: frontend/src/shared/hooks/use-screen-filters.ts
     type: tests
+- path: src/shared/hooks/use-session-info.test.tsx
+  name: React のセッションの情報のフックの単体テスト
+  description: セッションの状態のアイコンと情報の値の組み立て・利用枠の取得の時機・経過時間の更新を Vitest で確認する。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-session-info.ts
+    type: tests
 - path: src/shared/hooks/use-session-status.test.tsx
   name: React の MindStella のセッションの状態のフックの単体テスト
   description: 画面の MindStella のセッションの状態の取得・再起動・警告を閉じる振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -3320,6 +3330,48 @@ files:
   tags:
   - tool:orval
   - topic:api
+- path: src/shared/api/generated/model/sessionContext.ts
+  name: コンテキストの使用状況の API の型
+  description: orval が openapi.yaml から生成した、コンテキストの使用状況の型。手で書き換えず、openapi.yaml を変更して再生成する際に参照する。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionCurrentWork.ts
+  name: 今の作業の API の型
+  description: orval が openapi.yaml から生成した、今の作業の型。手で書き換えず、openapi.yaml を変更して再生成する際に参照する。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionModel.ts
+  name: 最後の応答のモデルの API の型
+  description: orval が openapi.yaml から生成した、最後の応答のモデルの型。手で書き換えず、openapi.yaml を変更して再生成する際に参照する。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionStatusReplyActivity.ts
+  name: セッションの 4 つの状態の API の型
+  description: orval が openapi.yaml から生成した、セッションの 4 つの状態の型。手で書き換えず、openapi.yaml を変更して再生成する際に参照する。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionTmux.ts
+  name: tmux のセッションの API の型
+  description: orval が openapi.yaml から生成した、tmux のセッションの型。手で書き換えず、openapi.yaml を変更して再生成する際に参照する。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionUsageReply.ts
+  name: 使用中のアカウントの利用枠の応答の API の型
+  description: orval が openapi.yaml から生成した、使用中のアカウントの利用枠の応答の型。手で書き換えず、openapi.yaml を変更して再生成する際に参照する。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionUsageWindow.ts
+  name: 利用枠 1 つの値の API の型
+  description: orval が openapi.yaml から生成した、利用枠 1 つの値の型。手で書き換えず、openapi.yaml を変更して再生成する際に参照する。
+  tags:
+  - tool:orval
+  - topic:api
 - path: src/shared/api/generated/model/blockedEditReason.ts
   name: API の生成した型 blockedEditReason
   description: orval が OpenAPI の定義から生成した `blockedEditReason`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
@@ -3802,6 +3854,16 @@ files:
   related:
   - to: frontend/src/shared/components/favorite-toggle.tsx
     type: tests
+- path: src/shared/components/session-info.test.tsx
+  name: React のセッションの情報の部品の単体テスト
+  description: セッションの情報の値の表示・開閉の通知・フォーカスの移動を Vitest で確認する。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/session-info.tsx
+    type: tests
 - path: src/shared/components/copy-path-button.test.tsx
   name: パスのコピーのボタンの単体テスト
   description: パスのコピーのボタンの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -4179,6 +4241,16 @@ files:
   related:
   - to: frontend/src/shared/hooks/use-favorites.ts
     type: tests
+- path: src/shared/hooks/use-session-info.ts
+  name: セッションの情報のフック
+  description: トップバーの状態のアイコンとセッションの情報へ指定する値を、セッションの状態と利用枠の応答から求める。取得の時機や値の対応を変更する際に参照する。
+  tags:
+  - tool:react
+  - topic:セッション
+  - topic:利用枠
+  related:
+  - to: SCR-1149-1
+    type: implements
 - path: src/shared/hooks/use-session-status.ts
   name: 状態のバーへ指定する状態を返す
   description: 画面の MindStella のセッションの状態の query と、画面からの再起動の mutation をまとめ、状態のバーへ指定する状態を返す。この部品・処理を変更するときに読む。

@@ -537,6 +537,29 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/session/usage:
+    get:
+      operationId: getSessionUsage
+      summary: 使用中のアカウントの 5 時間と週間の利用枠
+      responses:
+        "200":
+          description: 利用枠（取得できない利用枠は null）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionUsageReply"
+        "403":
+          description: Host が受ける値でない
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: claude-balancer から取得できない
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/claude-md:
     get:
       operationId: listClaudeMd
@@ -674,7 +697,7 @@ components:
   schemas:
     SessionStatusReply:
       type: object
-      required: [status, last_error, waiting, warnings, account, specified_account, closed, background_tasks, session_crons, unidentified]
+      required: [status, last_error, waiting, warnings, account, specified_account, closed, background_tasks, session_crons, unidentified, activity, balancer_account, context, model, current_work, tmux]
       properties:
         status: { type: string, enum: [none, running, stopping, restarting, stopped, crashed] }
         last_error: { type: [string, "null"] }
@@ -702,6 +725,77 @@ components:
         unidentified:
           type: boolean
           description: 応答が止まった理由を特定できないか
+        activity:
+          type: string
+          enum: [working, background, idle, stopped]
+          description: 作業中・バックグラウンド待ち・待機・停止のどれか
+        balancer_account:
+          type: [string, "null"]
+          description: 使用中のアカウントの名前（claude-balancer を経由しなければ null）
+        context:
+          description: コンテキストの使用状況（取得できなければ null）
+          oneOf:
+            - $ref: "#/components/schemas/SessionContext"
+            - type: "null"
+        model:
+          description: 最後の応答のモデル（取得できなければ null）
+          oneOf:
+            - $ref: "#/components/schemas/SessionModel"
+            - type: "null"
+        current_work:
+          description: 今の作業（作業をしていなければ null）
+          oneOf:
+            - $ref: "#/components/schemas/SessionCurrentWork"
+            - type: "null"
+        tmux:
+          description: 動作中のペインがある tmux のセッション（無ければ null）
+          oneOf:
+            - $ref: "#/components/schemas/SessionTmux"
+            - type: "null"
+    SessionContext:
+      type: object
+      required: [used_tokens, max_tokens, used_percentage]
+      properties:
+        used_tokens: { type: integer, description: 最後の応答の時点で使用中のトークン数 }
+        max_tokens: { type: [integer, "null"], description: 上限のトークン数（取得できなければ null） }
+        used_percentage: { type: [integer, "null"], description: 上限に対する割合（上限が無ければ null） }
+    SessionModel:
+      type: object
+      required: [name, effort]
+      properties:
+        name: { type: string, description: モデルの ID }
+        effort: { type: [string, "null"], description: 最後の応答のエフォート }
+    SessionCurrentWork:
+      type: object
+      required: [started_at]
+      properties:
+        started_at: { type: [string, "null"], format: date-time, description: 作業を始めた日時（取得できなければ null） }
+    SessionTmux:
+      type: object
+      required: [session, attach_command]
+      properties:
+        session: { type: string, description: tmux のセッションの名前 }
+        attach_command: { type: string, description: セッションにつながる 1 行のコマンド }
+    SessionUsageReply:
+      type: object
+      required: [five_hour, seven_day]
+      properties:
+        five_hour:
+          description: 5 時間の利用枠（取得できなければ null）
+          oneOf:
+            - $ref: "#/components/schemas/SessionUsageWindow"
+            - type: "null"
+        seven_day:
+          description: 週間の利用枠（取得できなければ null）
+          oneOf:
+            - $ref: "#/components/schemas/SessionUsageWindow"
+            - type: "null"
+    SessionUsageWindow:
+      type: object
+      required: [used_percentage, resets_at]
+      properties:
+        used_percentage: { type: number, description: 使用率 }
+        resets_at: { type: [string, "null"], format: date-time, description: リセットの時刻 }
     SessionBackgroundTask:
       type: object
       required: [id, name, started_at]

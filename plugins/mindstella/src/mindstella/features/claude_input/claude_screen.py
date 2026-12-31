@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import itertools
 import re
 from dataclasses import dataclass
 from typing import Literal
@@ -23,6 +24,13 @@ INTERRUPT_HINT = "esc to interrupt"
 
 # 入力欄の状態（空・前の通知が残っている・起動メッセージが残っている・利用者の書きかけの文がある・入力欄が無い）
 BoxState = Literal["empty", "notice", "first_message", "draft", "dialog"]
+
+# 選択を求める画面の、最後の行の案内
+_CANCEL_HINT = "esc to cancel"
+
+# 質問の選択の画面が、枠線の直後に描く見出しの頭と、計画の承認の画面が描く問い
+_QUESTION_HEADING = re.compile(r"\s*Ask\s")
+_PLAN_QUESTION = "Would you like to proceed?"
 
 # 応答中の行（`✻ Mustering… (5s)`。応答が終わった後の行は `…` を持たない）
 _RESPONDING_ROW = re.compile(r"^[·✢✳✶✻✽*] .*?…(?:\s*$| \()")
@@ -163,6 +171,19 @@ def mcp_panel(screen: PaneScreen) -> tuple[str, ...] | None:
         return None
     panel = tuple(text.strip() for text in screen.rows[borders[-1] + 1 :])
     return panel if any(title in panel for title in MCP_SCREEN_TITLES) else None
+
+
+def is_choice_screen(screen: PaneScreen) -> bool:
+    """質問の選択か計画の承認の画面で、利用者の選択を待っているかを返却する。許可の確認画面と、利用者が開いた画面は偽。"""
+    rows = screen.rows
+    last = next((row for row in reversed(rows) if row.strip()), "")
+    if screen.cursor_visible or _CANCEL_HINT not in last:
+        return False
+    asks = any(
+        _INPUT_BORDER.match(above) and _QUESTION_HEADING.match(row)
+        for above, row in itertools.pairwise(rows)
+    )
+    return asks or any(row.strip() == _PLAN_QUESTION for row in rows)
 
 
 def is_responding(screen: PaneScreen) -> bool | None:

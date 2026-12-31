@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from playwright.sync_api import Locator, ViewportSize, expect
+from playwright.sync_api import Locator, Page, ViewportSize, expect
 
 from json_values import as_dict, as_float, as_str
+from preview_clock_helpers import DATED_ITEMS_TODAY
 
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
@@ -170,10 +171,11 @@ def _border_color(card: Locator) -> str:
     return as_str(cast("object", card.evaluate("(card) => getComputedStyle(card).borderTopColor")))
 
 
-def test_dates(open_story: OpenStory) -> None:
+def test_dates(page: Page, open_story: OpenStory) -> None:
     """種類・状態の文字の行の次に「作成 {日時}」「更新 {日時}」を出す（正常系）。"""
     # 準備・実行
-    page = open_story("shared-itemcard--dates")
+    page.clock.set_fixed_time(DATED_ITEMS_TODAY)
+    open_story("shared-itemcard--dates")
     dates = page.locator("[data-part='item-dates'] > span")
     # 検証
     expect(dates).to_have_text(["作成 11/02 10:15", "更新 11/20 18:40"])

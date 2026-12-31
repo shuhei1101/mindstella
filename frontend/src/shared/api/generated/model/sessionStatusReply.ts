@@ -5,8 +5,13 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { SessionBackgroundTask } from './sessionBackgroundTask';
+import type { SessionContext } from './sessionContext';
 import type { SessionCron } from './sessionCron';
+import type { SessionCurrentWork } from './sessionCurrentWork';
+import type { SessionModel } from './sessionModel';
+import type { SessionStatusReplyActivity } from './sessionStatusReplyActivity';
 import type { SessionStatusReplyStatus } from './sessionStatusReplyStatus';
+import type { SessionTmux } from './sessionTmux';
 
 export interface SessionStatusReply {
   status: SessionStatusReplyStatus;
@@ -32,4 +37,19 @@ export interface SessionStatusReply {
   session_crons: SessionCron[];
   /** 応答が止まった理由を特定できないか */
   unidentified: boolean;
+  /** 作業中・バックグラウンド待ち・待機・停止のどれか */
+  activity: SessionStatusReplyActivity;
+  /**
+     * 使用中のアカウントの名前（claude-balancer を経由しなければ null）
+     * @nullable
+     */
+  balancer_account: string | null;
+  /** コンテキストの使用状況（取得できなければ null） */
+  context: SessionContext | null;
+  /** 最後の応答のモデル（取得できなければ null） */
+  model: SessionModel | null;
+  /** 今の作業（作業をしていなければ null） */
+  current_work: SessionCurrentWork | null;
+  /** 動作中のペインがある tmux のセッション（無ければ null） */
+  tmux: SessionTmux | null;
 }

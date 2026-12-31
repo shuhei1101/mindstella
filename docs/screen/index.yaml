@@ -40,3 +40,5 @@ items:
     summary: "適用されている CLAUDE.md 1 件の本文とコメントを表示・編集する右のペイン"
   - page: SCR-1082-1.tsx.yaml
     summary: セッションに適用される CLAUDE.md を適用範囲ごとに並べる「CLAUDE.md」タブの画面
+  - page: SCR-1149-1.tsx.yaml
+    summary: どのタブでも表示する、セッションの状態のアイコンと情報

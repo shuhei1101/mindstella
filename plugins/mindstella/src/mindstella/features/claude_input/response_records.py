@@ -11,7 +11,15 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal, cast
 
 from mindstella.shared import state
-from mindstella.shared.store import as_dict, as_dicts, as_str, as_str_or_none, is_dict, is_list
+from mindstella.shared.store import (
+    as_dict,
+    as_dicts,
+    as_int,
+    as_str,
+    as_str_or_none,
+    is_dict,
+    is_list,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -39,6 +47,9 @@ _OMITTED_TAIL = re.compile(r"… \[\+\d+ chars\]\Z")
 
 # 作業の名前に使用する項目（前から順に、最初の空でない値を選ぶ）
 _NAME_KEYS = ("description", "command", "agent_type", "name")
+
+# 応答の終わりを表す出来事
+_END_KINDS = ("stop", "stop_failure", "interrupt")
 
 # 1 秒のミリ秒数
 _MILLISECONDS = 1000
@@ -79,6 +90,23 @@ class SessionCron:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class CurrentWork:
+    """利用者の入力か予約の実行で始まり、待っている作業が無い応答の終わりまで続く作業。"""
+
+    # 作業を始めた応答の開始日時（UTC の ISO 8601）
+    started_at: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ContextLimit:
+    """最後の応答の終了で受信した、使用中のモデルのコンテキストの上限。"""
+
+    # モデルの ID
+    model: str
+    max_tokens: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ResponseRecord:
     """最後の応答の終わりと、待っている作業。"""
 
@@ -88,6 +116,10 @@ class ResponseRecord:
     last_end: LastEnd | None
     background_tasks: tuple[BackgroundTask, ...]
     session_crons: tuple[SessionCron, ...]
+    # 今の作業。作業をしていないか、開始日時を取得できなければ None
+    current_work: CurrentWork | None = None
+    # コンテキストの上限。受信していなければ None
+    context: ContextLimit | None = None
 
 
 def read_response_record(root: Path, workspace_id: str, current: SessionState) -> ResponseRecord | None:
@@ -95,7 +127,7 @@ def read_response_record(root: Path, workspace_id: str, current: SessionState) -
     data = state.read_response(root, workspace_id)
     if data is None or data.get("session") != current.session:
         return None
-    end = data.get("last_end")
+    end, work, context = data.get("last_end"), data.get("current_work"), data.get("context")
     return ResponseRecord(
         session=as_str(data["session"]),
         last_end=None if end is None else _end_of(as_dict(end)),
@@ -115,6 +147,9 @@ def read_response_record(root: Path, workspace_id: str, current: SessionState) -
             )
             for cron in as_dicts(data["session_crons"])
         ),
+        # 前のバージョンが書き込んだ記録には、次の 2 つが無い
+        current_work=None if work is None else CurrentWork(started_at=as_str(as_dict(work)["started_at"])),
+        context=None if context is None else _context_of(as_dict(context)),
     )
 
 
@@ -172,6 +207,47 @@ def next_record(
     )
 
 
+def with_current_work(
+    record: ResponseRecord | None,
+    kind: str,
+    event: Mapping[str, object],
+    *,
+    responding: bool,
+    now: datetime,
+) -> ResponseRecord | None:
+    """`next_record` の結果へ、今の作業の開始・維持・終了を反映する。`responding` は、出来事の前に応答の途中だったか。"""
+    if record is None:
+        return None
+    if kind in _END_KINDS:
+        return without_finished_work(record)
+    # 応答の始まりでないか、実行中の応答への入力の取り込み: 開始日時が分からない場合も、推測で記録しない
+    if kind != "prompt_submit" or responding:
+        return record
+    # 待っていた作業の完了: 同じ作業が続く
+    if event.get("finished_task_id") and record.current_work is not None:
+        return record
+    return replace(record, current_work=CurrentWork(started_at=now.isoformat()))
+
+
+def queued_response_started(record: ResponseRecord, *, now: datetime) -> ResponseRecord:
+    """始まりのフックが届かない応答（待ち行列の入力の応答）の始まりを反映する。今の作業は、残っていても置き換える。"""
+    return replace(record, last_end=None, current_work=CurrentWork(started_at=now.isoformat()))
+
+
+def without_finished_work(record: ResponseRecord) -> ResponseRecord:
+    """応答が終わった時点で、待っている作業が無ければ、今の作業を取り除く。"""
+    return record if is_waiting(record) else replace(record, current_work=None)
+
+
+def context_limit_of(event: Mapping[str, object]) -> ContextLimit | None:
+    """応答の終了の出来事から、モデルとコンテキストの上限を取得する。どちらかが無ければ None。"""
+    model, window = event.get("model"), event.get("context_window")
+    size = window.get("context_window_size") if is_dict(window) else None
+    if not isinstance(model, str) or not model or not isinstance(size, int) or size <= 0:
+        return None
+    return ContextLimit(model=model, max_tokens=size)
+
+
 def is_started_by_waiting(record: ResponseRecord | None, event: Mapping[str, object]) -> bool:
     """応答の始まりが、待っている作業の完了か予約の実行によるものかを返却する。"""
     if event.get("finished_task_id"):
@@ -180,7 +256,8 @@ def is_started_by_waiting(record: ResponseRecord | None, event: Mapping[str, obj
 
 
 def _stopped(record: ResponseRecord, event: Mapping[str, object], now: datetime) -> ResponseRecord:
-    """応答の終了を記録し、待っている作業を受信した並びで置き換える。"""
+    """応答の終了を記録し、待っている作業を受信した並びで置き換える。コンテキストの上限は、受信した場合のみ置き換える。"""
+    record = replace(record, context=context_limit_of(event) or record.context)
     tasks = event.get("background_tasks")
     crons = event.get("session_crons")
     # 並びが届かない（前のバージョンのフックか、Claude Code が一覧を参照できない）: 待っているかを判定できない
@@ -273,6 +350,11 @@ def _end_of(data: dict[str, object]) -> LastEnd:
     return LastEnd(type=end_type, error=None)
 
 
+def _context_of(data: dict[str, object]) -> ContextLimit:
+    """`context` の辞書をコンテキストの上限にする。"""
+    return ContextLimit(model=as_str(data["model"]), max_tokens=as_int(data["max_tokens"]))
+
+
 def _data_of(record: ResponseRecord) -> dict[str, object]:
     """応答の記録を `response.json` の辞書にする。"""
     end = record.last_end
@@ -296,4 +378,10 @@ def _data_of(record: ResponseRecord) -> dict[str, object]:
             }
             for cron in record.session_crons
         ],
+        "current_work": None if record.current_work is None else {"started_at": record.current_work.started_at},
+        "context": (
+            None
+            if record.context is None
+            else {"model": record.context.model, "max_tokens": record.context.max_tokens}
+        ),
     }

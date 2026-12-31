@@ -14,6 +14,7 @@ from mindstella.features.dialogs import ask_rules, dialog_judge, dialog_run
 from mindstella.features.dialogs.dialog_guard import GuardScope, confirmation_reason
 from mindstella.features.dialogs.dialog_records import read_dialog_record
 from mindstella.features.dialogs.dialog_run import DialogCase, DialogRun, observe_dialog
+from mindstella.features.dialogs.dialog_screen import parse_dialog
 
 if TYPE_CHECKING:
     import threading
@@ -186,6 +187,14 @@ class DialogRescuer:
         """確認画面の時刻と、前回確認した画面を削除する。"""
         self._first_seen.pop(workspace_id, None)
         self._observed.pop(workspace_id, None)
+
+
+def is_confirmation_requested(root: Path, workspace_id: str, current: SessionState, screen: PaneScreen) -> bool:
+    """許可の確認画面が開いていて、利用者の確認が必要と判断した記録が、そのセッションにあるかを返却する。"""
+    if parse_dialog(screen) is None:
+        return False
+    record = read_dialog_record(root, workspace_id)
+    return record is not None and (record.session, record.status) == (current.session, "confirmation_requested")
 
 
 def _is_finishing(record: DialogRecord | None) -> bool:

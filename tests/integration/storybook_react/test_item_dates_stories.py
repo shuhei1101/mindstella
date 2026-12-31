@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import Page, expect
 
 from json_values import as_float, as_list
+from preview_clock_helpers import DATED_ITEMS_TODAY
 
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
@@ -39,10 +40,11 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
         ("shared-itemdates--last-year", ["作成 2025/12/28 09:00", "更新 11/20 18:40"]),
     ],
 )
-def test_dates(open_story: OpenStory, state: str, expected: list[str]) -> None:
+def test_dates(page: Page, open_story: OpenStory, state: str, expected: list[str]) -> None:
     """作成と更新を JST で出す。今年でない日時は年も出し、`time` の `datetime` に元の値を持つ（正常系）。"""
     # 準備・実行
-    page = open_story(state)
+    page.clock.set_fixed_time(DATED_ITEMS_TODAY)
+    open_story(state)
     groups = page.locator("[data-part='item-dates'] > span")
     # 検証
     expect(groups).to_have_text(expected)

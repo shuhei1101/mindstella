@@ -810,6 +810,16 @@ files:
   related:
   - to: IF-531-4
     type: implements
+- path: src/mindstella/features/claude_input/transcript_reply.py
+  name: 会話の記録の最後の応答
+  description: 会話の記録の末尾から、最後の応答のモデル・エフォート・使用中のトークン数を求める。検索する大きさや、対象の行の条件を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:コンテキスト
+  related:
+  - to: IF-733-1
+    type: implements
 - path: src/mindstella/features/claude_input/mcp_reconnect.py
   name: MCP の再接続
   description: 指定した MindStella のセッションの端末へ MCP の再接続のコマンドを入力し、結果を返却する。再接続の手順・待つ上限・結果の判定を変更する際に参照する。
@@ -1195,6 +1205,37 @@ files:
   description: 設定から文字起こしのインターフェースの実装を選ぶ。文字起こしの実装を追加・変更するときに読む。
   tags:
   - topic:音声入力
+- path: src/mindstella/features/sessions/session_info.py
+  name: 画面のセッションの情報
+  description: 状態のアイコンとセッションの情報に出す値を、記録と会話の記録から求める。状態の求め方や、情報の項目を変更する際に参照する。
+  tags:
+  - tool:tmux
+  - topic:セッション
+  - topic:状態
+  related:
+  - to: IF-733-1
+    type: implements
+  - to: IF-489-44
+    type: implements
+- path: src/mindstella/features/sessions/account_usage.py
+  name: 使用中のアカウントの利用枠
+  description: 使用中のアカウントの 5 時間と週間の利用枠を claude-balancer から取得し、画面へ返却する値にする。返却する項目を変更する際に参照する。
+  tags:
+  - tool:claude-balancer
+  - topic:利用枠
+  related:
+  - to: IF-1149-2
+    type: implements
+- path: src/mindstella/features/sessions/activity_watch.py
+  name: 応答の状態の見回り
+  description: 利用者の選択を待って止まっていることと、待ち行列の入力で始まった応答を、ペインの表示から検知する。見回る対象や判定を変更する際に参照する。
+  tags:
+  - tool:tmux
+  - topic:セッション
+  - topic:状態
+  related:
+  - to: IF-1149-3
+    type: implements
 - path: src/mindstella/features/sessions/usage_watch.py
   name: 利用枠の見回り
   description: 起動中の MindStella のセッションが使用中のアカウントの利用枠を claude-balancer に問い合わせ、しきい値以上なら起動し直す。利用枠の見回りを変更するときに読む。

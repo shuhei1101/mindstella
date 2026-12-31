@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Protocol, cast
 
@@ -41,7 +42,14 @@ from mindstella.features.preview.serve import (
     load_external_access,
 )
 from mindstella.features.records import presets
-from mindstella.features.sessions import input_watch, sessions, usage_watch
+from mindstella.features.sessions import (
+    account_usage,
+    activity_watch,
+    input_watch,
+    session_info,
+    sessions,
+    usage_watch,
+)
 from mindstella.features.tools import commands
 from mindstella.features.tools.tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
 from mindstella.integrations import notify
@@ -351,11 +359,13 @@ def main(
         project_index_port=int(source.get(_PI_PORT_ENV) or defaults.project_index_port),
         # 画面の状態のバーからの状態の取得・再起動・開き直し（公開 URL で開いた画面からも呼ぶ）
         sessions=SessionAccess(
-            status=lambda workspace_id: sessions.screen_session_status(workspace_id, context),
+            status=lambda workspace_id, folder: sessions.screen_session_status(workspace_id, context, folder),
             restart=lambda workspace_id, account, resume: sessions.restart_session(
                 workspace_id, None, "api", context, force=False, account=account, resume=resume
             ),
             reopen=lambda workspace_id: workspaces.reopen_workspace(workspace_id, context),
+            usage=lambda workspace_id: account_usage.screen_account_usage(workspace_id, context),
+            mark=lambda current, folder: session_info.info_mark(current, folder, input_targets.responses),
         ),
     )
     started_at = datetime.now(UTC).isoformat(timespec="seconds")
@@ -427,6 +437,12 @@ def main(
     # 取り込んでいない送信があるのに動いていない MindStella のセッションを見回る
     input_watch.start_input_watch(
         context, stop_watch, dialogs=dialog_rescue.DialogRescuer(context)
+    )
+    # フックでは分からない応答の状態（選択待ち・待ち行列の入力の応答）を、画面へ反映する
+    activity_watch.start_activity_watch(
+        context,
+        stop_watch,
+        is_confirmation_requested=partial(dialog_rescue.is_confirmation_requested, state_root),
     )
     # 待ち受けと並行して、エージェントフローの配信元の行を今のプラグインへ向け直す
     startup.start_agent_flows_check(context, stop_watch)

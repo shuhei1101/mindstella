@@ -1,0 +1,4 @@
+前提確認: ok（da997001ada9）
+  /home/shuhei2441 で実行するコマンド: claude plugin update mindstella@mindstella --scope project --yes
+  変わる対象: /home/shuhei2441/.claude/plugins/installed_plugins.json のプロジェクトの範囲の行（更新前の installPath: /home/shuhei2441/.claude-sub6/plugins/cache/mindstella/mindstella/da997001ada9）
+プラグインの更新: changed

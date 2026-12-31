@@ -761,14 +761,25 @@ def is_session_alive(
     return f"Claude Code がペイン {pane} の中に無い"
 
 
+def main_transcript(config_dir: Path, cwd: Path, claude_session_id: str) -> Path | None:
+    """設定のフォルダと作業フォルダから、Claude Code の session_id の会話の記録を返却する。サブエージェントの記録は含めない。無ければ None。"""
+    paths = (folder / f"{claude_session_id}.jsonl" for folder in _transcript_folders(config_dir, cwd))
+    return next((path for path in paths if path.is_file()), None)
+
+
 def transcript_dirs(target: InputTarget) -> list[Path]:
     """作業フォルダに該当する会話の記録のフォルダを、Claude Code と同じ名前の作り方で引く。"""
+    return _transcript_folders(target.config_dir, target.cwd)
+
+
+def _transcript_folders(config_dir: Path, cwd: Path) -> list[Path]:
+    """設定のフォルダの中で、作業フォルダに該当する会話の記録のフォルダを返却する。"""
     # Claude Code は UTF-16 の単位ごとに英数字以外を `-` にする。2 単位になる文字は `--` にそろえてから置き換える
     two_units = "".join(
-        "--" if ord(char) > _UTF16_SINGLE_UNIT_MAX else char for char in str(target.cwd)
+        "--" if ord(char) > _UTF16_SINGLE_UNIT_MAX else char for char in str(cwd)
     )
     name = re.sub(r"[^A-Za-z0-9]", "-", two_units)
-    projects = target.config_dir / "projects"
+    projects = config_dir / "projects"
     # 名前が上限以内: その名前のフォルダだけ（無くてもよい）
     if len(name) <= TRANSCRIPT_NAME_MAX:
         return [projects / name]

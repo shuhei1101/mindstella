@@ -85,6 +85,32 @@ fields:
     type: string
     description: フックの入力の `next_fire_at`（ミリ秒の UNIX 時刻）を、UTC のタイムゾーン付き ISO 8601 に変換した日時
     example: '2026-12-29T11:45:00+00:00'
+  - key: current_work
+    title: 今の作業
+    type: object
+    description: 利用者の入力か予約の実行で始まり、待っている作業が無い応答の終わりまで続く作業。作業をしていない間は `null`
+  - key: current_work.started_at
+    title: 開始日時
+    type: string
+    required: true
+    description: 作業を始めた応答の開始日時。UTC のタイムゾーン付き ISO 8601
+    example: '2026-12-31T05:22:00+00:00'
+  - key: context
+    title: コンテキストの上限
+    type: object
+    description: 最後の応答の終了で受信した、使用中のモデルの上限。受信していなければ `null`
+  - key: context.model
+    title: モデル
+    type: string
+    required: true
+    description: モデルの ID（Stop のフックの入力の `model`）
+    example: claude-haiku-5-5
+  - key: context.max_tokens
+    title: 上限
+    type: int
+    required: true
+    description: 上限のトークン数（Stop のフックの入力の `context_window.context_window_size`）
+    example: '1000000'
 lifecycle:
   - key: （全体）
     growth: ワークスペースごとに 0〜1 件
@@ -122,3 +148,17 @@ notes:
     | `background_tasks[].started_at` | フックの入力に開始時刻が無いため、実際の開始より、その応答の終了までの時間だけ遅くなる |
     | `session_crons` | 応答の始まりが 1 回限りの予約の実行の場合は、その予約のみを取り除く。StopFailure と Interrupt では変更しない。無い場合は `[]` |
     | `session_crons[].next_at` | 項目が無い場合は `null`。`null` を許す |
+  今の作業: |-
+    1 つの作業の範囲と、開始日時を維持する場合は、単一ユースケース『セッションの状態と情報を確認する』の補足「今の作業」に従う。
+
+    | 時点 | `current_work` |
+    | --- | --- |
+    | 応答の始まり（利用者の入力・予約の実行） | その日時で始める。応答の途中に取り込まれた入力では、変更しない |
+    | 応答の始まり（バックグラウンドタスクの完了） | 変更しない。`null` の場合は、その日時で始める |
+    | 応答の始まり（利用者が前の応答を止めた後の、待ち行列の入力） | その応答の開始日時で始める。UserPromptSubmit は届かない |
+    | 応答の終わり（終了・失敗・割り込み） | 待っている作業が残っていれば変更しない。残っていなければ `null` |
+    | フックが届かずに、ペインの表示から応答が終わったと判定した | 応答の終わりと同じ |
+    | 応答の終了を止めた | 変更しない |
+
+    応答の途中かバックグラウンド待ちで `null` の場合と、キーが無い場合は、開始日時を取得できないものとして扱う（前のバージョンから切り替えた直後など）。
+    前のバージョンは、知らないキーを無視して読み込み、次に書き込む時点で取り除くため、切り戻しに影響しない

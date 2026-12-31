@@ -3638,7 +3638,9 @@ def _refusing_restart(*_args: object) -> tuple[int, dict[str, object]]:
     raise errors.ApiError(409, "restarting", "MindStella のセッションは restarting の途中です")
 
 
-def _session_access(status: Callable[[str], dict[str, object]] | None) -> serve.SessionAccess | None:
+def _session_access(
+    status: Callable[[str, Path], dict[str, object]] | None,
+) -> serve.SessionAccess | None:
     """状態の操作を持つ画面からのセッションの操作を作る。status が None なら操作も None。"""
     # 状態の操作が無い場合は、画面からのセッションの操作を持たない配信にする
     if status is None:
@@ -3654,7 +3656,7 @@ def _session_access(status: Callable[[str], dict[str, object]] | None) -> serve.
 CRASHED_STATUS: dict[str, object] = {"status": "crashed", "last_error": "x", "waiting": 2, "warnings": []}
 
 
-def _crashed_status(workspace_id: str) -> dict[str, object]:
+def _crashed_status(workspace_id: str, folder: Path) -> dict[str, object]:
     """落ちて再起動に失敗したセッションの状態を返却する。"""
     return CRASHED_STATUS
 
@@ -3673,6 +3675,15 @@ def _crashed_status(workspace_id: str) -> dict[str, object]:
                 "account": None,
                 "specified_account": None,
                 "closed": False,
+                "background_tasks": [],
+                "session_crons": [],
+                "unidentified": False,
+                "activity": "stopped",
+                "balancer_account": None,
+                "context": None,
+                "model": None,
+                "current_work": None,
+                "tmux": None,
             },
             id="no_access",
         ),
@@ -3680,7 +3691,7 @@ def _crashed_status(workspace_id: str) -> dict[str, object]:
 )
 def test_session_response(
     tmp_path: Path,
-    status: Callable[[str], dict[str, object]] | None,
+    status: Callable[[str, Path], dict[str, object]] | None,
     expected_body: dict[str, object],
 ) -> None:
     """操作の応答をそのまま返し、操作が無ければ none（正常系）。"""
@@ -3693,11 +3704,165 @@ def test_session_response(
     assert cast("object", json.loads(response.body)) == expected_body
 
 
+def test_session_response_when_called(tmp_path: Path) -> None:
+    """操作へ、ワークスペースの ID とフォルダを指定する（正常系）。"""
+    # 準備
+    calls: list[tuple[str, Path]] = []
+
+    def _status(workspace_id: str, folder: Path) -> dict[str, object]:
+        """呼ばれた引数を記録する。"""
+        calls.append((workspace_id, folder))
+        return {}
+
+    context = _session_context(tmp_path, _session_access(_status))
+    # 実行
+    serve.session_response(context)
+    # 検証
+    assert calls == [(context.workspace_id, context.root)]
+
+
+def _usage_access(usage: Callable[[str], dict[str, object]] | None) -> serve.SessionAccess:
+    """利用枠の操作を決めた、画面からのセッションの操作を作る。"""
+    return serve.SessionAccess(
+        status=lambda workspace_id, folder: {},
+        restart=lambda workspace_id, account, resume: (202, {}),
+        reopen=lambda workspace_id: {},
+        usage=usage,
+    )
+
+
+# 操作が返却する利用枠と、値の無い利用枠
+USAGE: dict[str, object] = {
+    "five_hour": {"used_percentage": 24.0, "resets_at": None},
+    "seven_day": None,
+}
+NO_USAGE: dict[str, object] = {"five_hour": None, "seven_day": None}
+
+
+@pytest.mark.parametrize(
+    ("access", "expected"),
+    [
+        pytest.param(_usage_access(lambda workspace_id: USAGE), USAGE, id="access"),
+        pytest.param(_usage_access(None), NO_USAGE, id="no_usage"),
+        pytest.param(None, NO_USAGE, id="no_access"),
+    ],
+)
+def test_session_usage_response(
+    tmp_path: Path, access: serve.SessionAccess | None, expected: dict[str, object]
+) -> None:
+    """操作の応答をそのまま返却し、操作が無ければ、どちらも null（正常系）。"""
+    # 実行
+    response = serve.session_usage_response(_session_context(tmp_path, access))
+    # 検証
+    assert response.status == 200
+    assert cast("object", json.loads(response.body)) == expected
+
+
+def _failing_usage(workspace_id: str) -> dict[str, object]:
+    """claude-balancer から取得できない。"""
+    raise errors.ApiError(502, "balancer", "接続できません")
+
+
+def test_session_usage_response_when_unavailable(tmp_path: Path) -> None:
+    """取得できなければ、理由を持つ 502 を返却する（異常系）。"""
+    # 実行
+    response = serve.session_usage_response(
+        _session_context(tmp_path, _usage_access(_failing_usage))
+    )
+    # 検証
+    assert response.status == 502
+    assert as_dict(cast("object", json.loads(response.body)))["detail"] == "接続できません"
+
+
+@pytest.mark.parametrize(
+    ("marks", "changed"),
+    [pytest.param(["a", "b"], True, id="changed"), pytest.param(["a", "a"], False, id="same")],
+)
+def test_session_signature_when_mark(tmp_path: Path, marks: list[str], *, changed: bool) -> None:
+    """ファイルが変わらなくても、操作のマーカーが変われば変わる（正常系）。"""
+    # 準備
+    left = iter(marks)
+    access = serve.SessionAccess(
+        status=lambda workspace_id, folder: {},
+        restart=lambda workspace_id, account, resume: (202, {}),
+        reopen=lambda workspace_id: {},
+        mark=lambda current, folder: next(left),
+    )
+    context = serve.ServeContext(
+        root=tmp_path / "ws",
+        port=PORT,
+        write_lock=threading.Lock(),
+        settings=serve.SettingsHolder({}),
+        workspace_id="W-1",
+        sessions=access,
+        state_root=tmp_path / "state",
+    )
+    signature = serve._session_signature(context)
+    assert signature is not None
+    # 実行
+    before, after = signature(), signature()
+    # 検証
+    assert (before != after) is changed
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        pytest.param('{"session": "S-1", "future_key": 1}', id="unknown_key"),
+        pytest.param('{"session": ', id="invalid_json"),
+        pytest.param("[]", id="not_object"),
+        pytest.param("{}", id="missing_key"),
+    ],
+)
+def test_session_signature_when_unreadable(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, broken: str
+) -> None:
+    """セッションの記録を読み込めなくても、前回の記録で続け、警告は変わった場合のみ記録する（異常系）。"""
+    # 準備
+    root = tmp_path / "state"
+    session = state.SessionState(session="S-1", status="running", started_at="2026-12-31T05:00:00+00:00")
+    state.update_session(root, "W-1", lambda _current: session)
+    seen: list[state.SessionState | None] = []
+
+    def _mark(current: state.SessionState | None, _folder: Path) -> str:
+        """指定された記録を控える。"""
+        seen.append(current)
+        return "mark"
+
+    access = serve.SessionAccess(
+        status=lambda workspace_id, folder: {},
+        restart=lambda workspace_id, account, resume: (202, {}),
+        reopen=lambda workspace_id: {},
+        mark=_mark,
+    )
+    context = serve.ServeContext(
+        root=tmp_path / "ws",
+        port=PORT,
+        write_lock=threading.Lock(),
+        settings=serve.SettingsHolder({}),
+        workspace_id="W-1",
+        sessions=access,
+        state_root=root,
+    )
+    signature = serve._session_signature(context)
+    assert signature is not None
+    before = signature()
+    (state.workspace_dir(root, "W-1") / state.SESSION_FILE).write_text(broken, encoding="utf-8")
+    # 実行
+    after, again = signature(), signature()
+    # 検証
+    assert before != after
+    assert after == again
+    assert seen == [session, session, session]
+    warnings = [record for record in caplog.records if "session_unreadable" in record.getMessage()]
+    assert len(warnings) == 1
+
+
 def test_session_restart_response(tmp_path: Path) -> None:
     """再起動を受け付ける（正常系）。"""
     # 準備
     access = serve.SessionAccess(
-        status=lambda workspace_id: {},
+        status=lambda workspace_id, folder: {},
         restart=lambda workspace_id, account, resume: (
             202,
             {"session": "S-1", "status": "restarting", "warnings": []},
@@ -3744,7 +3909,7 @@ def test_session_restart_response_when_refused(
         return restart(*args)
 
     access = serve.SessionAccess(
-        status=lambda workspace_id: {}, restart=_restart, reopen=lambda workspace_id: {}
+        status=lambda workspace_id, folder: {}, restart=_restart, reopen=lambda workspace_id: {}
     )
     context = _session_context(tmp_path, access)
     # 実行
@@ -3775,7 +3940,7 @@ def test_session_restart_response_with_account(
         return 202, {"session": "S-1", "status": "restarting", "warnings": []}
 
     access = serve.SessionAccess(
-        status=lambda workspace_id: {}, restart=_restart, reopen=lambda workspace_id: {}
+        status=lambda workspace_id, folder: {}, restart=_restart, reopen=lambda workspace_id: {}
     )
     context = _session_context(tmp_path, access)
     # 実行
@@ -3804,7 +3969,7 @@ def test_session_restart_response_when_body_invalid(tmp_path: Path, body: bytes)
         return 202, {}
 
     access = serve.SessionAccess(
-        status=lambda workspace_id: {}, restart=_restart, reopen=lambda workspace_id: {}
+        status=lambda workspace_id, folder: {}, restart=_restart, reopen=lambda workspace_id: {}
     )
     context = _session_context(tmp_path, access)
     # 実行
@@ -3838,7 +4003,7 @@ def _recording_reopen(
         return reopen(workspace_id)
 
     return serve.SessionAccess(
-        status=lambda workspace_id: {},
+        status=lambda workspace_id, folder: {},
         restart=lambda workspace_id, account, resume: (202, {}),
         reopen=_reopen,
     )

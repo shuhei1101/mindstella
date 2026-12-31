@@ -9,7 +9,9 @@ side_effects: |-
   対象のペインへ入力する。状態のフォルダの `input-watch.json` を書き換え、取り込んでいない送信が無くなれば削除する。
   `first-message.json` の `status`・`response`・`notifications` を書き換える。
   応答の終わりのフックが届かなかった `session.json` の `responding` を偽にする。動かせない場合と、止まった理由が利用者の対応を要する場合は、Discord の Webhook へ 1 件の `POST`。
-  止まった理由を特定できない場合は、標準エラーに 1 行記録する。ワークスペースの記録と `response.json` は書き換えない。許可の確認画面が開いている場合の副作用は、『許可の確認画面への対応』に従う
+  止まった理由を特定できない場合は、標準エラーに 1 行記録する。
+  応答の終わりのフックが届かなかった場合は、`response.json` の `current_work` も書き換える。ワークスペースの記録は書き換えない。
+  許可の確認画面が開いている場合の副作用は、『許可の確認画面への対応』に従う
 exclusivity: |-
   『落ちたことの見回り』とは別の、常駐サーバーの中の 1 本の `daemon` のスレッドで、ワークスペースを順に見回る。
   画面の確認から到達の確認までは、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で行い、鍵を取った後に、取り込んでいない送信・`session.json`・`input-watch.json` を参照し直す。
@@ -319,6 +321,7 @@ flows:
       <!-- /map -->
     expected:
       - '`responding` が偽になった後に、通知を 1 回だけ受けている'
+      - '`responding` が偽になると同時に、`response.json` の `current_work` が `null` になる'
     test: test_normal_when_end_hook_lost
   - name: 正常系（割り込みで止めた）
     summary: 届いた通知の応答を利用者が止めた後は、会話の ID が変わっても、新規の送信まで入力しない

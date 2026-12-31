@@ -159,6 +159,7 @@ if TYPE_CHECKING:
     from mindstella.features.claude_md.claude_md import ClaudeMdFile
     from mindstella.integrations import notify
     from mindstella.shared.record_types import Item, Settings, TranscriptionSettings
+    from mindstella.shared.state import SessionState
 
 logger = logging.getLogger("serve")
 
@@ -249,6 +250,9 @@ _RECORDS_PATH = "/api/records"
 _EVENTS_PATH = "/api/events"
 # 画面の MindStella のセッションの状態と、画面からの再起動
 SESSION_PATH = "/api/session"
+
+# 使用中のアカウントの利用枠のパス
+SESSION_USAGE_PATH = "/api/session/usage"
 # 適用されている CLAUDE.md の一覧の読み取り（後ろに `/{id}` を続けると本文の読み取り）
 CLAUDE_MD_PATH = "/api/claude-md"
 # 外部の資料の直コミットの可否の読み取りのパスの、資料の ID の前と後ろ
@@ -444,14 +448,18 @@ class Revision:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SessionAccess:
-    """画面からの MindStella のセッションの操作。配信は『セッションの管理』を import せず、この 3 つだけを呼ぶ。"""
+    """画面からの MindStella のセッションの操作。配信は『セッションの管理』を import せず、ここにある関数のみを呼ぶ。"""
 
-    # ワークスペースの ID から、画面の MindStella のセッションの状態の応答を返却する
-    status: Callable[[str], dict[str, object]]
+    # ワークスペースの ID とフォルダから、画面の MindStella のセッションの状態の応答を返却する
+    status: Callable[[str, Path], dict[str, object]]
     # ワークスペースの ID・切り替え先のアカウント・会話を引き継ぐかから、契機 api で再起動を依頼してステータスコードと応答を返却する（ApiError を送出する）
     restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, object]]]
     # ワークスペースの ID から、開き直して `{id, reopened, closed}` を返却する（ApiError を送出する）
     reopen: Callable[[str], dict[str, object]]
+    # ワークスペースの ID から、使用中のアカウントの利用枠の応答を返却する（ApiError を送出する。None なら利用枠は全て null）
+    usage: Callable[[str], dict[str, object]] | None = None
+    # セッションの記録とワークスペースのフォルダから、状態のフォルダの書き換えでは分からない変化のマーカーを返却する（None なら通知の契機に加えない）
+    mark: Callable[[SessionState | None, Path], str] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -957,6 +965,8 @@ class PreviewEndpoint:
             return await self._stream(request, context)
         if path == SESSION_PATH:
             return await _call(lambda: session_response(context))
+        if path == SESSION_USAGE_PATH:
+            return await _call(lambda: session_usage_response(context))
         if path == CLAUDE_MD_PATH:
             return await _call(lambda: claude_md_list_response(context))
         if path.startswith(f"{CLAUDE_MD_PATH}/"):
@@ -1485,12 +1495,35 @@ def session_response(context: ServeContext) -> Response:
             "account": None,
             "specified_account": None,
             "closed": False,
+            "background_tasks": [],
+            "session_crons": [],
+            "unidentified": False,
+            "activity": "stopped",
+            "balancer_account": None,
+            "context": None,
+            "model": None,
+            "current_work": None,
+            "tmux": None,
         }
     else:
         try:
-            body = context.sessions.status(context.workspace_id)
+            body = context.sessions.status(context.workspace_id, context.root)
         except ApiError as error:
             return problem_response(error.status, error.detail)
+    return Response(
+        status=HTTPStatus.OK,
+        content_type=_JSON_TYPE,
+        body=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+    )
+
+
+def session_usage_response(context: ServeContext) -> Response:
+    """使用中のアカウントの利用枠を返却する。操作が無ければ、どちらも null を返却する。"""
+    usage = None if context.sessions is None else context.sessions.usage
+    try:
+        body = {"five_hour": None, "seven_day": None} if usage is None else usage(context.workspace_id)
+    except ApiError as error:
+        return problem_response(error.status, error.detail)
     return Response(
         status=HTTPStatus.OK,
         content_type=_JSON_TYPE,
@@ -1634,16 +1667,42 @@ def _stage_problem(error: ApiError) -> Response:
 
 
 def _session_signature(context: ServeContext) -> Callable[[], str] | None:
-    """`session.json`・`response.json`・`input-watch.json` の更新日時と大きさに開き直しの回数をつないだマーカーを返却する関数を作る。状態のフォルダが無ければ None。"""
+    """`session.json`・`response.json`・`input-watch.json` の更新日時と大きさに、開き直しの回数とセッションの情報のマーカーをつないだマーカーを返却する関数を作る。状態のフォルダが無ければ None。"""
     if context.state_root is None:
         return None
     folder = state.workspace_dir(context.state_root, context.workspace_id)
+    session_mark = None if context.sessions is None else context.sessions.mark
     paths = [folder / name for name in (state.SESSION_FILE, state.RESPONSE_FILE, state.INPUT_WATCH_FILE)]
 
+    state_root = context.state_root
+    # 最後に参照できたセッションの記録と、参照した時点の `session.json` のマーカー
+    current: SessionState | None = None
+    read_mark: str | None = None
+
+    def _read_current(mark: str) -> SessionState | None:
+        """セッションの記録を返却する。`session.json` が変わった場合のみ参照し直し、参照できなければ前回の値のままにする。"""
+        nonlocal current, read_mark
+        if mark == read_mark:
+            return current
+        read_mark = mark
+        try:
+            current = state.read_session(state_root, context.workspace_id)
+        except (KeyError, OSError, TypeError, ValueError) as error:
+            # 記録が壊れているか、参照できない: 送出すると接続中の書き換えの通知が全て止まるため、記録して続ける
+            logger.warning(
+                "mindstella.serve.session_unreadable workspace=%s reason=%r",
+                context.workspace_id,
+                error,
+                extra={"workspace": context.workspace_id, "reason": repr(error)},
+            )
+        return current
+
     def _signature() -> str:
-        """状態のバーが参照するファイルのマーカー。"""
-        marks = "|".join(_file_mark(path) for path in paths)
-        return f"{marks}|reopen:{context.session_revision.current()}"
+        """状態のバーとセッションの情報が参照する値のマーカー。"""
+        file_marks = [_file_mark(path) for path in paths]
+        marks = "|".join(file_marks)
+        info = "" if session_mark is None else session_mark(_read_current(file_marks[0]), context.root)
+        return f"{marks}|reopen:{context.session_revision.current()}|info:{info}"
 
     return _signature
 
