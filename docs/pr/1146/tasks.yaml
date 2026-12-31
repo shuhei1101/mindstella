@@ -77,7 +77,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T12:10:05.139282+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:18:07.035160+00:00'
   - process: ドキュメント修正
     status: todo
     note: モックの目次・files.yml・設定の範囲の指定。236 件の扱いは、ユーザーの回答の後に着手する
