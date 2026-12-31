@@ -164,7 +164,9 @@ docs:
   - page: plugins/mindstella/files.yml
     new: false
     change: 追加・削除するファイルの行を更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T08:22:40.263212+00:00'
   - page: tests/files.yml
     new: false
     change: 追加・削除するテストの行を更新する
@@ -172,7 +174,9 @@ docs:
   - page: frontend/files.yml
     new: false
     change: 削除する書体の候補のストーリーとスタイルシートの行を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T08:22:40.263212+00:00'
   - page: docs/library/LIB-489-12.yaml
     new: false
     change: MCP のクライアントに接続の上限を指定した場合の測定を記録する
