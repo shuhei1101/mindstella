@@ -67,11 +67,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T10:17:22.016390+00:00'
   - process: 部品設計
-    status: todo
+    status: done
     note: 差分のミニマップのスクロール領域と、モックへの参照の変更
+    updated_by: planner
+    updated_at: '2026-12-31T12:10:05.139282+00:00'
   - process: 画面設計
-    status: todo
+    status: done
     note: モックへの参照の変更と、CLAUDE.md のペイン・詳細パネルの記載の確認
+    updated_by: planner
+    updated_at: '2026-12-31T12:10:05.139282+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
