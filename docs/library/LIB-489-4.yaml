@@ -453,3 +453,4 @@ tags:
   - name: topic:会話ログ
   - name: topic:設定
   - name: action:起動
+  - name: topic:ステータスライン
