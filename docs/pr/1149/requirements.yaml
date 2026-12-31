@@ -97,6 +97,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-31T16:56:09.347917+00:00'
+  - page: docs/guide/動作環境.mark.md
+    change: コンテキストの割合の表示に必要な Claude Code のバージョンを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T17:00:37.454874+00:00'
 scope_out:
   - item: 常駐サーバーの機能のフォルダ同士の、直接の依存の解消
     reason: 目的が異なり、並列不可の行のため。同じ `features/sessions` を変更するため、後に入る側が先の側に合わせる
