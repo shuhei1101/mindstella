@@ -4485,7 +4485,7 @@ flows:
       - 画面の外枠の `scrollTop` が 0 で、`scrollHeight` が `clientHeight` 以下
       - 見出し「付録」が、見出しの上の余白のみを空けて、本文の区画の上端に出る
       - トップバーが画面の上端にある
-      - 右側の目次の位置が、移動の前と変わらない
+      - 右側の目次のボタンが、本文の区画の上端に留まる
     test: test_normal_when_heading_moved_keeps_shell
   - name: 正常系（全画面で見出しへ移動してもモーダルを広げない）
     summary: コードブロックを含む長い本文を詳細の全画面で開いて見出しへ移動すると、本文の区画のみをスクロールする
@@ -4523,7 +4523,7 @@ flows:
         description: コードブロックを画面の高さの数倍まで並べた、直下の CLAUDE.local.md を持つワークスペース
         notes: CLAUDE.md のペインは、幅 1,440px・高さ 900px で開く
       - name: 項目の追加のパネル
-        description: タグを 45 件入力し、幅 1,440px・高さ 600px で確認する
+        description: 1 行に 1 件ずつ並ぶ長さの名前のタグを 45 件入力し、幅 1,440px・高さ 600px で確認する
     flow: |-
       <!-- map -->
 
