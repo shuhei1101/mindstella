@@ -36,6 +36,7 @@ flows:
       - どのツールも `session` を任意の引数に持ち、`server_status`・`server_stop` 以外のどのツールも `workspace` を要る引数に持つ
       - 全てのツールが注釈を持ち、`readOnlyHint` が、ツールのインターフェース定義の `read_only` と一致する
       - '`read_only` が偽のツールの `destructiveHint` が、インターフェース定義の `destructive` と一致する'
+      - 全てのツールの `title` が、ツールのインターフェース定義の `title` と一致する
     test: test_normal
   - name: 正常系（ツールのエラー）
     summary: ワークスペースが無いフォルダを渡すと、ツールのエラーで返してサーバーは動き続ける
@@ -478,6 +479,10 @@ response:
     type: ToolAnnotations
     description: ツールごとの `readOnlyHint` と、`readOnlyHint` が偽のツールの `destructiveHint`
     constraints: 値は、制約「ツールの注釈」のとおり、ツールのインターフェース定義の `read_only`・`destructive` と一致させる
+  - name: ツールのタイトル
+    type: str
+    description: ツールごとの `title`（日本語の名前）
+    constraints: 値は、制約「ツールのタイトル」のとおり、ツールのインターフェース定義の `title` と一致させる
 exceptions:
   - name: PortInUseError
     condition: |-
@@ -644,6 +649,10 @@ constraints:
 
       MCP の仕様の `destructiveHint` の既定は真のため、偽の場合も値を登録する。
       `docs/` は配布物に含まれないため、サーバーは設計書を参照せず、値をコードに持つ
+  - item: ツールのタイトル
+    constraint: |-
+      ツールの `title` は、ツールのインターフェース定義の `title` と同じ値にする。
+      説明文のファイルのスキーマはツールの `title` を持たないため、値は注釈と同じくコードに持つ
 refs:
   - to: LIB-489-12
     type: references
