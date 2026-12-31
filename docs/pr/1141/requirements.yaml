@@ -92,7 +92,9 @@ docs:
   - page: docs/layout/LAY-1131-1.yaml
     new: false
     change: MCP サーバーの設計書・MCP の説明文のフォルダと、エージェントフローのスキーマの変更を反映する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:47:43.032000+00:00'
   - page: docs/mcp-server/MCP-1141-1.yaml
     new: true
     change: MCP サーバー mindstella の設計書を新規作成する
@@ -209,6 +211,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-31T07:33:52.429009+00:00'
+  - page: docs/library/LIB-1141-1.yaml
+    change: MCP のクライアントに引き渡す HTTP のクライアント httpx2 の設計書を新規作成する
+    status: done
+    new: true
+    updated_by: planner
+    updated_at: '2026-12-31T07:47:46.793559+00:00'
 scope_out:
   - item: 文字起こしのサービスの応答の上限（90 秒）の変更
     reason: 公開仕様の 66 秒から導いた値で、応答に時間のかかる音声の依頼を打ち切らないために維持する
