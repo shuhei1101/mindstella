@@ -64,8 +64,8 @@ DOC_SETTINGS = REPO_ROOT / "project-index.yaml"
 # ファイルの先頭のコメントが示す、MCP サーバーの設計書の ID とサーバーの名前の対応
 SERVER_COMMENT = re.compile(r"(MCP-\d+-\d+)# は MCP サーバー ([a-z-]+)")
 
-# 工程を指す参照（`{エージェントフローの ID}#steps[{工程の名前}]`）
-STEP_REFERENCE = re.compile(r"(?P<flow>[^#]+)#steps\[(?P<step>.+)\]")
+# エージェントフローへの参照（全体は `{ID}#`、工程は `{ID}#steps[{工程の名前}]`）
+FLOW_REFERENCE = re.compile(r"(?P<flow>[^#]+)#(?:steps\[(?P<step>.+)\])?")
 
 # 同梱するスキーマのコピー元のタグと、タグの時点のファイルの内容のハッシュ（`git rev-parse {タグ}:schemas/design/{ファイル}`）
 SCHEMA_REF = "design-schemas/v17.0.0"
@@ -270,11 +270,12 @@ def test_normal_when_calls_exist(agent_flow_world: AgentFlowWorld) -> None:
         missing = [call for call in by_type["mcp"] if call["tool"] not in tools[names[as_str(call["server"]).removesuffix("#")]]]
         assert missing == [], path.name
         assert {call["tool"] for call in by_type["mcp"]} & REMOVED_TOOLS == set()
-        # 工程: 同梱したエージェントフローの工程の名前を指す
+        # エージェントフロー: 同梱したものを指し、工程を指す場合はその名前がある
         for call in by_type["flow"]:
-            reference = STEP_REFERENCE.fullmatch(as_str(call["flow"]))
+            reference = FLOW_REFERENCE.fullmatch(as_str(call["flow"]))
             assert reference is not None, call
-            assert reference["step"] in steps[reference["flow"]], call
+            assert reference["flow"] in steps, call
+            assert reference["step"] is None or reference["step"] in steps[reference["flow"]], call
         # 先頭のコメント: 出現する ID とサーバーの名前の対応を持ち、参照した本文にも含まれる
         comment = path.read_text(encoding="utf-8").splitlines()[0]
         assert comment.startswith("#"), path.name

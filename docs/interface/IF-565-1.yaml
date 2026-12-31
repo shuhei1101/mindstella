@@ -206,7 +206,7 @@ flows:
       <!-- /map -->
     expected:
       - どの `calls[].tool` も、`server` の設計書が指す MCP のツールの一覧にある
-      - どの `calls[].flow` も、同梱したエージェントフローと、その工程の名前を指す
+      - どの `calls[].flow` も、同梱したエージェントフローを指し、工程を指す場合はその工程の名前がある
       - どのファイルも、`calls[].server` に出現する ID と、その設計書の `server` の対応を、先頭のコメントに持つ
       - '`search_docs` で参照した本文に、そのコメントが含まれる'
       - 削除したツール（`next`・`goal`・`write_release`・`clear_release`・`status`・`migrate`）を指す工程が無い
