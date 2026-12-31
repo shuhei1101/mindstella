@@ -53,7 +53,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T11:51:45.544338+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:03:41.913339+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: skipped
     reason: エージェントフローと LLM の呼び出しは変わらない。#663 は束から除外された
