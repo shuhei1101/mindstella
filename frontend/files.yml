@@ -2207,6 +2207,15 @@ files:
   description: 描いた Markdown の本文の見せ方（セクションの折りたたみ・Alert の見出し）。描いた Markdown の本文の見せ方を変更するときに参照する。
   tags:
   - tool:react
+- path: src/shared/core/font-load.test.ts
+  name: 書体の適用の通知の単体テスト
+  description: 書体の適用の通知の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - topic:書体
+  related:
+  - to: frontend/src/shared/core/font-load.ts
+    type: tests
 - path: src/shared/core/font-load.ts
   name: 書体の適用の通知
   description: Web フォントが適用されるたびに、大きさ・位置を測る処理へ通知する。書体の適用の検出を変更する際に参照する。

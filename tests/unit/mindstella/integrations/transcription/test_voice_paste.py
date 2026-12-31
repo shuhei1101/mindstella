@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+import port_helpers
+from mindstella.integrations.local_service import ConnectTimeoutError
 from mindstella.integrations.transcription.transcriber import (
     TranscriberStoppedError,
     TranscriberUnsupportedError,
@@ -99,6 +101,16 @@ def _refused() -> urllib.error.URLError:
     return urllib.error.URLError(ConnectionRefusedError())
 
 
+def _connect_timed_out() -> urllib.error.URLError:
+    """接続の上限を超えたときの例外を作る。"""
+    return urllib.error.URLError(ConnectTimeoutError())
+
+
+# 接続の上限と応答の上限の、時間切れの理由の設定のキー
+CONNECT_KEY = "local_service.connect.timeout_sec"
+RESPONSE_KEY = "transcriber.request.timeout_sec"
+
+
 def _make(
     opener: _FakeOpener, sleeps: list[float] | None = None, clock: Callable[[], float] | None = None
 ) -> VoicePasteTranscriber:
@@ -146,6 +158,34 @@ def test_presets_when_unavailable(outcome: tuple[int, object] | BaseException, e
         target.presets()
 
 
+@pytest.mark.parametrize(
+    ("outcome", "key"),
+    [
+        pytest.param(_connect_timed_out(), CONNECT_KEY, id="connect"),
+        pytest.param(TimeoutError(), RESPONSE_KEY, id="response"),
+    ],
+)
+def test_presets_when_timed_out(outcome: BaseException, key: str) -> None:
+    """時間切れの理由に、超えた上限の設定のキーを含める（異常系）。"""
+    # 準備
+    target = _make(_FakeOpener(outcome))
+    # 実行・検証
+    with pytest.raises(TranscriberStoppedError, match=key):
+        target.presets()
+
+
+def test_presets_when_not_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
+    """既定の送信は、接続が受理されなければ接続の上限で打ち切る（異常系）。"""
+    # 準備
+    set_waits(monkeypatch, {"local_service.connect": 0.2, "transcriber.request": 60.0})
+    # 実行・検証
+    with (
+        port_helpers.unaccepted_port() as port,
+        pytest.raises(TranscriberStoppedError, match=CONNECT_KEY),
+    ):
+        VoicePasteTranscriber(base_url=f"http://127.0.0.1:{port}").presets()
+
+
 def test_transcribe() -> None:
     """依頼して終わるまで待ち、作成した文字を返却する（正常系）。"""
     # 準備
@@ -187,12 +227,13 @@ def test_transcribe_when_no_preset() -> None:
     assert b'name="glossary_preset"' not in body
 
 
-def test_transcribe_when_poll_timed_out() -> None:
+@pytest.mark.parametrize(
+    "outcome", [pytest.param(TimeoutError(), id="response"), pytest.param(_connect_timed_out(), id="connect")]
+)
+def test_transcribe_when_poll_timed_out(outcome: BaseException) -> None:
     """待つ間の 1 回の打ち切りでは待ちを続ける（正常系）。"""
     # 準備
-    opener = _FakeOpener(
-        (202, {"job_id": "j1"}), TimeoutError(), (200, {"state": "done", "text": "x"})
-    )
+    opener = _FakeOpener((202, {"job_id": "j1"}), outcome, (200, {"state": "done", "text": "x"}))
     target = _make(opener)
     # 実行
     result = target.transcribe(AUDIO, "audio/webm", preset=None)
@@ -236,6 +277,25 @@ def test_transcribe_when_rejected(
     # 実行・検証
     with pytest.raises(error, match=message):
         target.transcribe(AUDIO, "audio/webm", preset=None)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "key"),
+    [
+        pytest.param(_connect_timed_out(), CONNECT_KEY, id="connect"),
+        pytest.param(TimeoutError(), RESPONSE_KEY, id="response"),
+    ],
+)
+def test_transcribe_when_submit_timed_out(
+    outcome: BaseException, key: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """依頼の時間切れの記録と理由に、超えた上限の設定のキーを含める（異常系）。"""
+    # 準備
+    target = _make(_FakeOpener(outcome))
+    # 実行・検証
+    with pytest.raises(TranscriberStoppedError, match=key):
+        target.transcribe(AUDIO, "audio/webm", preset=None)
+    assert key in caplog.text
 
 
 def test_transcribe_when_stalled() -> None:

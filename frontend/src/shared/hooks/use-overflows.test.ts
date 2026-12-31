@@ -1,7 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { watchFonts } from "@/shared/core/font-load";
 import { useOverflows, type OverflowAxis } from "@/shared/hooks/use-overflows";
+
+vi.mock("@/shared/core/font-load", () => ({ watchFonts: vi.fn(() => () => undefined) }));
 
 /** 大きさを差し替えた要素 */
 const boxOf = (size: { scrollWidth?: number; clientWidth?: number; scrollHeight?: number; clientHeight?: number }): HTMLElement => {
@@ -74,5 +77,28 @@ describe("useOverflows", () => {
     expect([before, afterResize]).toEqual([false, true]);
     expect(result.current).toBe(true);
     expect(observer.count()).toBe(observers);
+  });
+
+  // 要素の大きさが変わらなくても、書体が適用されたら測り直し、外れたら監視を終える（正常系）
+  test("use_overflows_when_fonts_applied", () => {
+    // 準備
+    stubResizeObserver();
+    const stop = vi.fn();
+    vi.mocked(watchFonts).mockClear().mockReturnValue(stop);
+    let scrollWidth = 400;
+    const element = document.createElement("div");
+    Object.defineProperty(element, "scrollWidth", { configurable: true, get: () => scrollWidth });
+    Object.defineProperty(element, "clientWidth", { configurable: true, get: () => 400 });
+    const box = { current: element };
+    const { result, unmount } = renderHook(() => useOverflows({ box, axis: "inline", open: false }));
+    const before = result.current;
+    // 実行: 書体の適用で文字の幅だけが伸びる
+    scrollWidth = 460;
+    act(() => { vi.mocked(watchFonts).mock.calls[0]?.[0](); });
+    const applied = result.current;
+    unmount();
+    // 検証
+    expect([before, applied]).toEqual([false, true]);
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });

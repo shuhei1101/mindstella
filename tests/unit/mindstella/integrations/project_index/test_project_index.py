@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, override
@@ -13,6 +14,7 @@ import pytest
 import yaml
 from mcp.types import CallToolResult, TextContent
 
+import port_helpers
 from fakes import fake_like, ignoring_args
 from json_values import as_dict
 from mindstella.integrations.project_index import project_index
@@ -21,6 +23,7 @@ from mindstella.integrations.project_index.project_index import (
     ProjectIndexError,
     ProjectIndexUnreachableError,
 )
+from wait_helpers import set_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -649,6 +652,27 @@ def test_call_tool_when_unreachable() -> None:
     with pytest.raises(ProjectIndexError, match="つながりません") as raised:
         project_index._call_tool(port, "write_docs", {"source": "x", "operations": []})
     assert raised.value.status is None
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        pytest.param(project_index.get_settings, id="request"),
+        pytest.param(lambda port: project_index._call_tool(port, "write_docs", {}), id="call_tool"),
+    ],
+)
+def test_request_when_not_accepted(call: Callable[[int], object], monkeypatch: pytest.MonkeyPatch) -> None:
+    """接続が受理されなければ、応答の上限まで待たずに、接続の上限の設定のキーを理由に含める（異常系）。"""
+    # 準備
+    set_waits(monkeypatch, {"local_service.connect": 0.2, "project_index.request": 25.0})
+    started = time.monotonic()
+    # 実行・検証
+    with (
+        port_helpers.unaccepted_port() as port,
+        pytest.raises(ProjectIndexError, match=r"local_service\.connect\.timeout_sec"),
+    ):
+        call(port)
+    assert time.monotonic() - started < 10
 
 
 def test_get_doc(fake_pi: Callable[..., FakeProjectIndex]) -> None:

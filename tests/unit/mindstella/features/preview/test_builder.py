@@ -8,6 +8,7 @@ import re
 import socket
 import threading
 from collections import Counter
+from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, cast, override
 
 import pytest
@@ -39,9 +40,11 @@ from workspace_fixtures import ADOPTED_OPTIONS, DEFAULT_TIMESTAMP, RECORD_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from pathlib import Path
 
     from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+
+# リポジトリの直下（tests/unit/mindstella/features/preview の 5 つ上）
+REPO_ROOT = Path(__file__).resolve().parents[5]
 
 # 書き出した日時
 BUILT_AT = "2026-10-02T08:00:00+00:00"
@@ -1090,6 +1093,17 @@ def _assemble_responses(scripts: list[Script]) -> dict[str, bytes]:
     responses = make_responses(scripts, mdmark=MODULE, mdmark_ref=MDMARK_VERSION)
     responses[mdmark_url("T.txt", MDMARK_VERSION)] = "束ねた本文 m".encode()
     return responses
+
+
+def test_font_link() -> None:
+    """画面の HTML から、Google Fonts の link 要素を全て除外できる（正常系）。"""
+    # 準備
+    source = (REPO_ROOT / "frontend/index.html").read_text(encoding="utf-8")
+    # 実行
+    result = builder.FONT_LINK.sub("", source)
+    # 検証
+    assert "fonts.googleapis.com" in source
+    assert "fonts.g" not in result
 
 
 def test_assemble_export_html(tmp_path: Path) -> None:

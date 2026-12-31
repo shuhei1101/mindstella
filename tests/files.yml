@@ -3309,6 +3309,24 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
+- path: unit/mindstella/integrations/test_local_service.py
+  name: 端末内のサービスへの接続の単体テスト
+  description: local_service.py（端末内のサービスへの接続の上限の適用と、失敗の理由）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/integrations/local_service.py
+    type: tests
+- path: unit/mindstella/server/test_mcp_prompts.py
+  name: MCP サーバーの説明文の読み込みの単体テスト
+  description: mcp_prompts.py（MCP サーバーの説明文の読み込みと、説明を付けたツールの作成）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/server/mcp_prompts.py
+    type: tests
 - path: unit/mindstella/integrations/transcription/test_voice_paste.py
   name: voice-paste の文字起こしの単体テスト
   description: voice_paste.py（文字起こしのインターフェースの voice-paste の実装）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

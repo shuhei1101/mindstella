@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { DiffMinimap } from "@/shared/components/diff-minimap";
+import { watchFonts } from "@/shared/core/font-load";
+
+vi.mock("@/shared/core/font-load", () => ({ watchFonts: vi.fn(() => () => undefined) }));
 
 /** 通知を手で発生させる ResizeObserver。作った全ての監視の関数を持つ */
 const resizeCallbacks: (() => void)[] = [];
@@ -93,6 +96,34 @@ describe("DiffMinimap", () => {
     // 検証
     expect(region.scrollTop).toBe(300);
     expect(onBodyScroll).not.toHaveBeenCalled();
+  });
+});
+
+describe("DiffMinimap fonts", () => {
+  // 書体の適用で本文の高さが変わったら、マーカーの位置を計算し直す（正常系）
+  test("diff_minimap_when_fonts_applied", async () => {
+    // 準備
+    let top = 100;
+    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return (this.matches(".df-kv") ? { top, bottom: top + 20, height: 20 } : { top: 0, bottom: 400, height: 400 }) as DOMRect;
+    });
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+    onTestFinished(() => { vi.restoreAllMocks(); });
+    vi.mocked(watchFonts).mockClear();
+    const { container } = render(<DiffMinimap shown><div className="df-kv">値</div></DiffMinimap>);
+    await nextFrame();
+    const markStyle = (): string | null | undefined => container.querySelector(".df-map-m")?.getAttribute("style");
+    const before = markStyle();
+    // 実行
+    top = 500;
+    act(() => { vi.mocked(watchFonts).mock.calls[0]?.[0](); });
+    await nextFrame();
+    // 検証
+    expect(before).toBeTruthy();
+    expect(markStyle()).toBeTruthy();
+    expect(markStyle()).not.toBe(before);
   });
 });
 

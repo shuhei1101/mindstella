@@ -57,6 +57,7 @@ def test_resolve_when_overridden() -> None:
         pytest.param("tmux.command", True, id="bool"),
         pytest.param("tmux.command", float("nan"), id="nan"),
         pytest.param("mdmark.version_wait", 0.9, id="own_minimum"),
+        pytest.param("local_service.connect", 0.9, id="connect_minimum"),
         pytest.param("claude_input.stall", 59, id="below_inner"),
         pytest.param("hook.resume", 380, id="hook_total"),
     ],
@@ -66,6 +67,14 @@ def test_resolve_when_invalid(name: str, value: object) -> None:
     # 実行・検証
     with pytest.raises(WaitLimitError, match=f"{name}.timeout_sec"):
         wait_limits.resolve({name: value})
+
+
+def test_resolve_when_own_minimum() -> None:
+    """接続の上限は、共通の最小の秒数より短い値を受け付ける（正常系）。"""
+    # 実行
+    result = wait_limits.resolve({"local_service.connect": 1})
+    # 検証
+    assert result["local_service.connect"] == 1.0
 
 
 def test_configure(monkeypatch: pytest.MonkeyPatch) -> None:

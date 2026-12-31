@@ -7,6 +7,7 @@ import { describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
+import { watchFonts } from "@/shared/core/font-load";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { invalidatePreview } from "@/shared/hooks/preview-queries";
 import { writePrefs, type DetailTab } from "@/shared/stores/prefs-store";
@@ -21,6 +22,7 @@ import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter, renderRoute } from "@/testing/render";
 
+vi.mock("@/shared/core/font-load", () => ({ watchFonts: vi.fn(() => () => undefined) }));
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
 const decision = {
@@ -122,6 +124,30 @@ describe("DetailPanel", () => {
     // 検証
     await waitFor(() => { expect(body?.scrollTop).toBe(80); });
     sessionStorage.clear();
+  });
+
+  // 書体の適用で本文のタイトルがスクロールの外に出たら、見出しにタイトルを出す（正常系）
+  test("detail_panel_when_fonts_applied", async () => {
+    // 準備
+    stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
+    let bottom = 60;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { top: this.matches(".panel-body") ? 40 : 0, bottom, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 } as DOMRect;
+    });
+    onTestFinished(() => { vi.restoreAllMocks(); });
+    vi.mocked(watchFonts).mockClear();
+    renderRoute("/?tab=decisions&id=D-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    const title = await waitFor(() => {
+      const found = panel.querySelector<HTMLElement>('[title="D-1の題"][data-hidden]');
+      expect(found).not.toBeNull();
+      return found;
+    });
+    // 実行
+    bottom = 20;
+    act(() => { vi.mocked(watchFonts).mock.calls.forEach(([onApplied]) => { onApplied(); }); });
+    // 検証
+    expect(title).not.toHaveAttribute("data-hidden");
   });
 
   // ワークスペースごとのキーに残した幅で開く（正常系）

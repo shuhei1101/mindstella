@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TERM_TIP_ID } from "@/shared/core/body-links";
 import { focusReturned } from "@/shared/core/focus-targets";
+import { watchFonts } from "@/shared/core/font-load";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { applyHighlight, attachTermTips, hasOpenTip, hideTermTip, scrollToHeading, type TermTipSources } from "@/shared/core/term-tips";
+
+vi.mock("@/shared/core/font-load", () => ({ watchFonts: vi.fn(() => () => undefined) }));
 
 /** 検討事項 D-3 と用語 G-1 だけを持つ記録 */
 const DATA = {
@@ -500,6 +503,45 @@ describe("hasOpenTip", () => {
     if (close) hideTermTip(true);
     // 実行・検証
     expect(hasOpenTip(inside ? root : other)).toBe(expected);
+  });
+});
+
+describe("attachTermTips fonts", () => {
+  afterEach(() => {
+    hideTermTip(true);
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  // 開いている間に書体が適用されたらマーカーの位置に合わせ直し、閉じた後は動かさずに監視を終える（正常系）
+  test("term_tips_when_fonts_applied", () => {
+    // 準備
+    const stop = vi.fn();
+    vi.mocked(watchFonts).mockClear().mockReturnValue(stop);
+    const matches = Element.prototype.matches;
+    let open = true;
+    // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で呼ぶ
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+      return selector === ":popover-open" ? open : matches.call(this, selector);
+    });
+    const { idref } = setUp();
+    let left = 40;
+    vi.spyOn(idref, "getBoundingClientRect").mockImplementation(() => ({ left, top: 300, bottom: 320 }) as DOMRect);
+    idref.dispatchEvent(new Event("mouseover", { bubbles: true }));
+    const tip = document.getElementById(TERM_TIP_ID);
+    const applied = vi.mocked(watchFonts).mock.calls[0]?.[0];
+    // 実行
+    applied?.();
+    const before = tip?.style.left;
+    left = 90;
+    applied?.();
+    const moved = tip?.style.left;
+    open = false;
+    left = 200;
+    applied?.();
+    // 検証
+    expect([before, moved, tip?.style.left]).toEqual(["40px", "90px", "90px"]);
+    expect(stop).toHaveBeenCalled();
   });
 });
 
