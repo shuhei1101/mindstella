@@ -73,7 +73,8 @@ export const useSessionInfo = ({ offline }: { offline: boolean }): TopbarSession
     const timer = setInterval(() => { setNow(new Date()); }, CLOCK_INTERVAL_MS);
     return () => { clearInterval(timer); };
   }, [open]);
-  if (session.isPending) return undefined;
+  // 失敗した後に取得し直す間は isPending に戻るため、応答か失敗が 1 回でも出たかで判定する
+  if (!session.isFetched) return undefined;
   const usageState: SessionUsageState = usage.isError ? null : (usage.data ?? (usage.isPending ? "loading" : null));
   return {
     ...toSessionInfo({ response, usage: usageState, unavailable: offline || session.isError }),
