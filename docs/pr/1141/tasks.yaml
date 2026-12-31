@@ -53,7 +53,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T07:00:17.837429+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:16:38.469439+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: todo
   - process: 精度評価設計
