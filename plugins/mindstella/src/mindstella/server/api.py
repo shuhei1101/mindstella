@@ -12,19 +12,19 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-import mcp_reconnect
-import sessions
-import startup
-import workspaces
-from errors import ApiError
-from store import is_dict
+from mindstella.features import workspaces
+from mindstella.features.claude_input import mcp_reconnect
+from mindstella.features.sessions import sessions
+from mindstella.server import startup
+from mindstella.shared.errors import ApiError
+from mindstella.shared.store import is_dict
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from starlette.requests import Request
 
-    from server_context import ResidentContext
+    from mindstella.shared.server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.api")
 

@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
-from home_settings import home_settings_path
-from kinds import records_root
+from mindstella.shared.home_settings import home_settings_path
+from mindstella.shared.kinds import records_root
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

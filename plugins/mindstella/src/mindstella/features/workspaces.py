@@ -11,18 +11,23 @@ from typing import TYPE_CHECKING, cast
 
 import yaml
 
-import change_detection
-import commands
-import history
-import migrator
-import project_index
-import read_point
-import sessions
-import settings_update
-import state
-import threads
-import workspace_rule
-from errors import (
+from mindstella.features.change_detection import change_detection
+from mindstella.features.history import history, read_point
+from mindstella.features.migration import migrator
+from mindstella.features.migration.migration_ops import describe_step
+from mindstella.features.records import settings_update
+from mindstella.features.sessions import sessions
+from mindstella.features.threads import threads
+from mindstella.features.tools import commands
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.project_index.project_index import (
+    ProjectIndexError,
+    find_source_row,
+    is_closed,
+    workspace_folder,
+)
+from mindstella.shared import state, workspace_rule
+from mindstella.shared.errors import (
     ApiError,
     MindmapError,
     RootFolderExistsError,
@@ -31,19 +36,25 @@ from errors import (
     StepFailedError,
     WorkspaceNewerError,
 )
-from kinds import LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
-from migration_ops import describe_step
-from project_index import ProjectIndexError, find_source_row, is_closed, workspace_folder
-from readme import PLUGIN_DIR, README_FILE
-from record_types import FlowSource, Settings
-from state import LaunchOptions
-from store import as_dict, as_str, is_dict, is_list, load_workspace, workspace_lock
-from workspace_id import recorded_id, workspace_id_of
+from mindstella.shared.kinds import LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.readme import README_FILE
+from mindstella.shared.record_types import FlowSource, Settings
+from mindstella.shared.state import LaunchOptions
+from mindstella.shared.store import (
+    as_dict,
+    as_str,
+    is_dict,
+    is_list,
+    load_workspace,
+    workspace_lock,
+)
+from mindstella.shared.workspace_id import recorded_id, workspace_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from server_context import ResidentContext
+    from mindstella.shared.server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.workspaces")
 
@@ -51,7 +62,7 @@ logger = logging.getLogger("mindstella.workspaces")
 AGENT_FLOWS_SOURCE = "mindstella-agent-flows"
 
 # エージェントフローの配信元の設定（プラグインのフォルダから）
-AGENT_FLOWS_CONFIG = Path("agent-flows") / "project-index.yaml"
+AGENT_FLOWS_CONFIG = Path("content") / "agent-flows" / "project-index.yaml"
 
 # 配信元の行の config（記録を配信元として配る設定）のファイル名
 SOURCE_CONFIG_FILE = "project-index.yaml"
@@ -259,7 +270,7 @@ def ensure_agent_flows_source(ctx: ResidentContext, allowed_dirs: list[Path]) ->
             ctx.pi_port,
             {
                 "id": AGENT_FLOWS_SOURCE,
-                "config": str(PLUGIN_DIR / AGENT_FLOWS_CONFIG),
+                "config": str(PLUGIN_ROOT / AGENT_FLOWS_CONFIG),
                 "scope": {"read": read},
                 "outside_read": True,
             },

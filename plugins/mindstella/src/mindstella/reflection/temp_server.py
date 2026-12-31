@@ -1,6 +1,6 @@
 """検証・反映作業のスクリプトが、本物のワークスペースと本番のゲートウェイから隔てた一時の常駐サーバーを起動し、終了・例外・シグナルのどれでも止める。
 
-スキル専用の仮想環境の Python で、このファイルのフォルダを `sys.path` に追加してから import する。
+スキル専用の仮想環境の Python で、プラグインのフォルダの `src/` を `sys.path` に追加してから、`from mindstella.reflection import temp_server` で読み込む。
 
     with temp_server.temp_server(Path(tmp) / "mindstella") as server:
         ...  # server.port の常駐サーバーへ送信する
@@ -17,22 +17,21 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-import ensure_server
-import serve
-import server
-import server_log
-import startup
-import wait_limits
+from mindstella.features.preview import serve
+from mindstella.launch import ensure_server
+from mindstella.server import server, server_log, startup
+from mindstella.shared import wait_limits
+from mindstella.shared.plugin_paths import ENTRYPOINTS_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Mapping
+    from pathlib import Path
     from types import FrameType
 
-# 一時の常駐サーバーとして起動する、このファイルと同じフォルダの server.py
-SERVER_SCRIPT = Path(__file__).resolve().parent / "server.py"
+# 一時の常駐サーバーとして起動するスクリプト
+SERVER_SCRIPT = ENTRYPOINTS_DIR / "server.py"
 
 # SIGTERM を送信してから終わるまで待つ秒数。超えたら SIGKILL を送信する
 # （隔てた起動はフックを待たずに終わるため、これを超えるのは止まったときだけ）

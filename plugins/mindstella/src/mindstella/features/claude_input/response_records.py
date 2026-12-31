@@ -10,14 +10,14 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal, cast
 
-import state
-from store import as_dict, as_dicts, as_str, as_str_or_none, is_dict, is_list
+from mindstella.shared import state
+from mindstella.shared.store import as_dict, as_dicts, as_str, as_str_or_none, is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from state import SessionState
+    from mindstella.shared.state import SessionState
 
 # 応答の終わり方（応答の終了・応答の失敗・利用者の割り込み）
 EndType = Literal["stop", "stop_failure", "interrupt"]

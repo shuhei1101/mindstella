@@ -3,7 +3,7 @@
 依存が全て入る前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
 環境変数 `MINDSTELLA_SESSION` が無い通常のセッションでは何もしない。
 使用方法（Claude Code がフックの入力の JSON を標準入力へ引き渡す）:
-python3 session_hook.py {session-start | session-end | prompt-submit | stop | stop-failure | interrupt}
+python3 entrypoints/session_hook.py {session-start | session-end | prompt-submit | stop | stop-failure | interrupt}
 """
 
 from __future__ import annotations
@@ -19,10 +19,11 @@ import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, cast
 
-import wait_limits
-from check_env import default_venv_dir, venv_python_path
-from inject_session import find_claude_process
-from ports import MINDSTELLA_DEFAULT_PORT
+from mindstella.launch.check_env import default_venv_dir, venv_python_path
+from mindstella.shared import wait_limits
+from mindstella.shared.inject_session import find_claude_process
+from mindstella.shared.plugin_paths import ENTRYPOINTS_DIR
+from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -58,7 +59,7 @@ _RESUME_ENV = "MINDSTELLA_HOOK_RESUME_TIMEOUT"
 _PROMPT_ENV = "MINDSTELLA_HOOK_PROMPT_TIMEOUT"
 
 # 再開の状況を取れないときに、決まりと文書の注入文を作るスクリプト（仮想環境の Python で起動する）
-FALLBACK_SCRIPT = Path(__file__).resolve().parent / "resume_fallback.py"
+FALLBACK_SCRIPT = ENTRYPOINTS_DIR / "resume_fallback.py"
 
 # claude-balancer の exec が子プロセスに引き渡す OpenTelemetry の属性の環境変数
 _OTEL_ATTRIBUTES_ENV = "OTEL_RESOURCE_ATTRIBUTES"
@@ -417,7 +418,3 @@ def _read_port(environ: Mapping[str, str]) -> int:
     """送信先のポートを返却する。"""
     value = environ.get("MINDSTELLA_PORT")
     return int(value) if value else MINDSTELLA_DEFAULT_PORT
-
-
-if __name__ == "__main__":
-    sys.exit(main())

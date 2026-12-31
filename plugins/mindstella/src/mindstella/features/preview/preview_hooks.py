@@ -10,10 +10,9 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-import config_defaults
-import notify
-import wait_limits
-from errors import ApiError
+from mindstella.integrations import notify
+from mindstella.shared import config_defaults, wait_limits
+from mindstella.shared.errors import ApiError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import quote, unquote
 
-from files_serve import FILE_SECURITY_HEADERS, FILES_DIR, resolve_file
+from mindstella.shared.files_serve import FILE_SECURITY_HEADERS, FILES_DIR, resolve_file
 
 if TYPE_CHECKING:
     from pathlib import Path

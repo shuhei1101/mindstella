@@ -6,10 +6,10 @@ import json
 import os
 from typing import TYPE_CHECKING, cast
 
-import state
-from errors import ArgumentError, SchemaMismatchError
-from store import as_list, is_dict, remove_files, write_failed, write_temp
-from workspace_id import workspace_id_of
+from mindstella.shared import state
+from mindstella.shared.errors import ArgumentError, SchemaMismatchError
+from mindstella.shared.store import as_list, is_dict, remove_files, write_failed, write_temp
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -89,7 +89,7 @@ def save_turn_point(
 def advance_read_seq(root: Path, until_seq: int, *, state_root: Path | None = None) -> int:
     """今の時点より大きいときだけ `until_seq` を書き込み、移し替えの報告を削除して、書き換えた後の時点を返却する。"""
     # 履歴が前回参照した時点を読み込むため、関数の中で読み込む
-    from history import load_changes
+    from mindstella.features.history.history import load_changes
 
     last_seq = load_changes(root)["last_seq"]
     # 通し番号の外

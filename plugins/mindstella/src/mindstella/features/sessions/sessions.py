@@ -23,39 +23,43 @@ from weakref import WeakValueDictionary
 
 import yaml
 
-import claude_input
-import claude_screen
-import commands
-import config_defaults
-import first_message_records
-import input_records
-import notify
-import project_index
-import read_point
-import response_records
-import resume
-import state
-import stop_guard
-import threads
-import wait_limits
-from claude_input import new_buffer_name
-from doc_completion import log_completion_skipped
-from errors import ApiError, ArgumentError, SchemaMismatchError
-from inject_session import process_started_at
-from kinds import SETTINGS_FILE, records_root
-from project_index import ProjectIndexError
-from state import LaunchOptions, SessionState
-from store import as_dict, as_list, is_dict, is_list, now_utc, workspace_lock
-from workspace_rule import link_workspace_rule
+from mindstella.features.claude_input import (
+    claude_input,
+    claude_screen,
+    first_message_records,
+    input_records,
+    response_records,
+)
+from mindstella.features.claude_input.claude_input import new_buffer_name
+from mindstella.features.history import read_point
+from mindstella.features.records.doc_completion import log_completion_skipped
+from mindstella.features.sessions import resume, stop_guard
+from mindstella.features.threads import threads
+from mindstella.features.tools import commands
+from mindstella.integrations import notify
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.project_index.project_index import ProjectIndexError
+from mindstella.shared import config_defaults, state, wait_limits
+from mindstella.shared.errors import ApiError, ArgumentError, SchemaMismatchError
+from mindstella.shared.inject_session import process_started_at
+from mindstella.shared.kinds import SETTINGS_FILE, records_root
+from mindstella.shared.plugin_paths import PROMPTS_DIR
+from mindstella.shared.state import LaunchOptions, SessionState
+from mindstella.shared.store import as_dict, as_list, is_dict, is_list, now_utc, workspace_lock
+from mindstella.shared.workspace_rule import link_workspace_rule
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from claude_screen import PaneScreen
-    from input_records import InputRecord
-    from response_state import ResponsePhase
-    from server_context import ProcessStartReader, ResidentContext, TmuxCommandRunner
-    from stop_guard import StopBlock
+    from mindstella.features.claude_input.claude_screen import PaneScreen
+    from mindstella.features.claude_input.input_records import InputRecord
+    from mindstella.features.claude_input.response_state import ResponsePhase
+    from mindstella.features.sessions.stop_guard import StopBlock
+    from mindstella.shared.server_context import (
+        ProcessStartReader,
+        ResidentContext,
+        TmuxCommandRunner,
+    )
 
 logger = logging.getLogger("mindstella.sessions")
 
@@ -63,7 +67,7 @@ logger = logging.getLogger("mindstella.sessions")
 RESERVED_MCP_NAMES = {"mindstella", "project-index"}
 
 # 全てのワークスペースに入れる土台のシステムプロンプトのプロンプトファイル
-BASE_SYSTEM_PROMPT_FILE = Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-system-prompt.yaml"
+BASE_SYSTEM_PROMPT_FILE = PROMPTS_DIR / "session-system-prompt.yaml"
 
 # プラグインのフォルダが持つ定義のファイル
 PLUGIN_MANIFEST = Path(".claude-plugin") / "plugin.json"

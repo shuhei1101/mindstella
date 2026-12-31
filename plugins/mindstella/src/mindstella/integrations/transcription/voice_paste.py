@@ -18,16 +18,16 @@ from http import HTTPStatus
 from http.client import HTTPResponse
 from typing import Literal
 
-import wait_limits
-from store import is_dict, is_list
-from transcriber import (
+from mindstella.integrations.transcription.transcriber import (
     TranscriberStoppedError,
     TranscriberUnsupportedError,
     TranscriptionFailedError,
     TranscriptionTimeoutError,
 )
+from mindstella.shared import wait_limits
+from mindstella.shared.store import is_dict, is_list
 
-_logger = logging.getLogger(__name__)
+_logger = logging.getLogger("voice_paste")
 
 # プリセットの一覧のパス
 PRESETS_PATH = "/web/glossary-presets"

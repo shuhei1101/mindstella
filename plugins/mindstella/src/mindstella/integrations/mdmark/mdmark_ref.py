@@ -16,12 +16,12 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
-import wait_limits
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-_logger = logging.getLogger(__name__)
+_logger = logging.getLogger("mdmark_ref")
 
 # 問い合わせる npm registry の基点（問い合わせるたびに読み込む。結合テストは偽のサーバーに差し替える）
 NPM_REGISTRY_BASE_URL = "https://registry.npmjs.org"

@@ -11,12 +11,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-import wait_limits
-from errors import WriteFailedError
-from store import write_failed
+from mindstella.shared import wait_limits
+from mindstella.shared.errors import WriteFailedError
+from mindstella.shared.store import write_failed
 
 if TYPE_CHECKING:
-    from versions import Version
+    from mindstella.shared.versions import Version
 
 # git のコピーのコミットのメッセージ（`{version}` は移し替える先のバージョン）
 BACKUP_COMMIT_MESSAGE = "mindstella: {version} へ移し替える前のコピー"

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import config_defaults
+from mindstella.shared import config_defaults
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

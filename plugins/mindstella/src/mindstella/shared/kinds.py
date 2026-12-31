@@ -6,12 +6,14 @@ import json
 import posixpath
 import re
 from dataclasses import dataclass
-from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, TypedDict, cast, get_args
 
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from pathlib import Path
 
 type Kind = Literal["decisions", "tasks", "research", "docs", "terms", "notes", "logs"]
 
@@ -31,7 +33,7 @@ type StatusRole = Literal[
 ]
 
 # 種類の性質の原本の JSON（画面も同じファイルを import する）
-KINDS_FILE = Path(__file__).resolve().parent.parent / "kinds.json"
+KINDS_FILE = PLUGIN_ROOT / "content" / "kinds.json"
 
 # ワークスペースの直下に配置する、設定・YAML・バージョン・ロックなど、本文と埋め込むファイルのほかの記録をまとめるフォルダ名
 RECORD_DIR = ".mindstella"

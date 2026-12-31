@@ -13,13 +13,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from ask_rules import has_edit_ask_rule
+from mindstella.features.dialogs.ask_rules import has_edit_ask_rule
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-    from dialog_screen import PermissionDialog
-    from tool_calls import ToolCall
+    from mindstella.features.dialogs.dialog_screen import PermissionDialog
+    from mindstella.features.dialogs.tool_calls import ToolCall
 
 # 変更の種類（unknown は、リンク自体の削除かを特定できない対象）
 TargetKind = Literal["write", "delete", "unknown"]

@@ -5,13 +5,13 @@ from __future__ import annotations
 import threading
 from typing import TYPE_CHECKING
 
-from kinds import KINDS, Kind, kind_of_id
+from mindstella.shared.kinds import KINDS, Kind, kind_of_id
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
     from pathlib import Path
 
-    from record_types import Item
+    from mindstella.shared.record_types import Item
 
 
 class IdReservations:

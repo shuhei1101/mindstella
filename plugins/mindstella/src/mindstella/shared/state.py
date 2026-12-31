@@ -17,7 +17,15 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
-from store import as_dict, as_int, as_list, as_str, as_str_or_none, is_dict, is_list
+from mindstella.shared.store import (
+    as_dict,
+    as_int,
+    as_list,
+    as_str,
+    as_str_or_none,
+    is_dict,
+    is_list,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping, Sequence

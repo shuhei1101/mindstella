@@ -7,21 +7,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeGuard, cast
 
-from change_detection import accept_written
-from checker import find_referrers
-from claude_md import find_target
-from comments import read_validated
-from errors import (
-    BlockedEdit,
-    ConcurrentWriteError,
-    EditConflictError,
-    EditInvalidError,
-    EditNotFoundError,
-    EditsBlockedError,
-    ItemNotFoundError,
-    MindmapError,
-)
-from history import (
+from mindstella.features.change_detection.change_detection import accept_written
+from mindstella.features.checks.checker import find_referrers
+from mindstella.features.claude_md.claude_md import find_target
+from mindstella.features.comments.comments import read_validated
+from mindstella.features.history.history import (
     EXTERNAL_SUMMARY,
     RemovedItem,
     advance_seq,
@@ -31,15 +21,14 @@ from history import (
     note_removed,
     removed_items,
 )
-from ids import reserve_ids
-from kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
-from settings_update import (
+from mindstella.features.records.ids import reserve_ids
+from mindstella.features.records.settings_update import (
     EDITABLE_KEYS,
     REMOVABLE_KEYS,
     SettingsStage,
     stage_settings,
 )
-from staging import (
+from mindstella.features.records.staging import (
     BODY_INPUT_KEY,
     HTML_BODY_INPUT_KEY,
     OPTION_KEYS,
@@ -51,7 +40,18 @@ from staging import (
     stage_update,
     switch_adopted,
 )
-from store import (
+from mindstella.shared.errors import (
+    BlockedEdit,
+    ConcurrentWriteError,
+    EditConflictError,
+    EditInvalidError,
+    EditNotFoundError,
+    EditsBlockedError,
+    ItemNotFoundError,
+    MindmapError,
+)
+from mindstella.shared.kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
+from mindstella.shared.store import (
     EDITS_FILE,
     BatchChange,
     NowFn,
@@ -80,14 +80,14 @@ from store import (
     write_failed,
     write_temp,
 )
-from tag_text import duplicate_tag_indexes
-from workspace_rule import CLAUDE_MD_KEY, claude_md_name, is_claude_md_target
+from mindstella.shared.tag_text import duplicate_tag_indexes
+from mindstella.shared.workspace_rule import CLAUDE_MD_KEY, claude_md_name, is_claude_md_target
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from claude_md import ClaudeMdFile, FindClaudeMd
-    from record_types import DecisionItem, EditRecord, EditsFileRecord
+    from mindstella.features.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
+    from mindstella.shared.record_types import DecisionItem, EditRecord, EditsFileRecord
 
 # `SCHEMA_DIR` の下の保存待ちの編集のスキーマのファイル名
 EDITS_SCHEMA = "edits.schema.json"

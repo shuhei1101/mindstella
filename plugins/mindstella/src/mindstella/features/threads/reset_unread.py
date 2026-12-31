@@ -1,7 +1,7 @@
 """SessionStart のフックが呼ぶ。作業フォルダとその直下のワークスペースのスレッドの書き込みを未読へ戻す。
 
 使用方法（フックが標準入力に `cwd` を持つ JSON を引き渡す）:
-  {仮想環境の Python} reset_unread.py
+  {仮想環境の Python} entrypoints/reset_unread.py
 標準出力には何も書き込まない。ホームの設定か既定値のファイルの誤りの場合のみ終了コード 1、それ以外は 0 で終える。飛ばした理由は標準エラーに書き込む。
 """
 
@@ -15,13 +15,12 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, cast
 
-import config_defaults
-import wait_limits
-from errors import MindmapError
-from home_settings import InvalidSettingsError, home_settings_path, load_wait
-from kinds import SETTINGS_FILE, records_root
-from store import LOCK_FILE, as_dict
-from threads import reset_unread
+from mindstella.features.threads.threads import reset_unread
+from mindstella.shared import config_defaults, wait_limits
+from mindstella.shared.errors import MindmapError
+from mindstella.shared.home_settings import InvalidSettingsError, home_settings_path, load_wait
+from mindstella.shared.kinds import SETTINGS_FILE, records_root
+from mindstella.shared.store import LOCK_FILE, as_dict
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -128,7 +127,3 @@ def main(stdin: TextIO = sys.stdin, stderr: TextIO = sys.stderr) -> int:
         if reason is not None:
             print(f"[mindstella] 未読へ戻せませんでした: {root}: {reason}", file=stderr)
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

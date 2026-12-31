@@ -8,24 +8,22 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import ask_rules
-import claude_input
-import dialog_judge
-import dialog_run
-from claude_input import InputTarget
-from dialog_guard import GuardScope, confirmation_reason
-from dialog_records import read_dialog_record
-from dialog_run import DialogCase, DialogRun, observe_dialog
+from mindstella.features.claude_input import claude_input
+from mindstella.features.claude_input.claude_input import InputTarget
+from mindstella.features.dialogs import ask_rules, dialog_judge, dialog_run
+from mindstella.features.dialogs.dialog_guard import GuardScope, confirmation_reason
+from mindstella.features.dialogs.dialog_records import read_dialog_record
+from mindstella.features.dialogs.dialog_run import DialogCase, DialogRun, observe_dialog
 
 if TYPE_CHECKING:
     import threading
     from collections.abc import Callable
 
-    from claude_screen import PaneScreen
-    from dialog_records import DialogId, DialogRecord
-    from dialog_run import ObservedDialog
-    from server_context import ResidentContext
-    from state import SessionState
+    from mindstella.features.claude_input.claude_screen import PaneScreen
+    from mindstella.features.dialogs.dialog_records import DialogId, DialogRecord
+    from mindstella.features.dialogs.dialog_run import ObservedDialog
+    from mindstella.shared.server_context import ResidentContext
+    from mindstella.shared.state import SessionState
 
 # 端末の全ての利用者が使用する一時フォルダ
 _SHARED_TEMP_DIR = Path(os.sep, "tmp")

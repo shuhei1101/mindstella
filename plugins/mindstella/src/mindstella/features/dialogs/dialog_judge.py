@@ -16,21 +16,22 @@ import subprocess
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
 
-import resume
-import wait_limits
-from sessions import BALANCER_CLIENT, NO_ACCOUNT_EXIT
-from store import is_dict, is_list
+from mindstella.features.sessions import resume
+from mindstella.features.sessions.sessions import BALANCER_CLIENT, NO_ACCOUNT_EXIT
+from mindstella.shared import wait_limits
+from mindstella.shared.plugin_paths import PROMPTS_DIR
+from mindstella.shared.store import is_dict, is_list
 
 if TYPE_CHECKING:
     import threading
     from collections.abc import Callable, Mapping, Sequence
+    from pathlib import Path
 
-    from dialog_guard import CallTargets
-    from dialog_records import JudgeProcess
-    from tool_calls import ToolCall
+    from mindstella.features.dialogs.dialog_guard import CallTargets
+    from mindstella.features.dialogs.dialog_records import JudgeProcess
+    from mindstella.features.dialogs.tool_calls import ToolCall
 
 logger = logging.getLogger("mindstella.dialog_judge")
 
@@ -40,11 +41,9 @@ Verdict = Literal["safe", "dangerous", "unknown"]
 # 救助エージェントのモデルの別名
 JUDGE_MODEL = "opus"
 
-_PROMPTS_DIR = Path(__file__).resolve().parents[3] / "content" / "prompts"
-
 # 指示（`--system-prompt`）と、依頼（標準入力）のプロンプトファイル
-JUDGE_PROMPT_FILE = _PROMPTS_DIR / "dialog-rescue.yaml"
-REQUEST_PROMPT_FILE = _PROMPTS_DIR / "dialog-rescue-request.yaml"
+JUDGE_PROMPT_FILE = PROMPTS_DIR / "dialog-rescue.yaml"
+REQUEST_PROMPT_FILE = PROMPTS_DIR / "dialog-rescue-request.yaml"
 
 # 理由の文字数の指示（通知の上限に収まる値にする）
 REASON_MAX_CHARS = 200

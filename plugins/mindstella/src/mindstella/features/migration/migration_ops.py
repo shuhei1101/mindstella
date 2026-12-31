@@ -7,24 +7,32 @@ import importlib.util
 import json
 import os
 import shutil
+import sys
+import threading
+from pathlib import Path
 from typing import TYPE_CHECKING, TypeGuard, cast
 
 import yaml
 
-from store import as_str, dump_yaml, is_dict, is_list, write_temp
+from mindstella.shared.store import as_str, dump_yaml, is_dict, is_list, write_temp
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
-    from pathlib import Path
 
     # migrator がこのモジュールを読み込むので、型の注釈のためだけに読み込む
-    from migrator import MigrationStep, NeededValue
+    from mindstella.features.migration.migrator import MigrationStep, NeededValue
 
 # 利用者に適用してよいかを確認する操作
 DESTRUCTIVE_OPS = frozenset({"rename_file", "move_dir", "delete"})
 
 # 項目ごとに適用する操作が、各項目の位置を示すときの接頭辞
 _ITEMS_PREFIX = "items[]."
+
+# 移動前のモジュールの名前（`store` など）を再公開するフォルダ
+LEGACY_IMPORT_DIR = Path(__file__).resolve().parent / "legacy_imports"
+
+# import の起点の確認と追加を、1 つのスレッドずつにするロック
+_import_path_lock = threading.Lock()
 
 # `call` が呼ぶ変換の関数の名前
 _CALL_FUNCTION = "migrate"
@@ -73,7 +81,7 @@ def describe_step(step: MigrationStep) -> str:
 def list_needed_values(root: Path, step: MigrationStep) -> list[NeededValue]:
     """`set_default` の `ask` で、今のワークスペースにキーが無いものを返却する。"""
     # 移し替えのモジュールがこのモジュールを読み込むので、使用するときに読み込む
-    from migrator import NeededValue
+    from mindstella.features.migration.migrator import NeededValue
 
     args = step.args
     # 値が要る手順だけを確認する
@@ -136,7 +144,9 @@ def add_legacy_import_path() -> None:
 
     ワークスペースごとのスレッドから同時に呼ばれる。並行する移し替えの import が失敗するため、追加した起点は取り除かない。
     """
-    raise NotImplementedError
+    with _import_path_lock:
+        if str(LEGACY_IMPORT_DIR) not in sys.path:
+            sys.path.append(str(LEGACY_IMPORT_DIR))
 
 
 def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
@@ -147,6 +157,7 @@ def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
     if spec is None or spec.loader is None or not path.exists():
         msg = f"変換のスクリプトを読み込めません: {path}"
         raise StepError(msg)
+    add_legacy_import_path()
     module = importlib.util.module_from_spec(spec)
     # 変換のスクリプトが送出するどの例外も、手順の失敗として扱う
     try:

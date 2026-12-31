@@ -5,15 +5,18 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Literal, override
+from typing import TYPE_CHECKING, Literal, override
 
-from errors import SchemaMismatchError
-from kinds import records_root
-from store import VERSION_FILE, write_failed, write_temp
+from mindstella.shared.errors import SchemaMismatchError
+from mindstella.shared.kinds import records_root
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.store import VERSION_FILE, write_failed, write_temp
 
-# プラグインのバージョンを持つファイル（このファイルを基準にした `plugins/mindstella/version.ini`）
-PLUGIN_VERSION_FILE = Path(__file__).resolve().parents[3] / "version.ini"
+if TYPE_CHECKING:
+    from pathlib import Path
+
+# プラグインのバージョンを持つファイル
+PLUGIN_VERSION_FILE = PLUGIN_ROOT / "version.ini"
 
 # バージョンの文字列全体に適用する正規表現
 VERSION_PATTERN = re.compile(r"v(\d+)\.(\d+)\.(\d+)")

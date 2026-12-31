@@ -1,6 +1,7 @@
 """マージした変更を常駐サーバーへ有効にする反映作業のスクリプトが使用する、プラグインの更新から切り戻しまでの共通処理。
 
-反映作業のスクリプトは、自分があるリポジトリのこのフォルダを `sys.path` の先頭に追加してから import する。
+反映作業のスクリプトは、自分があるリポジトリの `plugins/mindstella/src` を `sys.path` の先頭に追加してから、
+`from mindstella.reflection import reflection_restart` で読み込む。
 
     work = reflection_restart.ReflectionWork(pr_number=1, name="常駐サーバーの再起動", folder=Path(__file__).parent, ...)
     sys.exit(reflection_restart.restart(work, sys.argv[1:]))
@@ -20,9 +21,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeGuard, cast
 
-import ensure_server
-from launch import PLUGIN_ID
-from ports import MINDSTELLA_DEFAULT_PORT
+from mindstella.launch import ensure_server
+from mindstella.launch.launch import PLUGIN_ID
+from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

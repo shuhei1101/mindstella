@@ -8,8 +8,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
-import state
-from store import as_dict, as_int, as_list, as_str
+from mindstella.shared import state
+from mindstella.shared.store import as_dict, as_int, as_list, as_str
 
 if TYPE_CHECKING:
     from pathlib import Path

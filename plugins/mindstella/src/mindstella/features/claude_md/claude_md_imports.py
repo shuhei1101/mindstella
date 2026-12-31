@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from markdown_code import lines_outside_code
+from mindstella.shared.markdown_code import lines_outside_code
 
 if TYPE_CHECKING:
     from pathlib import Path

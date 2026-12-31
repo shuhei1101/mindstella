@@ -8,14 +8,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
+
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from pathlib import Path
 
-# 既定値のファイル（このファイルから見て `plugins/mindstella/config/defaults.yaml`）
-DEFAULTS_FILE = Path(__file__).resolve().parents[3] / "config" / "defaults.yaml"
+# 既定値のファイル
+DEFAULTS_FILE = PLUGIN_ROOT / "config" / "defaults.yaml"
 
 # 待ちの上限の名前（設定のキーから末尾の `.timeout_sec` を除いた値）
 WAIT_NAMES = (

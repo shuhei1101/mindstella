@@ -2,13 +2,13 @@
 
 使用方法（起動のコマンドが仮想環境の Python で起動する）:
 # `claude plugin list --json` の出力を標準入力へ引き渡し、インストールした今のバージョンのフォルダを 1 行出す
-{python_path} launch.py --find-plugin
+{python_path} entrypoints/launch.py --find-plugin
 # ワークスペースと MindStella のセッションを作り、画面の URL とつなぐペインを 1 行ずつ出す
-{python_path} launch.py --start {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]...
+{python_path} entrypoints/launch.py --start {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]...
 # 常駐サーバーの状態を出す
-{python_path} launch.py --server-status
+{python_path} entrypoints/launch.py --server-status
 # MindStella のセッション 1 件の MCP の再接続を依頼し、結果を出す（省くと環境変数の自身のセッション）
-{python_path} launch.py --reconnect-mcp [{ワークスペースのフォルダか ID}]
+{python_path} entrypoints/launch.py --reconnect-mcp [{ワークスペースのフォルダか ID}]
 """
 
 from __future__ import annotations
@@ -27,10 +27,9 @@ from http.client import HTTPException
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, TypeGuard, cast
 
-import config_defaults
-import wait_limits
-from ports import MINDSTELLA_DEFAULT_PORT
-from workspace_id import workspace_id_of
+from mindstella.shared import config_defaults, wait_limits
+from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from http.client import HTTPResponse
@@ -464,7 +463,3 @@ def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
 def _is_list(value: object) -> TypeGuard[list[object]]:
     """値が配列か。要素を `object` のまま絞り込む。"""
     return isinstance(value, list)
-
-
-if __name__ == "__main__":
-    sys.exit(run_launch())

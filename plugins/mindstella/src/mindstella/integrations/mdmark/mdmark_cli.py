@@ -14,13 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-import wait_limits
-from mdmark_ref import MDMARK_NPM_PACKAGE
+from mindstella.integrations.mdmark.mdmark_ref import MDMARK_NPM_PACKAGE
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-_logger = logging.getLogger(__name__)
+_logger = logging.getLogger("mdmark_cli")
 
 # 状態のフォルダの直下の、CLI をバージョンごとに配置するフォルダの名前
 CLI_DIR = "mdmark-cli"

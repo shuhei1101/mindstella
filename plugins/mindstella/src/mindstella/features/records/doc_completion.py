@@ -7,12 +7,17 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
-from errors import ConcurrentWriteError, SchemaMismatchError, WriteFailedError
-from history import Changes, flush_pending, load_changes, load_item_history
-from kinds import EDITOR, KINDS, Kind, id_number, status_with, statuses_with
-from read_point import replace_json, workspace_state_dir
-from staging import stack_changes
-from store import (
+from mindstella.features.history.history import (
+    Changes,
+    flush_pending,
+    load_changes,
+    load_item_history,
+)
+from mindstella.features.history.read_point import replace_json, workspace_state_dir
+from mindstella.features.records.staging import stack_changes
+from mindstella.shared.errors import ConcurrentWriteError, SchemaMismatchError, WriteFailedError
+from mindstella.shared.kinds import EDITOR, KINDS, Kind, id_number, status_with, statuses_with
+from mindstella.shared.store import (
     Change,
     NowFn,
     Workspace,
@@ -24,13 +29,13 @@ from store import (
     save_change,
     validate_workspace,
 )
-from workspace_id import workspace_id_of
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Sequence
     from pathlib import Path
 
-    from record_types import Item
+    from mindstella.shared.record_types import Item
 
 _logger = logging.getLogger("mindstella.doc_completion")
 

@@ -21,24 +21,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote
 
-import mdmark_ref
-import store
-import wait_limits
-from checker import (
+from mindstella.features.checks.checker import (
     IMAGE_PATH,
     embedded_paths,
     include_marker_paths,
     is_markdown_path,
     resolve_include,
 )
-from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
-from favorites import load_favorites
-from files_serve import FILES_DIR, resolve_file
-from graph import list_ready
-from history import load_changes, load_item_history, merge_item_history
-from html_body import mark_lines
-from kinds import KINDS, RECORD_DIR, SETTINGS_FILE, workspace_path
-from mdmark_ref import (
+from mindstella.features.favorites import load_favorites
+from mindstella.features.history.history import load_changes, load_item_history, merge_item_history
+from mindstella.features.history.read_point import load_turn_point
+from mindstella.features.records.graph import list_ready
+from mindstella.features.records.presets import preset_counts
+from mindstella.integrations.mdmark import mdmark_ref
+from mindstella.integrations.mdmark.mdmark_ref import (
     MDMARK_LATEST,
     MDMARK_NPM_PACKAGE,
     is_ref_settled,
@@ -47,14 +43,23 @@ from mdmark_ref import (
     resolve_ref_for_export,
     source_ref,
 )
-from presets import preset_counts
-from read_point import load_turn_point
-from store import NowFn, Workspace, now_utc
+from mindstella.shared import store, wait_limits
+from mindstella.shared.errors import (
+    ArgumentError,
+    DownloadFailedError,
+    EmbeddedFileMissingError,
+    WriteFailedError,
+)
+from mindstella.shared.files_serve import FILES_DIR, resolve_file
+from mindstella.shared.html_body import mark_lines
+from mindstella.shared.kinds import KINDS, RECORD_DIR, SETTINGS_FILE, workspace_path
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.store import NowFn, Workspace, now_utc
 
 if TYPE_CHECKING:
     from http.client import HTTPResponse
 
-    from record_types import Settings
+    from mindstella.shared.record_types import Settings
 
 # 本文の画像の記法がワークスペースの files/ を指すときの頭
 _EMBEDDED_FILE_PREFIX = "../files/"
@@ -69,8 +74,8 @@ EMBED_IMAGE_TYPES = {
     ".svg": "image/svg+xml",
 }
 
-# このファイルを基準にした `skills/mindmap/preview/`
-PREVIEW_DIR = Path(__file__).resolve().parent.parent / "preview"
+# プレビューのビルドの出力のフォルダ
+PREVIEW_DIR = PLUGIN_ROOT / "preview"
 
 # プレビューのフォルダからの相対パス。React の画面の JS・CSS を中に持つ 1 枚の HTML
 EXPORT_HTML_FILE = "export/index.html"

@@ -5,22 +5,20 @@ from __future__ import annotations
 import os
 import shlex
 import uuid
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from errors import WriteFailedError
-from workspace_id import workspace_id_of
+from mindstella.shared.errors import WriteFailedError
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # ワークスペースの直下に書き込むファイルの名前
 README_FILE = "README.md"
 
 # サーバーが書き込んだ README の 1 行目。この行で始まる README だけを書き直す
 README_MARK = "<!-- mindstella:readme -->"
-
-# `readme.py` を基準にしたプラグインのフォルダまでの階層（scripts → mindmap → skills → プラグイン）
-_PLUGIN_DIR_DEPTH = 3
-
-# 動いているサーバーのプラグインのフォルダ（起動のコマンドに使用する）
-PLUGIN_DIR = Path(__file__).resolve().parents[_PLUGIN_DIR_DEPTH]
 
 # プラグインのフォルダからの起動スクリプトのパス
 LAUNCH_SCRIPT = "bin/mindstella"
@@ -107,7 +105,7 @@ def render_readme(root: Path, *, plugin_dir: Path, preview_url: str | None) -> s
 
 
 def write_readme(
-    root: Path, *, preview_url: str | None = None, plugin_dir: Path = PLUGIN_DIR
+    root: Path, *, preview_url: str | None = None, plugin_dir: Path = PLUGIN_ROOT
 ) -> bool:
     """直下に `README.md` が無いか、自動で書き込んだマーカーで始まるときだけ、今の値で書き込んで真を返却する。"""
     path = root / README_FILE

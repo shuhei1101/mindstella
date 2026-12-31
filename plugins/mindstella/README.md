@@ -21,9 +21,9 @@ Claude Code と話し合いながら、検討事項・そこから派生する�
 
 | ID | 名前 | 進める契機 |
 | --- | --- | --- |
-| `mindstella/startup` | [起動と再開](../../agent-flows/startup.yaml) | MindStella のセッションを起動したとき、`/clear` の後、圧縮の後 |
-| `mindstella/on-comment` | [コメントの取り込み](../../agent-flows/on-comment.yaml) | プレビューから送信したコメントが入力されたとき |
-| `mindstella/record` | [記録の使い分け](../../agent-flows/record.yaml) | 利用者の発言・コメントを記録するとき |
+| `mindstella/startup` | [起動と再開](content/agent-flows/startup.yaml) | MindStella のセッションを起動したとき、`/clear` の後、圧縮の後 |
+| `mindstella/on-comment` | [コメントの取り込み](content/agent-flows/on-comment.yaml) | プレビューから送信したコメントが入力されたとき |
+| `mindstella/record` | [記録の使い分け](content/agent-flows/record.yaml) | 利用者の発言・コメントを記録するとき |
 
 エージェントフローは project-index の配信元 `mindstella-agent-flows` として配り、`search_docs` で ID を指して参照する。
 

@@ -6,8 +6,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field, replace
-from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 from jsonschema import Draft202012Validator
@@ -16,8 +15,9 @@ from jsonschema.exceptions import (
     best_match,  # pyright: ignore[reportUnknownVariableType] 型スタブが key の引数の型を持たない
 )
 
-from backup import Backup, restore_backup, take_backup
-from errors import (
+from mindstella.features.migration.backup import Backup, restore_backup, take_backup
+from mindstella.features.migration.migration_ops import StepError, apply_step, list_needed_values
+from mindstella.shared.errors import (
     SchemaMismatchError,
     StepFailedError,
     StepsInvalidError,
@@ -25,9 +25,9 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from kinds import ID_PATTERN, LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
-from migration_ops import StepError, apply_step, list_needed_values
-from store import (
+from mindstella.shared.kinds import ID_PATTERN, LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.store import (
     SCHEMA_DIR,
     add_write_dates,
     as_dict,
@@ -43,7 +43,7 @@ from store import (
     write_failed,
     write_temp,
 )
-from versions import (
+from mindstella.shared.versions import (
     Version,
     compare_versions,
     parse_release_version,
@@ -52,6 +52,9 @@ from versions import (
     read_workspace_version,
     write_workspace_version,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # 変換のスクリプトが、そのまま残したファイルを報告する行の頭（変換は同じ値を自分で持つ）
 KEPT_FILE_PREFIX = "kept_file: "
@@ -62,8 +65,8 @@ _REPORT_PREFIX = re.compile(r"^v\d+\.\d+\.\d+ #\d+: ")
 # 移せなかった値の報告の行を分けた数（項目の ID・キー・値）
 _REPORT_FIELDS = 3
 
-# バージョンごとの手順を配置する場所（このファイルを基準にした `skills/mindmap/migrations/`）
-MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations"
+# バージョンごとの手順を配置する場所
+MIGRATIONS_DIR = PLUGIN_ROOT / "migrations"
 
 # 1 つのバージョンの手順を持つファイルの名前
 STEPS_FILE = "steps.yaml"

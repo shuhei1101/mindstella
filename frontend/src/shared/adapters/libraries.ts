@@ -1,7 +1,7 @@
 // 描画のライブラリ（mdmark・mermaid・marked・jsdiff）を読み込む。mdmark は『記録の取得』の `mdmark_ref` から `integrity` なしで、それ以外はプラグインの libraries.json の URL から `integrity` で確認して読み込む。配る書き出しは HTML が中に持つ配布ファイルを読み込む
 import { useSyncExternalStore } from "react";
 
-import libraryRows from "../../../../plugins/mindstella/skills/mindmap/preview/libraries.json";
+import libraryRows from "../../../../plugins/mindstella/preview/libraries.json";
 import { describeWaitLimit, onWaitLimitsChange, waitLimitMs } from "@/shared/core/wait-limits";
 
 /** jsDelivr の npm の mdmark の `dist/` の URL の形式（`{ref}` に『記録の取得』の `mdmark_ref`。受ける前は `develop`） */

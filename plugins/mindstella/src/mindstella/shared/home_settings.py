@@ -10,10 +10,9 @@ from urllib.parse import urlsplit
 
 import yaml
 
-import config_defaults
-import wait_limits
-from store import is_dict
-from workspace_rule import is_import_path
+from mindstella.shared import config_defaults, wait_limits
+from mindstella.shared.store import is_dict
+from mindstella.shared.workspace_rule import is_import_path
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 
 import yaml
 
-from kinds import SETTINGS_FILE, records_root
+from mindstella.shared.kinds import SETTINGS_FILE, records_root
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from store import as_dict, as_list, as_str, is_dict, is_list
+from mindstella.shared.store import as_dict, as_list, as_str, is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Sequence

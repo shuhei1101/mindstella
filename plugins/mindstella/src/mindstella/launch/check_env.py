@@ -2,7 +2,7 @@
 
 依存が全て入る前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文だけで書き込む。
 使用方法（起動スクリプトが呼ぶ）:
-  python3 check_env.py [--venv {仮想環境のフォルダ}]
+  python3 entrypoints/check_env.py [--venv {仮想環境のフォルダ}]
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 # 型の注釈だけで使用する（Python 3.8 の typing に TypeGuard が無いため、実行時は import しない）
-import wait_limits
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -276,7 +276,3 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(json.dumps(report, ensure_ascii=False))
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

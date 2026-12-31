@@ -472,7 +472,3 @@ def main(
         report = {**report, "in_tmux": bool(environ.get("TMUX"))}
     _print_json(report)
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

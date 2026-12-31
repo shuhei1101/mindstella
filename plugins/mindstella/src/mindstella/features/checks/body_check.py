@@ -15,10 +15,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, assert_never
 
-import wait_limits
-from checker import include_markers, is_markdown_path, is_sole_marker_line, resolve_include
-from kinds import KINDS, SETTINGS_FILE, id_number, kind_of_id, workspace_path
-from mdmark_cli import (
+from mindstella.features.checks.checker import (
+    include_markers,
+    is_markdown_path,
+    is_sole_marker_line,
+    resolve_include,
+)
+from mindstella.integrations.mdmark.mdmark_cli import (
     CliFailedError,
     CliIssue,
     CliUnavailableError,
@@ -26,8 +29,10 @@ from mdmark_cli import (
     prepare_cli,
     run_cli_check,
 )
-from mdmark_ref import NPM_VERSION, resolve_ref
-from store import (
+from mindstella.integrations.mdmark.mdmark_ref import NPM_VERSION, resolve_ref
+from mindstella.shared import wait_limits
+from mindstella.shared.kinds import KINDS, SETTINGS_FILE, id_number, kind_of_id, workspace_path
+from mindstella.shared.store import (
     body_format,
     dump_yaml,
     is_dict,
@@ -36,16 +41,16 @@ from store import (
     read_body,
     unchecked_items,
 )
-from text_serve import TEXT_DIRS, TEXT_MAX_BYTES
-from workspace_id import workspace_id_of
+from mindstella.shared.text_serve import TEXT_DIRS, TEXT_MAX_BYTES
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping, Sequence
 
-    from history import BodyWarning
-    from store import Workspace
+    from mindstella.features.history.history import BodyWarning
+    from mindstella.shared.store import Workspace
 
-_logger = logging.getLogger(__name__)
+_logger = logging.getLogger("body_check")
 
 # `check --text` を同時に実行する件数
 BODY_CHECK_WORKERS = 4

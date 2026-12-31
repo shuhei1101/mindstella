@@ -5,15 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal, cast
 
-from errors import (
-    AdoptedOptionError,
-    ArgumentError,
-    LastOptionError,
-    OptionExistsError,
-    OptionNotFoundError,
-    SchemaMismatchError,
-)
-from history import (
+from mindstella.features.history.history import (
     Changes,
     ItemHistory,
     Writer,
@@ -24,9 +16,25 @@ from history import (
     removed_items,
     stack_history,
 )
-from ids import reserve_ids
-from kinds import BODY_REF_PREFIX, EDITOR, KINDS, RECORD_DIR, Kind, status_with, workspace_path
-from store import (
+from mindstella.features.records.ids import reserve_ids
+from mindstella.shared.errors import (
+    AdoptedOptionError,
+    ArgumentError,
+    LastOptionError,
+    OptionExistsError,
+    OptionNotFoundError,
+    SchemaMismatchError,
+)
+from mindstella.shared.kinds import (
+    BODY_REF_PREFIX,
+    EDITOR,
+    KINDS,
+    RECORD_DIR,
+    Kind,
+    status_with,
+    workspace_path,
+)
+from mindstella.shared.store import (
     OPTIONS_OPTIONAL_STATUSES,
     BodyWrite,
     NowFn,
@@ -38,12 +46,12 @@ from store import (
     now_utc,
     read_body,
 )
-from tag_text import compact_tags
+from mindstella.shared.tag_text import compact_tags
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from record_types import DecisionItem, DecisionOption, DecisionStatus, Item
+    from mindstella.shared.record_types import DecisionItem, DecisionOption, DecisionStatus, Item
 
 # `item` で引き渡させないキー（`body` 以外は `history.yaml` に持つキー）
 RESERVED_KEYS = (

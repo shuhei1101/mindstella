@@ -29,23 +29,17 @@ from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 from starlette.responses import Response as StarletteResponse
 from starlette.responses import StreamingResponse
 
-import config_defaults
-import external_docs
-import preview_hooks
-import state
-import wait_limits
-from build_gate import BuildGate
-from builder import (
-    PREVIEW_DIR,
-    add_file_paths,
-    is_mdmark_ref_settled,
-    prepare_mdmark_ref,
-    read_records,
+from mindstella.features import external_docs
+from mindstella.features.change_detection.build_gate import BuildGate
+from mindstella.features.change_detection.change_detection import ChangeDetector, detector_of
+from mindstella.features.claude_input.claude_input import InputTargets, Session
+from mindstella.features.claude_md.claude_md import (
+    ClaudeMdWatch,
+    claude_md_finder,
+    claude_md_record,
+    with_git_tracked,
 )
-from change_detection import ChangeDetector, detector_of
-from claude_input import InputTargets, Session
-from claude_md import ClaudeMdWatch, claude_md_finder, claude_md_record, with_git_tracked
-from comments import (
+from mindstella.features.comments.comments import (
     ReviewComment,
     SentItem,
     add_comment,
@@ -55,8 +49,48 @@ from comments import (
     send_comments,
     update_comment,
 )
-from edits import add_edit, delete_edit, list_edits, save_edits
-from errors import (
+from mindstella.features.comments.locations import ExternalBodyFn, location_to_dict
+from mindstella.features.edits import add_edit, delete_edit, list_edits, save_edits
+from mindstella.features.external_docs import (
+    ExternalRef,
+    ExternalResult,
+    ExternalResultCache,
+    check_external_commit,
+    resolve_external_docs,
+)
+from mindstella.features.favorites import FAVORITES_FILE, set_favorite_from_preview
+from mindstella.features.preview import preview_hooks
+from mindstella.features.preview.builder import (
+    PREVIEW_DIR,
+    add_file_paths,
+    is_mdmark_ref_settled,
+    prepare_mdmark_ref,
+    read_records,
+)
+from mindstella.features.preview.preview_hooks import HookTarget, PreviewHooks, Registration
+from mindstella.features.records.presets import create_preset_from_preview
+from mindstella.features.records.settings_update import update_display
+from mindstella.features.threads.threads import (
+    THREADS_FILE,
+    edit_threads,
+    load_threads,
+    mark_seen,
+    set_thread_status,
+    threads_for_preview,
+)
+from mindstella.integrations.transcription.transcriber import (
+    FAILED_DETAIL,
+    UNAVAILABLE_DETAILS,
+    Transcriber,
+    TranscriberStoppedError,
+    TranscriberUnsupportedError,
+    TranscriptionFailedError,
+    TranscriptionTimeoutError,
+    UnavailableReason,
+    check_availability,
+)
+from mindstella.shared import config_defaults, state, wait_limits
+from mindstella.shared.errors import (
     ApiError,
     ArgumentError,
     CommentConflictError,
@@ -79,15 +113,7 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from external_docs import (
-    ExternalRef,
-    ExternalResult,
-    ExternalResultCache,
-    check_external_commit,
-    resolve_external_docs,
-)
-from favorites import FAVORITES_FILE, set_favorite_from_preview
-from files_serve import (
+from mindstella.shared.files_serve import (
     FILE_SECURITY_HEADERS,
     FILE_WRITE_CHUNK,
     FILES_DIR,
@@ -98,13 +124,9 @@ from files_serve import (
     plan_file,
     resolve_file,
 )
-from kinds import KINDS, SETTINGS_FILE, body_root, records_root
-from locations import ExternalBodyFn, location_to_dict
-from presets import create_preset_from_preview
-from preview_hooks import HookTarget, PreviewHooks, Registration
-from settings_update import update_display
-from single_flight import SingleFlight
-from store import (
+from mindstella.shared.kinds import KINDS, SETTINGS_FILE, body_root, records_root
+from mindstella.shared.single_flight import SingleFlight
+from mindstella.shared.store import (
     CHANGES_FILE,
     EDITS_FILE,
     as_dict,
@@ -125,27 +147,8 @@ from store import (
     require_workspace,
     workspace_lock,
 )
-from text_serve import TEXT_HEADERS, TEXT_PATH, read_text, resolve_text
-from threads import (
-    THREADS_FILE,
-    edit_threads,
-    load_threads,
-    mark_seen,
-    set_thread_status,
-    threads_for_preview,
-)
-from transcriber import (
-    FAILED_DETAIL,
-    UNAVAILABLE_DETAILS,
-    Transcriber,
-    TranscriberStoppedError,
-    TranscriberUnsupportedError,
-    TranscriptionFailedError,
-    TranscriptionTimeoutError,
-    UnavailableReason,
-    check_availability,
-)
-from workspace_id import workspace_id_of
+from mindstella.shared.text_serve import TEXT_HEADERS, TEXT_PATH, read_text, resolve_text
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     import subprocess
@@ -153,11 +156,11 @@ if TYPE_CHECKING:
 
     from starlette.requests import Request
 
-    import notify
-    from claude_md import ClaudeMdFile
-    from record_types import Item, Settings, TranscriptionSettings
+    from mindstella.features.claude_md.claude_md import ClaudeMdFile
+    from mindstella.integrations import notify
+    from mindstella.shared.record_types import Item, Settings, TranscriptionSettings
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("serve")
 
 # 常駐サーバーの待ち受けのアドレス（画面の URL に使用する）
 LISTEN_HOST = "127.0.0.1"

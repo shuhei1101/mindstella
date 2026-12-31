@@ -8,13 +8,13 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-import config_defaults
-from voice_paste import VoicePasteTranscriber
+from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
+from mindstella.shared import config_defaults
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from transcriber import Transcriber
+    from mindstella.integrations.transcription.transcriber import Transcriber
 
 # 実装を選ぶ環境変数の名前
 TRANSCRIBER_ENV = "MINDSTELLA_TRANSCRIBER"

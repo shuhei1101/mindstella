@@ -19,26 +19,23 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-import claude_screen
-import first_message_records
-import input_records
-import state
-import wait_limits
-from errors import MindmapError
-from inject_session import PROC_DIR, process_started_at
-from prompt_files import TURN_PROMPTS_FILE, join_prompts, load_prompts
-from response_state import ResponseTracker
-from store import is_dict, is_list
+from mindstella.features.claude_input import claude_screen, first_message_records, input_records
+from mindstella.features.claude_input.response_state import ResponseTracker
+from mindstella.shared import state, wait_limits
+from mindstella.shared.errors import MindmapError
+from mindstella.shared.inject_session import PROC_DIR, process_started_at
+from mindstella.shared.prompt_files import TURN_PROMPTS_FILE, join_prompts, load_prompts
+from mindstella.shared.store import is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping
 
-    from claude_screen import BoxState, PaneScreen
-    from input_records import InputRecord, Send
-    from response_state import InputOutcome
-    from state import SessionState
+    from mindstella.features.claude_input.claude_screen import BoxState, PaneScreen
+    from mindstella.features.claude_input.input_records import InputRecord, Send
+    from mindstella.features.claude_input.response_state import InputOutcome
+    from mindstella.shared.state import SessionState
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("claude_input")
 
 # `{count}` に件数を入れて貼る 1 行。`[mindstella]` は `session` が利用者の発言と見分けるマーカー
 INPUT_TEMPLATE = "[mindstella] ユーザーからのコメントが {count} 件届きました。再読み込みしてください。"

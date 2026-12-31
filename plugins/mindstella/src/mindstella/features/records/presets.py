@@ -5,16 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeGuard
 
-from errors import (
+from mindstella.features.records.settings_update import save_settings
+from mindstella.shared.errors import (
     ArgumentError,
     PresetNameTakenError,
     PresetNotFoundError,
     SchemaMismatchError,
     SettingsInvalidError,
 )
-from kinds import KINDS
-from settings_update import save_settings
-from store import (
+from mindstella.shared.kinds import KINDS
+from mindstella.shared.store import (
     Workspace,
     as_settings,
     build_mismatch_error,
@@ -23,13 +23,13 @@ from store import (
     is_list,
     load_workspace,
 )
-from tag_text import normalize_tag, tag_name
+from mindstella.shared.tag_text import normalize_tag, tag_name
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from record_types import PresetFilter
+    from mindstella.shared.record_types import PresetFilter
 
 # 設定のプリセットの並びのキー
 PRESETS_KEY = "presets"

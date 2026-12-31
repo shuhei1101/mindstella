@@ -19,7 +19,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SCRIPTS_DIR="$SCRIPT_DIR/../skills/mindmap/scripts"
+ENTRYPOINTS_DIR="$SCRIPT_DIR/../entrypoints"
 
 # 標準エラーに出すエラーの行の頭
 ERROR_PREFIX="[mindstella] エラー:"
@@ -79,7 +79,7 @@ else:
 if [ "$1" = "register" ]; then
   shift
   command -v python3 >/dev/null 2>&1 || fail "python3 が見つかりません。Python 3.8 以上を入れてください"
-  exec python3 "$SCRIPTS_DIR/register.py" "$@"
+  exec python3 "$ENTRYPOINTS_DIR/register.py" "$@"
 fi
 SERVER_COMMAND=""
 CHECK_ARGS=()
@@ -131,7 +131,7 @@ if [ -n "${MINDSTELLA_VENV:-}" ]; then
   VENV_ARGS=(--venv "$MINDSTELLA_VENV")
 fi
 set +e
-REPORT="$(python3 "$SCRIPTS_DIR/check_env.py" ${VENV_ARGS[@]+"${VENV_ARGS[@]}"} 2>/dev/null)"
+REPORT="$(python3 "$ENTRYPOINTS_DIR/check_env.py" ${VENV_ARGS[@]+"${VENV_ARGS[@]}"} 2>/dev/null)"
 CHECK_STATUS=$?
 set -e
 # 結果を JSON として読めない: 依存の確認そのものが動かなかった
@@ -151,7 +151,7 @@ PYTHON_PATH="$(read_report python_path <<<"$REPORT")"
 
 # 状態: 常駐サーバーの状態を出す
 if [ "$SERVER_COMMAND" = "status" ]; then
-  exec "$PYTHON_PATH" "$SCRIPTS_DIR/launch.py" --server-status
+  exec "$PYTHON_PATH" "$ENTRYPOINTS_DIR/launch.py" --server-status
 fi
 
 # 3. tmux と Claude Code（判定と MCP の再接続のときは tmux を確かめない）
@@ -162,29 +162,29 @@ command -v claude >/dev/null 2>&1 || fail "claude が見つかりません。Cla
 
 # 4. プラグインのフォルダ: インストールした今の版のフォルダを引く
 LISTING="$(claude plugin list --json)" || fail "claude plugin list --json を実行できません"
-PLUGIN_DIR="$("$PYTHON_PATH" "$SCRIPTS_DIR/launch.py" --find-plugin <<<"$LISTING")" || exit 1
+PLUGIN_DIR="$("$PYTHON_PATH" "$ENTRYPOINTS_DIR/launch.py" --find-plugin <<<"$LISTING")" || exit 1
 echo "[mindstella] プラグイン: $PLUGIN_DIR" >&2
 
 # 起動し直し: インストールした今の版（--plugin-dir があればそのフォルダ）と今の環境変数でユニットを作り直して起動し直す
 if [ "$SERVER_COMMAND" = "restart" ]; then
-  exec python3 "$PLUGIN_DIR/skills/mindmap/scripts/ensure_server.py" --restart ${RESTART_ARGS[@]+"${RESTART_ARGS[@]}"}
+  exec python3 "$PLUGIN_DIR/entrypoints/ensure_server.py" --restart ${RESTART_ARGS[@]+"${RESTART_ARGS[@]}"}
 fi
 
 # 判定: インストールした今の版のコードで常駐サーバーが動いているかを判定し、終了コードをそのまま返す
 if [ "$SERVER_COMMAND" = "check" ]; then
-  exec python3 "$PLUGIN_DIR/skills/mindmap/scripts/ensure_server.py" --check ${CHECK_ARGS[@]+"${CHECK_ARGS[@]}"}
+  exec python3 "$PLUGIN_DIR/entrypoints/ensure_server.py" --check ${CHECK_ARGS[@]+"${CHECK_ARGS[@]}"}
 fi
 
 # 5. 常駐サーバー: インストールした今の版の起動の確認で、落ちていれば起動する（案内は標準エラーに出る）
-python3 "$PLUGIN_DIR/skills/mindmap/scripts/ensure_server.py" || exit 1
+python3 "$PLUGIN_DIR/entrypoints/ensure_server.py" || exit 1
 
 # MCP の再接続: 依頼して結果を出し、終了コードをそのまま返す
 if [ -n "$RECONNECT_MCP" ]; then
-  exec "$PYTHON_PATH" "$PLUGIN_DIR/skills/mindmap/scripts/launch.py" --reconnect-mcp ${3:+"$3"}
+  exec "$PYTHON_PATH" "$PLUGIN_DIR/entrypoints/launch.py" --reconnect-mcp ${3:+"$3"}
 fi
 
 # 6. ワークスペースと MindStella のセッション: 画面の URL とペインを 1 行ずつ受ける
-STARTED="$("$PYTHON_PATH" "$PLUGIN_DIR/skills/mindmap/scripts/launch.py" --start "$@")" || exit $?
+STARTED="$("$PYTHON_PATH" "$PLUGIN_DIR/entrypoints/launch.py" --start "$@")" || exit $?
 {
   IFS= read -r URL
   IFS= read -r PANE

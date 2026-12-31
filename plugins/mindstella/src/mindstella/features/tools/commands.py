@@ -9,34 +9,12 @@ from typing import TYPE_CHECKING, Literal
 
 import yaml
 
-import config_defaults
-import wait_limits
-from body_check import inspect_bodies, settle_inspection, warning_lines
-from builder import export_preview, validate_export_out
-from change_detection import accept_written, detect_now
-from checker import check_workspace
-from claude_md import target_file_of, with_git_tracked
-from doc_completion import (
-    add_open_decisions,
-    complete_settled_docs,
-    log_completion_skipped,
-    save_open_decisions,
-)
-from errors import (
-    ArgumentError,
-    BodyWarningsError,
-    ConcurrentWriteError,
-    FeedbackTaskNotFoundError,
-    HandBackRejectedError,
-    ItemNotFoundError,
-    MindmapError,
-    OptionNotFoundError,
-    SchemaMismatchError,
-    ThreadNotFoundError,
-    WriteFailedError,
-)
-from external_docs import ExternalRef, check_external, external_target
-from history import (
+from mindstella.features.change_detection.change_detection import accept_written, detect_now
+from mindstella.features.checks.body_check import inspect_bodies, settle_inspection, warning_lines
+from mindstella.features.checks.checker import check_workspace
+from mindstella.features.claude_md.claude_md import target_file_of, with_git_tracked
+from mindstella.features.external_docs import ExternalRef, check_external, external_target
+from mindstella.features.history.history import (
     SUMMARY_MAX_LENGTH,
     Changes,
     ItemHistory,
@@ -50,22 +28,19 @@ from history import (
     removed_items,
     waiting_bodies,
 )
-from ids import reserve_ids
-from kinds import (
-    EDITOR,
-    KINDS,
-    RECORD_DIR,
-    SETTINGS_FILE,
-    id_number,
-    records_root,
-    statuses_with,
+from mindstella.features.history.read_point import save_read_seq
+from mindstella.features.migration.migrator import count_steps
+from mindstella.features.preview.builder import export_preview, validate_export_out
+from mindstella.features.records.doc_completion import (
+    add_open_decisions,
+    complete_settled_docs,
+    log_completion_skipped,
+    save_open_decisions,
 )
-from migrator import count_steps
-from presets import PRESETS_KEY, preset_counts
-from read_point import save_read_seq
-from readme import README_FILE, write_readme
-from settings_update import update_settings
-from staging import (
+from mindstella.features.records.ids import reserve_ids
+from mindstella.features.records.presets import PRESETS_KEY, preset_counts
+from mindstella.features.records.settings_update import update_settings
+from mindstella.features.records.staging import (
     DECIDED_STATUS,
     USER_CHOICE_KEY,
     Staged,
@@ -74,7 +49,56 @@ from staging import (
     stage_update,
     switch_adopted,
 )
-from store import (
+from mindstella.features.threads.threads import (
+    HEAD_CHARS,
+    PostFeedback,
+    StatusChange,
+    Thread,
+    ThreadReply,
+    create_thread,
+    drop_pending_feedback,
+    edit_threads,
+    has_pending_feedback,
+    list_threads,
+    load_threads,
+    publish_threads,
+    record_feedback,
+    reply_thread,
+    set_thread_status,
+    thread_number,
+    titles_in,
+    undecided_threads,
+    update_thread,
+    view_thread,
+)
+from mindstella.features.threads.threads import (
+    mark_read as mark_thread_read,
+)
+from mindstella.shared import config_defaults, wait_limits
+from mindstella.shared.errors import (
+    ArgumentError,
+    BodyWarningsError,
+    ConcurrentWriteError,
+    FeedbackTaskNotFoundError,
+    HandBackRejectedError,
+    ItemNotFoundError,
+    MindmapError,
+    OptionNotFoundError,
+    SchemaMismatchError,
+    ThreadNotFoundError,
+    WriteFailedError,
+)
+from mindstella.shared.kinds import (
+    EDITOR,
+    KINDS,
+    RECORD_DIR,
+    SETTINGS_FILE,
+    id_number,
+    records_root,
+    statuses_with,
+)
+from mindstella.shared.readme import README_FILE, write_readme
+from mindstella.shared.store import (
     CHANGES_FILE,
     SETTINGS_SCHEMA,
     WHOLE_PATH,
@@ -106,47 +130,28 @@ from store import (
     write_failed,
     write_temp,
 )
-from threads import (
-    HEAD_CHARS,
-    PostFeedback,
-    StatusChange,
-    Thread,
-    ThreadReply,
-    create_thread,
-    drop_pending_feedback,
-    edit_threads,
-    has_pending_feedback,
-    list_threads,
-    load_threads,
-    publish_threads,
-    record_feedback,
-    reply_thread,
-    set_thread_status,
-    thread_number,
-    titles_in,
-    undecided_threads,
-    update_thread,
-    view_thread,
-)
-from threads import (
-    mark_read as mark_thread_read,
-)
-from versions import read_plugin_version
-from workspace_rule import is_claude_md_target
+from mindstella.shared.versions import read_plugin_version
+from mindstella.shared.workspace_rule import is_claude_md_target
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence, Sized
     from contextlib import AbstractContextManager
     from pathlib import Path
 
-    from body_check import BodyCheckOutcome, BodyInspection
-    from claude_md import ClaudeMdFile, FindClaudeMd
-    from history import SetBodyCheck
-    from record_types import DecisionOption
-    from server_context import PreviewStarter, PreviewUrlSource
-    from tool_inputs import AdoptItem, FeedbackItem, ReplyItem, StatusItem, UpdateItem
+    from mindstella.features.checks.body_check import BodyCheckOutcome, BodyInspection
+    from mindstella.features.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
+    from mindstella.features.history.history import SetBodyCheck
+    from mindstella.features.tools.tool_inputs import (
+        AdoptItem,
+        FeedbackItem,
+        ReplyItem,
+        StatusItem,
+        UpdateItem,
+    )
+    from mindstella.shared.record_types import DecisionOption
+    from mindstella.shared.server_context import PreviewStarter, PreviewUrlSource
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("commands")
 
 
 # 前のバージョンの形式の問題の詳細に続ける案内

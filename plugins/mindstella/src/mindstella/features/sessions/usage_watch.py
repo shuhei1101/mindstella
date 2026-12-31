@@ -11,18 +11,16 @@ import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING, cast
 
-import config_defaults
-import response_records
-import sessions
-import state
-import wait_limits
-from store import is_dict, is_list
+from mindstella.features.claude_input import response_records
+from mindstella.features.sessions import sessions
+from mindstella.shared import config_defaults, state, wait_limits
+from mindstella.shared.store import is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from http.client import HTTPResponse
 
-    from server_context import ResidentContext
+    from mindstella.shared.server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.usage_watch")
 

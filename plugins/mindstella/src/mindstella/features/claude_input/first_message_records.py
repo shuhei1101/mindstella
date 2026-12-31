@@ -9,14 +9,14 @@ import re
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
-import state
-from store import as_dict, as_list, as_str, as_str_or_none
+from mindstella.shared import state
+from mindstella.shared.store import as_dict, as_list, as_str, as_str_or_none
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
 
-    from state import SessionState
+    from mindstella.shared.state import SessionState
 
 # 起動の後に常駐サーバーが貼る起動メッセージ
 FIRST_MESSAGE = "[mindstella] MindStella のセッションを起動しました"

@@ -1,6 +1,6 @@
 """常駐する mindstella の MCP サーバー。ワークスペースを読み書きするツールを登録し、`127.0.0.1` の HTTP で待ち受ける。
 
-常駐サーバーの起動の確認（`ensure_server.py`）が書き込んだ systemd --user のユニットが `{仮想環境の Python} server.py` を起動する。
+常駐サーバーの起動の確認（`ensure_server.py`）が書き込んだ systemd --user のユニットが `{仮想環境の Python} entrypoints/server.py` を起動する。
 プレビューの配信、ワークスペースと MindStella のセッションの API、常駐サーバーの状態と停止も同じプロセスに持つ。
 記録は `logging` で標準エラーへ書き込む。
 """
@@ -10,7 +10,6 @@ import logging
 import os
 import signal
 import socket
-import sys
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -28,39 +27,13 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-import api
-import commands
-import config_defaults
-import dialog_rescue
-import external_docs
-import favorites
-import input_watch
-import mcp_reconnect
-import notify
-import presets
-import project_index
-import server_log
-import sessions
-import startup
-import state
-import stop_after_response
-import usage_watch
-import wait_limits
-import workspaces
-from claude_input import InputTargets, Session, parse_session
-from claude_md import FindClaudeMd, claude_md_finder
-from errors import (
-    ApiError,
-    ArgumentError,
-    MindmapError,
-    NotMindStellaSessionError,
-    SchemaMismatchError,
-)
-from home_settings import HomeSettings, InvalidSettingsError, home_settings_path, load_home_settings
-from kinds import KINDS
-from migration_gate import MigrationGate
-from ports import MINDSTELLA_DEFAULT_PORT
-from serve import (
+from mindstella.features import external_docs, favorites, workspaces
+from mindstella.features.claude_input import mcp_reconnect
+from mindstella.features.claude_input.claude_input import InputTargets, Session, parse_session
+from mindstella.features.claude_md.claude_md import FindClaudeMd, claude_md_finder
+from mindstella.features.dialogs import dialog_rescue
+from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.features.preview.serve import (
     LISTEN_HOST,
     PREVIEW_PREFIX,
     PreviewEndpoint,
@@ -68,15 +41,46 @@ from serve import (
     SessionAccess,
     load_external_access,
 )
-from server_context import ResidentContext
-from store import LEGACY_HINT, as_item, read_kind_items, require_workspace, workspace_lock
-from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
-from transcriber_registry import InvalidTranscriberError, load_transcriber
-from versions import PLUGIN_VERSION_FILE, read_plugin_version
-from workspace_id import workspace_id_of
+from mindstella.features.records import presets
+from mindstella.features.sessions import input_watch, sessions, usage_watch
+from mindstella.features.tools import commands
+from mindstella.features.tools.tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
+from mindstella.integrations import notify
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.transcription.transcriber_registry import (
+    InvalidTranscriberError,
+    load_transcriber,
+)
+from mindstella.server import api, server_log, startup, stop_after_response
+from mindstella.shared import config_defaults, state, wait_limits
+from mindstella.shared.errors import (
+    ApiError,
+    ArgumentError,
+    MindmapError,
+    NotMindStellaSessionError,
+    SchemaMismatchError,
+)
+from mindstella.shared.home_settings import (
+    HomeSettings,
+    InvalidSettingsError,
+    home_settings_path,
+    load_home_settings,
+)
+from mindstella.shared.kinds import KINDS
+from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
+from mindstella.shared.server_context import ResidentContext
+from mindstella.shared.store import (
+    LEGACY_HINT,
+    as_item,
+    read_kind_items,
+    require_workspace,
+    workspace_lock,
+)
+from mindstella.shared.versions import PLUGIN_VERSION_FILE, read_plugin_version
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
-    from body_check import BodyInspection
+    from mindstella.features.checks.body_check import BodyInspection
 
 # MCP サーバーの名前（`server_status` の `name`）。Claude Code の中のツールの名前は `mcp__plugin_mindstella_mindstella__{ツール}` になる
 SERVER_NAME = "mindstella"
@@ -180,7 +184,7 @@ type _WorkspaceIdArg = Annotated[
 # 配信の経路で受けるメソッド
 PREVIEW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("server")
 
 
 class ExternalWatchTrigger(Protocol):
@@ -1504,7 +1508,3 @@ def resolve_workspace(path: str, session: Session | None, *, argument: str = "wo
             "相対パスはセッションの作業フォルダが無いと読めません。絶対パスで渡してください",
         )
     return session.cwd / expanded
-
-
-if __name__ == "__main__":
-    sys.exit(main())

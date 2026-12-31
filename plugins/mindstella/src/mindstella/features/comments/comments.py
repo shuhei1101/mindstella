@@ -12,9 +12,36 @@ from typing import TYPE_CHECKING, cast
 import yaml
 from jsonschema import Draft202012Validator
 
-from change_detection import accept_written
-from claude_md import find_target
-from errors import (
+from mindstella.features.change_detection.change_detection import accept_written
+from mindstella.features.claude_md.claude_md import find_target
+from mindstella.features.comments.locations import (
+    ExternalBodyFn,
+    Location,
+    check_claude_md_location,
+    check_location,
+    location_to_dict,
+    parse_location,
+)
+from mindstella.features.history.history import (
+    EXTERNAL_SUMMARY,
+    commit_pending,
+    load_changes,
+    load_item_history,
+)
+from mindstella.features.history.read_point import save_turn_point
+from mindstella.features.records.staging import Staged, stage_update
+from mindstella.features.threads.threads import (
+    MAX_BODY_CHARS,
+    THREADS_FILE,
+    SentPost,
+    Thread,
+    UserPostInput,
+    append_user_posts,
+    load_threads,
+    public_view,
+    require_claude_md,
+)
+from mindstella.shared.errors import (
     CommentConflictError,
     CommentInvalidError,
     CommentNotFoundError,
@@ -23,26 +50,10 @@ from errors import (
     ThreadNotFoundError,
     WriteFailedError,
 )
-from history import (
-    EXTERNAL_SUMMARY,
-    commit_pending,
-    load_changes,
-    load_item_history,
-)
-from kinds import HISTORY_FILE as HISTORY_FILE_NAME
-from kinds import KINDS, records_root, statuses_with
-from locations import (
-    ExternalBodyFn,
-    Location,
-    check_claude_md_location,
-    check_location,
-    location_to_dict,
-    parse_location,
-)
-from read_point import save_turn_point
-from staging import Staged, stage_update
-from store import CHANGES_FILE as CHANGES_FILE_NAME
-from store import (
+from mindstella.shared.kinds import HISTORY_FILE as HISTORY_FILE_NAME
+from mindstella.shared.kinds import KINDS, records_root, statuses_with
+from mindstella.shared.store import CHANGES_FILE as CHANGES_FILE_NAME
+from mindstella.shared.store import (
     SCHEMA_DIR,
     WHOLE_PATH,
     BatchChange,
@@ -67,27 +78,20 @@ from store import (
     write_failed,
     write_temp,
 )
-from threads import (
-    MAX_BODY_CHARS,
-    THREADS_FILE,
-    SentPost,
-    Thread,
-    UserPostInput,
-    append_user_posts,
-    load_threads,
-    public_view,
-    require_claude_md,
+from mindstella.shared.workspace_rule import (
+    CLAUDE_MD_TARGET_PREFIX,
+    claude_md_name,
+    is_claude_md_target,
 )
-from workspace_rule import CLAUDE_MD_TARGET_PREFIX, claude_md_name, is_claude_md_target
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from claude_md import ClaudeMdFile, FindClaudeMd
-    from record_types import LocationRecord
+    from mindstella.features.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
+    from mindstella.shared.record_types import LocationRecord
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("comments")
 
 # ワークスペースのレビュー中のコメントのファイル名（無ければ 0 件）
 COMMENTS_FILE = "comments.yaml"

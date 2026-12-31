@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict, cast
 import yaml
 from jsonschema import Draft202012Validator
 
-from errors import ItemNotFoundError, SchemaMismatchError
-from kinds import HISTORY_FILE, KINDS, Kind, records_root
-from store import (
+from mindstella.shared.errors import ItemNotFoundError, SchemaMismatchError
+from mindstella.shared.kinds import HISTORY_FILE, KINDS, Kind, records_root
+from mindstella.shared.store import (
     CHANGES_FILE,
     SCHEMA_DIR,
     WHOLE_PATH,
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
     from pathlib import Path
 
-    from record_types import Item, Settings
+    from mindstella.shared.record_types import Item, Settings
 
 __all__ = [
     "CHANGES_FILE",
@@ -246,7 +246,7 @@ class Changes(TypedDict):
 def load_changes(root: Path) -> Changes:
     """`changes.yaml` を読み込んでスキーマと突き合わせ、`read_seq` を前回参照した時点にした記録を返却する。"""
     # 前回参照した時点が履歴を読み込むため、関数の中で読み込む
-    from read_point import load_read_seq
+    from mindstella.features.history.read_point import load_read_seq
 
     path = records_root(root) / CHANGES_FILE
     # ファイルが無い: まとまり 0 件・まだまとめていない変更なしとして扱う

@@ -10,12 +10,12 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-import claude_screen
+from mindstella.features.claude_input import claude_screen
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from claude_screen import PaneScreen
+    from mindstella.features.claude_input.claude_screen import PaneScreen
 
 # 確認画面のツールの種類
 DialogTool = Literal["Bash", "Write", "Edit", "Read", "mcp"]

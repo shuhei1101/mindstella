@@ -18,9 +18,9 @@ import yaml
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-import wait_limits
-from glossary_tables import TERMS_KIND, TermRecord
-from store import as_dict, as_item, as_str_or_none, is_dict, is_list
+from mindstella.integrations.project_index.glossary_tables import TERMS_KIND, TermRecord
+from mindstella.shared import wait_limits
+from mindstella.shared.store import as_dict, as_item, as_str_or_none, is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

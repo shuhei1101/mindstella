@@ -9,21 +9,19 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
-import claude_input
-import claude_screen
-import project_index
-import state
-import wait_limits
-from claude_input import InputTarget
-from errors import ApiError
-from project_index import ProjectIndexError
+from mindstella.features.claude_input import claude_input, claude_screen
+from mindstella.features.claude_input.claude_input import InputTarget
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.project_index.project_index import ProjectIndexError
+from mindstella.shared import state, wait_limits
+from mindstella.shared.errors import ApiError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from claude_screen import PaneScreen
-    from server_context import ResidentContext
+    from mindstella.features.claude_input.claude_screen import PaneScreen
+    from mindstella.shared.server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.mcp_reconnect")
 

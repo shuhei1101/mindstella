@@ -3,15 +3,15 @@
 依存が全て入る前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
 使用方法:
 # SessionStart のフックから呼ぶ（案内を標準出力に出し、どの結末も終了コード 0）
-python3 ensure_server.py --hook
+python3 entrypoints/ensure_server.py --hook
 # 起動スクリプトから呼ぶ（案内を標準エラーに出し、起動できなければ終了コード 1）
-python3 ensure_server.py
+python3 entrypoints/ensure_server.py
 # このスクリプトのプラグインのフォルダと実行した環境の環境変数でユニットを作成し直し、待ち受けていても再起動する
-python3 ensure_server.py --restart
+python3 entrypoints/ensure_server.py --restart
 # 指定したプラグインのフォルダで再起動し、停止した後の起動でもそのフォルダを使用する
-python3 ensure_server.py --restart --plugin-dir {フォルダ}
+python3 entrypoints/ensure_server.py --restart --plugin-dir {フォルダ}
 # 起動も再起動もせず、同じコードで（前提の commit を含むコードで）動いているかを判定する
-python3 ensure_server.py --check [--contains {commit} [--repo {フォルダ}]]
+python3 entrypoints/ensure_server.py --check [--contains {commit} [--repo {フォルダ}]]
 """
 
 from __future__ import annotations
@@ -41,9 +41,10 @@ if TYPE_CHECKING:
     FetchFn = Callable[..., dict[str, object] | str | None]
     SystemctlFn = Callable[..., int]
 
-import check_env
-import wait_limits
-from ports import MINDSTELLA_DEFAULT_PORT
+from mindstella.launch import check_env
+from mindstella.shared import wait_limits
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
 
 # 待ち受けているのが mindstella かを見分ける、状態の `name`（`server.py` の同じ名前の定数と合わせる）
 SERVER_NAME = "mindstella"
@@ -91,17 +92,11 @@ UNIT_REPAIR_LIMIT = 2
 # 常駐サーバーが起動直後に終わったときに示す、記録の末尾の行数
 LOG_TAIL_LINES = 20
 
-# プラグインのフォルダ（`version.ini` を持つ）
-PLUGIN_ROOT = Path(__file__).resolve().parents[3]
-
-# プラグインのフォルダから常駐サーバーの起点へのパス
-_SERVER_ENTRY = Path("skills") / "mindmap" / "scripts" / "server.py"
-
 # プラグインのフォルダから常駐サーバーの起点へのパス（探す順。2 つ目は、前のバージョンのフォルダ構成の起点）
-SERVER_ENTRIES = (Path("entrypoints") / "server.py", _SERVER_ENTRY)
+SERVER_ENTRIES = (Path("entrypoints") / "server.py", Path("skills") / "mindmap" / "scripts" / "server.py")
 
-# プラグインのフォルダかを判定するファイル（フォルダからの相対パス）
-PLUGIN_FILES = ("version.ini", _SERVER_ENTRY.as_posix())
+# プラグインのバージョンを持つファイル（フォルダからの相対パス）
+_VERSION_FILE = "version.ini"
 
 # 指定したプラグインのフォルダをユニットに記録するセクションとキー（X- で始まるセクションは systemd が無視する）
 PIN_SECTION = "X-MindStella"
@@ -807,12 +802,16 @@ def require_plugin_dir(value: str) -> Path:
 
 def find_server_entry(plugin_root: Path) -> Path | None:
     """プラグインのフォルダにある常駐サーバーの起点の、フォルダからの相対パスを返却する。どの起点も無ければ None。"""
-    raise NotImplementedError
+    return next((entry for entry in SERVER_ENTRIES if (plugin_root / entry).is_file()), None)
 
 
 def missing_plugin_files(folder: Path) -> list[str]:
     """プラグインのフォルダが持つべきファイルのうち、無いものを返却する。"""
-    return [name for name in PLUGIN_FILES if not (folder / name).is_file()]
+    missing = [] if (folder / _VERSION_FILE).is_file() else [_VERSION_FILE]
+    # どちらのバージョンの起点も無い: 今のバージョンの起点を示す
+    if find_server_entry(folder) is None:
+        missing.append(SERVER_ENTRIES[0].as_posix())
+    return missing
 
 
 def outdated_lines(
@@ -1059,6 +1058,7 @@ def unit_text(
 ) -> str:
     """`mindstella.service` の中身を返却する。`pinned` が真なら、起動するフォルダを指定として記録する。"""
     interval, burst = UNIT_START_LIMIT
+    entry = find_server_entry(plugin_root) or SERVER_ENTRIES[0]
     lines = [
         "[Unit]",
         "Description=MindStella の常駐サーバー",
@@ -1067,7 +1067,7 @@ def unit_text(
         "",
         "[Service]",
         "Type=exec",
-        f"{_EXEC_PREFIX}{_unit_quote(python_path)} {_unit_quote(str(plugin_root / _SERVER_ENTRY))}",
+        f"{_EXEC_PREFIX}{_unit_quote(python_path)} {_unit_quote(str(plugin_root / entry))}",
         *env_lines,
         # 記録のファイルは常駐サーバーが自分で書き込み、起動の際の出力だけを別のファイルに残す
         f"StandardOutput=truncate:{log_file.with_name(START_LOG_NAME)}",
@@ -1161,8 +1161,11 @@ def _server_root(lines: list[str]) -> Path | None:
     quoted = re.search(r'"(?:[^"\\]|\\.)*"$', commands[0])
     argument = quoted.group(0) if quoted else commands[0].rpartition(" ")[2]
     entry = Path(_unit_unquote(argument))
-    depth = len(_SERVER_ENTRY.parts)
-    return entry.parents[depth - 1] if entry.parts[-depth:] == _SERVER_ENTRY.parts else None
+    for known in SERVER_ENTRIES:
+        depth = len(known.parts)
+        if entry.parts[-depth:] == known.parts:
+            return entry.parents[depth - 1]
+    return None
 
 
 def _env_pair(line: str) -> tuple[str, str]:
@@ -1294,7 +1297,3 @@ def _read_lines(path: Path, offset: int) -> list[str]:
     with path.open("rb") as log:
         log.seek(offset)
         return log.read().decode("utf-8", errors="replace").splitlines()
-
-
-if __name__ == "__main__":
-    sys.exit(main())

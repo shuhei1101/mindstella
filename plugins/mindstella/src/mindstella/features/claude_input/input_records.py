@@ -8,16 +8,24 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
-import state
-from store import as_dict, as_int, as_list, as_str, as_str_or_none, is_dict, read_kind_items
-from threads import awaiting_posts, load_threads
+from mindstella.features.threads.threads import awaiting_posts, load_threads
+from mindstella.shared import state
+from mindstella.shared.store import (
+    as_dict,
+    as_int,
+    as_list,
+    as_str,
+    as_str_or_none,
+    is_dict,
+    read_kind_items,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from notify import BlockedReason
-    from state import SessionState
+    from mindstella.integrations.notify import BlockedReason
+    from mindstella.shared.state import SessionState
 
 # 通知か表示をした理由（unidentified は、止まった理由を特定できないことで、画面の表示とログにのみ使用する）
 type NotificationReason = BlockedReason | Literal["unidentified"]

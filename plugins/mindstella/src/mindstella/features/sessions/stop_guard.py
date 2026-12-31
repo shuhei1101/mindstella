@@ -3,21 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING
 
-import input_records
-import resume
-from input_records import CommentSend
+from mindstella.features.claude_input import input_records
+from mindstella.features.claude_input.input_records import CommentSend
+from mindstella.features.sessions import resume
+from mindstella.shared.plugin_paths import PROMPTS_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from pathlib import Path
 
-    from input_records import InputRecord
-    from state import SessionState
+    from mindstella.features.claude_input.input_records import InputRecord
+    from mindstella.shared.state import SessionState
 
 # 応答の終了を止めて AI に伝える文のプロンプトファイル
-PROMPT_FILE = Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-stop.yaml"
+PROMPT_FILE = PROMPTS_DIR / "session-stop.yaml"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

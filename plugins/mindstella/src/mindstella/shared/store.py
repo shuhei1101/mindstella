@@ -21,7 +21,7 @@ from jsonschema import Draft202012Validator, ValidationError
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012, Schema, SchemaRegistry
 
-from errors import (
+from mindstella.shared.errors import (
     ConcurrentWriteError,
     ItemNotFoundError,
     RootFolderExistsError,
@@ -30,8 +30,8 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from files_serve import FILES_DIR
-from kinds import (
+from mindstella.shared.files_serve import FILES_DIR
+from mindstella.shared.kinds import (
     BODY_DIR,
     HISTORY_FILE,
     KINDS,
@@ -46,15 +46,16 @@ from kinds import (
     statuses_with,
     workspace_path,
 )
-from readme import README_FILE, write_readme
-from tag_text import duplicate_tag_indexes
-from workspace_id import workspace_id_for
-from yaml_cache import YamlCache
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.readme import README_FILE, write_readme
+from mindstella.shared.tag_text import duplicate_tag_indexes
+from mindstella.shared.workspace_id import workspace_id_for
+from mindstella.shared.yaml_cache import YamlCache
 
 if TYPE_CHECKING:
     import threading
 
-    from record_types import (
+    from mindstella.shared.record_types import (
         DecisionItem,
         DecisionOption,
         DocItem,
@@ -65,8 +66,8 @@ if TYPE_CHECKING:
         ThreadRecord,
     )
 
-# このファイルを基準にした `skills/mindmap/schemas/`
-SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
+# 記録・設定・移し替えの手順の JSON Schema のフォルダ
+SCHEMA_DIR = PLUGIN_ROOT / "schemas"
 
 # Registry に登録し、各種類のスキーマが `$ref` で指す共通のスキーマの名前
 COMMON_SCHEMA = "common.schema.json"

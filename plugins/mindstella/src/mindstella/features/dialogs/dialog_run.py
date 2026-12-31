@@ -15,15 +15,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-import claude_input
-import dialog_judge
-import notify
-import sessions
-import tool_calls
-import wait_limits
-from dialog_guard import find_targets, target_rejection
-from dialog_judge import JudgeFailure, JudgeMaterials
-from dialog_records import (
+from mindstella.features.claude_input import claude_input
+from mindstella.features.dialogs import dialog_judge, tool_calls
+from mindstella.features.dialogs.dialog_guard import find_targets, target_rejection
+from mindstella.features.dialogs.dialog_judge import JudgeFailure, JudgeMaterials
+from mindstella.features.dialogs.dialog_records import (
     DialogId,
     DialogNotice,
     DialogRecord,
@@ -32,19 +28,22 @@ from dialog_records import (
     read_dialog_record,
     write_dialog_record,
 )
-from dialog_screen import parse_dialog
+from mindstella.features.dialogs.dialog_screen import parse_dialog
+from mindstella.features.sessions import sessions
+from mindstella.integrations import notify
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from claude_input import InputTarget
-    from claude_screen import PaneScreen
-    from dialog_guard import GuardScope
-    from dialog_judge import Judgement
-    from dialog_screen import DialogTool, PermissionDialog
-    from server_context import ResidentContext
-    from state import SessionState
-    from tool_calls import ToolCall, TranscriptSignature
+    from mindstella.features.claude_input.claude_input import InputTarget
+    from mindstella.features.claude_input.claude_screen import PaneScreen
+    from mindstella.features.dialogs.dialog_guard import GuardScope
+    from mindstella.features.dialogs.dialog_judge import Judgement
+    from mindstella.features.dialogs.dialog_screen import DialogTool, PermissionDialog
+    from mindstella.features.dialogs.tool_calls import ToolCall, TranscriptSignature
+    from mindstella.shared.server_context import ResidentContext
+    from mindstella.shared.state import SessionState
 
 logger = logging.getLogger("mindstella.dialog_run")
 

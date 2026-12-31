@@ -5,8 +5,8 @@ from __future__ import annotations
 import threading
 from typing import TYPE_CHECKING
 
-import wait_limits
-from errors import ApiError
+from mindstella.shared import wait_limits
+from mindstella.shared.errors import ApiError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

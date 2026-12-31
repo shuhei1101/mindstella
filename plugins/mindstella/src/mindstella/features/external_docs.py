@@ -12,10 +12,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal, cast
 
-import config_defaults
-import project_index
-from checker import find_referrers
-from errors import (
+from mindstella.features.checks.checker import find_referrers
+from mindstella.features.favorites import set_favorite
+from mindstella.features.records.ids import reserve_ids
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.project_index.project_index import DocMissingError, ProjectIndexError
+from mindstella.shared import config_defaults
+from mindstella.shared.errors import (
     ArgumentError,
     ExternalDocNotFoundError,
     ExternalDocWithoutBodyError,
@@ -24,13 +27,10 @@ from errors import (
     ProjectIndexUnavailableError,
     WriteFailedError,
 )
-from favorites import set_favorite
-from html_body import mark_lines
-from ids import reserve_ids
-from kinds import KINDS, RECORD_DIR, records_root, status_with
-from project_index import DocMissingError, ProjectIndexError
-from single_flight import SingleFlight
-from store import (
+from mindstella.shared.html_body import mark_lines
+from mindstella.shared.kinds import KINDS, RECORD_DIR, records_root, status_with
+from mindstella.shared.single_flight import SingleFlight
+from mindstella.shared.store import (
     Change,
     Problem,
     as_item,
@@ -40,13 +40,13 @@ from store import (
     require_workspace,
     save_change,
 )
-from store import body_format as path_body_format
-from workspace_id import workspace_id_of
+from mindstella.shared.store import body_format as path_body_format
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
 
-    from record_types import DocItem
+    from mindstella.shared.record_types import DocItem
 
 logger = logging.getLogger("mindstella.external_docs")
 

@@ -3,7 +3,7 @@
 session_hook.py が、スキル専用の仮想環境の Python で子プロセスとして起動する。常駐サーバーと project-index は呼ばず、記録も読み込まない。
 フックが標準出力をそのまま注入するため、標準出力には注入文のみを、失敗の理由は標準エラーに出力する。
 使用方法（source は SessionStart の契機）:
-{仮想環境の Python} resume_fallback.py {startup | resume | clear | compact}
+{仮想環境の Python} entrypoints/resume_fallback.py {startup | resume | clear | compact}
 """
 
 from __future__ import annotations
@@ -13,17 +13,17 @@ import os
 import sys
 from typing import TYPE_CHECKING, TextIO, cast
 
-from errors import WorkspaceNotFoundError
-from project_index import (
+from mindstella.features.sessions.resume import load_compact_docs, unavailable_context
+from mindstella.integrations.project_index.project_index import (
     ProjectIndexError,
     find_source_row,
     read_source_rows,
     settings_file,
     workspace_folder,
 )
-from prompt_files import SESSION_PROMPTS_FILE, load_prompts
-from resume import load_compact_docs, unavailable_context
-from store import check_settings, is_list
+from mindstella.shared.errors import WorkspaceNotFoundError
+from mindstella.shared.prompt_files import SESSION_PROMPTS_FILE, load_prompts
+from mindstella.shared.store import check_settings, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -102,7 +102,3 @@ def _flow_of(environ: Mapping[str, str]) -> dict[str, str] | None:
 def _report(reason: str) -> None:
     """続けられる失敗の理由を、標準エラーに 1 行で出力する。"""
     print(f"[mindstella] {' '.join(reason.split())}", file=sys.stderr)
-
-
-if __name__ == "__main__":
-    sys.exit(main())

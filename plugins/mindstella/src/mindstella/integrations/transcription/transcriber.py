@@ -10,7 +10,7 @@ import logging
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("transcriber")
 
 # 使用できない理由（サービスに届かない / 届くが音声を受け付けるエンドポイントが無い）
 type UnavailableReason = Literal["stopped", "unsupported"]

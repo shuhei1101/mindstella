@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
 
-    from input_records import InputRecord
-    from response_state import InputOutcome, ResponseTracker
+    from mindstella.features.claude_input.input_records import InputRecord
+    from mindstella.features.claude_input.response_state import InputOutcome, ResponseTracker
 
 
 class RequestLocks(Protocol):

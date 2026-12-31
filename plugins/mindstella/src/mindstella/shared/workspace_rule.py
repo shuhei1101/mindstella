@@ -9,7 +9,7 @@ import secrets
 import tempfile
 from pathlib import Path
 
-from errors import RuleUnreadableError
+from mindstella.shared.errors import RuleUnreadableError
 
 logger = logging.getLogger("mindstella.workspace_rule")
 

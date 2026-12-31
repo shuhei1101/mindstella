@@ -3,28 +3,42 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
 
 import jinja2
 import yaml
 
-from history import Changes, load_changes, load_item_history, removed_items
-from kinds import KINDS, id_number, status_with
-from prompt_files import SESSION_PROMPTS_FILE, load_prompts, read_text_file
-from read_point import load_migration_report, load_read_seq
-from store import Workspace, as_dict, as_dicts, as_str, as_str_or_none, load_workspace
-from threads import awaiting_posts, load_threads
+from mindstella.features.history.history import (
+    Changes,
+    load_changes,
+    load_item_history,
+    removed_items,
+)
+from mindstella.features.history.read_point import load_migration_report, load_read_seq
+from mindstella.features.threads.threads import awaiting_posts, load_threads
+from mindstella.shared.kinds import KINDS, id_number, status_with
+from mindstella.shared.plugin_paths import PROMPTS_DIR
+from mindstella.shared.prompt_files import SESSION_PROMPTS_FILE, load_prompts, read_text_file
+from mindstella.shared.store import (
+    Workspace,
+    as_dict,
+    as_dicts,
+    as_str,
+    as_str_or_none,
+    load_workspace,
+)
 
 if TYPE_CHECKING:
-    from prompt_files import TextFile
-    from record_types import Item
+    from pathlib import Path
+
+    from mindstella.shared.prompt_files import TextFile
+    from mindstella.shared.record_types import Item
 
 # `changed`・`removed`・`needs_review`・`in_progress` のそれぞれの上限
 SUMMARY_LIMIT = 20
 
 # SessionStart の注入文のプロンプトファイル
-PROMPT_FILE = Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-start.yaml"
+PROMPT_FILE = PROMPTS_DIR / "session-start.yaml"
 
 # セッションプロンプトと、圧縮の後に注入する文書を追加した後の注入文の文字数（len）の上限
 # （フックの additionalContext の上限 10,000 文字から安全率 20% を引いた値）

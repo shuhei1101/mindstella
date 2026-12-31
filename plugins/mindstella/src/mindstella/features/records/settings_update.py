@@ -7,10 +7,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, cast
 
-from errors import ArgumentError, SchemaMismatchError, SettingsInvalidError
-from kinds import RECORD_DIR, SETTINGS_FILE, records_root
-from mdmark_ref import MDMARK_LATEST, is_supported_tag
-from store import (
+from mindstella.integrations.mdmark.mdmark_ref import MDMARK_LATEST, is_supported_tag
+from mindstella.shared.errors import ArgumentError, SchemaMismatchError, SettingsInvalidError
+from mindstella.shared.kinds import RECORD_DIR, SETTINGS_FILE, records_root
+from mindstella.shared.store import (
     WHOLE_PATH,
     Workspace,
     as_settings,
@@ -31,7 +31,7 @@ from store import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from record_types import Settings
+    from mindstella.shared.record_types import Settings
 
 # `update_settings` の `settings` に引き渡せるキー
 EDITABLE_KEYS = (

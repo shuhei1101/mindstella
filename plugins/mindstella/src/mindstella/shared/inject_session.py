@@ -2,7 +2,7 @@
 
 ツールを呼ぶたびにシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
 使用方法（Claude Code がフックの入力の JSON を標準入力へ引き渡す）:
-python3 inject_session.py
+python3 entrypoints/inject_session.py
 """
 
 from __future__ import annotations
@@ -171,7 +171,3 @@ def process_started_at(
     )
     started = " ".join((result.stdout or "").split())
     return started if result.returncode == 0 and started else None
-
-
-if __name__ == "__main__":
-    sys.exit(main())

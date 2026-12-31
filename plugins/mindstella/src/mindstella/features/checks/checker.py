@@ -9,10 +9,13 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 from urllib.parse import quote, unquote
 
-from comments import COMMENTS_FILE, DRAFTS_FILE, load_comments, load_drafts
-from errors import ItemNotFoundError, SchemaMismatchError
-from glossary_tables import collect_glossary_tables
-from history import (
+from mindstella.features.comments.comments import (
+    COMMENTS_FILE,
+    DRAFTS_FILE,
+    load_comments,
+    load_drafts,
+)
+from mindstella.features.history.history import (
     CHANGES_FILE,
     Changes,
     apply_body_diff,
@@ -20,9 +23,17 @@ from history import (
     load_item_history,
     removed_items,
 )
-from kinds import BODY_REF_PREFIX, KINDS, body_root, kind_of_id, workspace_path
-from markdown_code import lines_outside_code
-from store import (
+from mindstella.features.threads.threads import (
+    THREADS_FILE,
+    awaiting_posts,
+    load_threads,
+    raw_thread_targets,
+)
+from mindstella.integrations.project_index.glossary_tables import collect_glossary_tables
+from mindstella.shared.errors import ItemNotFoundError, SchemaMismatchError
+from mindstella.shared.kinds import BODY_REF_PREFIX, KINDS, body_root, kind_of_id, workspace_path
+from mindstella.shared.markdown_code import lines_outside_code
+from mindstella.shared.store import (
     Problem,
     Workspace,
     as_ids,
@@ -35,9 +46,8 @@ from store import (
     unchecked_items,
     validate_workspace,
 )
-from text_serve import read_text, resolve_text
-from threads import THREADS_FILE, awaiting_posts, load_threads, raw_thread_targets
-from workspace_rule import is_claude_md_target
+from mindstella.shared.text_serve import read_text, resolve_text
+from mindstella.shared.workspace_rule import is_claude_md_target
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

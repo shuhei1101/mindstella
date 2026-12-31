@@ -13,12 +13,18 @@ from typing import TYPE_CHECKING, Literal
 
 import yaml
 
-import notify
-import project_index
-import prompt_files
-import sessions
-import state
-from errors import (
+from mindstella.features.sessions import sessions
+from mindstella.features.workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, migrate_workspace
+from mindstella.integrations import notify
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.project_index.project_index import (
+    ProjectIndexError,
+    ProjectIndexUnreachableError,
+    find_source_row,
+    workspace_folder,
+)
+from mindstella.shared import prompt_files, state
+from mindstella.shared.errors import (
     ApiError,
     MindmapError,
     SchemaMismatchError,
@@ -26,22 +32,16 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from kinds import SETTINGS_FILE, records_root
-from project_index import (
-    ProjectIndexError,
-    ProjectIndexUnreachableError,
-    find_source_row,
-    workspace_folder,
-)
-from readme import write_readme
-from store import is_dict, is_list
-from workspace_id import workspace_id_of
-from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR, migrate_workspace
+from mindstella.shared.kinds import SETTINGS_FILE, records_root
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.readme import write_readme
+from mindstella.shared.store import is_dict, is_list
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from server_context import ResidentContext
+    from mindstella.shared.server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.startup")
 
@@ -332,7 +332,7 @@ def _find_row(ctx: ResidentContext, source_id: str) -> dict[str, object] | None:
 
 def check_agent_flows_source(ctx: ResidentContext, stop: threading.Event) -> bool:
     """エージェントフローの配信元の行が今のプラグインを指していなければ、通るまで再試行して config を書き換え、書き換えたかを返却する。"""
-    current = str(PLUGIN_DIR / AGENT_FLOWS_CONFIG)
+    current = str(PLUGIN_ROOT / AGENT_FLOWS_CONFIG)
 
     def send() -> bool:
         """行を引き直し、今のプラグインを指していなければ書き換える。"""

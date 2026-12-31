@@ -12,31 +12,32 @@ import time
 from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, assert_never
 
-import claude_input
-import claude_screen
-import config_defaults
-import first_message_records
-import input_records
-import notify
-import project_index
-import response_records
-import sessions
-import state
-from store import is_dict
+from mindstella.features.claude_input import (
+    claude_input,
+    claude_screen,
+    first_message_records,
+    input_records,
+    response_records,
+)
+from mindstella.features.sessions import sessions
+from mindstella.integrations import notify
+from mindstella.integrations.project_index import project_index
+from mindstella.shared import config_defaults, state
+from mindstella.shared.store import is_dict
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from claude_screen import PaneScreen
-    from first_message_records import FirstMessageRecord
-    from input_records import InputRecord, NotificationReason, Send
-    from notify import BlockedReason
-    from response_records import LastEnd, ResponseRecord
-    from response_state import InputOutcome
-    from server_context import ResidentContext
-    from sessions import ResponseCheck
-    from state import SessionState
+    from mindstella.features.claude_input.claude_screen import PaneScreen
+    from mindstella.features.claude_input.first_message_records import FirstMessageRecord
+    from mindstella.features.claude_input.input_records import InputRecord, NotificationReason, Send
+    from mindstella.features.claude_input.response_records import LastEnd, ResponseRecord
+    from mindstella.features.claude_input.response_state import InputOutcome
+    from mindstella.features.sessions.sessions import ResponseCheck
+    from mindstella.integrations.notify import BlockedReason
+    from mindstella.shared.server_context import ResidentContext
+    from mindstella.shared.state import SessionState
 
 logger = logging.getLogger("mindstella.input_watch")
 

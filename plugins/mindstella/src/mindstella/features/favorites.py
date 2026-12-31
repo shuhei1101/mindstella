@@ -5,10 +5,10 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-from comments import read_validated
-from errors import SettingsInvalidError
-from kinds import records_root
-from store import (
+from mindstella.features.comments.comments import read_validated
+from mindstella.shared.errors import SettingsInvalidError
+from mindstella.shared.kinds import records_root
+from mindstella.shared.store import (
     as_dict,
     as_dicts,
     dump_yaml,

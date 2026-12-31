@@ -8,14 +8,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-import claude_input
-from store import is_dict, is_list
+from mindstella.features.claude_input import claude_input
+from mindstella.shared.store import is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
-    from claude_input import InputTarget
-    from dialog_screen import PermissionDialog
+    from mindstella.features.claude_input.claude_input import InputTarget
+    from mindstella.features.dialogs.dialog_screen import PermissionDialog
 
 # 会話の記録のファイルごとの、パス・大きさ・更新時刻（ナノ秒）
 type TranscriptSignature = tuple[tuple[Path, int, int], ...]

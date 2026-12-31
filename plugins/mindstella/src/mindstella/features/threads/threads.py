@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING, Literal, cast
 import yaml
 from jsonschema import Draft202012Validator
 
-from claude_md import find_target
-from errors import (
+from mindstella.features.claude_md.claude_md import find_target
+from mindstella.shared.errors import (
     ArgumentError,
     FeedbackTargetMissingError,
     ItemNotFoundError,
@@ -23,8 +23,8 @@ from errors import (
     ThreadKeepRejectedError,
     ThreadNotFoundError,
 )
-from kinds import Kind, kind_of_id, records_root
-from store import (
+from mindstella.shared.kinds import Kind, kind_of_id, records_root
+from mindstella.shared.store import (
     SCHEMA_DIR,
     THREADS_FILE,
     WHOLE_PATH,
@@ -48,16 +48,20 @@ from store import (
     write_failed,
     write_temp,
 )
-from workspace_rule import CLAUDE_MD_TARGET_PREFIX, claude_md_name, is_claude_md_target
+from mindstella.shared.workspace_rule import (
+    CLAUDE_MD_TARGET_PREFIX,
+    claude_md_name,
+    is_claude_md_target,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
     from pathlib import Path
 
-    from claude_md import ClaudeMdFile, FindClaudeMd
-    from record_types import LocationRecord
+    from mindstella.features.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
+    from mindstella.shared.record_types import LocationRecord
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("threads")
 
 # `SCHEMA_DIR` の下のスレッドのスキーマのファイル名
 THREADS_SCHEMA = "threads.schema.json"

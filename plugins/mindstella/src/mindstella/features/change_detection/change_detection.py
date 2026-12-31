@@ -19,15 +19,10 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
-import config_defaults
-import response_records
-import wait_limits
-from build_gate import BuildGate
-from claude_input import InputTarget, InputTargets
-from doc_completion import ensure_open_decisions
-from errors import WriteFailedError
-from glossary_tables import TermRecord, collect_glossary_tables, plan_glossary
-from history import (
+from mindstella.features.change_detection.build_gate import BuildGate
+from mindstella.features.claude_input import response_records
+from mindstella.features.claude_input.claude_input import InputTarget, InputTargets
+from mindstella.features.history.history import (
     EXTERNAL_SUMMARY,
     HISTORY_FILE,
     Changes,
@@ -48,9 +43,22 @@ from history import (
     removed_items,
     stack_history,
 )
-from ids import reserve_ids
-from inject_session import process_started_at
-from kinds import (
+from mindstella.features.records.doc_completion import ensure_open_decisions
+from mindstella.features.records.ids import reserve_ids
+from mindstella.integrations.project_index.glossary_tables import (
+    TermRecord,
+    collect_glossary_tables,
+    plan_glossary,
+)
+from mindstella.integrations.project_index.project_index import (
+    ProjectIndexError,
+    list_terms,
+    write_docs,
+)
+from mindstella.shared import config_defaults, wait_limits
+from mindstella.shared.errors import WriteFailedError
+from mindstella.shared.inject_session import process_started_at
+from mindstella.shared.kinds import (
     BODY_DIR,
     BODY_REF_PREFIX,
     KINDS,
@@ -61,9 +69,8 @@ from kinds import (
     records_root,
     workspace_path,
 )
-from project_index import ProjectIndexError, list_terms, write_docs
-from state import read_session, workspace_dir
-from store import (
+from mindstella.shared.state import read_session, workspace_dir
+from mindstella.shared.store import (
     CHANGES_FILE,
     as_item,
     as_settings,
@@ -78,15 +85,15 @@ from store import (
     write_failed,
     write_temp,
 )
-from workspace_id import workspace_id_of
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
 
-    from record_types import Item, Settings
+    from mindstella.shared.record_types import Item, Settings
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("change_detection")
 
 # 用語集の書き込みを断られた・project-index に届かなかった後、次に照合するまでの秒数
 GLOSSARY_RETRY_SEC = 5.0
