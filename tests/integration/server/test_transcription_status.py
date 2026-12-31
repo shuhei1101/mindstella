@@ -12,7 +12,12 @@ from urllib.parse import urlsplit
 from session_fixtures import wait_until
 
 from .http_helpers import HttpResult, http_request, post_json
-from .transcriber_helpers import CONNECT_LIMIT_KEY, CONNECT_LIMIT_SEC, QUICK_RESPONSE_SEC, wait_overrides
+from .transcriber_helpers import (
+    CONNECT_LIMIT_KEY,
+    CONNECT_LIMIT_SEC,
+    QUICK_RESPONSE_SEC,
+    wait_overrides,
+)
 
 if TYPE_CHECKING:
     from .fixture_types import MakeItem, MakeWorkspace, StartFakeTranscriber, StartVoiceServer
