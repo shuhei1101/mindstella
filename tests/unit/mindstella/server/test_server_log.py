@@ -8,8 +8,8 @@ import threading
 from typing import TYPE_CHECKING
 
 import pytest
+from mindstella.server import server_log
 
-import server_log
 from fakes import ignoring_args
 
 if TYPE_CHECKING:

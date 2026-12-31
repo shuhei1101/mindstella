@@ -12,15 +12,16 @@ from functools import partial
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from mindstella.integrations import notify
+from mindstella.shared.store import as_dict, as_str
 
-import notify
-import wait_limits
-from notify import DialogNoticeKind, HookFailure, HookKind
-from store import as_dict, as_str
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    from mindstella.integrations.notify import DialogNoticeKind, HookFailure, HookKind
 
 # テストの Webhook の URL（送信しないドメイン）
 WEBHOOK_URL = "https://example.invalid/api/webhooks/1/secret-token"

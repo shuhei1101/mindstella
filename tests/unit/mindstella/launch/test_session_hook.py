@@ -8,19 +8,21 @@ import subprocess
 import threading
 from collections.abc import Callable, Iterator, Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
 
 import pytest
 import yaml
-from wait_helpers import set_env_waits
+from mindstella.launch import session_hook
 
-import session_hook
 from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_str
+from mindstella.shared.plugin_paths import ENTRYPOINTS_DIR, PROMPTS_DIR
+from wait_helpers import set_env_waits
 
 if TYPE_CHECKING:
-    from session_hook import PostEvent, PostReadPoint, RequestResume
+    from pathlib import Path
+
+    from mindstella.launch.session_hook import PostEvent, PostReadPoint, RequestResume
 
 # 常駐サーバーのポート（post を差し替えるテストでは使用しない）
 PORT = 8784
@@ -32,7 +34,7 @@ RECONNECT_GUIDE = (
 )
 
 # SessionStart の注入文のプロンプトファイル
-PROMPT_FILE = Path(session_hook.__file__).resolve().parents[3] / "content" / "prompts" / "session-start.yaml"
+PROMPT_FILE = PROMPTS_DIR / "session-start.yaml"
 
 # 圧縮の後に参照し直す指示（session_hook.COMPACT_REREAD_LINE と同じ値）
 COMPACT_REREAD_LINE = "圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。"
@@ -585,7 +587,8 @@ def test_render_fallback(tmp_path: Path) -> None:
     )
     # 検証
     assert result == f"注入文 {session_hook.FALLBACK_SCRIPT} compact ws-1"
-    assert Path(session_hook.FALLBACK_SCRIPT).name == "resume_fallback.py"
+    assert session_hook.FALLBACK_SCRIPT == ENTRYPOINTS_DIR / "resume_fallback.py"
+    assert session_hook.FALLBACK_SCRIPT.is_file()
 
 
 @pytest.mark.parametrize(

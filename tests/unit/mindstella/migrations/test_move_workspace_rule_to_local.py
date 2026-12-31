@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     from migration_helpers import ReportingMigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "move_workspace_rule_to_local.py"
 
 # 見出しと、改行が CRLF の表
@@ -26,10 +26,10 @@ ORIGINAL = "/srv/mindstella/plugins/mindstella/content/workspace-rules.md"
 
 
 @pytest.fixture
-def move_workspace_rule_to_local(scripts_dir: Path) -> ReportingMigrationScript:
+def move_workspace_rule_to_local(plugin_dir: Path) -> ReportingMigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     spec = importlib.util.spec_from_file_location(
-        "migration_v0_14_0_move_workspace_rule_to_local", scripts_dir.parent / SCRIPT_PATH
+        "migration_v0_14_0_move_workspace_rule_to_local", plugin_dir / SCRIPT_PATH
     )
     assert spec is not None
     assert spec.loader is not None

@@ -13,31 +13,30 @@ from typing import TYPE_CHECKING, cast, override
 
 import pytest
 import yaml
-from context_fixtures import FakeContext, UnusedPreviews
+from mindstella.features import workspaces
+from mindstella.features.history import read_point
+from mindstella.features.migration import migrator
+from mindstella.features.records import settings_update
+from mindstella.features.sessions import sessions
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.project_index.project_index import ProjectIndexError
+from mindstella.shared.errors import ApiError, StepFailedError
+from mindstella.shared.home_settings import HomeSettings
+from mindstella.shared.state import LaunchOptions, SessionState
+from mindstella.shared.workspace_id import workspace_id_for, workspace_id_of
 
-import migrator
-import project_index
-import read_point
-import sessions
-import settings_update
-import state
-import workspace_rule
-import workspaces
-from errors import ApiError, StepFailedError
+from context_fixtures import FakeContext, UnusedPreviews
 from fakes import fake_like, ignoring_args
-from home_settings import HomeSettings
 from json_values import as_dict, as_dicts, as_str
-from project_index import ProjectIndexError
-from state import LaunchOptions, SessionState
-from workspace_id import workspace_id_for, workspace_id_of
+from mindstella.shared import state, workspace_rule
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from fixture_types import MakeWorkspace, PatchPluginVersion, SnapshotTree
+    from mindstella.shared.record_types import Settings
+    from mindstella.shared.store import Workspace
 
-    from record_types import Settings
-    from store import Workspace
+    from fixture_types import MakeWorkspace, PatchPluginVersion, SnapshotTree
 
 # 進め方の文書
 FLOW = {"source": "aituber", "doc": "flow-1"}

@@ -14,7 +14,7 @@ from json_values import as_dict, as_dicts
 if TYPE_CHECKING:
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "loc_to_quote.py"
 
 # ワークスペースの直下からの記録のファイル
@@ -29,9 +29,9 @@ T1 = "2026-11-27T09:00:00+00:00"
 
 
 @pytest.fixture
-def loc_to_quote(scripts_dir: Path) -> MigrationScript:
+def loc_to_quote(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_loc_to_quote", path)
     assert spec is not None
     assert spec.loader is not None

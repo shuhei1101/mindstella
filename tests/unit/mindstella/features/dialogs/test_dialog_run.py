@@ -8,6 +8,20 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, cast, override
 
 import pytest
+from mindstella.features.claude_input import claude_input
+from mindstella.features.dialogs import dialog_judge, dialog_records, dialog_run, tool_calls
+from mindstella.features.dialogs.dialog_guard import GuardScope
+from mindstella.features.dialogs.dialog_judge import JudgeFailure, Judgement
+from mindstella.features.dialogs.dialog_records import (
+    DialogId,
+    DialogNotice,
+    DialogRecord,
+    JudgeProcess,
+)
+from mindstella.features.dialogs.dialog_run import DialogCase, DialogRun, ObservedDialog
+from mindstella.integrations import notify
+from mindstella.shared.state import SessionState
+
 from context_fixtures import FakeContext
 from dialog_helpers import (
     CLAUDE_SESSION,
@@ -19,27 +33,15 @@ from dialog_helpers import (
     user_row,
     write_transcript,
 )
-
-import claude_input
-import dialog_judge
-import dialog_records
-import dialog_run
-import notify
-import tool_calls
-import wait_limits
-from dialog_guard import GuardScope
-from dialog_judge import JudgeFailure, Judgement
-from dialog_records import DialogId, DialogNotice, DialogRecord, JudgeProcess
-from dialog_run import DialogCase, DialogRun, ObservedDialog
-from state import SessionState
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
 
-    from claude_screen import PaneScreen
-    from dialog_judge import Verdict
-    from dialog_records import DialogStatus
+    from mindstella.features.claude_input.claude_screen import PaneScreen
+    from mindstella.features.dialogs.dialog_judge import Verdict
+    from mindstella.features.dialogs.dialog_records import DialogStatus
 
 WORKSPACE = "mindstella-家計簿-3f2a9c"
 COMMAND = "rm -f check/*"

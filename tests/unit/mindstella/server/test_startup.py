@@ -12,23 +12,25 @@ from typing import TYPE_CHECKING, Literal, cast, override
 
 import pytest
 import yaml
-from context_fixtures import FakeContext
+from mindstella.features import workspaces
+from mindstella.features.migration import migrator
+from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.features.preview import serve
+from mindstella.integrations import notify
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.project_index.project_index import (
+    ProjectIndexError,
+    ProjectIndexUnreachableError,
+)
+from mindstella.server import startup
+from mindstella.shared.errors import ApiError, StepFailedError, WorkspaceIdConflictError
+from mindstella.shared.workspace_id import workspace_id_of
 
-import migrator
-import notify
-import project_index
-import readme
-import serve
-import startup
-import state
-import versions
-import workspaces
-from errors import ApiError, StepFailedError, WorkspaceIdConflictError
+from context_fixtures import FakeContext
 from fakes import fake_like, ignoring_args
 from json_values import as_dict
-from migration_gate import MigrationGate
-from project_index import ProjectIndexError, ProjectIndexUnreachableError
-from workspace_id import workspace_id_of
+from mindstella.shared import readme, state, versions
+from mindstella.shared.plugin_paths import PLUGIN_ROOT
 
 if TYPE_CHECKING:
     from fixture_types import MakeItem, MakeWorkspace, PatchPluginVersion, SnapshotTree
@@ -63,7 +65,7 @@ def _row(source_id: str, config: str, *, outside_read: bool = True) -> dict[str,
 
 def _current_agent_flows_config() -> str:
     """起動した常駐サーバーのプラグインの、エージェントフローの配信の設定のパスを返却する。"""
-    return str(workspaces.PLUGIN_DIR / workspaces.AGENT_FLOWS_CONFIG)
+    return str(PLUGIN_ROOT / workspaces.AGENT_FLOWS_CONFIG)
 
 
 def _errors(caplog: pytest.LogCaptureFixture, level: int) -> list[logging.LogRecord]:

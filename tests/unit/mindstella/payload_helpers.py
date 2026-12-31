@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import store
+from mindstella.shared import store
 
 
 def rows(value: object) -> list[dict[str, object]]:

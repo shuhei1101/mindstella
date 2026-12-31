@@ -7,6 +7,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from mindstella.features.dialogs import dialog_guard
+from mindstella.features.dialogs.dialog_guard import CallTargets, GuardScope, TargetPath
+from mindstella.features.dialogs.tool_calls import ToolCall
+
 from dialog_helpers import (
     ACCEPT_EDITS,
     FRAME,
@@ -17,14 +21,10 @@ from dialog_helpers import (
     dialog_rows,
 )
 
-import dialog_guard
-from dialog_guard import CallTargets, GuardScope, TargetPath
-from tool_calls import ToolCall
-
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dialog_guard import TargetKind
+    from mindstella.features.dialogs.dialog_guard import TargetKind
 
 
 @dataclass(frozen=True)

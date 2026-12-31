@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "move_bodies_to_root.py"
 
 # 配信の設定の種類の行の id
@@ -56,9 +56,9 @@ D1_HISTORY: list[dict[str, object]] = [
 
 
 @pytest.fixture
-def move_bodies_to_root(scripts_dir: Path) -> MigrationScript:
+def move_bodies_to_root(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_move_bodies_to_root", path)
     assert spec is not None
     assert spec.loader is not None

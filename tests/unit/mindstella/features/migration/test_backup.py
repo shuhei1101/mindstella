@@ -9,13 +9,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from mindstella.features.migration import backup
+from mindstella.shared.errors import WriteFailedError
+from mindstella.shared.versions import Version
+
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from migration_helpers import init_git_repo, run_git
 from wait_helpers import set_waits
-
-import backup
-from errors import WriteFailedError
-from versions import Version
 from workspace_fixtures import RECORD_DIR
 
 # 移し替える先のバージョン

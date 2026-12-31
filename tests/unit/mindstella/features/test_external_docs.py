@@ -12,12 +12,16 @@ from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import pytest
 import yaml
-from wait_helpers import set_defaults
-
-import external_docs
-import project_index
-import store
-from errors import (
+from mindstella.features import external_docs
+from mindstella.features.external_docs import (
+    ExternalRef,
+    ExternalResult,
+    ExternalResultCache,
+    ExternalWatcher,
+)
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.project_index.project_index import DocMissingError, ProjectIndexError
+from mindstella.shared.errors import (
     ArgumentError,
     ExternalDocNotFoundError,
     ExternalDocWithoutBodyError,
@@ -26,12 +30,13 @@ from errors import (
     ProjectIndexUnavailableError,
     WriteFailedError,
 )
-from external_docs import ExternalRef, ExternalResult, ExternalResultCache, ExternalWatcher
+from mindstella.shared.workspace_id import workspace_id_of
+
 from fakes import ignoring_args
 from json_values import as_dict, as_dicts
-from project_index import DocMissingError, ProjectIndexError
+from mindstella.shared import store
+from wait_helpers import set_defaults
 from workspace_fixtures import RECORD_DIR, write_yaml
-from workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

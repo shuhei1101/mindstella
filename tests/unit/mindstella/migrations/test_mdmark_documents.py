@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from fixture_types import MakeWorkspace
     from migration_helpers import ReportingMigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.13.0" / "scripts" / "mdmark_documents.py"
 
 # 代わりのコマンドが書き換える資料の、ワークスペースからの相対パス
@@ -53,9 +53,9 @@ sys.exit(1)
 
 
 @pytest.fixture
-def mdmark_documents(scripts_dir: Path) -> ReportingMigrationScript:
+def mdmark_documents(plugin_dir: Path) -> ReportingMigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_13_0_mdmark_documents", path)
     assert spec is not None
     assert spec.loader is not None

@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import yaml
-
-import resume_fallback
+from mindstella.features.sessions import resume_fallback
 
 if TYPE_CHECKING:
     from collections.abc import Callable

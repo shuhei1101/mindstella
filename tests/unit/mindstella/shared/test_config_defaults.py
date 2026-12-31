@@ -10,10 +10,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-
-import config_defaults
-import wait_limits
-from config_defaults import (
+from mindstella.shared.config_defaults import (
     DEFAULTS_FILE,
     WAIT_NAMES,
     WATCH_INTERVAL_NAMES,
@@ -21,16 +18,18 @@ from config_defaults import (
     InvalidDefaultsError,
     defaults,
 )
+from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
+
 from json_values import as_dict, as_dicts
-from ports import MINDSTELLA_DEFAULT_PORT
+from mindstella.shared import config_defaults, wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-# リポジトリの直下（tests/unit/scripts の 3 つ上）と、プラグイン・スクリプトのフォルダ
-REPO_ROOT = Path(__file__).resolve().parents[3]
+# リポジトリの直下（tests/unit/mindstella/shared の 4 つ上）と、プラグイン・ソースコードのフォルダ
+REPO_ROOT = Path(__file__).resolve().parents[4]
 PLUGIN_ROOT = REPO_ROOT / "plugins" / "mindstella"
-SCRIPTS_DIR = PLUGIN_ROOT / "skills" / "mindmap" / "scripts"
+SOURCE_DIR = PLUGIN_ROOT / "src"
 
 
 def _content() -> dict[str, object]:
@@ -176,10 +175,13 @@ def test_defaults() -> None:
 def test_import_without_yaml() -> None:
     """待ちの上限のモジュールを import しても、YAML のライブラリを読み込まない（正常系）。"""
     # 準備
-    code = "import sys, wait_limits; wait_limits.env_sec({}, 'MINDSTELLA_GIT_TIMEOUT'); print('yaml' in sys.modules)"
+    code = (
+        "import sys; from mindstella.shared import wait_limits; "
+        "wait_limits.env_sec({}, 'MINDSTELLA_GIT_TIMEOUT'); print('yaml' in sys.modules)"
+    )
     # 実行
     completed = subprocess.run(
-        [sys.executable, "-c", code], cwd=SCRIPTS_DIR, capture_output=True, text=True, check=True, timeout=60
+        [sys.executable, "-c", code], cwd=SOURCE_DIR, capture_output=True, text=True, check=True, timeout=60
     )
     # 検証
     assert completed.stdout.strip() == "False"
@@ -241,7 +243,7 @@ def test_shipped_hook_waits(name: str, env_name: str) -> None:
     [
         pytest.param(".mcp.json", r"\$\{MINDSTELLA_PORT:-(\d+)\}", id="mcp_json"),
         pytest.param("bin/mindstella", r"MINDSTELLA_PORT +.*既定は (\d+)", id="bin"),
-        pytest.param("skills/mindmap/README.md", r"`127\.0\.0\.1:(\d+)`。`MINDSTELLA_PORT`", id="readme"),
+        pytest.param("README.md", r"`127\.0\.0\.1:(\d+)`。`MINDSTELLA_PORT`", id="readme"),
     ],
 )
 def test_shipped_port(file: str, pattern: str) -> None:

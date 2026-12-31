@@ -6,10 +6,10 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
+from mindstella.shared.errors import SchemaMismatchError, WriteFailedError
+from mindstella.shared.versions import Version
 
-import versions
-from errors import SchemaMismatchError, WriteFailedError
-from versions import Version
+from mindstella.shared import versions
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:

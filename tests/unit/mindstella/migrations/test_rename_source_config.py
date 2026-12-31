@@ -11,7 +11,7 @@ import pytest
 if TYPE_CHECKING:
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "rename_source_config.py"
 
 # ワークスペースの直下からの改名する前と後の配信の設定
@@ -20,9 +20,9 @@ NEW_PATH = Path(".mindstella") / "project-index.yaml"
 
 
 @pytest.fixture
-def rename_source_config(scripts_dir: Path) -> MigrationScript:
+def rename_source_config(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_rename_source_config", path)
     assert spec is not None
     assert spec.loader is not None

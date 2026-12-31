@@ -13,14 +13,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from mindstella.features.dialogs import dialog_judge
+from mindstella.features.dialogs.dialog_guard import CallTargets, TargetPath
+from mindstella.features.dialogs.dialog_judge import (
+    ExistingFile,
+    ExistingFiles,
+    JudgeFailure,
+    JudgeMaterials,
+    Judgement,
+)
+from mindstella.features.dialogs.dialog_records import JudgeProcess
+from mindstella.features.dialogs.tool_calls import ToolCall
+from mindstella.shared.inject_session import process_started_at
 
-import dialog_judge
-import wait_limits
-from dialog_guard import CallTargets, TargetPath
-from dialog_judge import ExistingFile, ExistingFiles, JudgeFailure, JudgeMaterials, Judgement
-from dialog_records import JudgeProcess
-from inject_session import process_started_at
-from tool_calls import ToolCall
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

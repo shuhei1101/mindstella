@@ -10,14 +10,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 import yaml
-from context_fixtures import FakeContext
+from mindstella.features.claude_input import mcp_reconnect
+from mindstella.features.claude_input.claude_input import InputTarget, transcript_dirs
+from mindstella.shared.errors import ApiError
+from mindstella.shared.inject_session import process_started_at
+from mindstella.shared.state import SessionState
 
-import mcp_reconnect
-import state
-from claude_input import InputTarget, transcript_dirs
-from errors import ApiError
-from inject_session import process_started_at
-from state import SessionState
+from context_fixtures import FakeContext
+from mindstella.shared import state
 
 if TYPE_CHECKING:
     from collections.abc import Callable

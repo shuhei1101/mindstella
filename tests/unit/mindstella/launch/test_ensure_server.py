@@ -17,11 +17,10 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, override
 
 import pytest
+from mindstella.launch import check_env, ensure_server
 
-import check_env
-import ensure_server
-import wait_limits
 from fakes import ignoring_args
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
@@ -382,7 +381,7 @@ def test_main_when_restart(
     assert code == 0
     unit = _unit_path(tmp_path / "config").read_text(encoding="utf-8")
     assert (
-        f"ExecStart=/v/bin/python {ensure_server.PLUGIN_ROOT}/skills/mindmap/scripts/server.py"
+        f"ExecStart=/v/bin/python {ensure_server.PLUGIN_ROOT}/entrypoints/server.py"
         in unit
     )
     commands = systemctl.commands()
@@ -409,10 +408,10 @@ def test_main_when_start_failed(
     assert "ImportError: x" in output["stderr"]
 
 
-def test_main_when_old_syntax(scripts_dir: Path) -> None:
+def test_main_when_old_syntax(plugin_dir: Path) -> None:
     """Python 3.8 の構文で読み込め、型注釈を実行時に評価しない（正常系）。"""
     # 準備
-    source = (scripts_dir / "ensure_server.py").read_text(encoding="utf-8")
+    source = (plugin_dir / "src" / "mindstella" / "launch" / "ensure_server.py").read_text(encoding="utf-8")
     # 実行
     tree = ast.parse(source, feature_version=(3, 8))
     # 検証
@@ -560,7 +559,7 @@ def test_unit_text(tmp_path: Path, *, pinned: bool, expected_tail: list[str]) ->
     )
     # 検証
     lines = text.splitlines()
-    assert "ExecStart=/v/bin/python /p/c938/skills/mindmap/scripts/server.py" in lines
+    assert "ExecStart=/v/bin/python /p/c938/entrypoints/server.py" in lines
     assert [line for line in lines if line.startswith("Environment=")] == env_lines
     assert f"StandardOutput=truncate:{tmp_path / 'server-start.log'}" in lines
     assert "StandardError=inherit" in lines
@@ -1104,20 +1103,27 @@ def _is_lock_free(path: Path) -> bool:
     return True
 
 
-def _write_plugin(folder: Path) -> Path:
-    """version.ini と server.py を持つプラグインのフォルダを作り、そのパスを返却する。"""
-    (folder / "skills" / "mindmap" / "scripts").mkdir(parents=True, exist_ok=True)
+# 今のバージョンと、前のバージョンのフォルダ構成の、プラグインのフォルダから起点へのパス
+CURRENT_ENTRY = "entrypoints/server.py"
+PREVIOUS_ENTRY = "skills/mindmap/scripts/server.py"
+
+
+def _write_plugin(folder: Path, *entries: str) -> Path:
+    """version.ini と起点（省くと今のバージョンの起点）を持つプラグインのフォルダを作り、そのパスを返却する。"""
+    folder.mkdir(parents=True, exist_ok=True)
     (folder / "version.ini").write_text(f"{CURRENT_VERSION}\n", encoding="utf-8")
-    (folder / "skills" / "mindmap" / "scripts" / "server.py").write_text("", encoding="utf-8")
+    for entry in entries or (CURRENT_ENTRY,):
+        (folder / entry).parent.mkdir(parents=True, exist_ok=True)
+        (folder / entry).write_text("", encoding="utf-8")
     return folder
 
 
 def _write_unit_file(
-    config_home: Path, *env: str, plugin_dir: Path | None = None, server_root: Path | None = None
+    config_home: Path, *env: str, plugin_dir: Path | None = None, server_root: Path | None = None, entry: str = CURRENT_ENTRY
 ) -> None:
-    """env の Environment= の行（と、PluginDir の記録・server_root の server.py を起動する ExecStart）を持つ既存のユニットを書き込む。"""
+    """env の Environment= の行（と、PluginDir の記録・server_root の entry を起動する ExecStart）を持つ既存のユニットを書き込む。"""
     exec_start = (
-        [] if server_root is None else [f"ExecStart=/v/bin/python {server_root}/skills/mindmap/scripts/server.py"]
+        [] if server_root is None else [f"ExecStart=/v/bin/python {server_root}/{entry}"]
     )
     pinned = [] if plugin_dir is None else ["", "[X-MindStella]", f"PluginDir={plugin_dir}"]
     lines = ["[Service]", "Type=exec", *exec_start, *(f"Environment={row}" for row in env), *pinned, ""]
@@ -1546,19 +1552,22 @@ def test_launch_unit_when_restart(
     # 検証
     text = _unit_path(tmp_path / "config").read_text(encoding="utf-8")
     assert ("MINDSTELLA_ALLOWED_HOSTS" in text, "PluginDir" in text) == (False, False)
-    assert f"{ensure_server.PLUGIN_ROOT}/skills/mindmap/scripts/server.py" in text
+    assert f"{ensure_server.PLUGIN_ROOT}/entrypoints/server.py" in text
     assert systemctl.commands()[-1] == f"restart {ensure_server.UNIT_NAME}"
 
 
+@pytest.mark.parametrize(
+    "entry", [pytest.param(CURRENT_ENTRY, id="current"), pytest.param(PREVIOUS_ENTRY, id="previous_layout")]
+)
 def test_launch_unit_when_plugin_dir(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]], entry: str
 ) -> None:
     """指定したフォルダで起動し、停止中の起動でも維持する（正常系）。"""
     # 準備
     _patch_report(monkeypatch)
-    pinned = _write_plugin(tmp_path / "old")
+    pinned = _write_plugin(tmp_path / "old", entry)
     expected = [
-        f"ExecStart=/v/bin/python {pinned}/skills/mindmap/scripts/server.py",
+        f"ExecStart=/v/bin/python {pinned}/{entry}",
         f"PluginDir={pinned}",
     ]
     # 実行
@@ -1583,7 +1592,7 @@ def test_launch_unit_when_pinned_dir_gone(
     _started, lines = launch()
     # 検証
     text = _unit_path(tmp_path / "config").read_text(encoding="utf-8")
-    assert f"{ensure_server.PLUGIN_ROOT}/skills/mindmap/scripts/server.py" in text
+    assert f"{ensure_server.PLUGIN_ROOT}/entrypoints/server.py" in text
     assert "PluginDir" not in text
     assert str(gone) in "\n".join(lines)
 
@@ -1919,6 +1928,64 @@ def test_read_unit(tmp_path: Path, folder_name: str) -> None:
     }
     assert result.plugin_dir == plugin_root
     assert result.server_root == plugin_root
+
+
+@pytest.mark.parametrize(
+    "entry", [pytest.param(CURRENT_ENTRY, id="current"), pytest.param(PREVIOUS_ENTRY, id="previous_layout")]
+)
+def test_read_unit_when_entry(tmp_path: Path, entry: str) -> None:
+    """どちらのバージョンの起点の ExecStart からも、プラグインのフォルダを取得する（正常系）。"""
+    # 準備
+    _write_unit_file(tmp_path, server_root=Path("/p/mindstella/0fd2"), entry=entry)
+    # 実行
+    result = ensure_server.read_unit({"XDG_CONFIG_HOME": str(tmp_path)})
+    # 検証
+    assert result is not None
+    assert result.server_root == Path("/p/mindstella/0fd2")
+
+
+@pytest.mark.parametrize(
+    ("entries", "expected"),
+    [
+        pytest.param([CURRENT_ENTRY], CURRENT_ENTRY, id="current"),
+        pytest.param([PREVIOUS_ENTRY], PREVIOUS_ENTRY, id="previous_layout"),
+        pytest.param([PREVIOUS_ENTRY, CURRENT_ENTRY], CURRENT_ENTRY, id="both"),
+    ],
+)
+def test_find_server_entry(tmp_path: Path, entries: list[str], expected: str) -> None:
+    """プラグインのフォルダにある起点を、今のバージョンの起点から順に探す（正常系）。"""
+    # 準備
+    folder = _write_plugin(tmp_path / "plugin", *entries)
+    # 実行
+    result = ensure_server.find_server_entry(folder)
+    # 検証
+    assert result == Path(expected)
+
+
+def test_find_server_entry_when_missing(tmp_path: Path) -> None:
+    """どちらの起点も無ければ None（正常系）。"""
+    # 実行
+    result = ensure_server.find_server_entry(tmp_path)
+    # 検証
+    assert result is None
+
+
+def test_missing_plugin_files_when_previous_layout(tmp_path: Path) -> None:
+    """前のバージョンのフォルダ構成のプラグインでは、無いファイルが無い（正常系）。"""
+    # 準備
+    folder = _write_plugin(tmp_path / "plugin", PREVIOUS_ENTRY)
+    # 実行
+    result = ensure_server.missing_plugin_files(folder)
+    # 検証
+    assert result == []
+
+
+def test_missing_plugin_files_when_empty(tmp_path: Path) -> None:
+    """どちらの起点も無ければ、今のバージョンの起点を無いファイルとして返却する（正常系）。"""
+    # 実行
+    result = ensure_server.missing_plugin_files(tmp_path)
+    # 検証
+    assert result == ["version.ini", "entrypoints/server.py"]
 
 
 @pytest.mark.parametrize(

@@ -13,10 +13,9 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
-
-import ensure_server
-import reflection_restart
-from reflection_restart import PluginUpdateError, ReflectionWork
+from mindstella.launch import ensure_server
+from mindstella.reflection import reflection_restart
+from mindstella.reflection.reflection_restart import PluginUpdateError, ReflectionWork
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -121,7 +120,7 @@ class Machine:
     def add_plugin(self, commit: str) -> Path:
         """commit の名前の、プラグインのフォルダを作る。"""
         folder = self.root / "cache" / commit
-        for name in ensure_server.PLUGIN_FILES:
+        for name in ("version.ini", "entrypoints/server.py"):
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text("", encoding="utf-8")
         return folder
@@ -134,7 +133,7 @@ class Machine:
             'Environment="MINDSTELLA_PORT=18999"',
             f'Environment="MINDSTELLA_TOKEN={token}"',
             f'Environment="MINDSTELLA_LOG_FILE={self.root / "server.log"}"',
-            f"ExecStart=/usr/bin/python3 {plugin}/skills/mindmap/scripts/server.py",
+            f"ExecStart=/usr/bin/python3 {plugin}/entrypoints/server.py",
         ]
         self.unit_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

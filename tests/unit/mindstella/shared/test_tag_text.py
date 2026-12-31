@@ -6,7 +6,7 @@ import copy
 
 import pytest
 
-import tag_text
+from mindstella.shared import tag_text
 
 # 近いタグの候補の上限（インターフェース定義『項目の検索』の制約「近いタグの候補」）
 SIMILAR_LIMIT = 5

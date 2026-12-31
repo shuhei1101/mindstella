@@ -14,17 +14,12 @@ from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict, cast
 
-import payload_helpers
 import pytest
 import yaml
 from jsonschema import Draft202012Validator
-
-import checker
-import errors
-import kinds
-import migrator
-import store
-from errors import (
+from mindstella.features.checks import checker
+from mindstella.features.migration import migrator
+from mindstella.shared.errors import (
     ConcurrentWriteError,
     ItemNotFoundError,
     SchemaMismatchError,
@@ -32,12 +27,17 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
+
+import payload_helpers
 from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_list, as_str
+from mindstella.shared import errors, kinds, store
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+
+    from mindstella.shared.record_types import EditsFileRecord, ThreadRecord
 
     from fixture_types import (
         FailingReplace,
@@ -52,8 +52,6 @@ if TYPE_CHECKING:
         WriteEdits,
         WriteThreads,
     )
-
-    from record_types import EditsFileRecord, ThreadRecord
 
 # 壊れた YAML（閉じていないフローの配列）
 BROKEN_YAML = "items: [unclosed"

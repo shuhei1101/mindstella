@@ -5,8 +5,9 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import store
-from ids import IdReservations
+from mindstella.features.records.ids import IdReservations
+
+from mindstella.shared import store
 
 # 同時に振るスレッドの数
 THREAD_COUNT = 8

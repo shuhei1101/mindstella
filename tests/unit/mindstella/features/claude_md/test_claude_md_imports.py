@@ -5,8 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-import claude_md_imports
+from mindstella.features.claude_md import claude_md_imports
 
 FOLDER = Path("/w/folder")
 HOME = Path("/home/u")

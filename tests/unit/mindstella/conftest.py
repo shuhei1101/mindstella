@@ -1,8 +1,7 @@
-"""scripts の単体テストの共通 fixture（ワークスペースの fixture は tests/workspace_fixtures.py）。"""
+"""パッケージ mindstella の単体テストの共通 fixture（ワークスペースの fixture は tests/workspace_fixtures.py）。"""
 
 from __future__ import annotations
 
-import importlib.util
 import logging
 import os
 import socket
@@ -20,22 +19,15 @@ if TYPE_CHECKING:
 
     from fixture_types import FailingReplace, FailingUnlink, FailingWriteText, PatchPluginVersion
 
-# このファイルを基準にしたリポジトリの直下（tests/unit/scripts の 3 つ上）
+# このファイルを基準にしたリポジトリの直下（tests/unit/mindstella の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
-SCRIPTS_DIR = (
-    Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
-    / "plugins"
-    / "mindstella"
-    / "skills"
-    / "mindmap"
-    / "scripts"
-)
+PLUGIN_DIR = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH] / "plugins" / "mindstella"
 
 # 端末で動く project-index の既定のポート
 LIVE_PROJECT_INDEX_PORT = 8786
 
-# スクリプトはパッケージとして入れず、同じフォルダの名前（import store など）で読み込む
-sys.path.insert(0, str(SCRIPTS_DIR))
+# パッケージ mindstella はインストールせず、ソースコードのフォルダから読み込む
+sys.path.insert(0, str(PLUGIN_DIR / "src"))
 
 
 @pytest.fixture(autouse=True)
@@ -83,10 +75,7 @@ def offline_mdmark_ref(monkeypatch: pytest.MonkeyPatch) -> None:
 
     解決器は常駐サーバーに 1 つで問い合わせの結果を保持するため、テストごとに作り直させる。
     """
-    # mdmark_ref.py がまだ無い（実装の前）なら、問い合わせる処理も無いので何もしない
-    if importlib.util.find_spec("mdmark_ref") is None:
-        return
-    import mdmark_ref
+    from mindstella.integrations.mdmark import mdmark_ref
 
     def _unreachable() -> str:
         msg = "単体テストでは問い合わせない"
@@ -114,9 +103,9 @@ def restore_logging() -> Iterator[None]:
 
 
 @pytest.fixture
-def scripts_dir() -> Path:
-    """スクリプトのフォルダ（plugins/mindstella/skills/mindmap/scripts）を返却する。"""
-    return SCRIPTS_DIR
+def plugin_dir() -> Path:
+    """プラグインのフォルダ（plugins/mindstella）を返却する。"""
+    return PLUGIN_DIR
 
 
 @pytest.fixture
@@ -126,8 +115,9 @@ def patch_plugin_version(monkeypatch: pytest.MonkeyPatch) -> PatchPluginVersion:
     def _install(text: str) -> None:
         """バージョンの解釈・移し替えのモジュールが持つ read_plugin_version を、text のバージョンを返却するものに差し替える。"""
         # 移し替えのモジュールを読み込めない間も、他のテストの収集を止めないよう、使用するときに読み込む
-        import migrator
-        import versions
+        from mindstella.features.migration import migrator
+
+        from mindstella.shared import versions
 
         version = versions.parse_release_version(text)
 

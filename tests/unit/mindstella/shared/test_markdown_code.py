@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-import markdown_code
+from mindstella.shared import markdown_code
 
 
 @pytest.mark.parametrize(

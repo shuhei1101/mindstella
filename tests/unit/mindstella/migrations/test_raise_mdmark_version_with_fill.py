@@ -13,7 +13,7 @@ import yaml
 # 変換の関数（ワークスペースの直下を受け、変えたファイルと報告の行を返却する）
 type Migrate = Callable[[Path], tuple[list[str], list[str]]]
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "raise_mdmark_version_with_fill.py"
 
 # ワークスペースの直下からの設定のファイル
@@ -21,9 +21,9 @@ SETTINGS_PATH = Path(".mindstella") / "config.yaml"
 
 
 @pytest.fixture
-def migrate(scripts_dir: Path) -> Migrate:
+def migrate(plugin_dir: Path) -> Migrate:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込み、変換の関数を返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location(
         "migration_v0_14_0_raise_mdmark_version_with_fill", path
     )

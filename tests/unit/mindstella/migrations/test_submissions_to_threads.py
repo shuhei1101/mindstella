@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     )
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.8.0" / "scripts" / "submissions_to_threads.py"
 
 # 変換が書き込むファイルの、ワークスペースからの相対パス
@@ -39,9 +39,9 @@ A_BODY = "1 行目\n言い換えたい文\n3 行目"
 
 
 @pytest.fixture
-def submissions_to_threads(scripts_dir: Path) -> MigrationScript:
+def submissions_to_threads(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_8_0_submissions_to_threads", path)
     assert spec is not None
     assert spec.loader is not None
@@ -92,7 +92,7 @@ def test_submissions_to_threads(
     assert [as_dicts(thread["posts"])[0]["seen"] for thread in (first, second, third)] == [True] * 3
     assert (root / RECORD_DIR / "submissions.yaml").exists()
     # 変換が書き込んだファイルを、サーバーのスレッドの読み込みで読み込める
-    import threads
+    from mindstella.features.threads import threads
 
     assert [thread.id for thread in threads.load_threads(root)] == ["TH-1", "TH-2", "TH-3"]
 

@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, override
 
 import pytest
-from wait_helpers import break_defaults
+from mindstella.launch import launch
 
-import launch
 from fakes import ignoring_args
+from wait_helpers import break_defaults
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

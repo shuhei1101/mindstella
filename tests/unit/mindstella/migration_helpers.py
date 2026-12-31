@@ -7,8 +7,8 @@ import subprocess
 from pathlib import Path
 from typing import Literal, Protocol, cast
 
-from migrator import MigrationStep
-from versions import Version
+from mindstella.features.migration.migrator import MigrationStep
+from mindstella.shared.versions import Version
 
 # 手順の操作名（MigrationStep.op と同じ値）
 type StepOp = Literal["rename_file", "move_dir", "delete", "rename_key", "set_default", "map_values", "call"]
@@ -78,9 +78,9 @@ def init_git_repo(path: Path) -> None:
     run_git(path, "config", "commit.gpgsign", "false")
 
 
-def load_migration_script(scripts_dir: Path, version: str, name: str) -> MigrationScript:
+def load_migration_script(plugin_dir: Path, version: str, name: str) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / "migrations" / version / "scripts" / f"{name}.py"
+    path = plugin_dir / "migrations" / version / "scripts" / f"{name}.py"
     spec = importlib.util.spec_from_file_location(
         f"migration_{version.replace('.', '_')}_{name}", path
     )

@@ -6,14 +6,14 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
-from wait_helpers import set_waits
+from mindstella.features.claude_input.response_state import ResponseTracker
 
-from response_state import ResponseTracker
+from wait_helpers import set_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from response_state import InputKind, ResponsePhase
+    from mindstella.features.claude_input.response_state import InputKind, ResponsePhase
 
 # MindStella のセッションの ID
 SESSION = "S-0123456789ab"

@@ -6,9 +6,14 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+from mindstella.features import favorites
+from mindstella.shared.errors import (
+    ItemNotFoundError,
+    SchemaMismatchError,
+    SettingsInvalidError,
+    WriteFailedError,
+)
 
-import favorites
-from errors import ItemNotFoundError, SchemaMismatchError, SettingsInvalidError, WriteFailedError
 from json_values import as_dict, as_dicts
 from workspace_fixtures import RECORD_DIR
 

@@ -8,15 +8,15 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from migration_helpers import MigrationScript, snapshot_mtimes
 
 from json_values import as_dict, as_dicts
+from migration_helpers import MigrationScript, snapshot_mtimes
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
     from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.7.0" / "scripts" / "answer_to_adopted_option.py"
 
 # 変換が書き換えるファイルの、ワークスペースからの相対パス
@@ -24,9 +24,9 @@ DECISIONS_PATH = f"{RECORD_DIR}/decisions.yaml"
 
 
 @pytest.fixture
-def answer_to_adopted_option(scripts_dir: Path) -> MigrationScript:
+def answer_to_adopted_option(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_7_0_answer_to_adopted_option", path)
     assert spec is not None
     assert spec.loader is not None

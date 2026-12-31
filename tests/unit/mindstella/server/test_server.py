@@ -16,48 +16,45 @@ from typing import TYPE_CHECKING, cast, override
 from urllib.parse import urlparse
 
 import pytest
-from context_fixtures import FakeContext
 from mcp.types import CallToolResult, TextContent, Tool
-from sse_starlette.sse import AppStatus
-from starlette.applications import Starlette
-from starlette.responses import PlainTextResponse
-from starlette.routing import Route
-from starlette.testclient import TestClient
-from wait_helpers import break_defaults, set_waits
-
-import claude_input
-import commands
-import errors
-import external_docs
-import migrator
-import notify
-import serve
-import server
-import startup
-import stop_after_response
-import store
-from errors import (
+from mindstella.features import external_docs
+from mindstella.features.claude_input import claude_input
+from mindstella.features.migration import migrator
+from mindstella.features.preview import serve
+from mindstella.features.tools import commands
+from mindstella.integrations import notify
+from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
+from mindstella.server import server, startup, stop_after_response
+from mindstella.shared.errors import (
     ApiError,
     ArgumentError,
     NotMindStellaSessionError,
     SchemaMismatchError,
     WorkspaceNotFoundError,
 )
+from mindstella.shared.state import SessionState, update_session
+from mindstella.shared.workspace_id import workspace_id_of
+from sse_starlette.sse import AppStatus
+from starlette.applications import Starlette
+from starlette.responses import PlainTextResponse
+from starlette.routing import Route
+from starlette.testclient import TestClient
+
+from context_fixtures import FakeContext
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list
-from state import SessionState, update_session
-from voice_paste import VoicePasteTranscriber
-from workspace_id import workspace_id_of
+from mindstella.shared import errors, store
+from wait_helpers import break_defaults, set_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine, Iterator
 
     import httpx2
-    from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
     from mcp.server.mcpserver import MCPServer
+    from mindstella.integrations.transcription.transcriber import Transcriber
     from starlette.requests import Request
 
-    from transcriber import Transcriber
+    from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 
 # build_server が登録するツールの名前（インターフェース定義『MCP サーバーの起動』）
 EXPECTED_TOOL_NAMES = (
@@ -701,22 +698,18 @@ def test_read_port_when_invalid(value: str) -> None:
     assert raised.value.value == value
 
 
-# プラグインのフォルダ（.mcp.json・bin/・skills/ を持つ）
-PLUGIN_DIR = Path(server.__file__).resolve().parents[3]
-
-
 @pytest.mark.parametrize(
     ("relative", "pattern"),
     [
         pytest.param(".mcp.json", r"\$\{MINDSTELLA_PORT:-(\d+)\}", id="mcp_json"),
         pytest.param("bin/mindstella", r"MINDSTELLA_PORT\s.*既定は (\d+)", id="launcher"),
-        pytest.param("skills/mindmap/README.md", r"127\.0\.0\.1:(\d+)", id="readme"),
+        pytest.param("README.md", r"127\.0\.0\.1:(\d+)", id="readme"),
     ],
 )
-def test_read_port_default_matches_plugin_files(relative: str, pattern: str) -> None:
+def test_read_port_default_matches_plugin_files(plugin_dir: Path, relative: str, pattern: str) -> None:
     """定数を参照できないプラグインのファイルの既定のポートが、既定のポートと同じ（正常系）。"""
     # 準備
-    text = (PLUGIN_DIR / relative).read_text(encoding="utf-8")
+    text = (plugin_dir / relative).read_text(encoding="utf-8")
     # 実行
     ports = [int(port) for port in cast("list[str]", re.findall(pattern, text))]
     # 検証

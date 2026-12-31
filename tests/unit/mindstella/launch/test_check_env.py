@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from mindstella.launch import check_env
 
-import check_env
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_str
 
@@ -189,10 +189,10 @@ def test_run_check_env_when_package_missing(fake_venv: dict[str, Path]) -> None:
     assert "-m venv" not in as_str(report["install"])
 
 
-def test_run_check_env_when_old_syntax(scripts_dir: Path) -> None:
+def test_run_check_env_when_old_syntax(plugin_dir: Path) -> None:
     """依存の確認のファイルが Python 3.8 の構文で読み込め、型注釈を実行時に評価しない（正常系）。"""
     # 準備
-    source = (scripts_dir / "check_env.py").read_text(encoding="utf-8")
+    source = (plugin_dir / "src" / "mindstella" / "launch" / "check_env.py").read_text(encoding="utf-8")
     # 実行
     tree = ast.parse(source, feature_version=(3, 8))
     # 検証

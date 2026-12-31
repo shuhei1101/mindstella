@@ -8,8 +8,7 @@ import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
-
-import ask_rules
+from mindstella.features.dialogs import ask_rules
 
 if TYPE_CHECKING:
     from pathlib import Path

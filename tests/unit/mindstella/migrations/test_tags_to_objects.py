@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from fixture_types import MakeItem, MakeThread, MakeWorkspace, SnapshotTree, WriteThreads
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.12.0" / "scripts" / "tags_to_objects.py"
 
 # 変換が書き込むファイルの、ワークスペースからの相対パス
@@ -27,9 +27,9 @@ UPDATED_T0 = "2026-01-01T00:00:00+00:00"
 
 
 @pytest.fixture
-def tags_to_objects(scripts_dir: Path) -> MigrationScript:
+def tags_to_objects(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_12_0_tags_to_objects", path)
     assert spec is not None
     assert spec.loader is not None

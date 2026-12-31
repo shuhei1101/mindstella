@@ -12,22 +12,27 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+from mindstella.features.checks import body_check
+from mindstella.features.checks.body_check import BodyInspection, InspectedBody
+from mindstella.integrations.mdmark.mdmark_cli import (
+    CliFailedError,
+    CliIssue,
+    CliUnavailableError,
+    MdmarkCli,
+)
+from mindstella.shared.text_serve import TEXT_MAX_BYTES
 
-import body_check
-from body_check import BodyInspection, InspectedBody
 from json_values import as_dict
-from mdmark_cli import CliFailedError, CliIssue, CliUnavailableError, MdmarkCli
-from text_serve import TEXT_MAX_BYTES
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from mindstella.features.history.history import BodyWarning
+
     from fixture_types import MakeItem, MakeWorkspace
 
-    from history import BodyWarning
-
 # このファイルを基準にしたリポジトリの直下
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[5]
 
 VERSION = "0.17.2"
 

@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from migration_helpers import MigrationScript, load_migration_script
 
 from json_values import as_dict, as_dicts
+from migration_helpers import MigrationScript, load_migration_script
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
@@ -18,9 +18,9 @@ if TYPE_CHECKING:
 
 
 @pytest.fixture
-def body_to_docs_path(scripts_dir: Path) -> MigrationScript:
+def body_to_docs_path(plugin_dir: Path) -> MigrationScript:
     """v0.13.0 の body_to_docs_path.py を読み込んで返却する。"""
-    return load_migration_script(scripts_dir, "v0.13.0", "body_to_docs_path")
+    return load_migration_script(plugin_dir, "v0.13.0", "body_to_docs_path")
 
 
 def _items(root: Path) -> list[dict[str, object]]:

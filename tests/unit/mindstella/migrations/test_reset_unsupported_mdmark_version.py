@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from migration_helpers import ReportingMigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "reset_unsupported_mdmark_version.py"
 
 # ワークスペースの直下からの設定のファイル
@@ -24,9 +24,9 @@ SETTINGS_PATH = Path(".mindstella") / "config.yaml"
 
 
 @pytest.fixture
-def reset_unsupported_mdmark_version(scripts_dir: Path) -> ReportingMigrationScript:
+def reset_unsupported_mdmark_version(plugin_dir: Path) -> ReportingMigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location(
         "migration_v0_14_0_reset_unsupported_mdmark_version", path
     )

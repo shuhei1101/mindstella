@@ -15,28 +15,30 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from wait_helpers import set_waits
+from mindstella.features.claude_input import claude_input, first_message_records, input_records
+from mindstella.features.claude_input.claude_input import InputPlan
+from mindstella.features.claude_input.claude_screen import PaneScreen, parse_screen
+from mindstella.features.claude_input.first_message_records import FirstMessageRecord
+from mindstella.features.claude_input.input_records import (
+    ChoiceSend,
+    CommentSend,
+    InputRecord,
+    LastInput,
+)
+from mindstella.shared.errors import SchemaMismatchError
+from mindstella.shared.state import SessionState
 
-import claude_input
-import first_message_records
-import input_records
-import state
-import wait_limits
-from claude_input import InputPlan
-from claude_screen import PaneScreen, parse_screen
-from errors import SchemaMismatchError
 from fakes import ignoring_args
-from first_message_records import FirstMessageRecord
-from input_records import ChoiceSend, CommentSend, InputRecord, LastInput
-from state import SessionState
+from mindstella.shared import state, wait_limits
+from wait_helpers import set_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from claude_screen import BoxState
-    from first_message_records import FirstMessageStatus
-    from input_records import Send
-    from response_state import InputOutcome
+    from mindstella.features.claude_input.claude_screen import BoxState
+    from mindstella.features.claude_input.first_message_records import FirstMessageStatus
+    from mindstella.features.claude_input.input_records import Send
+    from mindstella.features.claude_input.response_state import InputOutcome
 
 # 会話の記録の user の行に入る作業フォルダと、そのフォルダに該当する会話の記録のフォルダ名
 WORK_DIR = Path("/work/ws")

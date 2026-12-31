@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.11.0" / "scripts" / "remove_tag_vocabulary.py"
 
 # 変換が書き込むファイルの、ワークスペースからの相対パス
@@ -24,9 +24,9 @@ CONFIG_PATH = f"{RECORD_DIR}/config.yaml"
 
 
 @pytest.fixture
-def remove_tag_vocabulary(scripts_dir: Path) -> MigrationScript:
+def remove_tag_vocabulary(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_11_0_remove_tag_vocabulary", path)
     assert spec is not None
     assert spec.loader is not None

@@ -8,11 +8,11 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-from wait_helpers import set_defaults, set_waits
+from mindstella.features.preview import preview_hooks
+from mindstella.shared.errors import ApiError
 
-import preview_hooks
-import wait_limits
-from errors import ApiError
+from mindstella.shared import wait_limits
+from wait_helpers import set_defaults, set_waits
 
 if TYPE_CHECKING:
     import subprocess

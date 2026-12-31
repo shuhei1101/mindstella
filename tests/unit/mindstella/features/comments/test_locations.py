@@ -6,17 +6,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from claude_md_helpers import claude_md_file
+from mindstella.features.comments import locations
+from mindstella.shared.errors import CommentInvalidError
 
-import locations
-import store
-from errors import CommentInvalidError
+from claude_md_helpers import claude_md_file
+from mindstella.shared import store
 
 if TYPE_CHECKING:
+    from mindstella.shared.record_types import LocationRecord
+
     from claude_md_helpers import ClaudeMdStatus
     from fixture_types import MakeItem, MakeWorkspace
-
-    from record_types import LocationRecord
 
 # 選んだ文の上限（非機能要件の「送信の本文の長さ」）
 MAX_TEXT_CHARS = 10000

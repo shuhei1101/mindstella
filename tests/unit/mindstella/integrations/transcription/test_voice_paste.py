@@ -10,15 +10,15 @@ from email.message import Message
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from wait_helpers import set_waits
-
-from transcriber import (
+from mindstella.integrations.transcription.transcriber import (
     TranscriberStoppedError,
     TranscriberUnsupportedError,
     TranscriptionFailedError,
     TranscriptionTimeoutError,
 )
-from voice_paste import VoicePasteTranscriber
+from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
+
+from wait_helpers import set_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable

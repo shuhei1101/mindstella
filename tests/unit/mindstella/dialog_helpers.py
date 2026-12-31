@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from claude_input import InputTarget
-from claude_screen import PaneScreen
+from mindstella.features.claude_input.claude_input import InputTarget
+from mindstella.features.claude_input.claude_screen import PaneScreen
+from mindstella.features.dialogs.dialog_screen import PermissionDialog, parse_dialog
+
 from dialog_samples import (
     ACCEPT_EDITS,
     BORDER,
@@ -22,7 +24,6 @@ from dialog_samples import (
     result_row,
     user_row,
 )
-from dialog_screen import PermissionDialog, parse_dialog
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

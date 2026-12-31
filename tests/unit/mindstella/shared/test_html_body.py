@@ -7,7 +7,7 @@ from typing import cast
 
 import pytest
 
-import html_body
+from mindstella.shared import html_body
 
 # 文書の外枠と描いた文を持たない要素を並べ、段落が 9 行目にある文書
 DOCUMENT_WITH_FRAME = (

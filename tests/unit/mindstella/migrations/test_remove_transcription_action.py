@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "remove_transcription_action.py"
 
 # ワークスペースの直下からの、設定と保存待ちの編集のファイル
@@ -33,9 +33,9 @@ SUMMARY_EDIT: dict[str, object] = {
 
 
 @pytest.fixture
-def remove_transcription_action(scripts_dir: Path) -> MigrationScript:
+def remove_transcription_action(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location(
         "migration_v0_14_0_remove_transcription_action", path
     )

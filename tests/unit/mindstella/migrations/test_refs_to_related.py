@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from migration_helpers import MigrationScript, load_migration_script
 
 from json_values import as_dict, as_list
+from migration_helpers import MigrationScript, load_migration_script
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
@@ -18,9 +18,9 @@ if TYPE_CHECKING:
 
 
 @pytest.fixture
-def refs_to_related(scripts_dir: Path) -> MigrationScript:
+def refs_to_related(plugin_dir: Path) -> MigrationScript:
     """v0.13.0 の refs_to_related.py を読み込んで返却する。"""
-    return load_migration_script(scripts_dir, "v0.13.0", "refs_to_related")
+    return load_migration_script(plugin_dir, "v0.13.0", "refs_to_related")
 
 
 def _item(root: Path, file_name: str, item_id: str) -> dict[str, object]:

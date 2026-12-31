@@ -9,18 +9,17 @@ from typing import TypeAliasType, TypedDict, cast, get_args, get_type_hints
 import pytest
 import yaml
 
-import kinds
-import record_types
 from json_values import as_dict, as_list
+from mindstella.shared import kinds, record_types
 
-# プラグインのスキル（schemas/・kinds.json を持つ）
-SKILL_DIR = Path(kinds.__file__).resolve().parent.parent
+# このファイルを基準にしたリポジトリの直下（tests/unit/mindstella/shared の 4 つ上）
+REPO_ROOT = Path(__file__).resolve().parents[4]
 
 # スキーマのフォルダ
-SCHEMA_DIR = SKILL_DIR / "schemas"
+SCHEMA_DIR = REPO_ROOT / "plugins" / "mindstella" / "schemas"
 
 # 画面の API の定義
-OPENAPI_FILE = Path(__file__).resolve().parents[3] / "frontend" / "openapi.yaml"
+OPENAPI_FILE = REPO_ROOT / "frontend" / "openapi.yaml"
 
 
 

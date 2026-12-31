@@ -14,7 +14,7 @@ from json_values import as_dict
 if TYPE_CHECKING:
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "remove_network_look.py"
 
 # ワークスペースの直下からの設定のファイル
@@ -22,9 +22,9 @@ CONFIG_PATH = Path(".mindstella") / "config.yaml"
 
 
 @pytest.fixture
-def remove_network_look(scripts_dir: Path) -> MigrationScript:
+def remove_network_look(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_remove_network_look", path)
     assert spec is not None
     assert spec.loader is not None

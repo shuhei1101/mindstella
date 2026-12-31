@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "remove_discussion_keys.py"
 
 # 移し替える前のバージョンの設定（削除するキーを全て持つ）
@@ -37,9 +37,9 @@ REMOVED_ITEM_KEYS = ("target", "category", "phase", "attrs", "weight", "delivera
 
 
 @pytest.fixture
-def remove_discussion_keys(scripts_dir: Path) -> MigrationScript:
+def remove_discussion_keys(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_remove_discussion_keys", path)
     assert spec is not None
     assert spec.loader is not None

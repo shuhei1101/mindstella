@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-import builder
+from mindstella.features.preview import builder
 
 if TYPE_CHECKING:
     from pathlib import Path

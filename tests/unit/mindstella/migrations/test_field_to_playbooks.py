@@ -8,21 +8,21 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from migration_helpers import MigrationScript, snapshot_mtimes
 
 from json_values import as_dict
+from migration_helpers import MigrationScript, snapshot_mtimes
 
 if TYPE_CHECKING:
     from fixture_types import MakeWorkspace, SnapshotTree
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.5.0" / "scripts" / "field_to_playbooks.py"
 
 
 @pytest.fixture
-def field_to_playbooks(scripts_dir: Path) -> MigrationScript:
+def field_to_playbooks(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_5_0_field_to_playbooks", path)
     assert spec is not None
     assert spec.loader is not None

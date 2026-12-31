@@ -20,49 +20,53 @@ from typing import TYPE_CHECKING, Literal, cast, override
 
 import pytest
 import yaml
-from context_fixtures import UnusedPreviews
-from wait_helpers import set_defaults, set_waits
+from mindstella.features.claude_input import (
+    claude_input,
+    first_message_records,
+    input_records,
+    response_records,
+)
+from mindstella.features.claude_input.claude_input import InputTargets
+from mindstella.features.claude_input.claude_screen import PaneScreen
+from mindstella.features.claude_input.first_message_records import FirstMessageRecord
+from mindstella.features.claude_input.input_records import CommentSend, InputRecord, LastInput
+from mindstella.features.claude_input.response_records import (
+    BackgroundTask,
+    LastEnd,
+    ResponseRecord,
+    SessionCron,
+)
+from mindstella.features.claude_input.response_state import ResponseTracker
+from mindstella.features.history import read_point
+from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.features.sessions import resume, sessions, stop_guard
+from mindstella.features.sessions.sessions import ResponseCheck
+from mindstella.features.sessions.stop_guard import StopBlock
+from mindstella.features.threads import threads
+from mindstella.features.tools import commands
+from mindstella.features.workspaces import WorkspaceLocks
+from mindstella.integrations import notify
+from mindstella.integrations.project_index import project_index
+from mindstella.integrations.project_index.project_index import ProjectIndexError
+from mindstella.shared.errors import ApiError, SchemaMismatchError, WriteFailedError
+from mindstella.shared.home_settings import HomeSettings
+from mindstella.shared.state import LaunchOptions, SessionState
 
-import claude_input
-import commands
-import first_message_records
-import input_records
-import notify
-import project_index
-import read_point
-import response_records
-import resume
-import sessions
-import state
-import stop_guard
-import threads
-import wait_limits
-from claude_input import InputTargets
-from claude_screen import PaneScreen
-from errors import ApiError, SchemaMismatchError, WriteFailedError
+from context_fixtures import UnusedPreviews
 from fakes import fake_like, ignoring_args
-from first_message_records import FirstMessageRecord
-from home_settings import HomeSettings
-from input_records import CommentSend, InputRecord, LastInput
 from json_values import as_dict, as_dicts, as_list, as_str
-from migration_gate import MigrationGate
-from project_index import ProjectIndexError
-from response_records import BackgroundTask, LastEnd, ResponseRecord, SessionCron
-from response_state import ResponseTracker
-from sessions import ResponseCheck
-from state import LaunchOptions, SessionState
-from stop_guard import StopBlock
+from mindstella.shared import state, wait_limits
+from wait_helpers import set_defaults, set_waits
 from workspace_fixtures import RECORD_DIR
-from workspaces import WorkspaceLocks
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
+    from mindstella.features.claude_input.first_message_records import FirstMessageStatus
+    from mindstella.features.claude_input.response_state import InputKind
+    from mindstella.shared.server_context import ResidentContext
 
-    from first_message_records import FirstMessageStatus
-    from response_state import InputKind
-    from server_context import ResidentContext
+    from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
 
 # テストのワークスペースの ID
 WORKSPACE_ID = "mindstella-家計簿-3f2a9c"

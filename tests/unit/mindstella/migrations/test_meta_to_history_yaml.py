@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from migration_helpers import MigrationScript, load_migration_script
 
 from json_values import as_dict, as_list
+from migration_helpers import MigrationScript, load_migration_script
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
@@ -25,9 +25,9 @@ ENTRY = {"seq": 3, "at": UPDATED, "by": "ai", "before": {"answer": None}}
 
 
 @pytest.fixture
-def meta_to_history_yaml(scripts_dir: Path) -> MigrationScript:
+def meta_to_history_yaml(plugin_dir: Path) -> MigrationScript:
     """v0.13.0 の meta_to_history_yaml.py を読み込んで返却する。"""
-    return load_migration_script(scripts_dir, "v0.13.0", "meta_to_history_yaml")
+    return load_migration_script(plugin_dir, "v0.13.0", "meta_to_history_yaml")
 
 
 def _read(root: Path, file_name: str) -> object:

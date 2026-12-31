@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-import workspace_id
+from mindstella.shared import workspace_id
 
 if TYPE_CHECKING:
     from pathlib import Path

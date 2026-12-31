@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from mindstella.launch import register
 
-import register
 from json_values import as_dict, as_str, as_strs
 
 if TYPE_CHECKING:
@@ -222,10 +222,10 @@ def test_main_when_remove_not_writable(
     assert snapshot_tree(tmp_path) == before
 
 
-def test_main_when_old_syntax(scripts_dir: Path) -> None:
+def test_main_when_old_syntax(plugin_dir: Path) -> None:
     """登録のスクリプトが Python 3.8 の構文で読み込め、型注釈を実行時に評価しない（正常系）。"""
     # 準備
-    source = (scripts_dir / "register.py").read_text(encoding="utf-8")
+    source = (plugin_dir / "src" / "mindstella" / "launch" / "register.py").read_text(encoding="utf-8")
     # 実行
     tree = ast.parse(source, feature_version=OLDEST_PYTHON)
     # 検証（docstring の次の文）

@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import pytest
-
-import transcriber
-from transcriber import (
+from mindstella.integrations.transcription import transcriber
+from mindstella.integrations.transcription.transcriber import (
     Availability,
     TranscriberStoppedError,
     TranscriberUnsupportedError,

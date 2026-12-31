@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+from mindstella.shared.yaml_cache import YamlCache
 
 from json_values import as_dict, as_list
-from yaml_cache import YamlCache
 
 if TYPE_CHECKING:
     from collections.abc import Callable

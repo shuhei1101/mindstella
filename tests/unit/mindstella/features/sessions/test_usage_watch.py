@@ -13,17 +13,20 @@ from email.message import Message
 from typing import TYPE_CHECKING, override
 
 import pytest
-from context_fixtures import FakeContext
-from wait_helpers import set_defaults
+from mindstella.features.claude_input import response_records
+from mindstella.features.claude_input.response_records import (
+    BackgroundTask,
+    ResponseRecord,
+    SessionCron,
+)
+from mindstella.features.sessions import usage_watch
+from mindstella.features.sessions.usage_watch import BalancerUnavailableError
+from mindstella.shared.state import SessionState
 
-import response_records
-import state
-import usage_watch
-import wait_limits
+from context_fixtures import FakeContext
 from fakes import ignoring_args
-from response_records import BackgroundTask, ResponseRecord, SessionCron
-from state import SessionState
-from usage_watch import BalancerUnavailableError
+from mindstella.shared import state, wait_limits
+from wait_helpers import set_defaults
 
 if TYPE_CHECKING:
     from pathlib import Path

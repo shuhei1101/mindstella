@@ -11,30 +11,39 @@ from typing import TYPE_CHECKING, Literal, override
 
 import pytest
 import yaml
+from mindstella.features.change_detection import change_detection
+from mindstella.features.change_detection.build_gate import BuildGate
+from mindstella.features.change_detection.change_detection import (
+    ChangeDetector,
+    ItemDiff,
+    Snapshot,
+    Writer,
+)
+from mindstella.features.claude_input import response_records
+from mindstella.features.claude_input.claude_input import InputTarget, InputTargets
+from mindstella.features.claude_input.response_records import (
+    BackgroundTask,
+    ResponseRecord,
+    SessionCron,
+)
+from mindstella.features.history import read_point
+from mindstella.integrations.project_index.project_index import ProjectIndexError
+from mindstella.shared.errors import WriteFailedError
+from mindstella.shared.state import SessionState, update_session
+from mindstella.shared.workspace_id import workspace_id_for
 
-import change_detection
-import read_point
-import response_records
-import store
-from build_gate import BuildGate
-from change_detection import ChangeDetector, ItemDiff, Snapshot, Writer
-from claude_input import InputTarget, InputTargets
-from errors import WriteFailedError
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list
-from project_index import ProjectIndexError
-from response_records import BackgroundTask, ResponseRecord, SessionCron
-from state import SessionState, update_session
+from mindstella.shared import store
 from workspace_fixtures import RECORD_DIR, write_yaml
-from workspace_id import workspace_id_for
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from contextlib import AbstractContextManager
 
-    from fixture_types import MakeItem, MakeWorkspace
+    from mindstella.features.claude_input.response_state import InputOutcome
 
-    from response_state import InputOutcome
+    from fixture_types import MakeItem, MakeWorkspace
 
 # 記録した日時
 NOW = "2026-11-15T08:00:00+00:00"

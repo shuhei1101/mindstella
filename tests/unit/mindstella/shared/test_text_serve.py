@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import text_serve
+from mindstella.shared import text_serve
 
 if TYPE_CHECKING:
     from pathlib import Path

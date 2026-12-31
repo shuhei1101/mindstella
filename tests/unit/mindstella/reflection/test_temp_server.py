@@ -11,11 +11,11 @@ import time
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from wait_helpers import set_env_waits
+from mindstella.launch import ensure_server
+from mindstella.reflection import temp_server
 
-import ensure_server
-import temp_server
 from json_values import as_dict
+from wait_helpers import set_env_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

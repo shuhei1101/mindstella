@@ -8,9 +8,29 @@ import os
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import TYPE_CHECKING, cast
 
-import payload_helpers
 import pytest
 import yaml
+from mindstella.features.checks import body_check
+from mindstella.features.history import read_point
+from mindstella.features.migration import migrator
+from mindstella.features.preview import builder
+from mindstella.features.tools import commands
+from mindstella.features.tools.tool_inputs import (
+    AdoptItem,
+    FeedbackItem,
+    ReplyItem,
+    StatusItem,
+    UpdateItem,
+)
+from mindstella.shared.errors import (
+    ArgumentError,
+    SchemaMismatchError,
+    WorkspaceNotFoundError,
+)
+from mindstella.shared.versions import parse_release_version
+from mindstella.shared.workspace_id import workspace_id_of
+
+import payload_helpers
 from claude_md_helpers import Finder
 from export_helpers import (
     make_fetch,
@@ -18,31 +38,18 @@ from export_helpers import (
     mdmark_url,
     write_export_preview_dir,
 )
-
-import body_check
-import builder
-import commands
-import errors
-import migrator
-import read_point
-import readme
-import state
-import store
-from errors import (
-    ArgumentError,
-    SchemaMismatchError,
-    WorkspaceNotFoundError,
-)
 from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_list
-from tool_inputs import AdoptItem, FeedbackItem, ReplyItem, StatusItem, UpdateItem
-from versions import parse_release_version
+from mindstella.shared import errors, readme, state, store
 from workspace_fixtures import RECORD_DIR, write_yaml
-from workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Sequence
     from pathlib import Path
+
+    from mindstella.features.claude_md.claude_md import ClaudeMdFile
+    from mindstella.features.external_docs import ExternalRef
+    from mindstella.features.history.history import BodyWarning
 
     from fixture_types import (
         FailingReplace,
@@ -54,10 +61,6 @@ if TYPE_CHECKING:
         SnapshotTree,
         WriteThreads,
     )
-
-    from claude_md import ClaudeMdFile
-    from external_docs import ExternalRef
-    from history import BodyWarning
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-02T08:00:00+00:00"
@@ -158,11 +161,11 @@ class _UrlRegistry:
         return self.url
 
 
-def test_run_init(tmp_path: Path, valid_settings: dict[str, object], scripts_dir: Path) -> None:
+def test_run_init(tmp_path: Path, valid_settings: dict[str, object], plugin_dir: Path) -> None:
     """作ったワークスペースとファイルを返却する（正常系）。"""
     # 準備
     root = tmp_path / "ws"
-    plugin_version = (scripts_dir.parents[2] / "version.ini").read_text(encoding="utf-8")
+    plugin_version = (plugin_dir / "version.ini").read_text(encoding="utf-8")
     # 実行
     payload = commands.run_init(root, valid_settings)
     # 検証
@@ -171,7 +174,7 @@ def test_run_init(tmp_path: Path, valid_settings: dict[str, object], scripts_dir
     assert len(files) == 13
     assert "README.md" in files
     version = plugin_version.splitlines()[0]
-    steps = len(list((scripts_dir.parent / "migrations" / version).glob("steps.yaml")))
+    steps = len(list((plugin_dir / "migrations" / version).glob("steps.yaml")))
     applied = len(migrator.load_steps(parse_release_version(version))) if steps else 0
     assert (root / RECORD_DIR / "mindstella-version.ini").read_text(
         encoding="utf-8"

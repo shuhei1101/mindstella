@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-import config_defaults
-import wait_limits
-from config_defaults import WAIT_NAMES, WATCH_INTERVAL_NAMES, ConfigDefaults
+from mindstella.shared.config_defaults import WAIT_NAMES, WATCH_INTERVAL_NAMES, ConfigDefaults
+
+from mindstella.shared import config_defaults, wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

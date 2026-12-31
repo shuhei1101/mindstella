@@ -7,24 +7,23 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from context_fixtures import FakeContext
+from mindstella.features import workspaces
+from mindstella.features.claude_input import mcp_reconnect
+from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.features.sessions import sessions
+from mindstella.features.sessions.sessions import EventResult
+from mindstella.server import api, startup
+from mindstella.shared.errors import ApiError
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.testclient import TestClient
 
-import api
-import mcp_reconnect
-import sessions
-import startup
-import workspaces
-from errors import ApiError
+from context_fixtures import FakeContext
 from fakes import fake_like, ignoring_args
 from json_values import as_dict
-from migration_gate import MigrationGate
-from sessions import EventResult
 
 if TYPE_CHECKING:
-    from sessions import EventOutcome
+    from mindstella.features.sessions.sessions import EventOutcome
 
 # 常駐サーバーのポート
 PORT = 8784

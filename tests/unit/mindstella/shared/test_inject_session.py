@@ -11,9 +11,9 @@ from typing import cast
 
 import pytest
 
-import inject_session
 from fakes import ignoring_args
 from json_values import as_dict
+from mindstella.shared import inject_session
 
 # tmux の中のセッションの環境変数
 TMUX_ENVIRON = {
@@ -128,10 +128,10 @@ def test_main_when_input_invalid(text: str) -> None:
     assert out == ""
 
 
-def test_main_when_old_syntax(scripts_dir: Path) -> None:
+def test_main_when_old_syntax(plugin_dir: Path) -> None:
     """Python 3.8 の構文で読み込め、型注釈を実行時に評価しない（正常系）。"""
     # 準備
-    source = (scripts_dir / "inject_session.py").read_text(encoding="utf-8")
+    source = (plugin_dir / "src" / "mindstella" / "shared" / "inject_session.py").read_text(encoding="utf-8")
     # 実行
     tree = ast.parse(source, feature_version=(3, 8))
     # 検証

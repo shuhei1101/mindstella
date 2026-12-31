@@ -11,10 +11,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from mindstella.integrations.mdmark import mdmark_cli
+from mindstella.integrations.mdmark.mdmark_cli import (
+    CliFailedError,
+    CliIssue,
+    CliUnavailableError,
+    MdmarkCli,
+)
 
-import mdmark_cli
-import wait_limits
-from mdmark_cli import CliFailedError, CliIssue, CliUnavailableError, MdmarkCli
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable

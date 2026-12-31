@@ -6,10 +6,15 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
+from mindstella.features.dialogs import dialog_records
+from mindstella.features.dialogs.dialog_records import (
+    DialogId,
+    DialogNotice,
+    DialogRecord,
+    JudgeProcess,
+)
 
-import dialog_records
-import state
-from dialog_records import DialogId, DialogNotice, DialogRecord, JudgeProcess
+from mindstella.shared import state
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -7,19 +7,12 @@ import re
 import threading
 from typing import TYPE_CHECKING, cast
 
-import payload_helpers
 import pytest
 import yaml
-from claude_md_helpers import Finder
-from record_helpers import ai_update
-
-import change_detection
-import comments
-import errors
-import locations
-import store
-from claude_input import InputTargets
-from errors import (
+from mindstella.features.change_detection import change_detection
+from mindstella.features.claude_input.claude_input import InputTargets
+from mindstella.features.comments import comments, locations
+from mindstella.shared.errors import (
     CommentConflictError,
     CommentInvalidError,
     CommentNotFoundError,
@@ -28,12 +21,19 @@ from errors import (
     SchemaMismatchError,
     WriteFailedError,
 )
+
+import payload_helpers
+from claude_md_helpers import Finder
 from json_values import as_dict, as_dicts, as_list, as_str_or_none
+from mindstella.shared import errors, store
+from record_helpers import ai_update
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    from mindstella.shared.record_types import Item
 
     from fixture_types import (
         FailingReplace,
@@ -47,8 +47,6 @@ if TYPE_CHECKING:
         WriteDrafts,
         WriteThreads,
     )
-
-    from record_types import Item
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-05T03:00:00+00:00"

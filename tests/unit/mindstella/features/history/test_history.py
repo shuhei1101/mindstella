@@ -5,22 +5,21 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING, Literal
 
-import payload_helpers
 import pytest
 import yaml
+from mindstella.features.history import history, read_point
+from mindstella.shared.errors import SchemaMismatchError
 
-import history
-import read_point
-import store
-from errors import SchemaMismatchError
-from history import HistoryEntry, ItemHistory
+import payload_helpers
+from mindstella.shared import store
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from fixture_types import MakeItem, MakeWorkspace
+    from mindstella.features.history.history import HistoryEntry, ItemHistory
+    from mindstella.shared.kinds import Kind
 
-    from kinds import Kind
+    from fixture_types import MakeItem, MakeWorkspace
 
 # まとめた日時・書き換えた日時
 NOW = "2026-10-02T08:00:00+00:00"

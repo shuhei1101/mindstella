@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import pytest
-
-import transcriber_registry
-from transcriber_registry import InvalidTranscriberError
-from voice_paste import VoicePasteTranscriber
+from mindstella.integrations.transcription import transcriber_registry
+from mindstella.integrations.transcription.transcriber_registry import InvalidTranscriberError
+from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
 
 
 @pytest.mark.parametrize(

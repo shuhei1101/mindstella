@@ -19,25 +19,19 @@ import httpx
 import pytest
 import uvicorn
 import yaml
-from record_helpers import ai_update
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.routing import Route
-from starlette.testclient import TestClient
-from wait_helpers import set_waits
-
-import errors
-import external_docs
-import files_serve
-import mdmark_ref
-import preview_hooks
-import serve
-import state
-import store
-import wait_limits
-from build_gate import BuildGate
-from claude_input import InputTargets
-from errors import (
+from mindstella.features import external_docs
+from mindstella.features.change_detection.build_gate import BuildGate
+from mindstella.features.claude_input.claude_input import InputTargets
+from mindstella.features.external_docs import ExternalRef, ExternalResult
+from mindstella.features.preview import preview_hooks, serve
+from mindstella.integrations.mdmark import mdmark_ref
+from mindstella.integrations.transcription.transcriber import (
+    TranscriberStoppedError,
+    TranscriberUnsupportedError,
+    TranscriptionFailedError,
+    TranscriptionTimeoutError,
+)
+from mindstella.shared.errors import (
     CommentConflictError,
     CommentInvalidError,
     CommentNotFoundError,
@@ -47,17 +41,18 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from external_docs import ExternalRef, ExternalResult
+from mindstella.shared.workspace_id import workspace_id_of
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.routing import Route
+from starlette.testclient import TestClient
+
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list, as_str
-from transcriber import (
-    TranscriberStoppedError,
-    TranscriberUnsupportedError,
-    TranscriptionFailedError,
-    TranscriptionTimeoutError,
-)
+from mindstella.shared import errors, files_serve, state, store, wait_limits
+from record_helpers import ai_update
+from wait_helpers import set_waits
 from workspace_fixtures import RECORD_DIR, write_yaml
-from workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     import subprocess
@@ -1554,7 +1549,7 @@ RULE_R1 = "| 区分 | ルール |\n| --- | --- |\n| 検討事項 | 案は 3 つ�
 @pytest.fixture
 def claude_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """組織の設定の CLAUDE.md とホームを、テストごとの一時フォルダに向ける。"""
-    monkeypatch.setattr("claude_md.MANAGED_FILE", tmp_path / "etc" / "CLAUDE.md")
+    monkeypatch.setattr("mindstella.features.claude_md.claude_md.MANAGED_FILE", tmp_path / "etc" / "CLAUDE.md")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     return tmp_path / "home"
 
@@ -2956,7 +2951,7 @@ def test_send_text_when_too_large(
 ) -> None:
     """大きすぎるファイルは 413（正常系）。"""
     # 準備
-    monkeypatch.setattr("text_serve.TEXT_MAX_BYTES", 8)
+    monkeypatch.setattr("mindstella.shared.text_serve.TEXT_MAX_BYTES", 8)
     root = make_workspace(make_item("D-1"))
     (root / "files").mkdir()
     (root / "files" / "large.txt").write_bytes(b"secret!!!")

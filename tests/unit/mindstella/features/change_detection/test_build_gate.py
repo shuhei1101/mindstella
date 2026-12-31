@@ -9,8 +9,7 @@ from contextlib import AbstractContextManager, nullcontext
 from typing import TYPE_CHECKING
 
 import pytest
-
-from build_gate import BuildGate
+from mindstella.features.change_detection.build_gate import BuildGate
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

@@ -6,6 +6,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
+from mindstella.features.dialogs.dialog_screen import parse_dialog
+
 from dialog_helpers import (
     ACCEPT_EDITS,
     BORDER,
@@ -20,10 +22,8 @@ from dialog_helpers import (
     screen_of,
 )
 
-from dialog_screen import parse_dialog
-
 if TYPE_CHECKING:
-    from dialog_screen import DialogTool
+    from mindstella.features.dialogs.dialog_screen import DialogTool
 
 RM = "rm -rf build"
 RM_REASON = " │ Dangerous rm operation on 'build'"

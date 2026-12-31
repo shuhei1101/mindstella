@@ -2,21 +2,22 @@
 
 from __future__ import annotations
 
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager, nullcontext
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+from mindstella.features.migration import migration_ops
+from mindstella.features.migration.migration_ops import StepError
+from mindstella.features.migration.migrator import MigrationStep, NeededValue
+
+from json_values import as_dict, as_dicts
 from migration_helpers import StepOp, make_step, snapshot_mtimes
 
-import migration_ops
-from json_values import as_dict, as_dicts
-from migration_ops import StepError
-from migrator import MigrationStep, NeededValue
-
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from fixture_types import MakeItem, MakeLegacyWorkspace, MakeWorkspace, SnapshotTree
 
 # v0.3.0 の 3 つの手順の引数（steps.yaml の中身を YAML で読み込んだ構造。true・false は真偽値になる）
@@ -293,6 +294,58 @@ def test_apply_step_when_call(make_workspace: MakeWorkspace, tmp_path: Path) -> 
     # 検証
     assert result == (["notes.yaml"], [])
     assert (root / "notes.yaml").exists()
+
+
+LEGACY_IMPORT_SCRIPT = """\
+from store import write_temp
+from kinds import KINDS
+from tag_text import tag_name
+from workspace_id import workspace_id_for
+
+
+def migrate(root):
+    names = (write_temp, KINDS, tag_name, workspace_id_for)
+    return [name.__module__ if hasattr(name, "__module__") else "kinds" for name in names]
+"""
+
+
+def test_apply_step_when_legacy_import(
+    make_workspace: MakeWorkspace, tmp_path: Path, clean_import_path: None
+) -> None:
+    """適用済みのスクリプトが移動前の名前で import するモジュールを、移動後のモジュールで解決する（正常系）。"""
+    # 準備
+    root = make_workspace(top=True)
+    folder = tmp_path / "v0.4.0"
+    (folder / "scripts").mkdir(parents=True)
+    (folder / "scripts" / "legacy.py").write_text(LEGACY_IMPORT_SCRIPT, encoding="utf-8")
+    # 実行
+    changed, _report = migration_ops.apply_step(root, make_step("call", {"script": "legacy"}, folder=folder))
+    # 検証
+    assert changed == [
+        "mindstella.shared.store",
+        "kinds",
+        "mindstella.shared.tag_text",
+        "mindstella.shared.workspace_id",
+    ]
+
+
+@pytest.fixture
+def clean_import_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    """import の起点から移動前の名前のフォルダを除き、テストの後に元へ戻す。"""
+    monkeypatch.setattr(sys, "path", [path for path in sys.path if not path.endswith("legacy_imports")])
+
+
+def test_add_legacy_import_path(clean_import_path: None) -> None:
+    """並行して繰り返し呼んでも、import の起点を 1 つだけ末尾に追加する（正常系）。"""
+    # 準備
+    before = list(sys.path)
+    # 実行
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda _index: migration_ops.add_legacy_import_path(), range(32)))
+    # 検証
+    assert sys.path[:-1] == before
+    assert Path(sys.path[-1]).name == "legacy_imports"
+    assert (Path(sys.path[-1]) / "store.py").is_file()
 
 
 REPORT_LINE = "  docs/A-1.md:5: flow: scope: 範囲: map の範囲に写す先がありません"

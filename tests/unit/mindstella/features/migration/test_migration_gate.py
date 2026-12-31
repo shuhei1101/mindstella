@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from wait_helpers import set_waits
+from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.shared.errors import ApiError
 
-from errors import ApiError
-from migration_gate import MigrationGate
+from wait_helpers import set_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable

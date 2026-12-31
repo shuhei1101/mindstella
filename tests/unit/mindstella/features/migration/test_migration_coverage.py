@@ -14,34 +14,41 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+from mindstella.features.migration import migrator
 
-import migrator
-import versions
 from json_values import as_dict, as_dicts, as_list, as_str, is_dict, is_list
-from versions import Version
+from migration_helpers import init_git_repo, run_git
+from mindstella.shared import versions
 
-# このファイルを基準にしたリポジトリの直下（tests/unit/scripts の 3 つ上）
-REPO_ROOT_PARENT_DEPTH = 3
+if TYPE_CHECKING:
+    from mindstella.shared.versions import Version
+
+# このファイルを基準にしたリポジトリの直下（tests/unit/mindstella/features/migration の 5 つ上）
+REPO_ROOT_PARENT_DEPTH = 5
 REPO_ROOT = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
 
 # リリースのバージョンを持つファイル（リポジトリの直下の version.ini）
 RELEASE_VERSION_FILE = REPO_ROOT / "version.ini"
 
+# プラグインのフォルダと、フォルダ構成を変える前にスキーマと手順を配置していたフォルダ（リポジトリの直下からの相対パス）
+PLUGIN_RELATIVE_DIR = "plugins/mindstella"
+PREVIOUS_RELATIVE_DIR = "plugins/mindstella/skills/mindmap"
+
 # スキーマの配置先（リポジトリの直下からの相対パス）
-SCHEMA_RELATIVE_DIR = "plugins/mindstella/skills/mindmap/schemas"
+SCHEMA_RELATIVE_DIR = f"{PLUGIN_RELATIVE_DIR}/schemas"
 
 # 移し替えの手順の構造のスキーマ。ワークスペースの構造ではないので、比べない
 STEPS_SCHEMA_NAME = "migration-steps.schema.json"
 
 # 手順の要らない変更の一覧（変えたスキーマのファイル名・変えた後の中身の SHA-256・理由）
-NO_STEPS_FILE = REPO_ROOT / "plugins/mindstella/skills/mindmap/migrations/no-steps.yaml"
+NO_STEPS_FILE = REPO_ROOT / "plugins/mindstella/migrations/no-steps.yaml"
 
 # 移し替えの手順の配置先（リポジトリの直下からの相対パス）
-MIGRATIONS_RELATIVE_DIR = "plugins/mindstella/skills/mindmap/migrations"
+MIGRATIONS_RELATIVE_DIR = f"{PLUGIN_RELATIVE_DIR}/migrations"
 
 # 分岐点を求める base ブランチ
 BASE_BRANCH_REF = "origin/develop"
@@ -59,6 +66,18 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _relative_dir_at(ref: str, name: str) -> str:
+    """その時点の `schemas`・`migrations` のフォルダを、今の配置先・前の配置先の順に探して返却する。
+
+    どちらも無い時点は、比べずに通さないよう例外にする。
+    """
+    for parent in (PLUGIN_RELATIVE_DIR, PREVIOUS_RELATIVE_DIR):
+        if _git("ls-tree", "--name-only", f"{ref}:{parent}/{name}").stdout.split():
+            return f"{parent}/{name}"
+    msg = f"{ref} の {name} のフォルダを参照できません"
+    raise FileNotFoundError(msg)
+
+
 def _latest_tag() -> Version | None:
     """`v{メジャー}.{マイナー}.{パッチ}` のタグのうち、バージョンが最も新しいものを返却する。タグが無ければ None。"""
     tags: list[Version] = []
@@ -73,8 +92,8 @@ def _latest_tag() -> Version | None:
 
 def _schema_names_at(tag: Version) -> set[str]:
     """タグの時点のスキーマのファイル名を返却する（手順の構造のスキーマを除く）。"""
-    listed = _git("ls-tree", "--name-only", str(tag), f"{SCHEMA_RELATIVE_DIR}/").stdout.split()
-    return {Path(name).name for name in listed if Path(name).name != STEPS_SCHEMA_NAME}
+    listed = _git("ls-tree", "--name-only", f"{tag}:{_relative_dir_at(str(tag), 'schemas')}").stdout.split()
+    return {name for name in listed if name != STEPS_SCHEMA_NAME}
 
 
 def _without_added_optional_keys(*, tagged: object, current: object) -> object:
@@ -117,6 +136,7 @@ def _schema_hash(text: str) -> str:
 def _changed_schemas_since(tag: Version) -> tuple[list[str], list[str]]:
     """タグの時点にあったスキーマのうち、消えたものと、任意のキーを追加しただけでない違いがあるものの名前を返却する（追加したファイルは比べない）。"""
     current_dir = REPO_ROOT / SCHEMA_RELATIVE_DIR
+    tagged_dir = _relative_dir_at(str(tag), "schemas")
     removed: list[str] = []
     changed: list[str] = []
     for name in sorted(_schema_names_at(tag)):
@@ -125,7 +145,7 @@ def _changed_schemas_since(tag: Version) -> tuple[list[str], list[str]]:
             removed.append(name)
             continue
         # タグの時点にあったファイルの中身の違い（任意のキーを追加しただけなら、既存のワークスペースがそのまま通るので変わりとしない）
-        shown = _git("show", f"{tag}:{SCHEMA_RELATIVE_DIR}/{name}")
+        shown = _git("show", f"{tag}:{tagged_dir}/{name}")
         tagged_schema = as_dict(cast("object", json.loads(shown.stdout)))
         current_schema = as_dict(cast("object", json.loads((current_dir / name).read_text(encoding="utf-8"))))
         if _schema_change_needs_migration(tagged=tagged_schema, current=current_schema):
@@ -282,13 +302,13 @@ def _order_points() -> list[str]:
 
 def _versions_at(ref: str) -> list[str]:
     """その時点の `migrations/` にあるバージョンのフォルダの名前を返却する。"""
-    listed = _git("ls-tree", "--name-only", f"{ref}:{MIGRATIONS_RELATIVE_DIR}").stdout.split()
+    listed = _git("ls-tree", "--name-only", f"{ref}:{_relative_dir_at(ref, 'migrations')}").stdout.split()
     return [name for name in listed if name.startswith("v")]
 
 
 def _steps_at(ref: str, version: str) -> list[dict[str, object]]:
     """その時点のバージョンの `steps.yaml` の手順の並びを返却する。"""
-    shown = _git("show", f"{ref}:{MIGRATIONS_RELATIVE_DIR}/{version}/steps.yaml").stdout
+    shown = _git("show", f"{ref}:{_relative_dir_at(ref, 'migrations')}/{version}/steps.yaml").stdout
     return as_dicts(as_dict(cast("object", yaml.safe_load(shown)))["steps"])
 
 
@@ -315,9 +335,9 @@ def _rewritten_steps(ref: str) -> list[str]:
 
 def _script_changed(ref: str, version: str, script: str) -> bool:
     """手順が呼ぶスクリプトの中身が、その時点と作業ツリーで違えば真を返却する。"""
-    relative = f"{MIGRATIONS_RELATIVE_DIR}/{version}/scripts/{script}.py"
-    shown = _git("show", f"{ref}:{relative}")
-    current = REPO_ROOT / relative
+    name = f"{version}/scripts/{script}.py"
+    shown = _git("show", f"{ref}:{_relative_dir_at(ref, 'migrations')}/{name}")
+    current = REPO_ROOT / MIGRATIONS_RELATIVE_DIR / name
     # その時点に無いスクリプトは比べない
     if shown.returncode != 0:
         return False
@@ -363,3 +383,57 @@ def test_released_steps_unchanged() -> None:
         "ワークスペースへ適用されうる既存の移し替えの手順のスクリプトを書き換えています。"
         f"既存のスクリプトは変えず、手順を末尾へ追加してください: {rewritten_scripts}"
     )
+
+
+# 点検の見本のリポジトリに置く、手順とスクリプトの中身
+SAMPLE_STEPS = "steps:\n  - op: call\n    script: convert\n"
+SAMPLE_SCRIPT = "def migrate(root):\n    return []\n"
+
+
+@pytest.fixture
+def sample_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """前の配置先に手順を持つ commit の後に、今の配置先へ移動したリポジトリを作り、点検の対象にする。"""
+    repo = tmp_path / "repo"
+    init_git_repo(repo)
+    version_dir = repo / PREVIOUS_RELATIVE_DIR / "migrations" / "v0.1.0"
+    (version_dir / "scripts").mkdir(parents=True)
+    (version_dir / "steps.yaml").write_text(SAMPLE_STEPS, encoding="utf-8")
+    (version_dir / "scripts" / "convert.py").write_text(SAMPLE_SCRIPT, encoding="utf-8")
+    run_git(repo, "add", "-A")
+    run_git(repo, "commit", "-q", "-m", "before")
+    (repo / PREVIOUS_RELATIVE_DIR / "migrations").rename(repo / MIGRATIONS_RELATIVE_DIR)
+    monkeypatch.setitem(globals(), "REPO_ROOT", repo)
+    return repo
+
+
+def test_rewritten_steps_when_moved(sample_repo: Path) -> None:
+    """配置先を移動しただけなら、書き換えとしない（正常系）。"""
+    # 準備
+    moved = sample_repo / MIGRATIONS_RELATIVE_DIR / "v0.1.0" / "steps.yaml"
+    # 実行
+    result = (_rewritten_steps("HEAD"), _rewritten_scripts("HEAD"))
+    # 検証
+    assert moved.exists()
+    assert result == ([], [])
+
+
+def test_rewritten_steps_when_rewritten(sample_repo: Path) -> None:
+    """移動の後に手順とスクリプトを書き換えると、どちらも検出する（異常系）。"""
+    # 準備
+    version_dir = sample_repo / MIGRATIONS_RELATIVE_DIR / "v0.1.0"
+    (version_dir / "steps.yaml").write_text(SAMPLE_STEPS.replace("convert", "other"), encoding="utf-8")
+    (version_dir / "scripts" / "convert.py").write_text(SAMPLE_SCRIPT.replace("[]", "['a']"), encoding="utf-8")
+    # 実行
+    result = (_rewritten_steps("HEAD"), _rewritten_scripts("HEAD"))
+    # 検証
+    assert result == (["v0.1.0 の手順 1: steps.yaml"], ["v0.1.0 の手順 1: scripts/convert.py"])
+
+
+def test_versions_at_when_dir_missing(sample_repo: Path) -> None:
+    """過去の時点にどちらの配置先も無ければ、比べずに通さず例外を送出する（異常系）。"""
+    # 準備
+    run_git(sample_repo, "rm", "-r", "-q", "--cached", ".")
+    run_git(sample_repo, "commit", "-q", "--allow-empty", "-m", "empty")
+    # 実行・検証
+    with pytest.raises(FileNotFoundError, match="migrations"):
+        _versions_at("HEAD")

@@ -6,26 +6,29 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import pytest
+from mindstella.features.claude_input.claude_input import InputTargets
+from mindstella.features.claude_input.response_state import ResponseTracker
+from mindstella.features.dialogs import dialog_records, dialog_rescue, dialog_run
+from mindstella.features.dialogs.dialog_records import (
+    DialogId,
+    DialogNotice,
+    DialogRecord,
+    JudgeProcess,
+)
+from mindstella.features.dialogs.dialog_rescue import DialogRescuer
+from mindstella.features.dialogs.dialog_run import ObservedDialog
+from mindstella.shared.state import SessionState
+
 from context_fixtures import FakeContext
 from dialog_helpers import COUNTDOWN, bash_rows, dialog_of, screen_of
-
-import dialog_records
-import dialog_rescue
-import dialog_run
-import state
-from claude_input import InputTargets
-from dialog_records import DialogId, DialogNotice, DialogRecord, JudgeProcess
-from dialog_rescue import DialogRescuer
-from dialog_run import ObservedDialog
-from response_state import ResponseTracker
-from state import SessionState
+from mindstella.shared import state
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from claude_screen import PaneScreen
-    from dialog_records import DialogStatus
+    from mindstella.features.claude_input.claude_screen import PaneScreen
+    from mindstella.features.dialogs.dialog_records import DialogStatus
 
 WORKSPACE = "mindstella-家計簿-3f2a9c"
 CURRENT = SessionState(session="S-1", status="running", started_at="t", claude_session_id="c1")

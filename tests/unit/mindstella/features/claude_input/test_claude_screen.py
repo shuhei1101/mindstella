@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import pytest
-
-import claude_screen
-from claude_screen import PaneScreen
+from mindstella.features.claude_input import claude_screen
+from mindstella.features.claude_input.claude_screen import PaneScreen
 
 # 入力欄の枠線と、管理画面の枠線
 BORDER = "─" * 40

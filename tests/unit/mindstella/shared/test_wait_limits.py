@@ -5,10 +5,10 @@ from __future__ import annotations
 import urllib.error
 
 import pytest
-from wait_helpers import set_defaults, set_waits
+from mindstella.shared.wait_limits import WaitLimitError
 
-import wait_limits
-from wait_limits import WaitLimitError
+from mindstella.shared import wait_limits
+from wait_helpers import set_defaults, set_waits
 
 
 def test_resolve(monkeypatch: pytest.MonkeyPatch) -> None:

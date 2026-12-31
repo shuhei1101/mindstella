@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "markdown_bodies_to_mark_md.py"
 
 # D-1 の変更履歴（HTML の本文の回と Markdown の本文の回）
@@ -27,9 +27,9 @@ D1_HISTORY: list[dict[str, object]] = [
 
 
 @pytest.fixture
-def markdown_bodies_to_mark_md(scripts_dir: Path) -> MigrationScript:
+def markdown_bodies_to_mark_md(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_markdown_bodies_to_mark_md", path)
     assert spec is not None
     assert spec.loader is not None

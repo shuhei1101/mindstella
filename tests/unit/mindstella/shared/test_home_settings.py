@@ -6,11 +6,11 @@ import re
 from pathlib import Path
 
 import pytest
-from wait_helpers import set_defaults
+from mindstella.shared.config_defaults import WAIT_NAMES
+from mindstella.shared.home_settings import InvalidSettingsError
 
-import home_settings
-from config_defaults import WAIT_NAMES
-from home_settings import InvalidSettingsError
+from mindstella.shared import home_settings
+from wait_helpers import set_defaults
 
 
 @pytest.mark.parametrize(

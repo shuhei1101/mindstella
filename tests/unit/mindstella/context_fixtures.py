@@ -7,13 +7,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from claude_input import InputTargets
-from home_settings import HomeSettings
-from migration_gate import MigrationGate
-from workspaces import WorkspaceLocks
+from mindstella.features.claude_input.claude_input import InputTargets
+from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.features.workspaces import WorkspaceLocks
+from mindstella.shared.home_settings import HomeSettings
 
 if TYPE_CHECKING:
-    from server_context import (
+    from mindstella.shared.server_context import (
         PaneLocks,
         PreviewControl,
         ProcessStartReader,

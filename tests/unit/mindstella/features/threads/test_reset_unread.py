@@ -13,11 +13,11 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from wait_helpers import break_defaults, set_waits
+from mindstella.features.threads import reset_unread
 
-import reset_unread
-import wait_limits
 from json_values import as_bool, as_dict, as_dicts
+from mindstella.shared import wait_limits
+from wait_helpers import break_defaults, set_waits
 from workspace_fixtures import LOCK_FILE_NAME, RECORD_DIR
 
 if TYPE_CHECKING:

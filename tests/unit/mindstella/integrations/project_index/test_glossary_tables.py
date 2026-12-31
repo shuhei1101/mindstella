@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import payload_helpers
 import pytest
-
-import store
-from glossary_tables import (
+from mindstella.integrations.project_index.glossary_tables import (
     GlossaryRow,
     GlossarySources,
     GlossaryTable,
@@ -16,6 +13,9 @@ from glossary_tables import (
     plan_glossary,
     split_words,
 )
+
+import payload_helpers
+from mindstella.shared import store
 
 # 用語集の表のマーカー（名前・意味・別名の列とタグ）
 MARKER = '<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "説明"}, "aliases": {"column": "別名"}, "tags": ["スキル"]} -->'

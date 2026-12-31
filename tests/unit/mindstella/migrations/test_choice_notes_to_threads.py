@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from migration_helpers import MigrationScript
 
-# 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
+# 変換のスクリプトの、プラグインのフォルダからの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "choice_notes_to_threads.py"
 
 # ワークスペースの直下からの記録のファイル
@@ -34,9 +34,9 @@ OPTIONS = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
 
 
 @pytest.fixture
-def choice_notes_to_threads(scripts_dir: Path) -> MigrationScript:
+def choice_notes_to_threads(plugin_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
-    path = scripts_dir.parent / SCRIPT_PATH
+    path = plugin_dir / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_choice_notes_to_threads", path)
     assert spec is not None
     assert spec.loader is not None

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import files_serve
+from mindstella.shared import files_serve
 
 if TYPE_CHECKING:
     from collections.abc import Callable

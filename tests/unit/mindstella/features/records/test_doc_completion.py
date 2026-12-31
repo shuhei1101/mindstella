@@ -8,15 +8,15 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+from mindstella.features.records import doc_completion
+from mindstella.features.records.doc_completion import DocCompletion
+from mindstella.shared.errors import ConcurrentWriteError, SchemaMismatchError, WriteFailedError
+from mindstella.shared.state import workspace_dir
+from mindstella.shared.store import save_change
+from mindstella.shared.workspace_id import workspace_id_of
 
-import doc_completion
-from doc_completion import DocCompletion
-from errors import ConcurrentWriteError, SchemaMismatchError, WriteFailedError
 from json_values import as_dict, as_dicts
-from state import workspace_dir
-from store import save_change
 from workspace_fixtures import RECORD_DIR
-from workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable

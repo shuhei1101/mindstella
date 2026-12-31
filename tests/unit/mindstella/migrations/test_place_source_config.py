@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from migration_helpers import MigrationScript, load_migration_script
+from mindstella.shared.workspace_id import workspace_id_for
 
-import store
+from migration_helpers import MigrationScript, load_migration_script
+from mindstella.shared import store
 from workspace_fixtures import RECORD_DIR
-from workspace_id import workspace_id_for
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -34,9 +34,9 @@ EDITED_CONFIG = "version: '3'\nname: 書き換えた配信\n"
 
 
 @pytest.fixture
-def place_source_config(scripts_dir: Path) -> MigrationScript:
+def place_source_config(plugin_dir: Path) -> MigrationScript:
     """v0.13.0 の place_source_config.py を読み込んで返却する。"""
-    return load_migration_script(scripts_dir, "v0.13.0", "place_source_config")
+    return load_migration_script(plugin_dir, "v0.13.0", "place_source_config")
 
 
 def _schema_texts(folder: Path) -> dict[str, str]:
@@ -45,7 +45,7 @@ def _schema_texts(folder: Path) -> dict[str, str]:
 
 
 def test_place_source_config(
-    place_source_config: MigrationScript, make_workspace: MakeWorkspace, scripts_dir: Path
+    place_source_config: MigrationScript, make_workspace: MakeWorkspace, plugin_dir: Path
 ) -> None:
     """設定が無ければ作り、スキーマを置き換える（正常系）。"""
     # 準備
@@ -58,11 +58,11 @@ def test_place_source_config(
         store.build_source_config(workspace_id_for(root), "要件出しのスキル mindmap を設計する")
     )
     assert sorted(path.name for path in (records / "schemas").iterdir()) == SCHEMA_NAMES
-    assert _schema_texts(records / "schemas") == _schema_texts(scripts_dir.parent / "schemas")
+    assert _schema_texts(records / "schemas") == _schema_texts(plugin_dir / "schemas")
 
 
 def test_place_source_config_when_config_exists(
-    place_source_config: MigrationScript, make_workspace: MakeWorkspace, scripts_dir: Path
+    place_source_config: MigrationScript, make_workspace: MakeWorkspace, plugin_dir: Path
 ) -> None:
     """既にある設定は書き換えない（正常系）。"""
     # 準備
@@ -72,7 +72,7 @@ def test_place_source_config_when_config_exists(
     # 検証
     records = root / RECORD_DIR
     assert (records / "dev-docs.yaml").read_text(encoding="utf-8") == EDITED_CONFIG
-    assert _schema_texts(records / "schemas") == _schema_texts(scripts_dir.parent / "schemas")
+    assert _schema_texts(records / "schemas") == _schema_texts(plugin_dir / "schemas")
 
 
 @pytest.mark.parametrize(

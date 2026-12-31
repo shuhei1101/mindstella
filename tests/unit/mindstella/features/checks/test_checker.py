@@ -7,11 +7,10 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from record_helpers import ai_update
+from mindstella.features.checks import checker
 
-import checker
-import kinds
-import store
+from mindstella.shared import kinds, store
+from record_helpers import ai_update
 
 if TYPE_CHECKING:
     from fixture_types import (

@@ -6,19 +6,19 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+from mindstella.features.records import presets
+from mindstella.shared.errors import PresetNameTakenError, SchemaMismatchError, SettingsInvalidError
+from mindstella.shared.store import load_workspace
 
-import presets
-from errors import PresetNameTakenError, SchemaMismatchError, SettingsInvalidError
 from json_values import as_dict, as_dicts
-from store import load_workspace
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from fixture_types import MakeItem, MakeWorkspace
+    from mindstella.shared.record_types import PresetFilter
 
-    from record_types import PresetFilter
+    from fixture_types import MakeItem, MakeWorkspace
 
 
 def _tags(*names: str) -> list[dict[str, str]]:
