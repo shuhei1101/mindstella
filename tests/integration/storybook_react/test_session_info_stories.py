@@ -34,6 +34,9 @@ DIALOG_NAME = "セッションの情報"
 BUTTON_SELECTOR = "button[data-activity]"
 COPY_NAME = "tmux のコマンドをコピー"
 
+# 表示中のツールチップ
+TIP = "[data-tooltip-layer]:popover-open"
+
 # 値を取得できない場合の文と、情報の値の数
 UNAVAILABLE = "取得できません"
 VALUE_COUNT = 8
@@ -213,6 +216,11 @@ def test_opened_when_keyboard(open_story: OpenStory, key: str) -> None:
     expect(button).to_have_attribute("aria-expanded", "true")
     page.keyboard.press("Tab")
     expect(dialog.get_by_role("button", name=COPY_NAME)).to_be_focused()
+    # 1 回目の Esc は、ボタンの名前のツールチップのみを閉じる
+    expect(page.locator(TIP)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator(TIP)).to_have_count(0)
+    expect(dialog).to_be_visible()
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     expect(button).to_be_focused()
