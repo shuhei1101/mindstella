@@ -116,7 +116,7 @@ constraints:
 
       <!-- /table -->
       制限: Windows のレジストリと macOS の MDM で配布される管理設定は参照しないため、これらのみにルールがある場合は検出できない。
-      起動の引数 `--settings` は、MindStella のセッションの起動で指定しないため対象外とする。
+      起動の引数 `--settings` は、`statusLine` のみを指定し、`permissions` を持たないため対象外とする（『MindStella のセッションの作成』の制約「ステータスラインの受け取り」）。
       `remote-settings.json` を階層によらず探すのは、中の構造が公式資料に記載されておらず、配信のある環境で確認できないため
   - item: 判断の依頼
     constraint: |-

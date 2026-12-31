@@ -1,0 +1,237 @@
+id: IF-1149-3
+title: 応答の状態の見回り
+entry:
+  kind: trigger
+  value: 常駐サーバーが待ち受けを始めた直後と、非機能要件『応答の状態を見回る間隔』ごと
+lead: フックでは分からない応答の状態（利用者の選択を待って止まっていること・待ち行列の入力で始まった応答）を、ペインの表示から検知し、画面へ返却する状態に反映する。
+idempotent: true
+side_effects: |-
+  利用者の選択を待っているかを、常駐サーバーのメモリに記録する。
+  待ち行列の入力で始まった応答を検知した場合は、`session.json` の `responding` と、`response.json` の `last_end`・`current_work` を書き換える。
+  応答の終わりのフックが届かなかった場合は、『MindStella のセッションの停止』の制約「応答の途中の判定」のとおり書き換える。
+  ペインへの入力と、利用者への通知はしない
+exclusivity: |-
+  常駐サーバーの中の 1 本の `daemon` のスレッドで順に見回る。
+  書き換えは `session.json` の鍵の中で行い、セッションの ID が、画面を参照した時点と同じ場合のみにする
+exceptions:
+  - name: なし（正常終了）
+    condition: |-
+      1 つのワークスペースの見回りに失敗しても。
+      標準エラーに 1 行記録して次のワークスペースへ進む。見回りのスレッドは止めない
+constraints:
+  - item: 見回る間隔
+    constraint: 非機能要件『応答の状態を見回る間隔』の秒数。環境変数 `MINDSTELLA_ACTIVITY_WATCH_INTERVAL` で上書きできる
+    decided_by: NFR-489-1#requirements[応答の状態を見回る間隔]
+  - item: 見回る対象
+    constraint: |-
+      `session.json` の `status` が `running` で、次のどちらかに該当するもの。ほかは、ペインを参照しない。
+      - `responding` が真
+      - `responding` が偽で、`response.json` の `last_end.type` が `interrupt`
+
+      対象から外れたセッションの、選択を待っている記録は取り除く
+  - item: 利用者の選択を待っているかの判定
+    constraint: |-
+      応答の途中で、入力欄の無い画面（『コメントをまとめて送信する』の制約「入力の前の画面の確認」）が出ている場合に、次の表のとおり判定する。
+
+      | 画面 | 選択を待っているか |
+      | --- | --- |
+      | `/mcp` の管理画面 | 偽。常駐サーバーが再接続のために開くため |
+      | 許可の確認画面で、`permission-dialog.json` の `status` が `confirmation_requested` | 真 |
+      | 許可の確認画面で、ほかの場合 | 偽。救助エージェントが判断しているため |
+      | ほか（質問の選択・計画の承認など） | 真 |
+
+      画面を参照できない場合は、前回の判定を維持する
+  - item: 待ち行列の入力で始まった応答の判定
+    constraint: |-
+      次の全てに該当する場合に、応答が始まったとする。
+      - `responding` が偽で、`last_end.type` が `interrupt`
+      - 応答中の表示がある
+      - 最後の出来事を受信してから 1 秒以上が経過している（止めた直後に残る表示を、応答の始まりと誤認しないため）
+
+      `responding` を真、`last_end` を `null`、`current_work.started_at` を検知した日時にする。`current_work` が残っている場合も置き換える。
+      開始日時は、最大で見回る間隔だけ遅くなる。見回りの間に終わった応答は記録しない。
+      利用者が待ち行列の入力を Ctrl+Enter で送信して応答を止めた場合は、Interrupt のフックが届かないため、前の応答の続きとして扱う
+  - item: ほかの見回りとの分担
+    constraint: |-
+      『動いていないセッションの見回り』は、スレッドの記録を参照して入力をやり直すため、間隔が長い。
+      この見回りは、`session.json`・`response.json`・`permission-dialog.json` とペインの表示のみを参照する
+  - item: 画面への通知
+    constraint: 選択を待っているかが変わると、『書き換えの通知』の制約「セッションの状態の通知」の契機になる
+flows:
+  - name: 正常系
+    summary: 選択を求める画面の表示と終了に合わせて、状態を切り替える
+    setup:
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は 1'
+      - name: ペイン
+        description: テストごとの専用のソケットの tmux で、指定した画面を描くコマンド
+        notes: '`parametrize`: 質問の選択 / 計画の承認 / 確認を求めた後の許可の確認画面'
+      - name: ワークスペース
+        description: 応答の途中（`responding` が真）で、`current_work` を持つセッション
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant TM as ペイン
+        participant IF as GET /w/{workspace}/api/session
+
+        TM->>TM: 選択を求める画面を描く
+        WT->>TM: 画面を参照する
+        WT->>WT: 選択を待っていると記録する
+        IF-->>IF: activity: idle
+        TM->>TM: 入力欄と応答中の表示に戻る
+        WT->>TM: 画面を参照する
+        IF-->>IF: activity: working
+      ```
+
+      <!-- /map -->
+    expected:
+      - 画面が出た後の `GET /w/{workspace}/api/session` の `activity` が `idle`、戻った後が `working`
+      - 'どちらの切り替えでも、『書き換えの通知』の `event: session` が届く'
+      - '`current_work.started_at` と `responding` が変わらない'
+    test: test_normal
+  - name: 正常系（選択を待っていない画面）
+    summary: 入力欄の無い画面でも、利用者の選択を待っていなければ作業中のままにする
+    setup:
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は 1'
+      - name: ペイン
+        description: テストごとの専用のソケットの tmux で、指定した画面を描くコマンド
+        notes: '`parametrize`: `/mcp` の管理画面 / 記録の無い許可の確認画面 / 判断の途中の許可の確認画面'
+      - name: ワークスペース
+        description: 正常系と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant TM as ペイン
+
+        WT->>TM: 画面を参照する
+        WT->>WT: 選択を待っていないと判定する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 見回りが 2 回以上実行されても、`activity` が `working` のまま
+    test: test_normal_when_not_waiting_for_choice
+  - name: 正常系（待ち行列の入力で始まった応答）
+    summary: 始まりのフックが届かない応答を、応答中の表示から記録する
+    setup:
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は 1'
+      - name: ペイン
+        description: 応答中の表示を描くコマンド
+      - name: ワークスペース
+        description: '`responding` が偽で、`last_end.type` が `interrupt` のセッション'
+        notes: '`parametrize`: `current_work` が `null` / バックグラウンドタスクと前の `current_work` が残っている'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant TM as ペイン
+        participant ST as 状態のフォルダ
+
+        WT->>TM: 画面を参照する
+        TM-->>WT: 応答中の表示
+        WT->>ST: response.json と session.json に、応答の始まりを記録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`responding` が真、`last_end` が `null`、`current_work.started_at` が見回りの日時'
+      - '`background_tasks` が変わらない'
+      - 次の見回りで `current_work.started_at` が変わらない
+    test: test_normal_when_queued_response_started
+  - name: 正常系（応答していない）
+    summary: 応答中の表示が無ければ、記録を変えない
+    setup:
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は 1'
+      - name: ペイン
+        description: 空の入力欄を描くコマンド
+      - name: ワークスペース
+        description: '`responding: false` の `session.json`'
+        notes: '`parametrize`: `last_end.type` が `interrupt` / `stop`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+
+        WT->>ST: 記録を参照する
+        WT->>WT: 応答の始まりと判定しない
+      ```
+
+      <!-- /map -->
+    expected:
+      - 見回りが 2 回以上実行されても、`session.json` と `response.json` が変わらず、`activity` が `idle`
+    test: test_normal_when_idle
+  - name: 異常系（1 つのワークスペースで失敗する・なし）
+    summary: 失敗したワークスペースを飛ばして、見回りを続ける
+    setup:
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は 1'
+      - name: ワークスペース
+        description: '`response.json` が壊れているワークスペースと、選択を求める画面で止まっているワークスペース'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant A as 壊れているワークスペース
+        participant B as 止まっているワークスペース
+
+        WT->>A: 記録を参照できない
+        WT->>WT: 標準エラーに 1 行記録する
+        WT->>B: 画面を参照する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 つ目のワークスペースの `activity` が `idle` になる
+      - 標準エラーに、1 つ目のワークスペースの ID を持つ記録がある
+    test: test_error_when_one_workspace_failed
+refs:
+  - to: IF-733-1
+    type: references
+    when: 画面へ返却する状態の求め方を確認する場合
+  - to: IF-531-4
+    type: references
+    when: 応答の途中の判定を確認する場合
+  - to: IF-531-6
+    type: references
+    when: フックが届く応答の始まりと終わりの記録を確認する場合
+  - to: IF-1118-1
+    type: references
+    when: 許可の確認画面の判断の進み具合を確認する場合
+  - to: DATA-1121-43
+    type: references
+    when: '`current_work` の意味を確認する場合'
+  - to: LIB-489-4
+    type: references
+    when: 選択を求める画面と待ち行列の動作確認を参照する場合
+callers:
+  - SC-1149-1#
+test_file: tests/integration/server/test_activity_watch.py
+visibility: internal
+tags:
+  - name: topic:セッション
+    main: true
+  - name: topic:状態
+  - name: topic:応答
+  - name: tool:tmux
+  - name: action:検知

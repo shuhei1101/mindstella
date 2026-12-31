@@ -151,7 +151,8 @@ constraints:
       `launch.json` が無ければ指定なしで起動し、応答の `warnings` に `launch_record_missing` を入れる
   - item: 起動
     constraint: |-
-      『MindStella のセッションの作成』の「起動のコマンド」「システムプロンプトを重ねる」「ワークスペースルールのリンクの配置」「Claude Code の引数」「指定する環境変数」「起動メッセージ」「準備を待つ上限」と同じ。
+      『MindStella のセッションの作成』の「起動のコマンド」「システムプロンプトを重ねる」「ワークスペースルールのリンクの配置」「Claude Code の引数」
+      「ステータスラインの受け取り」「指定する環境変数」「起動メッセージ」「準備を待つ上限」と同じ。
       準備ができたら `status` を `running`、`system_prompt_hash` を今回重ねたもののハッシュにし、`restart_reason`・`last_error` を `null` に戻す。
       起動に失敗したときは `system_prompt_hash` を変えない
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
@@ -257,6 +258,7 @@ flows:
       - Mock の claude-balancer が 2 回目に受けた引数に `--resume` と 1 回目の `claude_session_id` があり、`--account` が無い
       - 再起動した後の `session.json` の `status` が `running` で、`session` が変わらず、`claude_session_id` が 2 回目に登録された値
       - 再起動した後の `first-message.json` の `status` が、`interrupted` でない
+      - Mock の Claude Code が 2 回目も `--settings` を受け、再起動する前の `statusline.json` が無くなっている
     test: test_normal
   - name: 正常系（応答の途中）
     summary: 応答の終わりを待ってから止め、待つ間の一覧は restarting を返す

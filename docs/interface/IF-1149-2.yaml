@@ -1,0 +1,249 @@
+id: IF-1149-2
+title: 使用中のアカウントの利用枠
+entry:
+  kind: endpoint
+  value: GET `/w/{workspace}/api/session/usage`
+lead: プレビューの画面がセッションの情報に表示する、使用中のアカウントの 5 時間と週間の利用枠を、claude-balancer から取得して返却する。
+idempotent: true
+side_effects: なし
+request:
+  - name: workspace
+    type: str
+    required: true
+    location: path
+    description: ワークスペースの ID
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: 要求のホスト
+response:
+  - name: five_hour
+    type: object | None
+    description: 5 時間の利用枠。取得できなければ `null`
+  - name: five_hour.used_percentage
+    type: float
+    description: 使用率（%）。`accounts[].fiveHour.utilization` の値
+    example: '24.0'
+  - name: five_hour.resets_at
+    type: str | None
+    description: リセットの時刻。`accounts[].fiveHour.resetsAt` の値
+    format: date-time
+    example: '2026-12-31T20:00:00Z'
+  - name: seven_day
+    type: object | None
+    description: 週間の利用枠。取得できなければ `null`
+  - name: seven_day.used_percentage
+    type: float
+    description: 使用率（%）。`accounts[].sevenDay.utilization` の値
+    example: '27.0'
+  - name: seven_day.resets_at
+    type: str | None
+    description: リセットの時刻。`accounts[].sevenDay.resetsAt` の値
+    format: date-time
+    example: '2027-01-05T00:00:00Z'
+status_codes:
+  - code: '200'
+    condition: 返却した。利用枠が無い場合も 200 で、値を `null` にする
+  - code: '403'
+    condition: '`Host` が受ける値でない'
+  - code: '404'
+    condition: '`workspace` を配信していない'
+  - code: '502'
+    condition: claude-balancer へ接続できない・上限までに応答しない・応答を読み込めない
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
+constraints:
+  - item: 受ける Host
+    constraint: 『プレビューの配信』の制約「接続先の確認」と同じ
+  - item: セッションの状態と分ける理由
+    constraint: |-
+      claude-balancer が停止しているか応答が遅い場合も、『画面の MindStella のセッションの状態』の応答を遅らせないため。
+      画面は、情報を開いた時点で取得し、応答を待つ間は取得中と表示する
+  - item: 使用中のアカウント
+    constraint: |-
+      `session.json` の `balancer_account` を、`accounts[].account` と照合する。
+      次の場合は、claude-balancer へ問い合わせずに、どちらの利用枠も `null` で返却する。
+      - `status` が `running`・`stopping`・`restarting` のどれでもない
+      - `balancer_account` が無い（claude-balancer を経由せずに起動した）
+
+      一致する行が無い場合も、どちらも `null` にする
+  - item: 値の無い利用枠
+    constraint: '`fiveHour`・`sevenDay` が `null` の場合は、その利用枠のみを `null` にする。0% として返却しない'
+  - item: 問い合わせ
+    constraint: |-
+      『利用枠の見回り』と同じ `GET /accounts` を、非機能要件『利用枠の問い合わせを待つ上限』まで待つ。結果は保存しない。
+      待つ間も、ほかの要求を処理できるように、別のスレッドで実行する
+  - item: 返却する範囲
+    constraint: ほかのアカウントの名前・利用枠と、設定のフォルダのパスは返却しない
+flows:
+  - name: 正常系
+    summary: 使用中のアカウントの 2 つの利用枠を返却する
+    setup:
+      - name: Mock
+        description: claude-balancer（テストごとに起動した HTTP のエンドポイント）
+        notes: '`GET /accounts` は、アカウント A・B の行を、異なる使用率で返却する'
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`claude_balancer.url` は Mock のエンドポイント、`MINDSTELLA_PORT` は空きポート'
+      - name: ワークスペース
+        description: '`status: running`・`balancer_account: A` の `session.json` を持つ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session/usage
+        participant CB as claude-balancer（Mock）
+
+        画面->>IF: GET
+        IF->>CB: GET /accounts
+        CB-->>IF: A・B の行
+        IF-->>画面: 200 A の利用枠
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、2 つの利用枠の `used_percentage` と `resets_at` が、A の行の値である
+      - 本文に、B の名前と設定のフォルダのパスが無い
+    test: test_normal
+  - name: 正常系（利用枠の値が無い）
+    summary: 値の無い利用枠を null で返却する
+    setup:
+      - name: Mock
+        description: claude-balancer（テストごとに起動した HTTP のエンドポイント）
+        notes: '`parametrize`: A の `fiveHour` が `null` / 両方が `null` / A の行が無い'
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`claude_balancer.url` は Mock のエンドポイント、`MINDSTELLA_PORT` は空きポート'
+      - name: ワークスペース
+        description: 正常系と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session/usage
+        participant CB as claude-balancer（Mock）
+
+        画面->>IF: GET
+        IF->>CB: GET /accounts
+        CB-->>IF: 値の無い行
+        IF-->>画面: 200 null を含む利用枠
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、値の無い利用枠のみが `null`。ほかの利用枠は値を持つ
+    test: test_normal_when_usage_missing
+  - name: 正常系（問い合わせが不要な場合）
+    summary: 対象のアカウントが無ければ、問い合わせずに返却する
+    setup:
+      - name: Mock
+        description: claude-balancer（テストごとに起動した HTTP のエンドポイント）
+        notes: 受けた要求を記録する
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`claude_balancer.url` は Mock のエンドポイント、`MINDSTELLA_PORT` は空きポート'
+      - name: ワークスペース
+        description: '`parametrize` で分ける'
+        notes: '`balancer_account` が `null` / `status` が `stopped` / セッションが無い'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session/usage
+        participant CB as claude-balancer（Mock）
+
+        画面->>IF: GET
+        IF-->>画面: 200 どちらも null
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、どちらの利用枠も `null`
+      - Mock が要求を受けていない
+    test: test_normal_when_no_balancer_account
+  - name: 異常系（claude-balancer から取得できない・502）
+    summary: 取得できない理由を返却し、その間もセッションの状態を返却する
+    setup:
+      - name: Mock
+        description: '`parametrize` で分ける'
+        notes: '`parametrize`: 待ち受けが無い / 上限まで応答しない / 500 を返却する / `accounts` を持たない JSON を返却する'
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: 問い合わせを待つ上限を、テスト用に短くする
+      - name: ワークスペース
+        description: 正常系と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session/usage
+        participant CB as claude-balancer（Mock）
+
+        画面->>IF: GET
+        IF->>CB: GET /accounts
+        CB--xIF: 取得できない
+        IF-->>画面: 502 と理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 502 で、`detail` に理由がある。時間切れの場合は、上限の秒数と設定のキーを含む
+      - 応答しない場合の待つ間に、`GET /w/{workspace}/api/session` が 200 を返却する
+    test: test_error_when_balancer_unavailable
+  - name: 異常系（送信元が違う・403）
+    summary: 受けないホストの要求を断る
+    setup:
+      - name: Mock
+        description: claude-balancer（テストごとに起動した HTTP のエンドポイント）
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`claude_balancer.url` は Mock のエンドポイント、`MINDSTELLA_PORT` は空きポート'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/session/usage
+
+        クライアント->>IF: GET（Host: evil.example.test）
+        IF-->>クライアント: 403
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 403 で、Mock が要求を受けていない
+    test: test_error_when_host_rejected
+refs:
+  - to: IF-733-1
+    type: references
+    when: 利用枠以外の情報を確認する場合
+  - to: IF-616-1
+    type: references
+    when: 同じ `GET /accounts` を使用する見回りを確認する場合
+  - to: LIB-531-1
+    type: references
+    when: '`GET /accounts` の応答を確認する場合'
+  - to: DATA-1121-30
+    type: references
+    when: '`balancer_account` の意味を確認する場合'
+callers:
+  - SC-1149-1#
+test_file: tests/integration/server/test_preview_session_usage.py
+visibility: internal
+tags:
+  - name: topic:利用枠
+    main: true
+  - name: topic:アカウント
+  - name: topic:セッション
+  - name: topic:プレビュー
+  - name: tool:claude-balancer
+  - name: action:取得

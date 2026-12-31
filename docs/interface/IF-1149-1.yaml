@@ -1,0 +1,206 @@
+id: IF-1149-1
+title: ステータスラインの入力の記録
+entry:
+  kind: operation
+  value: |-
+    Claude Code の `statusLine` のコマンド。`python3 {プラグインのフォルダ}/entrypoints/statusline_relay.py {記録のファイル} {ワークスペースのフォルダ}`
+lead: MindStella のセッションの Claude Code が渡すステータスラインの入力を記録し、利用者のステータスラインのコマンドへ同じ入力を渡して、端末の表示を維持する。
+idempotent: true
+side_effects: '`statusline.json`（データ『ステータスラインの入力』）を置き換える。利用者の設定のファイルは書き換えない'
+request:
+  - name: 記録のファイル
+    type: str
+    required: true
+    location: argument
+    description: '`statusline.json` の絶対パス'
+  - name: ワークスペースのフォルダ
+    type: str
+    required: true
+    location: argument
+    description: MindStella のセッションの作業フォルダの絶対パス
+  - name: 標準入力
+    type: bytes
+    required: true
+    location: argument
+    description: Claude Code が渡す JSON（LIB-489-4 の `statusLine`）
+  - name: CLAUDE_CONFIG_DIR
+    type: str
+    required: false
+    default: '`~/.claude`'
+    location: argument
+    description: 使用中のアカウントの設定のフォルダ（環境変数）
+response:
+  - name: 標準出力
+    type: bytes
+    description: 利用者のコマンドの標準出力。コマンドが無ければ空
+  - name: 終了コード
+    type: int
+    description: 利用者のコマンドの終了コード。コマンドが無ければ 0
+exceptions:
+  - name: なし（利用者のコマンドの結果のまま終了する）
+    condition: |-
+      記録のファイルへ書き込めない。
+      標準エラーに 1 行記載する。標準出力と終了コードは変えない
+constraints:
+  - item: 利用者のコマンドの検索
+    constraint: |-
+      呼び出しのたびに次のファイルを上から順に参照し、`type` が `command` の `statusLine` を最初に持つファイルの `command` を使用する。
+      - `{ワークスペースのフォルダ}/.claude/settings.local.json`
+      - `{ワークスペースのフォルダ}/.claude/settings.json`
+      - `{CLAUDE_CONFIG_DIR}/settings.json`
+
+      無いファイルと、JSON として読み込めないファイルは飛ばす。どれにも無ければ、何も出力せずに終了する。
+      起動の時点で決めないのは、claude-balancer が貸し出すアカウントの設定のフォルダが、起動するまで決まらないため。セッションの起動中に利用者がコマンドを変えた場合も、次の更新から反映される。
+      制限: ワークスペースを含むリポジトリの直下の `settings.local.json` は参照しない
+  - item: 中継の順序
+    constraint: |-
+      標準入力を最後まで読み込み、利用者のコマンドをシェルで始めて同じバイト列を渡してから、並行して記録する。
+      標準出力・標準エラー・作業フォルダ・環境変数は、そのまま引き継ぐ。
+      利用者のコマンドが入力を読み終える前に終了しても、失敗として扱わない
+  - item: 記録
+    constraint: |-
+      入力を変更せずに、同じフォルダの一時ファイル（権限 600、名前は `statusline.json.` で始まる）へ書き込んでから置き換える。
+      JSON のオブジェクトとして読み込めない入力は記録しない。
+      Claude Code は、次の更新が始まると実行中のコマンドを中断する。中断で残った一時ファイルは、『MindStella のセッションの作成』の制約「ステータスラインの受け取り」が次の起動の前に削除する
+  - item: 依存
+    constraint: |-
+      システムの `python3` で動き、標準ライブラリのみを使用する。常駐サーバーへは接続しない。
+      常駐サーバーが停止していても、端末の表示を維持するため
+  - item: 機密
+    constraint: 入力の値（作業フォルダ・会話の記録のパス・利用額）を、標準エラーとログに出さない
+flows:
+  - name: 正常系
+    summary: 入力を記録し、利用者のコマンドの出力と終了コードをそのまま返却する
+    setup:
+      - name: 利用者のコマンド
+        description: 入力のモデルと使用率を 2 行で出力し、終了コード 3 で終わるコマンドを持つ、アカウントの設定
+      - name: 入力
+        description: LIB-489-4 の使用するキーと、使用しないキーを持つ JSON
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（代わり）
+        participant IF as statusline_relay.py
+        participant UC as 利用者のコマンド
+        participant ST as statusline.json
+
+        CC->>IF: 入力の JSON
+        IF->>UC: 同じバイト列
+        IF->>ST: 一時ファイルから置き換える
+        UC-->>CC: 2 行の出力（標準出力を引き継ぐ）
+        IF-->>CC: 終了コード 3
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が、利用者のコマンドを同じ入力で直接実行した出力と、バイト単位で一致する
+      - 終了コードが 3
+      - '`statusline.json` の内容が、入力とバイト単位で一致し、権限が 600 で、一時ファイルが残っていない'
+      - 設定のファイルの内容が、実行の前と同じである
+    test: test_normal
+  - name: 正常系（設定の優先順位）
+    summary: 優先順位の最も高い設定のコマンドを使用する
+    setup:
+      - name: 設定
+        description: 3 つのファイルのうち、`parametrize` で指定したものに、異なる文字列を出力するコマンドを記載する
+        notes: '`parametrize`: 全て / 共有の設定とアカウントの設定 / アカウントの設定のみ / 1 つ目が JSON として読み込めない'
+      - name: 環境変数
+        description: '`CLAUDE_CONFIG_DIR` は、テストごとの一時フォルダ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（代わり）
+        participant IF as statusline_relay.py
+        participant UC as 利用者のコマンド
+
+        CC->>IF: 入力の JSON
+        IF->>IF: 設定を上から順に参照する
+        IF->>UC: 同じバイト列
+        UC-->>CC: 選んだコマンドの出力
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が、制約「利用者のコマンドの検索」の順で最初に見つかるコマンドの出力である
+    test: test_normal_when_settings_layered
+  - name: 正常系（利用者のコマンドが無い）
+    summary: 何も出力せずに記録のみをする
+    setup:
+      - name: 設定
+        description: どのファイルも `statusLine` を持たない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（代わり）
+        participant IF as statusline_relay.py
+        participant ST as statusline.json
+
+        CC->>IF: 入力の JSON
+        IF->>ST: 記録する
+        IF-->>CC: 空の出力、終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力が空で、終了コードが 0
+      - '`statusline.json` の内容が、入力と一致する'
+    test: test_normal_when_no_user_command
+  - name: 異常系（記録できない）
+    summary: 記録に失敗しても、端末の表示を維持する
+    setup:
+      - name: 利用者のコマンド
+        description: 正常系と同じ
+      - name: 失敗の原因
+        description: '`parametrize` で分ける'
+        notes: '`parametrize`: 記録のフォルダへ書き込めない / 入力が JSON として読み込めない'
+      - name: 以前の記録
+        description: 書き込める場合は、前回の入力を持つ `statusline.json` がある
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（代わり）
+        participant IF as statusline_relay.py
+        participant UC as 利用者のコマンド
+
+        CC->>IF: 入力
+        IF->>UC: 同じバイト列
+        IF->>IF: 記録できない
+        UC-->>CC: 出力（標準出力を引き継ぐ）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準出力と終了コードが、利用者のコマンドの直接の実行と一致する
+      - 標準エラーに 1 行の理由があり、入力の値を含まない
+      - 以前の `statusline.json` の内容が変わらない
+    test: test_error_when_record_failed
+refs:
+  - to: DATA-1149-1
+    type: references
+    when: 記録する値と、ファイルの扱いを確認する場合
+  - to: LIB-489-4
+    type: references
+    when: Claude Code がコマンドを呼ぶ契機と、入力の値を確認する場合
+  - to: IF-531-2
+    type: references
+    when: 起動の引数での指定を確認する場合
+callers:
+  - SC-1149-1#
+test_file: tests/integration/server/test_statusline_relay.py
+visibility: internal
+tags:
+  - name: topic:ステータスライン
+    main: true
+  - name: topic:セッション
+  - name: topic:コンテキスト
+  - name: topic:モデル
+  - name: tool:claude-code
+  - name: action:記録

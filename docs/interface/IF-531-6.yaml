@@ -239,19 +239,19 @@ constraints:
 
       <!-- table: {"kind": "data"} -->
 
-      | 出来事 | `last_end` | `background_tasks`・`session_crons` |
-      | --- | --- | --- |
-      | `stop`（どちらの並びも送信された） | `stop` | 送信された並びで全体を置き換える |
-      | `stop`（どちらかの並びが送信されない） | `null` | 空にする |
-      | `stop`（応答の終了を止めた） | 変更しない | 変更しない |
-      | `stop_failure` | `stop_failure` と `error`。`error` が無ければ `unknown` | 変更しない |
-      | `interrupt`（`source` が `user`） | `interrupt` | 変更しない |
-      | `interrupt`（ほかの `source`） | `null` | 変更しない |
-      | `prompt_submit` | `null` | 終了した作業と、実行された 1 回限りの予約を取り除く |
-      | `session_start`（`source` が `startup`・`resume`） | ファイルを削除する | ファイルを削除する |
-      | `session_start`（ほかの `source`） | 変更しない | 変更しない |
-      | `session_end`（`reason` が `clear`・`resume` 以外） | ファイルを削除する | ファイルを削除する |
-      | `session_end`（`reason` が `clear`・`resume`） | 変更しない | 変更しない |
+      | 出来事 | `last_end` | `background_tasks`・`session_crons` | `current_work` |
+      | --- | --- | --- | --- |
+      | `stop`（どちらの並びも送信された） | `stop` | 送信された並びで全体を置き換える | 待っている作業が無ければ `null`、あれば変更しない |
+      | `stop`（どちらかの並びが送信されない） | `null` | 空にする | `null` |
+      | `stop`（応答の終了を止めた） | 変更しない | 変更しない | 変更しない |
+      | `stop_failure` | `stop_failure` と `error`。`error` が無ければ `unknown` | 変更しない | 待っている作業が無ければ `null`、あれば変更しない |
+      | `interrupt`（`source` が `user`） | `interrupt` | 変更しない | 待っている作業が無ければ `null`、あれば変更しない |
+      | `interrupt`（ほかの `source`） | `null` | 変更しない | 待っている作業が無ければ `null`、あれば変更しない |
+      | `prompt_submit` | `null` | 終了した作業と、実行された 1 回限りの予約を取り除く | 制約「今の作業の記録」 |
+      | `session_start`（`source` が `startup`・`resume`） | ファイルを削除する | ファイルを削除する | ファイルを削除する |
+      | `session_start`（ほかの `source`） | 変更しない | 変更しない | 変更しない |
+      | `session_end`（`reason` が `clear`・`resume` 以外） | ファイルを削除する | ファイルを削除する | ファイルを削除する |
+      | `session_end`（`reason` が `clear`・`resume`） | 変更しない | 変更しない | 変更しない |
 
       <!-- /table -->
 
@@ -300,6 +300,18 @@ constraints:
       参照できない場合は、`input-watch.json` を書き換えず、失敗をログに記録する。
       `prompt_submit` に `prompt_id` が無ければ、`response` は `null` のままにする。
       `status` を変える場合は、`notifications` を空にする
+  - item: 今の作業の記録
+    constraint: |-
+      `prompt_submit` で、次の順に判定し、最初に該当した行のとおり `current_work` を書き換える。
+
+      | 順 | 条件 | `current_work` |
+      | --- | --- | --- |
+      | 1 | `responding` が真で、`current_work` がある（実行中の応答への入力の取り込み） | 変更しない |
+      | 2 | `finished_task_id` があり、`current_work` がある（バックグラウンドタスクの完了） | 変更しない |
+      | 3 | ほか | `started_at` を、受信した日時にする |
+
+      予約の実行（制約「完了の通知と予約の実行の判定」の ②）は、応答の途中でなければ 3 に該当する。
+      始まりのフックが届かない応答は、『応答の状態の見回り』が記録する
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -1108,6 +1120,42 @@ flows:
       - 場合 3 を除き、`last_input.sends` がスレッドの書き込み 1 件を持ち、`last_input.delivered` が偽になる
       - 場合 3 では、`input-watch.json` が作成されない
     test: test_normal_when_first_message_responded
+  - name: 正常系（今の作業の開始日時）
+    summary: 応答の始まり方と終わり方ごとに、今の作業の開始日時を記録する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、`parametrize` で指定した `response.json`'
+      - name: 始まりの出来事
+        description: '`prompt_submit` を 1 件送信する'
+        notes: 制約「今の作業の記録」の表の行ごとに 1 件以上と、予約の実行
+      - name: 終わりの出来事
+        description: 続けて、終わりの出来事を 1 件送信する
+        notes: '`stop`・`stop_failure`・`interrupt` を、待っている作業がある場合と無い場合に分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        participant ST as 状態のフォルダ
+
+        クライアント->>API: prompt_submit
+        API->>ST: current_work を記録する
+        クライアント->>API: 終わりの出来事
+        API->>ST: current_work を記録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 始まりの後の `current_work.started_at` が、制約「今の作業の記録」の表のとおりである
+      - 終わりの後の `current_work` が、制約「応答の終わりと待っている作業の記録」の表のとおりである
+      - 前のバージョンの `response.json`（`current_work` のキーが無い）でも、同じ結果になる
+    test: test_normal_when_current_work_recorded
 refs:
   - to: IF-531-7
     type: references

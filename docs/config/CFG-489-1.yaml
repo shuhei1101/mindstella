@@ -648,6 +648,20 @@ settings:
     reload: restart
     visibility: developer
     reason: 結合テストが短くするために使用する
+  - key: MINDSTELLA_ACTIVITY_WATCH_INTERVAL
+    title: 応答の状態を見回る間隔の秒数
+    file: plugins/mindstella/config/defaults.yaml
+    type: str
+    required: false
+    description: 『応答の状態の見回り』の間隔の秒数を上書きする
+    env_var: MINDSTELLA_ACTIVITY_WATCH_INTERVAL
+    refs:
+      - to: IF-1149-3
+        type: references
+        when: 『応答の状態の見回り』の入出力とフローを確認する場合
+    reload: restart
+    visibility: developer
+    reason: 結合テストが短くするために使用する
   - key: MINDSTELLA_EXTERNAL_WATCH_INTERVAL
     title: 外部の資料を見回る間隔の秒数
     file: plugins/mindstella/config/defaults.yaml

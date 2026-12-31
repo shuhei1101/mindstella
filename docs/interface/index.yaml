@@ -196,3 +196,15 @@ items:
     summary: 外部の資料が指す配信元・ブランチの先頭の commit を一定の間隔で見回り、変わったら開いている画面へ書き換えの通知を送信する
   - page: IF-1131-1.yaml
     summary: テストの層の全件か指定した結合テストを GitHub Actions のランナーで実行する workflow（開発用）
+  - page: IF-1149-1.yaml
+    summary: 'statusline_relay.py: ステータスラインの入力を記録し、利用者のコマンドへ同じ入力を渡す'
+  - page: IF-1149-2.yaml
+    summary: 'GET /w/{workspace}/api/session/usage: 使用中のアカウントの 5 時間と週間の利用枠を返却する'
+  - page: IF-1149-3.yaml
+    summary: 利用者の選択を待って止まっていることと、待ち行列の入力で始まった応答を、ペインの表示から検知する
+  - page: IF-1149-1.yaml
+    summary: 'statusline_relay.py: ステータスラインの入力を記録し、利用者のコマンドへ同じ入力を渡す'
+  - page: IF-1149-2.yaml
+    summary: 'GET /w/{workspace}/api/session/usage: 使用中のアカウントの 5 時間と週間の利用枠を返却する'
+  - page: IF-1149-3.yaml
+    summary: 利用者の選択を待って止まっていることと、待ち行列の入力で始まった応答を、ペインの表示から検知する

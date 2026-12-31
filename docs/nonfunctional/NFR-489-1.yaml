@@ -1370,6 +1370,27 @@ requirements:
       - to: CFG-489-1
         type: references
         when: 『サーバー』の設定のキーを確認する場合
+  - id: NFR-71
+    name: 応答の状態を見回る間隔
+    english_name: activity_watch_interval
+    category: 性能
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '5'
+    unit: 秒（常駐サーバーが、応答の途中か割り込みの後の MindStella のセッションの、ペインの表示を参照する間隔）
+    rationale: |-
+      利用者の選択を待って止まってから、画面のアイコンが「待機」に替わるまでの遅れと、選択した後に「作業中」に戻るまでの遅れの最大になる。
+      画面を開いて状態を確認する利用者が、誤った状態を参照する時間を、数秒に収める値にする。
+      1 件の参照は最大 2.3 ミリ秒（2027-01-01、20 回）で、想定する最大の 13 件（『動いていないセッションを見回る間隔』と同じ）の合計は約 30 ミリ秒。間隔の 1% 未満に収まる
+    measurement: 利用者が、アイコンの切り替わりが遅いと感じたら短くする。見回り 1 回の時間が 0.5 秒を超えたら、対象を絞る方法を検討する
+    overflow: 1 回の見回りが間隔を超えた場合は、終わってから次の間隔を待つ
+    refs:
+      - to: IF-1149-3
+        type: references
+        when: 『応答の状態の見回り』の対象と判定を確認する場合
+      - to: CFG-489-1
+        type: references
+        when: 『サーバー』の設定のキーを確認する場合
   - id: NFR-63
     name: 応答の始まりを待つ上限
     english_name: response_start_timeout

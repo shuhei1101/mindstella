@@ -86,6 +86,57 @@ response:
   - name: unidentified
     type: bool
     description: 止まった理由を特定できないか（制約「状態を確認できないこと」）。画面は真の場合に、状態を確認できないことを状態のバーに表示する
+  - name: activity
+    type: Literal['working', 'background', 'idle', 'stopped']
+    description: 作業中・バックグラウンド待ち・待機・停止のどれか（制約「状態の求め方」）。画面は状態のアイコンに表示する
+  - name: balancer_account
+    type: str | None
+    description: 使用中のアカウントの名前（`session.json` の `balancer_account`）
+    constraints: claude-balancer を経由せずに起動した場合は `null`。画面は `account` のフォルダの名前を表示する
+  - name: context
+    type: object | None
+    description: コンテキストの使用状況（制約「ステータスラインの値」）。取得できなければ `null`
+  - name: context.used_percentage
+    type: float
+    description: 自動圧縮の範囲に対する使用量の割合（%）
+    example: '42'
+  - name: context.used_tokens
+    type: int
+    description: 使用中のトークン数
+    example: '420000'
+  - name: context.max_tokens
+    type: int
+    description: モデルのコンテキストの上限のトークン数
+    example: '1000000'
+  - name: model
+    type: object | None
+    description: 使用中のモデル（制約「ステータスラインの値」）。取得できなければ `null`
+  - name: model.name
+    type: str
+    description: モデルの表示名
+    example: Haiku 5.5
+  - name: model.effort
+    type: str | None
+    description: エフォート。モデルが対応していないか、取得できなければ `null`
+    example: high
+  - name: current_work
+    type: object | None
+    description: 今の作業（制約「今の作業」）。作業をしていなければ `null`
+  - name: current_work.started_at
+    type: str | None
+    description: 作業を始めた日時。取得できなければ `null`
+    format: date-time
+    example: '2026-12-31T05:22:00+00:00'
+  - name: tmux
+    type: object | None
+    description: 動作中のペインがある tmux のセッション（制約「tmux のコマンド」）。無ければ `null`
+  - name: tmux.session
+    type: str
+    description: tmux のセッションの名前
+  - name: tmux.attach_command
+    type: str
+    description: 端末で実行すると、そのセッションにつながる 1 行のコマンド
+    example: tmux attach-session -t '=mindstella-tech-notes-8ad443'
 status_codes:
   - code: '200'
     condition: 返却した
@@ -107,7 +158,7 @@ constraints:
     constraint: 『MindStella のセッションの一覧』の制約「落ちたかの判定」と同じ
   - item: 取得し直す契機
     constraint: |-
-      画面は開いたとき・まとめて送信の応答を受けたとき・『書き換えの通知』の `event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得し直す。
+      画面は開いたとき・まとめて送信の応答を受けたとき・『書き換えの通知』の `event: session` を受けたとき・セッションの情報を開いたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得し直す。
       `event: session` と `open` では、入力中・音声入力中も保留しない
   - item: クローズの判定
     constraint: |-
@@ -124,6 +175,44 @@ constraints:
       `status` が `running` で、`responding` が偽で、`input-watch.json` の `notifications` に `unidentified` がある場合に真にする。
       `input-watch.json` が無いか、`session` が `session.json` と違う場合は偽にする。
       記録は『動いていないセッションの見回り』、応答の始まりでの取り除きは『MindStella のセッションの出来事の受け取り』が受け持つ
+  - item: 状態の求め方
+    constraint: |-
+      次の順に判定し、最初に該当した行の値にする。
+
+      | 順 | 条件 | `activity` |
+      | --- | --- | --- |
+      | 1 | `status` が `none`・`stopped`・`crashed` | `stopped` |
+      | 2 | `status` が `stopping`・`restarting` で、`responding` が偽 | `stopped` |
+      | 3 | 利用者の選択を待っている（『応答の状態の見回り』の記録） | `idle` |
+      | 4 | 応答の途中（`responding` が真か、入力を確定してから応答の始まりが届くまでの間） | `working` |
+      | 5 | `background_tasks` か `session_crons` が 1 件以上 | `background` |
+      | 6 | ほか | `idle` |
+
+      4 の「入力を確定してから」は、『MindStella のセッションの停止』の制約「応答の途中の判定」の ② と同じ。
+      この要求の中では、ペインの表示を判定に使用しない（表示からの検知は『応答の状態の見回り』が受け持つ）
+  - item: ステータスラインの値
+    constraint: |-
+      `statusline.json`（データ『ステータスラインの入力』）から、使用するキーのみを返却する。
+      作業フォルダと会話の記録のパス・利用額など、ほかのキーは、応答とログに出さない。
+      次の場合は `context` と `model` を `null` にする。
+      - 動作中のペインが無い
+      - ファイルが無いか、JSON のオブジェクトとして読み込めない
+
+      `used_percentage` が `null` の場合（会話の最初の応答まで）と、`context` の 3 つの値のどれかが無い場合は、`context` のみを `null` にする
+  - item: 今の作業
+    constraint: |-
+      | 条件 | `current_work` |
+      | --- | --- |
+      | `response.json` の `current_work` がある | `started_at` を返却する |
+      | 無く、応答の途中か、`background_tasks`・`session_crons` が 1 件以上 | `started_at` が `null` のオブジェクト（取得できない） |
+      | ほか | `null`（作業をしていない） |
+
+      `activity` が `stopped` の場合は、`null` にする
+  - item: tmux のコマンド
+    constraint: |-
+      動作中のペインがある場合（`status` が `running`・`stopping`・`restarting` で、ペインがある）に返却する。
+      `tmux attach-session -t '={ワークスペースの ID}'` の形式。`=` で名前を完全一致にし、シェルが展開しないように引用符で囲む。
+      `session.json` の `socket` が利用者の既定のソケットと異なる場合は、`tmux` の後に `-S '{socket}'` を加える
 flows:
   - name: 正常系
     summary: 起動中の MindStella のセッションの状態を返却する
@@ -353,6 +442,152 @@ flows:
     expected:
       - '`unidentified` が、1 つ目の場合のみ真で、ほかは偽'
     test: test_normal_when_unidentified
+  - name: 正常系（状態の求め方）
+    summary: 記録の組み合わせごとに、4 つの状態のどれかを返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: '`parametrize` で、記録の組み合わせを分ける'
+        notes: '`parametrize`: 制約「状態の求め方」の表の行ごとに 1 件以上'
+      - name: ワークスペースの補足
+        description: 行 2 は、`responding` が真の場合（`working`）も含める
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session
+
+        画面->>IF: GET
+        IF-->>画面: 200 activity
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`activity` が、表の値である'
+    test: test_normal_when_activity_derived
+  - name: 正常系（入力の確定の直後）
+    summary: 応答の始まりのフックが届く前から、作業中を返却する
+    setup:
+      - name: Mock
+        description: 貼り付けを受けても、UserPromptSubmit を送信しない Claude Code
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 起動中で応答していないセッションと、レビュー中のコメント 1 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant SD as コメントをまとめて送信する
+        participant IF as GET /w/{workspace}/api/session
+
+        画面->>SD: 送信する
+        SD-->>画面: 受け付けた
+        画面->>IF: GET
+        IF-->>画面: 200 activity: working
+      ```
+
+      <!-- /map -->
+    expected:
+      - 送信の応答を受けた後の `activity` が `working`
+      - '送信で `event: session` が届く'
+    test: test_normal_when_input_confirmed
+  - name: 正常系（セッションの情報）
+    summary: ステータスラインの値・今の作業・tmux のコマンドを返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: '`status: running` の `session.json` と、動作中のペイン'
+      - name: 記録
+        description: 使用しないキーも持つ `statusline.json` と、`current_work` を持つ `response.json`
+      - name: ソケット
+        description: '`parametrize` で分ける'
+        notes: '`parametrize`: 既定のソケット / 既定と異なるソケット'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session
+
+        画面->>IF: GET
+        IF-->>画面: 200 context・model・current_work・tmux
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`context`・`model`・`current_work` が、記録の値である'
+      - 本文に、作業フォルダ・会話の記録のパス・利用額が無い
+      - '`tmux.attach_command` が、既定のソケットでは `-S` を持たず、異なるソケットでは `-S` を持つ'
+      - '`balancer_account` が `session.json` の値である'
+    test: test_normal_when_session_info_available
+  - name: 正常系（取得できない値）
+    summary: 取得できない値のみを null で返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: '`status: running` の `session.json` と、動作中のペイン'
+      - name: 記録
+        description: '`parametrize` で分ける'
+        notes: '`statusline.json` が無い / 壊れている / `used_percentage` が `null` / `effort` が無い'
+      - name: 記録の補足
+        description: 作業中で、`response.json` に `current_work` が無い場合も含める
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session
+
+        画面->>IF: GET
+        IF-->>画面: 200 null を含む情報
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、取得できない値のみが、制約「ステータスラインの値」「今の作業」のとおり `null` になる
+    test: test_normal_when_info_missing
+  - name: 正常系（動作中のセッションが無い）
+    summary: 前のセッションの値を返却しない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: '`status: stopped` の `session.json` と、前のセッションの `statusline.json`'
+        notes: '`parametrize` に、セッションを一度も作成していない場合を含める'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session
+
+        画面->>IF: GET
+        IF-->>画面: 200 activity: stopped
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`activity` が `stopped` で、`context`・`model`・`current_work`・`tmux` が `null`'
+    test: test_normal_when_no_live_session
 refs:
   - to: IF-531-3
     type: references
@@ -369,9 +604,9 @@ refs:
   - to: DATA-1121-43
     type: references
     when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
-  - to: IF-582-1
+  - to: DATA-1149-1
     type: references
-    when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+    when: ステータスラインの値のキーを確認する場合
   - to: IF-601-1
     type: references
     when: 『ワークスペースの再オープン』の入出力とフローを確認する場合
@@ -379,6 +614,7 @@ refs:
     type: references
     when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
 callers:
+  - SC-1149-1#
   - SC-582-1#
   - SC-1086-1#
 test_file: tests/integration/server/test_preview_session.py
