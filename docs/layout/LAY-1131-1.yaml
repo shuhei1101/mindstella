@@ -723,7 +723,7 @@ entries:
           - '{module}.py'
         - type: folder
           name: launch
-          contents: 起動の確認・依存の確認・起動スクリプトの登録・フックの送信。標準ライブラリのみを使用する
+          contents: 起動の確認・依存の確認・起動スクリプトの登録・フックの送信
           content_types:
           - code
           naming:
