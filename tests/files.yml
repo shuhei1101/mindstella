@@ -3500,6 +3500,36 @@ files:
   related:
   - to: NFR-489-1
     type: tests
+- path: e2e/workflow/conftest.py
+  name: テストの全件実行の workflow の E2E テストの fixture
+  description: 検証用のブランチの push・workflow の起動と待機・結果とキャッシュの取得・後始末の fixture。workflow の E2E テストの操作や待ちの上限を変更するときに参照する。
+  tags:
+  - tool:github-actions
+  - tool:pytest
+  - topic:e2e
+  - topic:フィクスチャ
+  - topic:ワークフロー
+  related:
+  - to: IF-1131-1
+    type: see_also
+- path: e2e/workflow/test_test_yml.py
+  name: テストの全件実行の workflow の E2E テスト
+  description: インターフェース定義『テストの全件実行』の、キャッシュの復元と作成・入力の検証・失敗・取り消しのフローを、本物の GitHub Actions で確認する。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:github-actions
+  - tool:pytest
+  - topic:e2e
+  - topic:ワークフロー
+  related:
+  - to: IF-1131-1
+    type: tests
+- path: e2e/workflow/workflow_run_types.py
+  name: テストの全件実行の workflow の E2E テストの型
+  description: workflow の E2E テストの fixture が返却する関数と、実行・ジョブ・step の結果の型。fixture の引数や戻り値を変更するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:e2e
+  - topic:ワークフロー
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []
