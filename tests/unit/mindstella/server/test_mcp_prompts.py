@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+from mcp.types import ToolAnnotations
 from pydantic import BaseModel
 
 from json_values import as_dict
@@ -81,6 +82,7 @@ def _prompts(**args: ArgPrompt) -> McpPrompts:
     )
 
 
+ANNOTATIONS = ToolAnnotations(read_only_hint=False, destructive_hint=True)
 ITEM_ARG = _arg("並び", id=_arg("ID"), feedback=_arg("指定", status=_arg("状態")))
 
 
@@ -155,13 +157,16 @@ def test_load_mcp_prompts_when_file_missing(tmp_path: Path) -> None:
 
 
 def test_build_tool() -> None:
-    """ツール・引数・入れ子の項目に説明を付け、入力のスキーマのほかの値を変えない（正常系）。"""
+    """タイトル・注釈と、ツール・引数・入れ子の項目の説明を付け、入力のスキーマのほかの値を変えない（正常系）。"""
     # 準備
     prompts = _prompts(items=ITEM_ARG, note=_arg("補足"))
     # 実行
-    tool = mcp_prompts.build_tool(_reply, name="reply", prompts=prompts)
+    tool = mcp_prompts.build_tool(
+        _reply, name="reply", title="返信", annotations=ANNOTATIONS, prompts=prompts
+    )
     # 検証
-    assert (tool.name, tool.description) == ("reply", "返信する")
+    assert (tool.name, tool.title, tool.description) == ("reply", "返信", "返信する")
+    assert tool.annotations == ToolAnnotations(read_only_hint=False, destructive_hint=True)
     properties = as_dict(cast("object", tool.parameters["properties"]))
     defs = as_dict(cast("object", tool.parameters["$defs"]))
     assert as_dict(properties["items"])["description"] == "並び"
@@ -190,7 +195,7 @@ def test_build_tool_when_missing(prompts: McpPrompts, missing: str) -> None:
     """説明が不足すれば、ファイルと不足する項目を全て示して断る（異常系）。"""
     # 実行・検証
     with pytest.raises(InvalidMcpPromptError, match=rf"/p/mcp/x\.yaml: {re.escape(missing)} の説明がありません"):
-        mcp_prompts.build_tool(_reply, name="reply", prompts=prompts)
+        mcp_prompts.build_tool(_reply, name="reply", title="返信", annotations=ANNOTATIONS, prompts=prompts)
 
 
 def test_build_tool_when_shared_type() -> None:
@@ -198,7 +203,9 @@ def test_build_tool_when_shared_type() -> None:
     # 準備
     prompts = _prompts(before=ITEM_ARG, after=ITEM_ARG)
     # 実行
-    tool = mcp_prompts.build_tool(_compare, name="reply", prompts=prompts)
+    tool = mcp_prompts.build_tool(
+        _compare, name="reply", title="返信", annotations=ANNOTATIONS, prompts=prompts
+    )
     # 検証
     defs = as_dict(cast("object", tool.parameters["$defs"]))
     assert as_dict(as_dict(as_dict(defs["_Item"])["properties"])["id"])["description"] == "ID"
@@ -211,4 +218,4 @@ def test_build_tool_when_shared_type_conflicts() -> None:
     prompts = _prompts(before=ITEM_ARG, after=other)
     # 実行・検証
     with pytest.raises(InvalidMcpPromptError, match=r"reply\.after\.id"):
-        mcp_prompts.build_tool(_compare, name="reply", prompts=prompts)
+        mcp_prompts.build_tool(_compare, name="reply", title="返信", annotations=ANNOTATIONS, prompts=prompts)

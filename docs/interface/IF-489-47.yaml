@@ -550,3 +550,5 @@ refs:
     when: 『変更の検知』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_edit_option.py
 visibility: internal
+read_only: false
+destructive: true

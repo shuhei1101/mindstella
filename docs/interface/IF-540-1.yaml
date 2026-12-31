@@ -202,3 +202,4 @@ refs:
     type: references
     when: 『画面で項目を追加する』のシナリオの流れを確認する場合
 visibility: internal
+read_only: true

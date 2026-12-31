@@ -142,16 +142,13 @@ elements:
       escape: close
     visible_when: 検索を開いている間
 lead: 全ての種類の項目を ID・タイトル・本文で検索するモーダルで、全体の検索の入力・結果・候補の仕様を確認する際に参照する。
-mock: docs/mock/pages/search/216/a-by-tier/index.html
 test_file: tests/integration/preview/test_spa_search_screen.py
 notes:
   画面の検出: |-
     `clipped-text-without-full-text` が指す見出し「すべての項目を検索」は、モーダルのスクリーンリーダー向けの名前にする見えない文字のため、修正の対象にしない
   URL に持つ状態: |-
     開いているかを search params の `search`、検索の文字を `q` に持つ
-  モック: |-
-    - [HTML の本文を描いた文で照合した結果](../mock/pages/search/214/standard/index.html)
-    - [幅 389px 以下で縮める入力欄](../mock/pages/search/289/a-shrink-input/index.html)
+  ストーリー: Storybook の `Features/Search/SearchDialog` のストーリー。段階ごとの結果は `Hits`
 refs:
   - to: IF-489-70
     type: references

@@ -134,14 +134,25 @@ lead: 詳細パネルの中身を画面の中央のモーダルで大きく表�
 notes:
   大きさ: |-
     窓の幅と高さの 90% にし、窓の中央に出す。後ろの画面は、ほかのモーダルと同じ濃さでグレーアウトする
-  モック: |-
-    - [形式の札・HTML の本文・HTML の本文の差分](../mock/pages/detail-full/214/c-marks/index.html)
-    - [差分のミニマップ](../mock/pages/detail-full/237/a-right-rail/index.html)
-    - [本文の長い単語と表](../mock/pages/detail-full/289/a-wrap-long-words/index.html)
-    - [埋め込んだ HTML とエクスポートのボタン](../mock/pages/detail-full/348/a-embedded-html/index.html)
-    - [タグの主題のマーカーとトグル](../mock/pages/detail-full/385/a-ring/index.html)
   本文の長い単語と表: |-
     長い URL・インラインコードを折り返し、列の多い表を表の中のみでスクロールする。包む要素の `role` は、詳細パネルの本文と同じにする
+  ストーリー: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 対象 | ストーリー |
+    | --- | --- |
+    | 形式の札 | `Shared/BodyFormatBadge` |
+    | HTML の本文 | `Shared/HtmlBodyFrame` |
+    | HTML の本文の差分 | `Shared/HtmlBodyDiff` |
+    | 差分のミニマップ | `Shared/DiffMinimap` |
+    | 本文の長い URL とインラインコード | `Shared/MarkdownBody` の `LongUnbrokenText` |
+    | 本文の長い表 | `Shared/MarkdownBody` の `WideTableInNarrowPane`・`Narrow` |
+    | 埋め込んだ HTML | `Shared/MarkdownBody` の `EmbeddedHtml` |
+    | エクスポートのメニュー | `Shared/DocExportMenu` |
+    | タグの主題のマーカー | `Shared/TagList` |
+    | タグの主題のトグル | `Shared/ChipsInput` の `MainToggle` |
+
+    <!-- /table -->
 test_file: tests/integration/preview/test_spa_detail_fullscreen_screen.py
 refs:
   - to: IF-489-70

@@ -563,3 +563,5 @@ refs:
     when: 『外の入口の登録の見回り』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_preview_url.py
 visibility: internal
+read_only: false
+destructive: false

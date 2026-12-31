@@ -229,7 +229,7 @@ refs:
     when: 『ワークスペースのクローズ』の入出力とフローを確認する場合
   - to: IF-597-1
     type: references
-    when: 『状態の取得』の入出力とフローを確認する場合
+    when: 『ワークスペースの状態の取得』の入出力とフローを確認する場合
   - to: IF-540-2
     type: references
     when: 『変更の検知』の入出力とフローを確認する場合
@@ -240,3 +240,5 @@ callers:
   - SC-601-1#
 test_file: tests/integration/server/test_delete_workspace.py
 visibility: internal
+read_only: false
+destructive: true

@@ -181,7 +181,7 @@ refs:
     when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
   - to: IF-597-1
     type: references
-    when: 『状態の取得』の入出力とフローを確認する場合
+    when: 『ワークスペースの状態の取得』の入出力とフローを確認する場合
   - to: DATA-1121-30
     type: references
     when: 『MindStella のセッション』のキーを確認する場合
@@ -192,3 +192,4 @@ callers:
   - SC-531-2#
 test_file: tests/integration/server/test_list_sessions.py
 visibility: internal
+read_only: true

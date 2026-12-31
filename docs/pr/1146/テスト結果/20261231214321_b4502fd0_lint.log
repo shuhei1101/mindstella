@@ -1,0 +1,81 @@
+# lint（単体テスト作成。違反は全て、実装が無いことによるもの）
+commit: b4502fd0
+$ TP-489-1 の TL-7 の run_all
+補足: このときの node_modules は package-lock.json と版が異なっていた。画面側の検査は、npm ci の後に実装の lint で再実行した
+
+All checks passed!
+updated undefined with 43 errors (went up by 2)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-scroll-flows-annotations-mock-bundle/plugins/mindstella/src/mindstella/server/server.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-scroll-flows-annotations-mock-bundle/plugins/mindstella/src/mindstella/server/server.py:575:26 - error: Arguments missing for parameters "title", "annotations" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-scroll-flows-annotations-mock-bundle/plugins/mindstella/src/mindstella/server/server.py:575:26 - error: Argument type is unknown
+    Argument corresponds to parameter "object" in function "append" (reportUnknownArgumentType)
+2 errors, 0 warnings, 0 notes
+--- .basedpyright/baseline.json	2026-12-31 19:15:21.559504046 +0900
++++ /tmp/tmp.8xU90jmV0Z	2026-12-31 21:38:26.853979275 +0900
+@@ -373,6 +373,24 @@
+                     "lineCount": 1
+                 }
+             }
++        ],
++        "./plugins/mindstella/src/mindstella/server/server.py": [
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 25,
++                    "endColumn": 79,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 25,
++                    "endColumn": 79,
++                    "lineCount": 1
++                }
++            }
+         ]
+     }
+ }
+\ No newline at end of file
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 121 files, 506 dependencies.
+-------------------------------------
+
+パッケージの層 KEPT (2 ignored imports)
+機能の層 KEPT
+連携の層 KEPT
+共通のモジュールの層 KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+
+real	1m40.293s
+user	1m37.110s
+sys	0m8.573s
+exit=1

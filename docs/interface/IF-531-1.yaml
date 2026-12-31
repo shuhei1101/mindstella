@@ -1219,3 +1219,5 @@ tags:
   - name: topic:設定
   - name: tool:project-index
   - name: action:作成
+read_only: false
+destructive: true

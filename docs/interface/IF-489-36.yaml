@@ -139,3 +139,5 @@ callers:
   - IF-489-56#
 test_file: tests/integration/server/test_server_stop.py
 visibility: internal
+read_only: false
+destructive: true

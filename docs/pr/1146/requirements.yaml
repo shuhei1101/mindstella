@@ -1,0 +1,97 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: コードブロックを含む長い本文で見出しへ移動しても、ヘッダーとタブが表示されたままで、移動先の見出しが本文の上端に表示される
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。コードブロックを含む CLAUDE.md を開いても、画面の外枠の高さが広がらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 流れは変わらない。タグの多い項目を追加する場合も、画面の外枠の高さが広がらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 常駐サーバーの起動の流れは変わらない。提供するツールの一覧に注釈が加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: インストールの流れは変わらない。プラグインに同梱するファイルが変わる
+    depends_on: []
+docs:
+  - page: docs/library/LIB-489-12.yaml
+    new: false
+    change: ツールの注釈と title の指定方法を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T11:51:44.200236+00:00'
+  - page: docs/mock/index.md
+    new: false
+    change: 残すデザインスタイルの見本のみの目次に修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
+  - page: docs/mock/pages/index.mark.md
+    new: false
+    change: 全ての画面のモックと合わせてページを削除
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
+  - page: docs/mock/components/index.mark.md
+    new: false
+    change: 全ての部品のモックと合わせてページを削除
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
+  - page: docs/mock/refs/index.mark.md
+    new: false
+    change: 削除したモックへのリンク集と専用のアセットを削除
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
+  - page: docs/mock/files.yml
+    new: false
+    change: 削除したページの行を削除
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
+  - page: docs/layout/LAY-1131-1.yaml
+    new: false
+    change: docs/mock/ の構成を、残すモックに合わせて修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: 確認のみ。docs/mock/** の指定は残す見本にも当てはまるため、変更しない
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:53.401539+00:00'
+  - page: project-index.yaml
+    new: false
+    change: docs/mock/ の除外の範囲を、残すモックに合わせて修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T12:22:49.885931+00:00'
+scope_out:
+  - item: エージェントフローのヒューマンエスカレーションの表と確認観点の表（#663）
+    reason: '#1141 で解消済みのため、task-planner が束から除外した'
+    plan: none
+  - item: 表の見出し行を本文の区画の上端に留める確認
+    reason: 要望に含まれない。同じ設計書と結合テストを変更するため、後に入る側が先の側に合わせる
+    plan: '#614'
+  - item: server.py の機能同士の依存の解消
+    reason: 目的が異なり、並列不可の行のため
+    plan: '#1138'
+  - item: docs/pr/ の過去の記録にあるモックへのリンク
+    reason: 作成時点の記録のため変更しない
+    plan: none
+  - item: 反映作業の共通処理 reflection_restart.py の疎通確認・確認が、最初の失敗で終了し、残りの判定の行を出力しない
+    reason: テンプレート『PRドキュメント/反映作業スクリプト』の「依存しない判定を続け、実行しない判定は missing の行を出す」に反するが、要望に含まれない
+    plan: '#1147'

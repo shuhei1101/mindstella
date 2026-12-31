@@ -15,6 +15,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
     from pathlib import Path
 
+    from mcp.types import ToolAnnotations
+
 # MCP サーバー mindstella の instructions と、ツール・引数の説明のファイル
 MCP_PROMPT_FILE = PROMPTS_DIR / "mcp" / "mindstella.yaml"
 
@@ -115,12 +117,16 @@ class _PromptReader:
         }
 
 
-def build_tool(fn: Callable[..., object], *, name: str, prompts: McpPrompts) -> Tool:
-    """関数から、説明文のファイルの説明を付けたツールを作る。説明が不足する場合は、不足する項目の名前を持つ InvalidMcpPromptError。"""
+def build_tool(
+    fn: Callable[..., object], *, name: str, title: str, annotations: ToolAnnotations, prompts: McpPrompts
+) -> Tool:
+    """関数から、タイトル・注釈と、説明文のファイルの説明を付けたツールを作る。説明が不足する場合は、不足する項目の名前を持つ InvalidMcpPromptError。"""
     prompt = prompts.tools.get(name)
     if prompt is None:
         raise _missing(prompts, [name])
-    tool = Tool.from_function(fn, name=name, description=prompt.description)
+    tool = Tool.from_function(
+        fn, name=name, title=title, description=prompt.description, annotations=annotations
+    )
     parameters = cast("dict[str, object]", tool.parameters)
     describer = _SchemaDescriber(path=prompts.path, defs=_child(parameters, "$defs"), missing=[])
     describer.describe(parameters, prompt.args, name)

@@ -678,3 +678,4 @@ refs:
     when: 『スレッド』のキーを確認する場合
 test_file: tests/integration/server/test_check.py
 visibility: internal
+read_only: true

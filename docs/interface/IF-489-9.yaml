@@ -463,3 +463,5 @@ refs:
     when: 『書き換えのまとまり』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_update_thread.py
 visibility: internal
+read_only: false
+destructive: true

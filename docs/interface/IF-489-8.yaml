@@ -345,3 +345,4 @@ refs:
     when: 『書き換えのまとまり』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_threads.py
 visibility: internal
+read_only: true

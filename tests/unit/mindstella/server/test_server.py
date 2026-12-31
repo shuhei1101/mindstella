@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 
 import pytest
 import yaml
-from mcp.types import CallToolResult, TextContent, Tool
+from mcp.types import CallToolResult, TextContent, Tool, ToolAnnotations
 from sse_starlette.sse import AppStatus
 from starlette.applications import Starlette
 from starlette.responses import PlainTextResponse
@@ -915,15 +915,48 @@ def test_build_server_kinds_description() -> None:
     assert "・".join(KINDS) in prompts.tools["next_id"].args["kind"].description
 
 
+def _load_design(path: str) -> dict[str, object]:
+    """リポジトリの直下からのパスの設計書を読み込む。"""
+    return as_dict(cast("object", yaml.safe_load((REPO_ROOT / path).read_text(encoding="utf-8"))))
+
+
 def test_tool_names_match_design() -> None:
     """MCP サーバーの設計書のツールの一覧と、登録するツールが一致する（正常系）。"""
     # 準備
-    text = (REPO_ROOT / "docs/mcp-server/MCP-1141-1.yaml").read_text(encoding="utf-8")
-    design = as_dict(cast("object", yaml.safe_load(text)))
+    design = _load_design("docs/mcp-server/MCP-1141-1.yaml")
     # 実行
     result = tuple(str(tool["name"]) for tool in as_dicts(design["tools"]))
     # 検証
     assert result == server.TOOL_NAMES
+
+
+def _tool_interface(name: str) -> dict[str, object]:
+    """MCP サーバーの設計書でツールが指すインターフェース定義を返却する。"""
+    tools = as_dicts(_load_design("docs/mcp-server/MCP-1141-1.yaml")["tools"])
+    interfaces = {str(tool["name"]): str(tool["interface"]) for tool in tools}
+    return _load_design(f"docs/interface/{interfaces[name].removesuffix('#')}.yaml")
+
+
+def _design_annotations(design: dict[str, object]) -> ToolAnnotations:
+    """インターフェース定義の値から、登録する注釈を作る。記載が必要な値が無ければ KeyError。"""
+    # 読み取りのみ: destructive は記載されないため、確認しない
+    if design["read_only"] is True:
+        return ToolAnnotations(read_only_hint=True)
+    # 書き込む: destructive の記載が必須で、偽の場合も明示する
+    return ToolAnnotations(read_only_hint=False, destructive_hint=cast("bool", design["destructive"]))
+
+
+@pytest.mark.parametrize("name", EXPECTED_TOOL_NAMES)
+def test_build_server_annotations(name: str) -> None:
+    """登録するツールのタイトルと注釈が、インターフェース定義の値と一致する（正常系）。"""
+    # 準備
+    design = _tool_interface(name)
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    # 実行
+    tools = {tool.name: tool for tool in _run_async(mcp_server.list_tools())}
+    # 検証
+    assert tools[name].title == design["title"]
+    assert tools[name].annotations == _design_annotations(design)
 
 
 def test_build_server_api_tools() -> None:

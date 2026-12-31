@@ -4450,6 +4450,99 @@ flows:
       - 書体の適用の後に、画面を操作しなくても「続きを表示」のボタンが表示される
       - ボタンを押すと、タイトルの全文が表示される
     test: test_normal_when_title_truncated_after_fonts
+  - name: 正常系（見出しへ移動しても画面の外枠をスクロールしない）
+    summary: コードブロックを含む長い本文で見出しへ移動すると、本文の区画のみをスクロールする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
+      - name: make_workspace
+        description: 先頭に「付録」への見出しのリンク、途中に見出し「付録」を持つ資料 A-1 を持つワークスペース
+        notes: 幅 1,440px・高さ 900px と、幅 390px・高さ 844px で開く
+      - name: 移動の方法
+        description: 次の 3 通りをそれぞれ確認する
+        notes: |-
+          - 目次で「付録」を押す
+          - 本文の「付録」への見出しのリンクを押す
+          - `h=付録` を付けた URL で開く
+      - name: 本文の量
+        description: 「付録」の前と後ろに、それぞれ本文の区画の高さの 2 倍以上になるまでコードブロックを並べる
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: A-1 を開く
+        IF-->>ユーザー: 詳細パネルの本文
+        ユーザー->>IF: 見出し「付録」へ移動する
+        IF-->>ユーザー: 本文の区画のみをスクロールし、「付録」を上端に出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 画面の外枠の `scrollTop` が 0 で、`scrollHeight` が `clientHeight` 以下
+      - 見出し「付録」が、見出しの上の余白のみを空けて、本文の区画の上端に出る
+      - トップバーが画面の上端にある
+      - 右側の目次のボタンが、本文の区画の上端に留まる
+    test: test_normal_when_heading_moved_keeps_shell
+  - name: 正常系（全画面で見出しへ移動してもモーダルを広げない）
+    summary: コードブロックを含む長い本文を詳細の全画面で開いて見出しへ移動すると、本文の区画のみをスクロールする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
+      - name: make_workspace
+        description: 途中に見出し「付録」を持つ資料 A-1 を持つワークスペース
+        notes: '`/w/{workspace}/?tab=docs&id=A-1&full=1&h=付録` を幅 1,440px・高さ 900px で開く'
+      - name: 本文の量
+        description: 「付録」の前と後ろに、それぞれ本文の区画の高さの 2 倍以上になるまでコードブロックを並べる
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: full=1 と h=付録 を付けて A-1 を開く
+        IF-->>ユーザー: 「付録」を上端に出した詳細の全画面
+      ```
+
+      <!-- /map -->
+    expected:
+      - 全画面のモーダルの内側の要素の `scrollTop` が 0 で、`scrollHeight` が `clientHeight` 以下
+      - 見出し「付録」が、見出しの上の余白のみを空けて、本文の区画の上端に出る
+    test: test_normal_when_heading_moved_in_full_screen
+  - name: 正常系（CLAUDE.md のペインと項目の追加のパネルで画面の外枠を広げない）
+    summary: 読み上げ用の文字を多く持つパネルを開いても、画面の外枠の中身の高さを広げない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
+      - name: make_workspace
+        description: コードブロックを画面の高さの数倍まで並べた、直下の CLAUDE.local.md を持つワークスペース
+        notes: CLAUDE.md のペインは、幅 1,440px・高さ 900px で開く
+      - name: 項目の追加のパネル
+        description: 1 行に 1 件ずつ並ぶ長さの名前のタグを 45 件入力し、幅 1,440px・高さ 600px で確認する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: CLAUDE.local.md のペインを開き、最後までスクロールする
+        IF-->>ユーザー: 本文の最後の行
+        ユーザー->>IF: 項目の追加のパネルでタグを 45 件入力し、最後までスクロールする
+        IF-->>ユーザー: パネルの最後の入力欄
+      ```
+
+      <!-- /map -->
+    expected:
+      - どちらのパネルでも、画面の外枠の `scrollTop` が 0 で、`scrollHeight` が `clientHeight` 以下
+      - どちらのパネルでも、トップバーが画面の上端にある
+    test: test_normal_when_panels_keep_shell
 lead: 利用者がサーバーの配信の `/w/{workspace}/` をブラウザで開くと、React のプレビューが記録をサーバーから読み、URL の search params が指す画面を開く
 callers:
   - SC-489-12#
@@ -5192,7 +5285,11 @@ constraints:
   - item: タブのマーカー
     constraint: 差分の表示の間、選んだ時点の範囲で追加・変更・削除・取り下げた項目を持つ種類の画面のタブに変更のマーカーを出し、持たない種類の画面のタブと、概要・設定のタブには出さない。書き換えの通知で再読み込みしたときは、同じ時点で数え直す
   - item: 画面の高さ
-    constraint: 画面の全体（トップバーとタブの帯を含む）をビューポートの高さに収め、ページ全体を縦にスクロールさせない。縦にスクロールするのは、本文の区画・一覧のスクロール領域・パネルとモーダルの中だけ
+    constraint: |-
+      画面の全体（トップバーとタブの帯を含む）をビューポートの高さに収め、ページ全体を縦にスクロールさせない。縦にスクロールするのは、本文の区画・一覧のスクロール領域・パネルとモーダルの中だけ。
+
+      本文の区画・CLAUDE.md のペイン・項目の追加のパネルのスクロール領域は、中の絶対配置の要素（コードブロックやタグの読み上げ用の文字など）の基準になる。
+      画面の外枠（トップバー・タブの帯・画面の中身を包む要素）と全画面のモーダルの内側の要素の `scrollHeight` は、中身の量によらず `clientHeight` を超えず、見出しへ移動しても外枠はスクロールしない
   - item: 案の選択
     constraint: |-
       検討事項の詳細パネル・詳細の全画面で、カードの右上に「選択」のトグルを配置する。押す領域は縦横 24px 以上。
@@ -5595,3 +5692,4 @@ tags:
   - name: tool:mdmark
   - name: tool:mermaid
   - name: action:再描画
+  - name: topic:スクロール

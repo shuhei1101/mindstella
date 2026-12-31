@@ -68,7 +68,7 @@ status_codes:
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
-    constraint: 『状態の取得』の制約「受ける Host」と同じ
+    constraint: 『ワークスペースの状態の取得』の制約「受ける Host」と同じ
   - item: 順番
     constraint: 移し替え待ちを待つ → ID の一覧にあるかを確認する → 配っていなければ配り始める → 登録を確認し、無ければ起動時のフックを呼ぶ → 返す
   - item: 配り始め
@@ -389,7 +389,7 @@ refs:
     when: 『外の入口の登録の見回り』の入出力とフローを確認する場合
   - to: IF-597-1
     type: references
-    when: 『状態の取得』の入出力とフローを確認する場合
+    when: 『ワークスペースの状態の取得』の入出力とフローを確認する場合
 callers:
   - SC-937-1#
 test_file: tests/integration/server/test_preview_restore.py

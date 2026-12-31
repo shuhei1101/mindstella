@@ -18,6 +18,7 @@ __all__ = [
     "RANGE_TIMEOUT_MS",
     "REMOVED_HEADING_AFTER",
     "REMOVED_HEADING_BEFORE",
+    "assert_heading_at_top",
     "assert_scrolled",
     "build_heading_diff_workspace",
     "heading_targets",
@@ -92,9 +93,19 @@ def heading_targets(page: Page, links: str) -> list[str]:
     return cast("list[str]", page.locator(f"{BODY_AREA} {links}").evaluate_all(_HEADING_TARGETS_JS))
 
 
+def _wait_position(page: Page, selector: str, place: Literal["top", "inside"]) -> None:
+    """selector の描画している要素が、本文の区画の上端か中に来るまで待つ。"""
+    page.wait_for_function(_POSITION_JS, arg=[BODY_AREA, selector, place], timeout=RANGE_TIMEOUT_MS)
+
+
+def assert_heading_at_top(page: Page, selector: str) -> None:
+    """selector の描画している要素が、本文の区画の上端に来ることを確認する（トップバーを覆う全画面でも使用できる）。"""
+    _wait_position(page, selector, "top")
+
+
 def assert_scrolled(page: Page, selector: str, place: Literal["top", "inside"]) -> None:
     """selector の描画している要素が本文の区画の上端か中に来て、トップバーが画面の上端から動かないことを確認する。"""
-    page.wait_for_function(_POSITION_JS, arg=[BODY_AREA, selector, place], timeout=RANGE_TIMEOUT_MS)
+    _wait_position(page, selector, place)
     topbar = page.get_by_role("banner")
     expect(topbar).to_be_in_viewport(ratio=1)
     box = topbar.bounding_box()

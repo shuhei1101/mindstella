@@ -1742,15 +1742,6 @@ elements:
       unbounded: true
 lead: 項目 1 件の中身を本文の右に出すパネルで、詳細パネルの要素・編集の表示・差分の表示の仕様を確認する際に参照する。
 notes:
-  モック: |-
-    - [取り下げの札と取り下げた理由](../mock/pages/detail-panel/179/standard/index.html)
-    - [形式の札・HTML の本文・HTML の本文の差分](../mock/pages/detail-panel/214/c-marks/index.html)
-    - [差分のミニマップ](../mock/pages/detail-panel/237/a-right-rail/index.html)
-    - [本文の長い単語と表](../mock/pages/detail-panel/289/a-wrap-long-words/index.html)
-    - [埋め込んだ HTML とその差分・エクスポートのボタン](../mock/pages/detail-panel/348/a-embedded-html/index.html)
-    - [エクスポートのメニュー](../mock/pages/doc-export-menu/348/a-in-menu/index.html)
-    - [タグの主題のマーカーとトグル](../mock/pages/detail-panel/385/a-ring/index.html)
-    - [レビュー中のコメントの並びの切り替え](../mock/pages/detail-panel/396/b-toggle/index.html)
   狭い幅の見出し: |-
     <!-- table: {"kind": "data"} -->
 
@@ -1775,13 +1766,23 @@ notes:
     | axe の `skip-link` | 本文の `href="#id=..."` と `href="#h=..."` のリンク | URL の hash に画面の状態を持つリンクで、スキップリンクではない |
 
     <!-- /table -->
-  本文の見せ方のストーリー: |-
+  ストーリー: |-
     <!-- table: {"kind": "data"} -->
 
     | 対象 | ストーリー |
     | --- | --- |
     | 描いた結果と原文の差分の切り替え | `Shared/MarkdownBody` の `DiffRendered`・`DiffSource` |
     | 項目の ID のツールチップ | `Shared/TermTip` の `ItemId`・`ItemIdWithoutStatus`・`ItemIdWithdrawn` |
+    | 取り下げの札 | `Shared/WithdrawnBadge` の `Large` |
+    | 形式の札 | `Shared/BodyFormatBadge` |
+    | HTML の本文と差分 | `Shared/HtmlBodyFrame`・`Shared/HtmlBodyDiff` |
+    | 差分のミニマップ | `Shared/DiffMinimap` |
+    | 本文の長い URL とインラインコード | `Shared/MarkdownBody` の `LongUnbrokenText` |
+    | 本文の長い表 | `Shared/MarkdownBody` の `WideTableInNarrowPane`・`Narrow` |
+    | 埋め込んだ HTML | `Shared/MarkdownBody` の `EmbeddedHtml` |
+    | エクスポートのメニュー | `Shared/DocExportMenu` |
+    | タグの主題のマーカー | `Shared/TagList` |
+    | タグの主題のトグル | `Shared/ChipsInput` の `MainToggle` |
 
     <!-- /table -->
 test_file: tests/integration/preview/test_spa_detail_panel_screen.py

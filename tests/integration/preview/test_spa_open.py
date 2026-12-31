@@ -71,6 +71,7 @@ from preview_heading_diff_helpers import (
     RANGE_TIMEOUT_MS,
     REMOVED_HEADING_AFTER,
     REMOVED_HEADING_BEFORE,
+    assert_heading_at_top,
     assert_scrolled,
     build_heading_diff_workspace,
     heading_targets,
@@ -5835,3 +5836,147 @@ def test_normal_when_post_link_to_other_thread(
     )
     page.evaluate(SETTLED_SCROLL_TOP_JS, POSTS_AREA)
     expect(post.get_by_text("答え 1 番目", exact=True)).to_be_in_viewport()
+
+
+# 本文の区画の高さの 2 倍を超えるコードブロックの並び
+CODE_BLOCKS = ("```python\n" + "".join(f"value_{number} = {number}\n" for number in range(1, 31)) + "```\n\n") * 4
+
+# 先頭に「付録」へのリンク、途中に見出し「付録」を持ち、前後にコードブロックを並べる資料の本文
+LONG_CODE_BODY = f"[付録へ](#付録)\n\n## 序章\n\n{CODE_BLOCKS}## 付録\n\n付録の段落\n\n{CODE_BLOCKS}"
+
+# 「付録」の見出し
+APPENDIX_HEADING = '.md [data-heading="付録"]'
+
+# 画面の外枠（main の 3 つ上の、トップバーと本文を縦に並べる要素）と、全画面のモーダルの内側の要素
+SHELL = "div:has(> div > div > main#main)"
+MODAL_INNER = ".mantine-Modal-inner"
+
+# 項目の追加のパネルで入力するタグの件数と、パネルの中身が画面の高さを超える画面の大きさ
+TAG_COUNT = 45
+LOW_VIEWPORT: ViewportSize = {"width": 1440, "height": 600}
+
+
+def _assert_not_scrollable(frame: Locator) -> None:
+    """枠がスクロールしておらず、中身の高さが枠の高さを超えないことを確認する。"""
+    top, content, height = cast(
+        "list[float]", cast("object", frame.evaluate("e => [e.scrollTop, e.scrollHeight, e.clientHeight]"))
+    )
+    assert top == 0
+    assert content <= height
+
+
+def _assert_topbar_at_top(page: Page) -> None:
+    """トップバーが画面の上端にあることを確認する。"""
+    box = page.get_by_role("banner").bounding_box()
+    assert box is not None
+    assert box["y"] == 0
+
+
+def _add_long_tags(adding: Locator) -> None:
+    """項目の追加のパネルで、1 行に 1 件ずつ並ぶ長さの名前のタグを TAG_COUNT 件入力する。"""
+    tags = adding.get_by_role("combobox", name="タグを追加")
+    for number in range(1, TAG_COUNT + 1):
+        tags.fill(f"topic:長い名前のタグを一行に一件ずつ並べて確認する{number}")
+        tags.press("Enter")
+
+
+def _press_side_toc(page: Page) -> None:
+    """右側の目次を開き、「付録」を押す。"""
+    page.get_by_role("button", name="目次を表示").click()
+    page.get_by_role("navigation", name="右側の目次").get_by_role("link", name="付録").click()
+
+
+def _press_heading_link(page: Page) -> None:
+    """本文の「付録」への見出しのリンクを押す。"""
+    page.get_by_role("link", name="付録へ").click()
+
+
+def _keep(_page: Page) -> None:
+    """何もしない（URL で移動済み）。"""
+
+
+@pytest.mark.parametrize(
+    "size",
+    [
+        pytest.param({"width": 1440, "height": 900}, id="wide"),
+        pytest.param({"width": 390, "height": 844}, id="narrow"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("heading", "move"),
+    [
+        pytest.param("", _press_side_toc, id="toc"),
+        pytest.param("", _press_heading_link, id="link"),
+        pytest.param("&h=付録", _keep, id="url"),
+    ],
+)
+def test_normal_when_heading_moved_keeps_shell(
+    page: Page,
+    make_item: MakeItem,
+    write_preview: WritePreview,
+    heading: str,
+    move: Callable[[Page], None],
+    size: ViewportSize,
+) -> None:
+    """コードブロックを含む長い本文で見出しへ移動しても、本文の区画のみをスクロールし、画面の外枠を動かさない（正常系）。"""
+    # 準備
+    page.set_viewport_size(size)
+    url = write_preview(make_item("A-1"), bodies={"A-1.mark.md": LONG_CODE_BODY})
+    open_spa(page, url, f"?tab=docs&id=A-1{heading}")
+    page.locator(APPENDIX_HEADING).first.wait_for(timeout=UPDATE_TIMEOUT_MS)
+    # 実行
+    move(page)
+    # 検証（見出しが本文の区画の上端に、トップバーが画面の上端にある）
+    assert_scrolled(page, APPENDIX_HEADING, "top")
+    # 検証（画面の外枠をスクロールせず、中身の高さも広げない）
+    _assert_not_scrollable(page.locator(SHELL))
+    # 検証（右側の目次のボタンが、本文の区画の上端に留まる）
+    area = page.locator(BODY_AREA).bounding_box()
+    toc = page.get_by_role("button", name=re.compile("^目次を")).first.bounding_box()
+    assert area is not None
+    assert toc is not None
+    assert 0 <= toc["y"] - area["y"] <= 24
+
+
+def test_normal_when_heading_moved_in_full_screen(page: Page, make_item: MakeItem, write_preview: WritePreview) -> None:
+    """詳細の全画面で見出しへ移動しても、本文の区画のみをスクロールし、モーダルの内側の要素を広げない（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1440, "height": 900})
+    url = write_preview(make_item("A-1"), bodies={"A-1.mark.md": LONG_CODE_BODY})
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1&full=1&h=付録")
+    # 検証
+    assert_heading_at_top(page, APPENDIX_HEADING)
+    _assert_not_scrollable(page.locator(MODAL_INNER))
+
+
+def test_normal_when_panels_keep_shell(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem
+) -> None:
+    """長い CLAUDE.md のペインと、タグの多い項目の追加のパネルを最後までスクロールしても、画面の外枠を広げない（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1440, "height": 900})
+    url, root = write_review_preview(make_item("D-1"))
+    write_file(root / "CLAUDE.local.md", f"{CODE_BLOCKS}最後の行\n")
+    open_spa(page, url)
+    # 実行（CLAUDE.md のペイン）
+    _open_local_rule(page)
+    _claude_md_pane(page).locator(".mdmark-code").last.wait_for(timeout=UPDATE_TIMEOUT_MS)
+    last_line = _claude_md_pane(page).get_by_text("最後の行")
+    last_line.scroll_into_view_if_needed(timeout=UPDATE_TIMEOUT_MS)
+    # 検証
+    expect(last_line).to_be_in_viewport()
+    _assert_not_scrollable(page.locator(SHELL))
+    _assert_topbar_at_top(page)
+    # 実行（項目の追加のパネル）
+    page.set_viewport_size(LOW_VIEWPORT)
+    open_spa(page, url, "?tab=decisions")
+    page.get_by_role("button", name="検討事項の項目を追加").click()
+    adding = page.get_by_role("complementary", name="検討事項を追加")
+    _add_long_tags(adding)
+    last_field = adding.get_by_role("textbox").last
+    last_field.scroll_into_view_if_needed()
+    # 検証
+    expect(last_field).to_be_in_viewport()
+    _assert_not_scrollable(page.locator(SHELL))
+    _assert_topbar_at_top(page)

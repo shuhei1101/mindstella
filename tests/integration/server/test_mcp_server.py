@@ -28,17 +28,24 @@ from workspace_fixtures import (
     PORT_ENV,
     PROJECT_INDEX_PORT_ENV,
     RECORD_DIR,
+    REPO_ROOT,
     SERVER_SCRIPT,
     McpServer,
     free_port,
     is_listening,
     read_server_status,
     unreachable_port,
+    write_yaml,
 )
 
 from .http_helpers import http_request
 
 if TYPE_CHECKING:
+    from mcp.types import ToolAnnotations
+
+    from session_fixtures import SessionWorld
+    from workspace_fixtures import MakeThread, SnapshotTree, WriteThreads
+
     from .fixture_types import MakeItem, MakeWorkspace, StartServer
 
 # サーバーが名乗る名前
@@ -131,6 +138,12 @@ EDITS_PER_PROCESS = 20
 # 案を追加する検討事項の数（2 つのプロセスの合計）
 DECISION_COUNT = 40
 
+# 同時に呼ぶ前に書き込む検討事項の件数
+DECISION_ADDED = 2
+
+# 同じツールを同時に呼ぶ回数
+REPEAT_COUNT = 5
+
 # 追加する案
 NEW_OPTION: dict[str, object] = {"content": "案 B"}
 
@@ -172,6 +185,20 @@ def _prompt_descriptions(node: dict[str, object], key: str, path: str) -> dict[s
         result[f"{path}.{name}"] = _prompt_text(child)
         result |= _prompt_descriptions(child, "properties", f"{path}.{name}")
     return result
+
+
+def _design_annotations(name: str) -> tuple[object, object, object]:
+    """ツールのインターフェース定義の、タイトル・読み取りのみ・破壊的の値を返却する。読み取りのみのツールの破壊的は None。"""
+    tools = as_dicts(_load_yaml(REPO_ROOT / "docs" / "mcp-server" / "MCP-1141-1.yaml")["tools"])
+    interfaces = {as_str(tool["name"]): as_str(tool["interface"]).removesuffix("#") for tool in tools}
+    design = _load_yaml(REPO_ROOT / "docs" / "interface" / f"{interfaces[name]}.yaml")
+    return design["title"], design["read_only"], design.get("destructive")
+
+
+def _listed_annotations(tool: dict[str, object]) -> tuple[object, object, object]:
+    """ツールの一覧の、タイトル・`readOnlyHint`・`destructiveHint` の値を返却する。"""
+    annotations = cast("ToolAnnotations", tool["annotations"])
+    return tool["title"], annotations.read_only_hint, annotations.destructive_hint
 
 
 def _edit_many(server: McpServer, root: Path, first: int, errors: list[str]) -> None:
@@ -223,6 +250,10 @@ def test_normal(start_server: StartServer) -> None:
     texts = {name: as_dict(node) for name, node in as_dict(prompts["tools"]).items()}
     assert server.client.instructions == _prompt_text(as_dict(prompts["instructions"]))
     assert {as_str(tool["name"]): tool["description"] for tool in tools} == {name: _prompt_text(node) for name, node in texts.items()}
+    # 全てのツールのタイトルと注釈が、ツールのインターフェース定義と一致する
+    assert {name: _listed_annotations(tool) for name, tool in zip(TOOL_NAMES, tools, strict=True)} == {
+        name: _design_annotations(name) for name in TOOL_NAMES
+    }
     for tool in tools:
         name = as_str(tool["name"])
         assert schema_descriptions(as_dict(tool["inputSchema"]), name) == _prompt_descriptions(texts[name], "args", name)
@@ -399,6 +430,51 @@ def test_normal_when_client_disconnects(
     assert server.process.poll() is None
     assert read_server_status(server.port) is not None
     assert page.status == 200
+
+
+def test_normal_when_read_only_tools_called_concurrently(
+    session_world: SessionWorld,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    snapshot_tree: SnapshotTree,
+) -> None:
+    """読み取りのみのツールを同時に呼んでも、順に呼んだ場合と同じ結果を返却し、記録を変えない（正常系）。"""
+    # 準備
+    client = session_world.start().client
+    workspace_id = session_world.create_workspace()["id"]
+    root = session_world.folder()
+    write_yaml(root / RECORD_DIR / "decisions.yaml", {"items": [make_item("D-1"), make_item("D-2")]})
+    write_threads(root, make_thread("TH-1"))
+    # 書き込んだ検討事項を、常駐サーバーの変更の検知が履歴に記録し終えるまで待つ
+    history = root / RECORD_DIR / "history.yaml"
+    wait_until(lambda: history.is_file() and "D-2" in history.read_text(encoding="utf-8"))
+    wait_until(lambda: len(as_list(as_dict(client.call("pending", workspace=str(root)).data)["added"])) == DECISION_ADDED)
+    calls: list[tuple[str, dict[str, object]]] = [
+        ("user_choices", {"workspace": str(root)}),
+        ("pending", {"workspace": str(root)}),
+        ("check", {"workspace": str(root)}),
+        ("threads", {"workspace": str(root)}),
+        ("workspaces", {}),
+        ("workspace", {"workspace_id": workspace_id}),
+        ("sessions", {"workspace_id": workspace_id}),
+        ("server_status", {}),
+    ]
+    next_id: tuple[str, dict[str, object]] = ("next_id", {"workspace": str(root), "kind": "decisions"})
+    read_only = {as_str(tool["name"]) for tool in client.list_tools() if _listed_annotations(tool)[1] is True}
+    records = snapshot_tree(root)
+    # 実行
+    in_order = [client.call_together(call)[0] for call in calls]
+    together = client.call_together(*calls * REPEAT_COUNT, *[next_id] * REPEAT_COUNT)
+    # 検証（読み取りのみのツールを全て呼んでいる）
+    assert {name for name, _arguments in [*calls, next_id]} == read_only
+    # 検証（next_id を除く結果が、順に呼んだ結果と一致する）
+    assert [result.text for result in [*in_order, *together] if result.is_error] == []
+    assert together[:-REPEAT_COUNT] == in_order * REPEAT_COUNT
+    # 検証（next_id の ID が全て異なる）
+    ids = [as_str(as_list(as_dict(result.data)["ids"])[0]) for result in together[-REPEAT_COUNT:]]
+    assert len(set(ids)) == REPEAT_COUNT
+    assert snapshot_tree(root) == records
 
 
 def test_error_when_port_in_use() -> None:

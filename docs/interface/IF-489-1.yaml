@@ -34,6 +34,9 @@ flows:
       - ツールの一覧の名前が、レスポンスのツールの全てと一致する
       - 初期化の応答の `instructions` と、全てのツール・引数・入れ子の項目の説明が、説明文のファイルの本文と一致する
       - どのツールも `session` を任意の引数に持ち、`server_status`・`server_stop` 以外のどのツールも `workspace` を要る引数に持つ
+      - 全てのツールが注釈を持ち、`readOnlyHint` が、ツールのインターフェース定義の `read_only` と一致する
+      - '`read_only` が偽のツールの `destructiveHint` が、インターフェース定義の `destructive` と一致する'
+      - 全てのツールの `title` が、ツールのインターフェース定義の `title` と一致する
     test: test_normal
   - name: 正常系（ツールのエラー）
     summary: ワークスペースが無いフォルダを渡すと、ツールのエラーで返してサーバーは動き続ける
@@ -371,6 +374,37 @@ flows:
       - '標準エラーに、説明文のファイルのパスと、不足しているツール `next_id`・引数 `kind` の名前がある'
       - '指定したポートで待ち受けていない'
     test: test_error_when_mcp_prompt_invalid
+  - name: 正常系（読み取りのみのツールを同時に呼ぶ）
+    summary: 読み取りのみのツールを同時に呼んでも、順に呼んだ場合と同じ結果を返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。MCP のクライアントを 1 つつなぎ、応答を待たずに続けて呼ぶ
+      - name: make_workspace
+        description: 検討事項 D-1・D-2 と、オープンのスレッド TH-1 を持つワークスペース
+        notes: ワークスペースの ID の一覧に登録する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバー（mindstella）
+
+        クライアント->>IF: 読み取りのみのツールを順に呼ぶ
+        IF-->>クライアント: 順に呼んだ結果
+        par 読み取りのみのツールの全て
+          クライアント->>IF: 同じ引数で同時に呼ぶ
+          IF-->>クライアント: 同時に呼んだ結果
+        end
+      ```
+
+      <!-- /map -->
+    expected:
+      - どの呼び出しもツールのエラーにならない
+      - '`next_id` を除くツールの同時に呼んだ結果が、順に呼んだ結果と一致する'
+      - '`next_id` を同じ種類で同時に複数回呼んだ結果の ID が、全て異なる'
+      - ワークスペースの記録のファイルの中身が変わらない
+    test: test_normal_when_read_only_tools_called_concurrently
 lead: 常駐する mindstella の MCP サーバー。並行する複数の Claude Code のセッションが、プラグインの `.mcp.json` から `/mcp` へつなぎ、1 つのプロセスを共有する
 idempotent: true
 side_effects: |-
@@ -433,7 +467,7 @@ response:
   - name: ツール
     type: list[str]
     description: '提供するツールの一覧'
-    constraints: '`next_id`・`update_settings`・`adopt`・`edit_option`・`changes_since_read`・`user_choices`・`commit`・`pending`・`check`・`export`・`preview_url`・`readme`・`threads`・`thread`・`new_thread`・`reply`・`set_thread_status`・`update_thread`・`set_favorite`・`register_external_doc`・`unregister_external_doc`・`server_status`・`server_stop`・`workspaces`・`workspace`・`create_workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`reconnect_mcp`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`'
+    constraints: '`next_id`・`update_settings`・`create_preset`・`update_preset`・`delete_preset`・`adopt`・`edit_option`・`changes_since_read`・`user_choices`・`commit`・`pending`・`check`・`export`・`preview_url`・`readme`・`threads`・`thread`・`new_thread`・`reply`・`set_thread_status`・`update_thread`・`set_favorite`・`register_external_doc`・`unregister_external_doc`・`server_status`・`server_stop`・`workspaces`・`workspace`・`create_workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`reconnect_mcp`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`'
   - name: 結果
     type: CallToolResult
     description: ツールの結果
@@ -441,6 +475,14 @@ response:
   - name: エラー
     type: CallToolResult（`isError` が真）
     description: '実行時のエラーと引数の誤り。本文に `エラー: {内容}` の行を出し、各ツールのエラーの構造の行を続ける。トレースバックを含めない'
+  - name: ツールの注釈
+    type: ToolAnnotations
+    description: ツールごとの `readOnlyHint` と、`readOnlyHint` が偽のツールの `destructiveHint`
+    constraints: 値は、制約「ツールの注釈」のとおり、ツールのインターフェース定義の `read_only`・`destructive` と一致させる
+  - name: ツールのタイトル
+    type: str
+    description: ツールごとの `title`（日本語の名前）
+    constraints: 値は、制約「ツールのタイトル」のとおり、ツールのインターフェース定義の `title` と一致させる
 exceptions:
   - name: PortInUseError
     condition: |-
@@ -591,6 +633,26 @@ constraints:
       サーバーは起動時に 1 回読み込み、ファイルの `lang` の本文を加工せずに登録する。コードには説明の本文を記載しない。
       説明の無いツールを提供しないため、不足がある場合は待ち受けを始めない。
       登録しないツール・引数の説明が残っていても起動は止めず、単体テストで検出する
+  - item: ツールの注釈
+    constraint: |-
+      `read_only` は、ファイルにも外部にも書き込まないツールを真にする。
+      常駐サーバーのメモリの更新（入力の宛先・ID の予約）のみのツールも真にする。引数 `workspace` を受ける参照のツールは宛先を更新するため、書き込みに含めると、Claude Code が並列に実行できるツールがほとんど残らない。
+
+      `read_only` が偽のツールの `destructive` は、次のとおりにする。引数によって結果が変わるツールは、真になる場合があれば真にする。
+
+      | ツールの動作 | `destructive` |
+      | --- | --- |
+      | 記録・設定・状態・配信元の行の既存の値か、指定されたファイルを、削除するか置き換える | 真 |
+      | 常駐サーバーか MindStella のセッションを停止する | 真 |
+      | 追加のみを行う | 偽 |
+      | 既読・参照した時点を進める、自動で書き込んだ `README.md` を書き直す、配信を始める、MindStella のセッションへ入力する | 偽 |
+
+      MCP の仕様の `destructiveHint` の既定は真のため、偽の場合も値を登録する。
+      `docs/` は配布物に含まれないため、サーバーは設計書を参照せず、値をコードに持つ
+  - item: ツールのタイトル
+    constraint: |-
+      ツールの `title` は、ツールのインターフェース定義の `title` と同じ値にする。
+      説明文のファイルのスキーマはツールの `title` を持たないため、値は注釈と同じくコードに持つ
 refs:
   - to: LIB-489-12
     type: references

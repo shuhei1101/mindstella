@@ -199,7 +199,7 @@ refs:
     when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - to: IF-597-1
     type: references
-    when: 『状態の取得』の入出力とフローを確認する場合
+    when: 『ワークスペースの状態の取得』の入出力とフローを確認する場合
   - to: API-531-1
     type: references
     when: 『project-index の端末の設定の API と読み取り API』のエンドポイントと制約を確認する場合
@@ -208,3 +208,5 @@ callers:
   - IF-603-1#
 test_file: tests/integration/server/test_reopen_workspace.py
 visibility: internal
+read_only: false
+destructive: true

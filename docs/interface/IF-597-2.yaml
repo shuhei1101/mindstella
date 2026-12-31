@@ -52,10 +52,10 @@ status_codes:
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
-    constraint: 『状態の取得』と同じ
+    constraint: 『ワークスペースの状態の取得』と同じ
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 配信元の行の参照
-    constraint: 『状態の取得』の「配信元の行の参照」と同じく、グローバルの設定のファイルを直接読む。project-index の API は呼ばない
+    constraint: 『ワークスペースの状態の取得』の「配信元の行の参照」と同じく、グローバルの設定のファイルを直接読む。project-index の API は呼ばない
   - item: MCP のツール
     constraint: '`workspaces` は `include_closed` を受け、同じ処理を呼び、応答と同じ JSON を構造化の結果で返す'
 flows:
@@ -65,7 +65,7 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 『状態の取得』の正常系と同じ
+        description: 『ワークスペースの状態の取得』の正常系と同じ
       - name: ワークスペース
         description: クローズしていないワークスペースが 2 つ、クローズしたワークスペースが 1 つ
     flow: |-
@@ -163,8 +163,9 @@ flows:
 refs:
   - to: IF-597-1
     type: references
-    when: 『状態の取得』の入出力とフローを確認する場合
+    when: 『ワークスペースの状態の取得』の入出力とフローを確認する場合
 callers:
   - SC-597-1#
 test_file: tests/integration/server/test_list_workspaces.py
 visibility: internal
+read_only: true

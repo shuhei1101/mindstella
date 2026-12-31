@@ -179,3 +179,4 @@ flows:
     test: test_error_when_schema_mismatch
 test_file: tests/integration/server/test_user_choices.py
 visibility: internal
+read_only: true
