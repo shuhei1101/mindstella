@@ -225,7 +225,7 @@ flows:
     setup:
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
-        notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は設定せず、既定の間隔にする'
+        notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は 5（NFR-71 の値）'
       - name: ペイン
         description: 質問の選択の画面を描く 13 件のペイン。テストごとの専用のソケットの tmux に作成する
       - name: ワークスペース
