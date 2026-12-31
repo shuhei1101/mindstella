@@ -1,0 +1,115 @@
+id: MCP-1141-1
+visibility: internal
+title: mindstella の MCP
+lead: 話し合いのワークスペースの記録・スレッド・設定と、MindStella のセッションを操作するツールを提供する常駐の MCP サーバー
+server: mindstella
+repository: shuhei1101/mindstella
+connection:
+  type: http
+  url: http://127.0.0.1:{MINDSTELLA_PORT}/mcp
+tools:
+  - name: next_id
+    interface: IF-540-1#
+  - name: update_settings
+    interface: IF-489-55#
+  - name: create_preset
+    interface: IF-649-1#
+  - name: update_preset
+    interface: IF-649-2#
+  - name: delete_preset
+    interface: IF-649-3#
+  - name: set_favorite
+    interface: IF-727-1#
+  - name: register_external_doc
+    interface: IF-813-1#
+  - name: unregister_external_doc
+    interface: IF-813-2#
+  - name: adopt
+    interface: IF-489-40#
+  - name: edit_option
+    interface: IF-489-47#
+  - name: changes_since_read
+    interface: IF-489-33#
+  - name: user_choices
+    interface: IF-722-1#
+  - name: commit
+    interface: IF-489-43#
+  - name: pending
+    interface: IF-489-4#
+  - name: check
+    interface: IF-489-26#
+  - name: export
+    interface: IF-489-57#
+  - name: preview_url
+    interface: IF-489-17#
+  - name: readme
+    interface: IF-489-2#
+  - name: threads
+    interface: IF-489-8#
+  - name: thread
+    interface: IF-489-14#
+  - name: new_thread
+    interface: IF-489-13#
+  - name: reply
+    interface: IF-489-12#
+  - name: set_thread_status
+    interface: IF-489-10#
+  - name: update_thread
+    interface: IF-489-9#
+  - name: workspaces
+    interface: IF-597-2#
+  - name: workspace
+    interface: IF-597-1#
+  - name: create_workspace
+    interface: IF-531-1#
+  - name: create_session
+    interface: IF-531-2#
+  - name: sessions
+    interface: IF-531-3#
+  - name: stop_session
+    interface: IF-531-4#
+  - name: restart_session
+    interface: IF-582-1#
+  - name: reconnect_mcp
+    interface: IF-1065-1#
+  - name: close_workspace
+    interface: IF-531-5#
+  - name: reopen_workspace
+    interface: IF-601-1#
+  - name: delete_workspace
+    interface: IF-601-2#
+  - name: update_workspace
+    interface: IF-604-1#
+  - name: server_status
+    interface: IF-489-37#
+  - name: server_stop
+    interface: IF-489-36#
+notes:
+  接続: |-
+    プラグインの `.mcp.json` が配る。`MINDSTELLA_PORT` の既定は 8784。
+    ポート・Host と Origin の確認・結果とエラーの返却方法は、[MCP サーバーの起動](id:IF-489-1) に記載する。
+  クライアント: |-
+    エージェントの定義を持たない、利用者のセッションと MindStella のセッションが使用するため、`clients` は記載しない。
+    救助エージェントは MCP サーバーを使用しない。
+  呼び出せるセッションの制限: |-
+    `commit`・`new_thread`・`reply`・`set_thread_status`・`update_thread` は、そのワークスペースの MindStella のセッションの呼び出しのみを受け付ける。
+    ほかのツールは、どのセッションからも呼べる。
+  引数 session: 全てのツールが持ち、PreToolUse のフックが値を入れる（[セッションの値の注入](id:IF-489-15)）。エージェントは指定しない。
+refs:
+  - to: IF-489-1
+    type: requires
+    when: ツールを追加・削除する場合に、レスポンスのツールの一覧と、説明文のファイルの制約を確認する。
+  - to: IF-489-15
+    type: references
+    when: 引数 `session` に入れる値を変える場合に確認する。
+  - to: CFG-489-1
+    type: references
+    when: 待ち受けのポートの環境変数を変える場合に確認する。
+tags:
+  - name: tool:mcp
+    main: true
+  - name: topic:サーバー
+  - name: topic:ツール
+  - name: topic:常駐サーバー
+  - name: topic:ポート
+  - name: topic:環境変数

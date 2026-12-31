@@ -18,6 +18,7 @@ direct_commit:
     - scenario
     - interface
     - agent
+    - mcp_server
     - launch
     - layout
     - screen
@@ -92,6 +93,21 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent.schema.yaml
+      ref: design-schemas/v17.0.0
+    metadata:
+      name: title
+      description: lead
+      tags: tags[].name
+      main_tags: tags[main].name
+      related: refs
+      visibility: visibility
+  - id: mcp_server
+    title: MCP サーバーの定義
+    paths: ["docs/mcp-server/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/mcp_server.schema.yaml
       ref: design-schemas/v17.0.0
     metadata:
       name: title
@@ -385,6 +401,7 @@ nav:
         - group: エージェント
           items:
             - auto: {document: agent, filter: {not: {field: kind, op: eq, values: [index]}}}
+            - auto: {document: mcp_server, filter: {not: {field: kind, op: eq, values: [index]}}}
             - auto: {document: launch, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: 画面
           items:
