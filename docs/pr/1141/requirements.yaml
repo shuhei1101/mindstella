@@ -20,11 +20,6 @@ use_cases:
     detail: 配る書き出しの流れは変わらない。書体の読み込みの構成を変更した後も、外部へ通信せずに開けることを確認する
     depends_on: []
   - kind: single
-    scenario: docs/scenario/SC-489-46.yaml
-    impact: run_only
-    detail: 項目の詳細を参照する流れは変わらない。本文の図の書体のみが変わる
-    depends_on: []
-  - kind: single
     scenario: docs/scenario/SC-489-9.yaml
     impact: run_only
     detail: インストールの流れは変わらない。プラグインに同梱するファイルが変わる
@@ -63,23 +58,33 @@ docs:
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 接続の待ちの上限を追加し、「文字起こしのサービスの応答の上限」の、停止中は接続をすぐ断られるという前提を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: 接続の待ちの上限のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
   - page: docs/external-api/API-489-2.yaml
     new: false
     change: 届かないと判定する条件に、接続の待ちの上限を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 待ちの上限の表に、接続の待ちの上限を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
   - page: docs/external-api/API-489-1.yaml
     new: false
     change: 書体の記載を IBM Plex Sans JP・JetBrains Mono に修正し、読み込みの構成を実装と一致させる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: 結合テスト（フロント）の前提から Google Fonts への通信を削除し、結合テストの実行範囲の対応表に、説明文の YAML を追加する
@@ -144,6 +149,18 @@ docs:
     new: false
     change: 削除する書体の候補のストーリーとスタイルシートの行を削除する
     status: todo
+  - page: docs/library/LIB-489-12.yaml
+    new: false
+    change: MCP のクライアントに接続の上限を指定した場合の測定を記録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:28.427962+00:00'
+  - page: docs/library/LIB-489-14.yaml
+    new: false
+    change: 書体が描画の後に適用される場合の測定を記録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:28.427962+00:00'
 scope_out:
   - item: 文字起こしのサービスの応答の上限（90 秒）の変更
     reason: 公開仕様の 66 秒から導いた値で、応答に時間のかかる音声の依頼を打ち切らないために維持する
@@ -168,4 +185,7 @@ scope_out:
     plan: none
   - item: モックの HTML の書体の指定
     reason: 製品の画面の表示と結合テストに影響しない
+    plan: none
+  - item: 図（mermaid）の書体の変更
+    reason: 画面の書体に合わせると、書体が後から適用された場合に、ラベルの文字が枠を超える（実測）
     plan: none

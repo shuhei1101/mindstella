@@ -40,7 +40,7 @@ tasks:
     updated_at: '2026-12-31T06:41:37.331979+00:00'
   - process: モック作成
     status: skipped
-    reason: 見た目の変更は図の書体のみで、デザイン方針の書体に合わせるため、決める余地が無い
+    reason: 画面の見た目は変わらない。書体は同じで、読み込みの待ち方のみを変更する
     updated_by: planner
     updated_at: '2026-12-31T06:33:43.605062+00:00'
   - process: データ設計
@@ -49,7 +49,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T06:33:43.605062+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:17.837429+00:00'
   - process: エージェント・MCP サーバー設計
     status: todo
   - process: エージェントフロー・LLM 呼び出し設計
