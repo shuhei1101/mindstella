@@ -761,6 +761,11 @@ def is_session_alive(
     return f"Claude Code がペイン {pane} の中に無い"
 
 
+def main_transcript(config_dir: Path, cwd: Path, claude_session_id: str) -> Path | None:
+    """設定のフォルダと作業フォルダから、Claude Code の session_id の会話の記録を返却する。サブエージェントの記録は含めない。無ければ None。"""
+    raise NotImplementedError
+
+
 def transcript_dirs(target: InputTarget) -> list[Path]:
     """作業フォルダに該当する会話の記録のフォルダを、Claude Code と同じ名前の作り方で引く。"""
     # Claude Code は UTF-16 の単位ごとに英数字以外を `-` にする。2 単位になる文字は `--` にそろえてから置き換える

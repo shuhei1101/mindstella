@@ -8,6 +8,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from mindstella.features.claude_input.response_records import ResponseRecord
     from mindstella.features.claude_input.response_state import ResponseTracker
     from mindstella.features.claude_input.transcript_reply import LastReply
@@ -23,9 +25,14 @@ def info_values(
     *,
     status: str,
     workspace_id: str,
+    folder: Path,
     responses: ResponseTracker,
 ) -> dict[str, object]:
-    """画面へ返却する `activity`・`balancer_account`・`context`・`model`・`current_work`・`tmux` を組み立てる。`status` は、落ちたかを判定した後の値。"""
+    """画面へ返却する `activity`・`balancer_account`・`context`・`model`・`current_work`・`tmux` を組み立てる。
+
+    `status` は、落ちたかを判定した後の値。`folder` は、会話の記録を検索する作業フォルダ。
+    `activity` が `stopped` なら、`context`・`model`・`current_work`・`tmux` を None にする。
+    """
     raise NotImplementedError
 
 
@@ -51,6 +58,6 @@ def attach_command(workspace_id: str, socket: str | None) -> str:
     raise NotImplementedError
 
 
-def info_mark(current: SessionState | None, responses: ResponseTracker) -> str:
+def info_mark(current: SessionState | None, folder: Path, responses: ResponseTracker) -> str:
     """ファイルの書き換えでは分からない変化（入力の確定・選択待ち・応答の後の会話の記録）を、画面への通知のために表すマーカーを返却する。"""
     raise NotImplementedError

@@ -457,8 +457,8 @@ class SessionAccess:
     reopen: Callable[[str], dict[str, object]]
     # ワークスペースの ID から、使用中のアカウントの利用枠の応答を返却する（ApiError を送出する。None なら利用枠は全て null）
     usage: Callable[[str], dict[str, object]] | None = None
-    # ワークスペースの ID から、ファイルの書き換えでは分からない状態の変化のマーカーを返却する（None なら通知の契機に加えない）
-    mark: Callable[[str], str] | None = None
+    # ワークスペースの ID とフォルダから、状態のフォルダの書き換えでは分からない変化のマーカーを返却する（None なら通知の契機に加えない）
+    mark: Callable[[str, Path], str] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

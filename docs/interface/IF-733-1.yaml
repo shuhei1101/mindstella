@@ -203,7 +203,7 @@ constraints:
       | `context.max_tokens` | `response.json` の `context.max_tokens`。`response.json` の `context.model` が `model.name` と異なる場合は `null` |
 
       モデルの比較では、末尾の `[1m]` などの角括弧を除く。`isSidechain` が真の行と、`message.model` が `<synthetic>` の行は対象にしない。
-      末尾から非機能要件『会話の記録を検索する大きさの上限』までに見つからない場合・会話の記録が無い場合・動作中のペインが無い場合は、`context` と `model` を `null` にする。
+      末尾から非機能要件『会話の記録を検索する大きさの上限』までに見つからない場合・会話の記録が無い場合・`activity` が `stopped` の場合は、`context` と `model` を `null` にする。
       `/model`・`/effort` の変更と圧縮は、次の応答から反映される。
       会話の本文は、応答とログに出さない
   - item: 今の作業
@@ -217,7 +217,8 @@ constraints:
       `activity` が `stopped` の場合は、`null` にする
   - item: tmux のコマンド
     constraint: |-
-      動作中のペインがある場合（`status` が `running`・`stopping`・`restarting` で、ペインがある）に返却する。
+      `activity` が `stopped` 以外で、`session.json` にペインがある場合に返却する。
+      停止・再起動の途中で応答が終わった後は、終了したセッションにつなぐコマンドを返却しないように、`null` にする。
       `tmux attach-session -t '={ワークスペースの ID}'` の形式。`=` で名前を完全一致にし、シェルが展開しないように引用符で囲む。
       `session.json` の `socket` が利用者の既定のソケットと異なる場合は、`tmux` の後に `-S '{socket}'` を加える
 flows:
@@ -578,8 +579,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
-        description: '`status: stopped` の `session.json` と、前のセッションの会話の記録'
-        notes: '`parametrize` に、セッションを一度も作成していない場合を含める'
+        description: '`parametrize` で分ける。前のセッションの会話の記録を持つ'
+        notes: '`stopped` / 応答が終わった `stopping`・`restarting`（`pane` が残る） / セッションが無い'
     flow: |-
       <!-- map -->
 

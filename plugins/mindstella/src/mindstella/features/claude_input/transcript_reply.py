@@ -27,11 +27,6 @@ class LastReply:
     used_tokens: int
 
 
-def find_transcript(config_dir: Path, claude_session_id: str) -> Path | None:
-    """設定のフォルダから、Claude Code の session_id の会話の記録を検索する。サブエージェントの記録は含めない。無ければ None。"""
-    raise NotImplementedError
-
-
 def read_last_reply(path: Path, *, limit_bytes: int = TAIL_LIMIT_BYTES) -> LastReply | None:
     """末尾から分割して読み込み、最後の応答の行の値を返却する。上限までに見つからないか、ファイルを参照できなければ None。"""
     raise NotImplementedError
