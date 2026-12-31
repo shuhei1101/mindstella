@@ -327,7 +327,7 @@ documents:
   - id: files_plugin
     title: プラグインのスキル・コード
     paths: ["plugins/mindstella/files.yml"]
-    exclude: ["*.js", "*.ini", LICENSE, "*.txt", index.html, "index-*.css"]
+    exclude: ["*.js", "*.ini", LICENSE, "*.txt", index.html, "index-*.css", "plugins/mindstella/content/agent-flows/schemas/*.yaml"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml

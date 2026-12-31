@@ -38,29 +38,52 @@ request:
     required: false
     default: なし（いつも進める）
     description: 当てはまらないときは飛ばす条件
-  - name: steps[].calls[]
-    type: "list[{server: Literal['mindstella', 'project-index'], tool: str}]"
-    required: false
-    default: なし（ツールを呼ばない）
-    description: 工程が呼ぶ MCP のツール
-    constraints: '`tool` は今の MindStella の MCP・project-index の MCP のツール名'
-  - name: steps[].refs[]
-    type: list[str]
-    required: false
-    default: なし
-    description: 工程が参照するほかのエージェントフローの ID
+  - name: steps[].calls[].type
+    type: Literal['mcp', 'flow']
+    required: true
+    description: 工程で呼ぶものの種類。MCP のツールか、別のエージェントフロー
+  - name: steps[].calls[].server
+    type: Literal['MCP-1141-1#', 'MCP-1141-2#']
+    required: true
+    condition: 'type: mcp'
+    description: MCP サーバーの設計書への参照。mindstella か project-index
+  - name: steps[].calls[].tool
+    type: str
+    required: true
+    condition: 'type: mcp'
+    description: 呼ぶツールの名前
+    constraints: 今の MindStella の MCP・project-index の MCP のツール名
+  - name: steps[].calls[].flow
+    type: str
+    required: true
+    condition: 'type: flow'
+    description: 参照するエージェントフローの ID か、その工程
+    constraints: '`{ID}#`（全体）か `{ID}#steps[{工程の名前}]`'
 exceptions:
   - name: なし（正常終了）
     condition: '`search_docs` がエージェントフローを返した'
   - name: エージェントフローの構造の誤り
     condition: |-
-      エージェントフローがスキーマに合わないか、`calls` が無いツールを指す。
+      エージェントフローがスキーマに合わないか、`calls` が無いツール・エージェントフロー・工程を指す。
       結合テストが検出し、プラグインを配る前に止める
 constraints:
   - item: 配置場所
     constraint: |-
       プラグインの `content/agent-flows/` に 1 エージェントフロー 1 ファイルで置き、配信元の設定（`project-index.yaml`）とスキーマを同じフォルダに持つ。
       ファイル名は、ID の `mindstella/` の後ろに `.yaml` を付けたものにする
+  - item: スキーマの同梱
+    constraint: |-
+      knowledge の設計書『エージェントフロー』のスキーマと、それが参照するスキーマを、`content/agent-flows/schemas/` にコピーして同梱する。
+      利用者の端末に knowledge の配信元があるとは限らず、配信元の設定から knowledge のスキーマを参照すると、無い端末では配信できないため。
+      コピーは編集しない。コピー元のタグは、リポジトリの `project-index.yaml` の設計書の `schema.ref` と同じにする
+  - item: MCP サーバーの表し方
+    constraint: |-
+      `calls[].server` は、MCP サーバーの設計書の ID で記載する。
+      参照するセッションは設計書を取得できないため、ID とサーバーの名前の対応を、ファイルの先頭のコメントに記載する
+  - item: 呼ぶものの並べ方
+    constraint: |-
+      `calls` には、互いの結果を使用しないもののみを並べる。結果を使用する呼び出しは、工程を分ける。
+      ほかの工程の手順のとおりに進める場合は、その工程を `flow` で指し、その工程が呼ぶツールは並べない
   - item: 配信元の登録
     constraint: |-
       『ワークスペースの作成』が、配信元 `mindstella-agent-flows` の行が無ければ project-index の `POST /settings/sources` で追加する。
@@ -94,7 +117,7 @@ constraints:
     constraint: |-
       `mindstella/record` の工程「手番を返す」に、`commit` が本文の記載の警告で拒否された場合の手順を持つ。返却された箇所を修正してから呼び直す。
       本文が正しく、点検の誤りと確認できた場合のみ `force` を真にし、理由を会話ログに残す。
-      `mindstella/startup` の「まとめ忘れを commit する」と `mindstella/on-comment` の「書き換えをまとめる」は、この手順を `refs` で参照する。
+      `mindstella/startup` の「まとめ忘れを commit する」と `mindstella/on-comment` の「書き換えをまとめる」は、この手順を `calls` の `flow` で参照する。
       結果の `body_check.status` が `failed` の場合は、次の `commit` で再度点検されるため、呼び直さない。
       条件は『書き換えのまとまり』の制約「本文の点検の対象」「点検を実行できない場合」
   - item: 指摘の登録の指定
@@ -154,10 +177,11 @@ flows:
     expected:
       - '`mindstella/startup`・`mindstella/on-comment`・`mindstella/record` の 3 件が参照できる'
       - どのエージェントフローも `id`・`title`・`summary`・`condition` と 1 件以上の `steps` を持ち、`progress` を持たない
+      - 端末の設定に knowledge の配信元が無くても参照できる
       - project-index の配信元の行 `mindstella-agent-flows` が `scope.read` に許可するフォルダを持ち、`scope.write` を持たない
     test: test_normal
   - name: 正常系（呼ぶツールがある）
-    summary: どの工程の `calls` も今の MCP のツールを指す
+    summary: どの工程の `calls` も、今の MCP のツールか、実在するエージェントフローの工程を指す
     setup:
       - name: Mock
         description: なし（MindStella の MCP と project-index の MCP を立て、ツールの一覧を取る）
@@ -179,7 +203,8 @@ flows:
 
       <!-- /map -->
     expected:
-      - どの `calls[].tool` も、`server` の MCP のツールの一覧にある
+      - どの `calls[].tool` も、`server` の設計書が指す MCP のツールの一覧にある
+      - どの `calls[].flow` も、同梱したエージェントフローと、その工程の名前を指す
       - 削除したツール（`next`・`goal`・`write_release`・`clear_release`・`status`・`migrate`）を指す工程が無い
     test: test_normal_when_calls_exist
 refs:

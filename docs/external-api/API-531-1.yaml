@@ -159,6 +159,13 @@ verification:
     - `GET /sources/{source}/refs?commits=0`
     - `?ref=` を付けた文書の取得と文書の一覧
     - MCP の `write_docs`（`dry_run`・`commit`）
+
+    2026-12-31: knowledge の配信元が無い端末の設定で、配信元の設定の `documents[].schema` の記載方法ごとに配信を測定した。
+
+    | `schema` | 文書の一覧 | 文書 1 件 |
+    | --- | --- | --- |
+    | 同じフォルダにコピーしたスキーマのパス | 1 件（配信される） | 200 |
+    | knowledge の配信元を指す参照（`source`・`path`・`ref`） | 0 件 | 404 |
 base_urls:
   - env: 全て
     url: http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}

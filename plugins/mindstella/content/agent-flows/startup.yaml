@@ -1,3 +1,4 @@
+# calls の server の MCP-1141-1# は MCP サーバー mindstella、MCP-1141-2# は MCP サーバー project-index を指す
 id: mindstella/startup
 title: 起動と再開
 summary: 注入された状況を確認し、まとめ忘れを commit し、進め方の文書を参照し、取り込み待ちのコメントと利用者が選んだ案を取り込んでから、進め方の工程へ進む
@@ -9,50 +10,44 @@ steps:
       注入に収まらなかった変更がある（注入文に件数だけが書かれている）ときだけ、`changes_since_read` で残りと前の値を取得する。
       注入文に移し替えの報告があれば、移せなかった値と仮の値を入れたキーを検討事項に挙げて利用者に確かめる。
     calls:
-      - {server: mindstella, tool: changes_since_read}
+      - {type: mcp, server: MCP-1141-1#, tool: changes_since_read}
   - name: まだまとめていない変更を取得する
     body: |-
       `pending` で、まだまとめていない変更（追加した項目・変えた項目とキー・削除した項目）を読む。
     calls:
-      - {server: mindstella, tool: pending}
+      - {type: mcp, server: MCP-1141-1#, tool: pending}
   - name: まとめ忘れを commit する
     when: まだまとめていない変更がある
     body: |-
       前の話し合いでまとめ忘れた分として、一言の説明を付けて `commit` する。作業の途中の `commit` なので、`hand_back` は渡さない。
       本文の記載の警告を返却して拒まれたら、mindstella/record の工程「手番を返す」のとおり修正する。
     calls:
-      - {server: mindstella, tool: commit}
-    refs:
-      - mindstella/record
+      - {type: mcp, server: MCP-1141-1#, tool: commit}
+      - {type: flow, flow: 'mindstella/record#steps[手番を返す]'}
   - name: 進め方の文書を参照する
     when: 注入文に進め方の文書の場所がある
     body: |-
       進め方の文書を project-index の `search_docs` で、配信元と文書の ID を指して `view: full` で参照する。
       進め方の文書に、何をどの順に話し合うか・何を作るかが書いてある。
     calls:
-      - {server: project-index, tool: search_docs}
+      - {type: mcp, server: MCP-1141-2#, tool: search_docs}
   - name: 保留のタスクを見直す
     when: 取り込み待ちのスレッドと利用者が案を選んだ検討事項がどちらも 0 件
     body: |-
       mindstella/on-comment の工程「保留のタスクを見直す」のとおりに見直す。どちらかが 1 件以上のときは、コメントの取り込みの最初の見直しに任せる。
       状態を変えたら、mindstella/on-comment の「書き換えをまとめる」のとおり `commit` する。
     calls:
-      - {server: project-index, tool: search_docs}
-      - {server: project-index, tool: write_docs}
-      - {server: mindstella, tool: commit}
-      - {server: mindstella, tool: new_thread}
-      - {server: mindstella, tool: set_thread_status}
-    refs:
-      - mindstella/on-comment
+      - {type: flow, flow: 'mindstella/on-comment#steps[保留のタスクを見直す]'}
+      - {type: flow, flow: 'mindstella/on-comment#steps[書き換えをまとめる]'}
   - name: 取り込み待ちのコメントを取り込む
     when: 取り込み待ちのスレッドか、利用者が案を選んだ検討事項が 1 件以上ある
     body: |-
       mindstella/on-comment を参照し、取り込み待ちのスレッドと利用者が選んだ案を取り込む。
-    refs:
-      - mindstella/on-comment
+    calls:
+      - {type: flow, flow: mindstella/on-comment#}
   - name: 進め方の工程へ進む
     body: |-
       進め方の文書の工程へ進む。進め方の文書が無いワークスペースでは、利用者の発言に沿って記録を進める。
       記録を書くときは mindstella/record に従う。
-    refs:
-      - mindstella/record
+    calls:
+      - {type: flow, flow: mindstella/record#}
