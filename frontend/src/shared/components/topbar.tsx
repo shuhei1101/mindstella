@@ -104,7 +104,7 @@ export type TopbarProps = {
   onOpenDuplicate?: (id: string) => void;
   onCloseDuplicate?: () => void;
   /** セッションの状態のアイコンと、押すと開く情報。引き渡さないと出さない */
-  session?: { activity: SessionActivity; info: SessionInfoData; now: Date; onOpen?: () => void };
+  session?: { activity: SessionActivity; info: SessionInfoData; now: Date; onOpenChange?: (open: boolean) => void };
   /** MindStella のセッションの状態。running 以外なら、タブのバーの下・重なった ID の通知の上に状態のバーを出す */
   sessionStatus?: SessionStatus;
   /** 状態のバーの「再起動」を押したとき */

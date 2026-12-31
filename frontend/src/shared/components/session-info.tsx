@@ -139,20 +139,24 @@ const focusOnOpen = (node: HTMLDivElement | null): void => {
 
 type SessionInfoControlProps = SessionInfoProps & {
   className?: string;
-  /** 情報を開いた時点で呼ぶ。使用する側が、状態と利用枠を取得し直す */
-  onOpen?: () => void;
+  /** 情報を開いた時点で真、閉じた時点で偽を指定して呼ぶ。使用する側が、時刻の更新と取得を、開いている間に限定する */
+  onOpenChange?: (open: boolean) => void;
 };
 
 /** トップバーの状態のアイコン。押すと、今の画面に重ねて情報を開く */
-export const SessionInfoControl = ({ className, onOpen, ...info }: SessionInfoControlProps) => {
+export const SessionInfoControl = ({ className, onOpenChange, ...info }: SessionInfoControlProps) => {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const changeOpen = (next: boolean): void => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
   const name = `セッションの状態: ${ACTIVITIES[info.activity].label}`;
   return (
     // Esc で閉じたら、アイコンへフォーカスを戻す（Mantine の Esc の処理は、開いた時点でフォーカスを移した中身へ戻すため使用しない）
-    <Popover opened={open} onChange={setOpen} withRoles={false} returnFocus={false} closeOnEscape={false} position="bottom-start" width="21rem">
+    <Popover opened={open} onChange={changeOpen} withRoles={false} returnFocus={false} closeOnEscape={false} position="bottom-start" width="21rem">
       <Popover.Target>
-        <button ref={button} type="button" aria-label={name} data-tooltip={name} aria-haspopup="dialog" aria-expanded={open} data-activity={info.activity} className={`${classes.button} ${className ?? ""}`} onClick={() => { setOpen(!open); if (!open) onOpen?.(); }}>
+        <button ref={button} type="button" aria-label={name} data-tooltip={name} aria-haspopup="dialog" aria-expanded={open} data-activity={info.activity} className={`${classes.button} ${className ?? ""}`} onClick={() => { changeOpen(!open); }}>
           <ActivityIcon activity={info.activity} />
         </button>
       </Popover.Target>
@@ -169,7 +173,7 @@ export const SessionInfoControl = ({ className, onOpen, ...info }: SessionInfoCo
           onKeyDown={(event) => {
             // 中に重ねた面（コピーできなかったときの表示）の Esc では閉じない
             if (event.key !== "Escape" || !(event.target instanceof Element) || event.target.closest("[data-mantine-escape-popover]") !== event.currentTarget) return;
-            setOpen(false);
+            changeOpen(false);
             button.current?.focus();
           }}
         >

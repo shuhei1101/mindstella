@@ -89,21 +89,17 @@ args:
   - name: now
     type: object
     required: true
-    description: 経過時間を求める今の時刻（`Date`）。使用する側が 1 分ごとに更新する
+    description: 経過時間を求める今の時刻（`Date`）。使用する側が、開いた時点で今の時刻にし、開いている間のみ 1 分ごとに更新する
   - name: className
     type: string
     required: false
     default: なし
     description: トップバーでの配置を指す CSS Modules のクラス
 events:
-  - name: 開く・閉じる
+  - name: 開閉の変化
     when: アイコンを押したとき、情報の外側を押したとき、Esc を押したとき
-    value: なし（部品が開閉を持つ）
-    description: 使用する側は、開いた時点の再取得のために `onOpen` を受け取る
-  - name: 開いた
-    when: 情報が開いたとき
-    value: '`onOpen()`'
-    description: 使用する側が、セッションの状態と利用枠を取得し直す
+    value: '`onOpenChange(open)`。開いた場合は真、閉じた場合は偽'
+    description: 開閉は部品が持つ。使用する側は、時刻の更新と利用枠の取得を、開いている間に限定する
 states:
   - name: Working
     description: 作業中。7 種類の情報を全て取得できている

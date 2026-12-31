@@ -208,12 +208,12 @@ args:
     required: true
     enabled_when: '`session` を指定した場合'
     description: 経過時間を求める今の時刻（`Date`）
-  - name: session.onOpen
+  - name: session.onOpenChange
     type: function
     required: false
     default: なし（呼ばない）
     enabled_when: '`session` を指定した場合'
-    description: 情報を開いた時点で呼ぶ関数
+    description: 情報を開いた時点で真、閉じた時点で偽を指定して呼ぶ関数
   - name: diffPoint.name
     type: string
     required: true
