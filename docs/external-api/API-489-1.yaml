@@ -38,6 +38,17 @@ verification:
     | --- | --- | --- | --- | --- |
     | `rel="stylesheet"` のみ | 実行されない | 実行される | 実行される | 適用される |
     | `media="print"` で読み込み、`onload` で `all` にする | 実行される | 実行される | 実行される | 適用される |
+
+    `media="print"` の構成で、2 つの書体のファイルを 0.7 秒ずらして返却し、適用を検出できる通知を測定した（各 2 回。結果は同じ）。
+
+    | 通知 | Chromium | WebKit |
+    | --- | --- | --- |
+    | 最初に取得した `document.fonts.ready` | CSS が届く前に完了する | 書体のファイルが届く前に完了する |
+    | `loadingdone` | 全てのファイルが届いた後に 1 回 | 2.5 秒待っても通知されない |
+    | `FontFace.loaded` | ファイルごとに完了し、その時点で文字の幅が変わっている | 同じ |
+    | 大きさを固定した要素の `ResizeObserver` | 文字の幅が変わっても通知されない | 同じ |
+
+    WebKit では、link 要素の `load` が 2 回届き、1 回目は `document.fonts` が空だった。
 base_urls:
   - env: 全て
     url: https://fonts.googleapis.com

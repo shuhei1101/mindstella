@@ -4418,6 +4418,38 @@ flows:
       - '概要が表示され、検討事項のタブで D-1 を開ける'
       - '画面にエラーが表示されない'
     test: test_error_when_fonts_unavailable
+  - name: 正常系（書体の適用でタイトルが省略される）
+    summary: 書体が後から適用され、スレッドのタイトルが 1 行に収まらなくなった場合も、全文を開くボタンを出す
+    setup:
+      - name: Mock
+        description: MCP サーバーを起動し、`preview_url` が返した URL のオリジンを実際のブラウザで開く
+      - name: 書体の配信元
+        description: 書体の CSS とファイルを固定のものに差し替え、CSS の応答をテストが合図するまで保留する
+      - name: make_workspace
+        description: 代わりの書体では 1 行に収まり、固定の書体では収まらないタイトルのスレッド TH-1 を持つ
+        notes: '`/w/{workspace}/?panel=comments&thread=TH-1` で開く'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant FT as 書体の配信元
+
+        ユーザー->>IF: panel=comments&thread=TH-1 を開く
+        IF-->>ユーザー: 1 行に収まったタイトル
+        FT-->>IF: 書体の CSS とファイル
+        IF->>IF: 文字の幅が変わり、省略の有無を再判定する
+        IF-->>ユーザー: 省略したタイトルと「続きを表示」
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答を保留している間は、「続きを表示」のボタンが無い
+      - 書体の適用の後に、画面を操作しなくても「続きを表示」のボタンが表示される
+      - ボタンを押すと、タイトルの全文が表示される
+    test: test_normal_when_title_truncated_after_fonts
 lead: 利用者がサーバーの配信の `/w/{workspace}/` をブラウザで開くと、React のプレビューが記録をサーバーから読み、URL の search params が指す画面を開く
 callers:
   - SC-489-12#
@@ -5513,10 +5545,16 @@ constraints:
       書体の CSS は、画面の処理の開始と描画を待たせずに読み込み、取得した後に適用する。
       link 要素を `media="print"` で配置し、`onload` で `media` を `all` にする。
       取得できない間と、取得に失敗した場合は、代わりの書体で表示し、再取得とエラーの表示はしない。
-      書体の適用で幅が変わるため、次のものは、適用が終わるたびに位置を合わせ直す。
+      書体の適用で文字の幅と行数が変わるため、次のものは、書体のファイルが 1 つ適用されるたびに合わせ直す。
       - トップバーのタブのスクロール
-      - 開いている用語の説明
-      - 固定した列（列の幅の変化で合わせ直す）
+      - 開いている用語の説明の位置
+      - 省略・折りたたみの判定（スレッドのタイトル・通知のバー・CLAUDE.md のパス・コメントの本文）
+      - 差分のミニマップのマーカーの位置
+      - 詳細パネルのタイトルが、スクロールで隠れているかの判定
+
+      適用は、`document.fonts` の書体ごとの `FontFace.loaded` で検出する。
+      `document.fonts.ready` は CSS が届く前に完了し、`loadingdone` は WebKit で通知されないため、使用しない。
+      要素の大きさの変化で測定するもの（固定した列など）は、書体の適用でも大きさが変わるため、対象に含めない
   - item: 図の書体
     constraint: |-
       mermaid の `fontFamily` に、画面が読み込む書体を指定しない。
