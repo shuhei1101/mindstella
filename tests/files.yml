@@ -1053,6 +1053,42 @@ files:
   related:
   - to: NFR-489-1
     type: tests
+- path: integration/web_font_helpers.py
+  name: 書体の配信元の差し替えの補助
+  description: 結合テストの画面が読み込む書体の要求を、空の CSS か固定の CSS と書体のファイルで返却し、応答の保留と再開をする共通の関数。書体の適用の結合テストを追加・変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:書体
+  related:
+  - to: TP-489-1
+    type: see_also
+- path: integration/fonts/build_wide_font.py
+  name: 結合テストの固定の書体の作成
+  description: 書体の適用の結合テストが使用する、文字の幅を広げた固定の書体のファイルを作り直すスクリプト。固定の書体の文字の範囲や幅を変更する際に参照する。
+  tags:
+  - topic:スクリプト
+  - topic:書体
+- path: integration/preview/test_browser_fonts.py
+  name: 結合テストの Chromium の書体の通信の遮断の確認
+  description: 差し替えから漏れた書体の要求が、Google Fonts へ届かずに失敗することの結合テスト。ブラウザの起動の引数を変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:結合テスト
+  - topic:書体
+  related:
+  - to: TP-489-1
+    type: see_also
+- path: mcp_prompt_helpers.py
+  name: MCP のツールの説明の取り出しの補助
+  description: MCP のツールの入力のスキーマから、引数と入れ子の項目の説明を取り出す共通の関数。ツールの説明と説明文のファイルの一致のテストを変更する際に参照する。
+  tags:
+  - tool:mcp
+  - topic:プロンプト
+  - topic:ヘルパー
 - path: port_helpers.py
   name: テスト用のポートの確保と照合の補助
   description: テスト用のサーバーが使用するポートを、同じ端末の全ての pytest のプロセスで重ならないように確保する関数と、待ち受けているプロセスを照合する関数。テストのサーバーのポートの選び方を追加・変更するときに読む。
