@@ -1,7 +1,7 @@
 # 540
 
 記録の検索と書き込みを project-index へ移し、commit とスレッドを MindStella の MCP に残す（[PR #540](https://github.com/shuhei1101/mindstella/pull/540)・起点 [Issue #517](https://github.com/shuhei1101/mindstella/issues/517)）。
-画面は、今のプレビューのトークンとスタイル（`plugins/mindstella/skills/mindmap/preview/tokens.css`・`style.css`）の上に、この PR の分とモック専用の操作列（`assets/style.css`）を重ねた静的な HTML。
+画面は、今のプレビューのトークンとスタイル（`plugins/mindstella/preview/tokens.css`・`style.css`）の上に、この PR の分とモック専用の操作列（`assets/style.css`）を重ねた静的な HTML。
 モック専用の操作列の「案」で案を、「見本」でライトとダークを切り替える。
 
 | 画面 | 中身 |

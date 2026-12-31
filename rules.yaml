@@ -43,8 +43,8 @@ rules:
   - rule: docs/rule/rule-migration-steps.yaml
     name: 移し替えの手順の追加
     paths:
-      - "**/plugins/mindstella/skills/mindmap/migrations/**"
-      - "**/plugins/mindstella/skills/mindmap/schemas/**"
+      - "**/plugins/mindstella/migrations/**"
+      - "**/plugins/mindstella/schemas/**"
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "mindstella", "filter": {"field": "id", "op": "eq", "values": ["rule-migration-steps"]}, "view": "full", "outside_scope": true}'
