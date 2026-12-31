@@ -1,15 +1,17 @@
 常駐サーバーの再起動:
-  説明: 'マージで変わった常駐サーバーのコード・MCP の説明文・プレビューの画面・エージェントフローを、稼働中の常駐サーバー（systemd --user の mindstella.service）へ有効にする。インストールしたプラグイン（mindstella@mindstella の user の範囲）を更新し、変更を含むことを確認してから、更新後のプラグインで再起動する。スクリプトは反映作業の共通処理（reflection_restart.py）を使用する。変更する本物の対象は、mindstella.service・インストールしたプラグイン・project-index の配信元 mindstella-agent-flows の行'
+  説明: 'マージで変わった常駐サーバーのコード・MCP の説明文・プレビューの画面・エージェントフローを、稼働中の常駐サーバー（systemd --user の mindstella.service）へ有効にする。インストールしたプラグイン（mindstella@mindstella の user の範囲）を更新し、変更を含むことを確認してから、更新後のプラグインで再起動する。スクリプトは反映作業の共通処理（reflection_restart.py）を使用する。説明文・エージェントフローの配信・画面の書体の読み込み方は、共通処理の verify で確認する。verify は配信中のワークスペースごとに呼ばれるため、配信中のワークスペースが 0 件の場合は確認されない（作成時の配信中は 1 件以上）。変更する本物の対象は、mindstella.service・インストールしたプラグイン・project-index の配信元 mindstella-agent-flows の行'
   タグ: [再起動]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   起動し直す対象: mindstella.service
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: 常駐サーバーの再起動/疎通確認.py
+  実行: 常駐サーバーの再起動/実行.py
+  確認: 常駐サーバーの再起動/確認.py
+  切り戻し: 常駐サーバーの再起動/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
-  確認方法: '常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が変更を含むプラグインのフォルダを指し、MCP のツールの一覧の説明が、同じフォルダの content/prompts/mcp/mindstella.yaml と一致し、配信元 mindstella-agent-flows から mindstella/startup を取得できる'
+  確認方法: '常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が変更を含むプラグインのフォルダを指し、MCP のツールの一覧の説明が、同じフォルダの content/prompts/mcp/mindstella.yaml と一致し、配信元 mindstella-agent-flows の一覧に 3 件のエージェントフローがあり、配信中のワークスペースの画面の HTML に、書体の CSS の media="print" の指定がある'
+  事前の実行: 対象外
+  確認の範囲: 目的の全て
   状態: skipped
