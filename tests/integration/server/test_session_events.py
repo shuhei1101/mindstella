@@ -1258,3 +1258,123 @@ def test_error_when_block_undecidable(
     assert notified.session()["responding"] is False
     assert read_response(notified.session_file)["last_end"] == STOP
     assert "mindstella.session.stop_check_failed" in notified.server.stderr_text()
+
+
+# 別のモデルの、前に受信したコンテキストの上限
+PREVIOUS_CONTEXT: dict[str, object] = {"model": "claude-opus-5-6", "max_tokens": 1_000_000}
+
+
+@pytest.mark.parametrize(
+    ("received", "expected"),
+    [
+        pytest.param(
+            {"model": "claude-haiku-5-5", "context_window": {"context_window_size": 200_000}},
+            {"model": "claude-haiku-5-5", "max_tokens": 200_000},
+            id="received",
+        ),
+        pytest.param({}, PREVIOUS_CONTEXT, id="not-received"),
+    ],
+)
+def test_normal_when_context_limit_received(
+    session_world: SessionWorld, received: dict[str, object], expected: dict[str, object]
+) -> None:
+    """応答の終了で受信したコンテキストの上限を記録する（正常系）。"""
+    # 準備
+    workspace_id = _prepare(session_world, responding=True)
+    session_file = session_world.session_file(workspace_id)
+    replace_json(response_file(session_file), response_record(SESSION_ID, None, context=PREVIOUS_CONTEXT))
+    # 実行
+    status, body = _send(
+        session_world, {"event": "stop", "claude_session_id": "c-1", **NOTHING_WAITING, **received}
+    )
+    # 検証
+    assert status == 200, body
+    assert read_response(session_file)["context"] == expected
+
+
+# 前の作業を始めた日時
+PREVIOUS_WORK = "2026-12-29T11:10:00+00:00"
+
+# 応答の終わりの出来事
+END_STOP: dict[str, object] = {"event": "stop", **NOTHING_WAITING}
+END_STOP_WAITING: dict[str, object] = {**END_STOP, "background_tasks": [RAW_TASK]}
+END_FAILURE: dict[str, object] = {"event": "stop_failure", "error": "server_error"}
+END_INTERRUPT: dict[str, object] = {"event": "interrupt", "source": "user"}
+
+# 前のバージョンが書き込んだ記録（今の作業とコンテキストの上限のキーが無い）
+PREVIOUS_VERSION_RECORD = {
+    key: value
+    for key, value in response_record(SESSION_ID, STOP).items()
+    if key not in ("current_work", "context")
+}
+
+
+@pytest.mark.parametrize(
+    ("record", "responding", "started_by", "started", "end", "remains"),
+    [
+        pytest.param(response_record(SESSION_ID, STOP), False, {}, "now", END_STOP, False, id="started"),
+        pytest.param(
+            response_record(SESSION_ID, STOP, work_started_at=PREVIOUS_WORK), False, {}, "now", END_STOP_WAITING, True, id="restarted"
+        ),
+        pytest.param(
+            response_record(SESSION_ID, None, work_started_at=PREVIOUS_WORK), True, {}, "previous", END_FAILURE, False, id="responding"
+        ),
+        pytest.param(response_record(SESSION_ID, None), True, {}, "none", END_STOP_WAITING, False, id="responding-unknown"),
+        pytest.param(
+            response_record(SESSION_ID, STOP, tasks=(TASK, {**TASK, "id": "T2"}), work_started_at=PREVIOUS_WORK),
+            False,
+            {"finished_task_id": "T1", "prompt_head": "<task-notification>"},
+            "previous",
+            END_INTERRUPT,
+            True,
+            id="task-finished",
+        ),
+        pytest.param(
+            response_record(SESSION_ID, STOP, tasks=(TASK,)),
+            False,
+            {"finished_task_id": "T1", "prompt_head": "<task-notification>"},
+            "now",
+            END_INTERRUPT,
+            False,
+            id="task-finished-unknown",
+        ),
+        pytest.param(
+            response_record(SESSION_ID, STOP, crons=(CRON,), work_started_at=PREVIOUS_WORK),
+            False,
+            {"prompt_head": "CI の結果を確認する"},
+            "now",
+            END_FAILURE,
+            True,
+            id="cron",
+        ),
+        pytest.param(PREVIOUS_VERSION_RECORD, False, {}, "now", END_STOP, False, id="previous-version"),
+    ],
+)
+def test_normal_when_current_work_recorded(
+    session_world: SessionWorld,
+    record: dict[str, object],
+    started_by: dict[str, object],
+    started: str,
+    end: dict[str, object],
+    *,
+    responding: bool,
+    remains: bool,
+) -> None:
+    """応答の始まり方と終わり方ごとに、今の作業の開始日時を記録する（正常系）。"""
+    # 準備
+    workspace_id = _prepare(session_world, responding=responding)
+    session_file = session_world.session_file(workspace_id)
+    replace_json(response_file(session_file), record)
+    # 実行
+    before = datetime.now(UTC)
+    _send(session_world, {"event": "prompt_submit", "claude_session_id": "c-1", **started_by})
+    after = datetime.now(UTC)
+    working = read_response(session_file)["current_work"]
+    _send(session_world, {**end, "claude_session_id": "c-1"})
+    ended = read_response(session_file)["current_work"]
+    # 検証
+    started_at = None if working is None else as_str(as_dict(working)["started_at"])
+    kinds = {None: "none", PREVIOUS_WORK: "previous"}
+    assert kinds.get(started_at, "now") == started
+    assert started != "now" or before <= datetime.fromisoformat(started_at or "") <= after
+    assert ended == (working if remains else None)

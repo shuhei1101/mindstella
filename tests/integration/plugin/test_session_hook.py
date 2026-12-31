@@ -493,8 +493,8 @@ def test_error_when_event_response_unavailable(recorder: _Recorder) -> None:
 RAW_TASK: dict[str, object] = {"id": "b1", "type": "shell", "status": "running", "description": "", "command": "pytest"}
 RAW_CRON: dict[str, object] = {"id": "k1", "prompt": "確認", "schedule": "*/15 * * * *", "recurring": True, "next_fire_at": 1798544700000}
 
-# 待っている作業と、終了を止めた後の応答かを表すキー
-STOP_KEYS = ("background_tasks", "session_crons", "stop_hook_active")
+# 待っている作業・終了を止めた後の応答か・モデルとコンテキストの上限のキー
+STOP_KEYS = ("background_tasks", "session_crons", "stop_hook_active", "model", "context_window")
 
 
 @pytest.mark.parametrize(
@@ -502,11 +502,21 @@ STOP_KEYS = ("background_tasks", "session_crons", "stop_hook_active")
     [
         pytest.param({"background_tasks": [RAW_TASK], "session_crons": [RAW_CRON], "stop_hook_active": False}, id="waiting"),
         pytest.param({"background_tasks": [], "session_crons": [], "stop_hook_active": True}, id="empty"),
+        pytest.param(
+            {
+                "background_tasks": [],
+                "session_crons": [],
+                "stop_hook_active": False,
+                "model": "claude-haiku-5-5",
+                "context_window": {"context_window_size": 200_000, "used_percentage": 12.5},
+            },
+            id="context",
+        ),
         pytest.param({}, id="missing"),
     ],
 )
 def test_normal_when_stopped(recorder: _Recorder, stop_input: dict[str, object]) -> None:
-    """待っている作業を送信し、block_reason が無ければ応答の終了を止めない（正常系）。"""
+    """待っている作業・モデル・コンテキストの上限を送信し、block_reason が無ければ応答の終了を止めない（正常系）。"""
     # 実行
     completed = _run("stop", recorder.port, extra_input=stop_input)
     # 検証

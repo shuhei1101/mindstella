@@ -352,6 +352,12 @@ SESSION_REPLY: dict[str, object] = {
     "background_tasks": [],
     "session_crons": [],
     "unidentified": False,
+    "activity": "idle",
+    "balancer_account": None,
+    "context": None,
+    "model": None,
+    "current_work": None,
+    "tmux": None,
 }
 
 # 切り替え先のアカウント

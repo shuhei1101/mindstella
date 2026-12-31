@@ -19,12 +19,22 @@ from rule_file_helpers import (
 )
 from workspace_fixtures import RECORD_DIR, STATE_SESSION_PATH, McpServer, workspace_id_of
 
+from .activity_helpers import (
+    IDLE_VIEW,
+    WORKING_VIEW,
+    assistant_row,
+    start_activity_pane,
+    start_activity_server,
+)
 from .applied_claude_md_helpers import CLAUDE_MD_PATH, file_at, link_file, list_files, write_file
 from .http_helpers import http_request
+from .response_helpers import NOTHING_WAITING
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    from session_fixtures import SessionWorld
 
     from .applied_claude_md_helpers import HomeServer
     from .fixture_types import MakeItem, MakeWorkspace, StartServer
@@ -249,6 +259,36 @@ def test_normal_when_session_changed(
     events = stream.collect(CHANGED_WITHIN_SEC)
     # 検証
     assert "session" in [name for name, _data in events], events
+
+
+def test_normal_when_transcript_written_after_stop(
+    session_world: SessionWorld, open_events: Callable[[str], EventStream]
+) -> None:
+    """応答の終了の後に書き込まれた会話の記録を通知する（正常系）。"""
+    # 準備
+    start_activity_server(session_world)
+    pane = start_activity_pane(session_world, view=WORKING_VIEW)
+    pane.claude.send_hook("prompt-submit")
+    pane.claude.append_transcript(assistant_row(100_000))
+    stream = open_events(f"http://127.0.0.1:{session_world.port}/w/{pane.workspace_id}/")
+    stream.collect(CHANGED_WITHIN_SEC)
+    # 実行（応答の途中の行 → 応答の終了 → 最後の応答の行）
+    pane.claude.append_transcript(assistant_row(200_000))
+    responding = stream.collect(QUIET_SEC)
+    pane.claude.show(IDLE_VIEW)
+    pane.claude.send_hook(
+        "stop", **NOTHING_WAITING, model="claude-opus-5-6", context_window={"context_window_size": 1_000_000}
+    )
+    stopped = stream.collect(QUIET_SEC)
+    pane.claude.append_transcript(assistant_row(420_000))
+    written = stream.collect(CHANGED_WITHIN_SEC)
+    body = pane.info()
+    # 検証
+    assert "session" not in [name for name, _data in responding]
+    assert "session" in [name for name, _data in stopped]
+    assert "session" in [name for name, _data in written]
+    assert body["context"] == {"used_tokens": 420_000, "max_tokens": 1_000_000, "used_percentage": 42}
+    assert body["model"] == {"name": "claude-opus-5-6", "effort": "high"}
 
 
 @dataclass(frozen=True)

@@ -400,6 +400,12 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:確認画面
+- path: integration/server/activity_helpers.py
+  name: 応答の状態の結合テストの補助
+  description: 選択待ちの画面を描くセッションの起動・記録の書き換え・応答の行の作成をまとめた補助。応答の状態の結合テストの準備を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
 - path: integration/server/response_helpers.py
   name: 応答の記録の結合テストの補助
   description: 応答の記録（response.json）・起動メッセージの状況（first-message.json）と、待っている作業の値を作る・読み書きする補助。応答の終わりや、待っている作業を使用する結合テストの準備を変更する際に参照する。
@@ -1002,6 +1008,16 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+- path: integration/storybook_react/test_session_info_stories.py
+  name: セッションの情報の部品の結合テスト
+  description: セッションの情報の部品設計の状態を、Storybook のストーリーで確認する結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - tool:storybook
+  related:
+  - to: CMP-1149-1
+    type: see_also
 - path: integration/storybook_react/test_session_status_banner_stories.py
   name: 部品設計『MindStellaのセッションの状態のバー.tsx』の状態の結合テスト
   description: 部品設計『MindStellaのセッションの状態のバー.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2625,6 +2641,16 @@ files:
   related:
   - to: SCR-489-9
     type: see_also
+- path: integration/preview/test_spa_session_info.py
+  name: セッションの情報の画面の結合テスト
+  description: トップバーの状態のアイコンと、セッションの情報の値の取得元・開閉・コピーを、配信した画面で確認する結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - tool:playwright
+  related:
+  - to: SCR-1149-1
+    type: see_also
 - path: integration/preview/test_spa_search_screen.py
   name: 画面設計『全体の検索.tsx』の結合テスト
   description: 画面設計『全体の検索.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2824,6 +2850,25 @@ files:
   - topic:結合テスト
   related:
   - to: IF-604-1
+    type: see_also
+- path: integration/server/test_preview_session_usage.py
+  name: 使用中のアカウントの利用枠の結合テスト
+  description: GET /w/{workspace}/api/session/usage が返却する利用枠と、claude-balancer から取得できない場合の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:利用枠
+  related:
+  - to: IF-1149-2
+    type: see_also
+- path: integration/server/test_activity_watch.py
+  name: 応答の状態の見回りの結合テスト
+  description: 選択待ちと、始まりのフックが届かない応答を、ペインの表示から検知する見回りの結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-1149-3
     type: see_also
 - path: integration/server/test_usage_watch.py
   name: 利用枠の見回りの結合テスト

@@ -42,13 +42,17 @@ def response_record(
     *,
     tasks: tuple[dict[str, object], ...] = (),
     crons: tuple[dict[str, object], ...] = (),
+    work_started_at: str | None = None,
+    context: dict[str, object] | None = None,
 ) -> dict[str, object]:
-    """応答の記録を作る。"""
+    """応答の記録を作る。work_started_at は、今の作業を始めた日時。"""
     return {
         "session": session_id,
         "last_end": last_end,
         "background_tasks": list(tasks),
         "session_crons": list(crons),
+        "current_work": None if work_started_at is None else {"started_at": work_started_at},
+        "context": context,
     }
 
 
