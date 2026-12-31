@@ -45,7 +45,9 @@ docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: 許可の一覧の用語を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T20:31:26.718189+00:00'
   - page: plugins/mindstella/content/prompts/dialog-rescue.yaml
     new: false
     change: 許可の一覧に該当する操作を、dangerous の基準より優先する手順と、該当した項目の返却を追加
