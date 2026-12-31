@@ -34,7 +34,7 @@ scenarios:
     expected:
       - 登録済みのマーケットプレイスの一覧に `mindstella` がある
       - インストール済みのプラグインの一覧に `mindstella@mindstella` が有効である
-      - インストールしたプラグインのフォルダに `schemas/`・`migrations/`・`preview/`・`src/mindstella/`・`content/agent-flows/` がある
+      - インストールしたプラグインのフォルダに `schemas/`・`migrations/`・`preview/`・`entrypoints/`・`src/mindstella/`・`content/agent-flows/` がある
       - インストールしたプラグインのフォルダに `dev/`・`docs/`・`tests/`・`.storybook/`・`package.json`・`skills/` が無い
       - インストールしたプラグインの `hooks/hooks.json` に登録した全ての出来事が、プラグインの hooks として有効である
     test: test_normal

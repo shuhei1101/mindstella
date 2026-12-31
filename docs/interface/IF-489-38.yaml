@@ -5,7 +5,7 @@ entry:
   value: |-
     Claude Code の `SessionStart` のフック。新しい会話・再開・`/clear`・圧縮のたびに動く。
     プラグインの `hooks/hooks.json` から、次のコマンドを呼ぶ。
-    `python3 {プラグインのフォルダ}/skills/mindmap/scripts/ensure_server.py --hook`
+    `python3 {プラグインのフォルダ}/entrypoints/ensure_server.py --hook`
     起動スクリプトは `--hook` を付けずに呼ぶ
 flows:
   - name: 正常系
@@ -722,6 +722,50 @@ flows:
       - 起動中に `--hook` を呼ぶと、標準出力に、フォルダを指定して起動していることと `mindstella server restart` がある
       - 指定しない `--restart` の後、`plugin_root` がこのスクリプトのプラグインのフォルダで、ユニットに `PluginDir` が無い
     test: test_normal_when_plugin_dir_given
+  - name: 正常系（フォルダ構成の異なる前のバージョンから更新して切り戻す）
+    summary: 前のバージョンの起点を持つユニットとフォルダを判別し、更新と切り戻しができる
+    setup:
+      - name: systemctl
+        description: 正常系（再起動する）と同じ
+      - name: プラグインのフォルダ
+        description: このスクリプトのフォルダと、別の名前の前のバージョンのフォルダ
+        notes: 前のバージョンのフォルダは、起点を `skills/mindmap/scripts/server.py` に持つ
+      - name: 既存のユニット
+        description: 前のバージョンのフォルダの起点を `ExecStart` に持ち、常駐サーバーがそのフォルダで動いている
+        notes: '`Environment=` に `MINDSTELLA_ALLOWED_HOSTS` を持つ'
+      - name: 呼び出し
+        description: '`--restart` には `--unit-watch 0` を付け、同じ `MINDSTELLA_ALLOWED_HOSTS` を環境に指定する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CMD as 起動のコマンド
+        participant IF as ensure_server.py
+        participant SV as 常駐サーバー
+
+        CMD->>IF: --check
+        IF-->>CMD: 動いているフォルダとインストールしたフォルダが違う、終了コード 1
+        CMD->>IF: --restart
+        IF->>SV: このスクリプトのフォルダの entrypoints/server.py で再起動する
+        CMD->>IF: --restart --plugin-dir {前のバージョンのフォルダ}
+        IF->>SV: 前のバージョンのフォルダの skills/mindmap/scripts/server.py で再起動する
+        CMD->>SV: 停止する
+        CMD->>IF: --hook
+        IF->>SV: 記録した前のバージョンのフォルダの起点で起動する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`--check` の標準出力に、2 つのフォルダの名前と `mindstella server restart` がある'
+      - |-
+        `--restart` の後、`GET /_admin/status` の `plugin_root` がこのスクリプトのプラグインのフォルダである。
+        ユニットの `ExecStart` が、`entrypoints/server.py` で終わる
+      - |-
+        `--plugin-dir` の指定の後と `--hook` の後、`plugin_root` が前のバージョンのフォルダである。
+        ユニットの `ExecStart` が、そのフォルダの `skills/mindmap/scripts/server.py` で終わる
+      - どの再起動の後も、ユニットの `MINDSTELLA_ALLOWED_HOSTS` の値が同じである
+    test: test_normal_when_previous_layout
   - name: 正常系（指定したフォルダが無くなっている）
     summary: 記録したフォルダが無ければ、このスクリプトのプラグインのフォルダで起動する
     setup:
@@ -1035,7 +1079,7 @@ request:
     location: argument
     description: '`--restart` で起動するプラグインのフォルダ。指定したフォルダは、指定せずに `--restart` を呼ぶまで維持する（制約「フォルダの指定」）'
     constraints: |-
-      `--restart` と一緒にだけ指定できる（引数の誤りで終了コード 2）。`version.ini` と `skills/mindmap/scripts/server.py` を持つフォルダ。
+      `--restart` と一緒にだけ指定できる（引数の誤りで終了コード 2）。`version.ini` と常駐サーバーの起点（制約「常駐サーバーの起点」）を持つフォルダ。
       相対パスは今の作業フォルダを基準に絶対パスにする
     example: ~/.claude/plugins/cache/mindstella/mindstella/1c6cb63e6118
   - name: --lock-timeout
@@ -1112,7 +1156,7 @@ exceptions:
       再起動の途中であることと、`--hook` では `/mcp` で mindstella に再接続する案内、無ければ終わってから実行し直す案内を出す
   - name: PluginFolderInvalidError
     condition: |-
-      `--plugin-dir` のフォルダが無いか、`version.ini` か `skills/mindmap/scripts/server.py` を持たない。
+      `--plugin-dir` のフォルダが無いか、`version.ini` か常駐サーバーの起点（制約「常駐サーバーの起点」）を持たない。
       終了コード 1。指定したフォルダの絶対パスと、無いファイルを示す。ロックを取る前に判定し、常駐サーバーを止めず、ユニットも書かない
   - name: ServerFileError
     condition: |-
@@ -1173,8 +1217,20 @@ constraints:
     constraint: プラグインの `hooks/hooks.json` の `SessionStart`（`matcher` なし）。既存の `reset_unread.py` の呼び出しと並べて置く
   - item: 起動するコマンド
     constraint: |-
-      `python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/ensure_server.py" --hook`。
+      `python3 "${CLAUDE_PLUGIN_ROOT}/entrypoints/ensure_server.py" --hook`。
       システムの `python3` で動き、標準ライブラリだけを使う（仮想環境が無くても依存の不足を案内できる）
+  - item: 常駐サーバーの起点
+    constraint: |-
+      プラグインのフォルダからの次のパスを、上から順に探し、最初にあるものを使用する。
+      - `entrypoints/server.py`
+      - `skills/mindmap/scripts/server.py`: 前のバージョンのフォルダ構成
+
+      次の判定と処理は、どちらの起点も受け付ける。
+      - `--plugin-dir` のフォルダと、ユニットに記録したフォルダがプラグインかの判定
+      - ユニットの `ExecStart` が起動するプラグインのフォルダの判別
+      - ユニットの `ExecStart` の作成
+
+      どちらの起点も無い場合に無いファイルとして示すのは、`entrypoints/server.py`
   - item: 待ち受けているかの判定
     constraint: |-
       `http://127.0.0.1:{MINDSTELLA_PORT}/_admin/status` へ GET を送信する。
@@ -1203,7 +1259,7 @@ constraints:
       起動を待った後にユニットを再確認する（制約「ユニットの再確認と修復」）。
       ユニットは次の設定を持つ。
       - `Type=exec`
-      - `ExecStart={python_path} {起動するプラグインのフォルダ}/skills/mindmap/scripts/server.py`
+      - `ExecStart={python_path} {起動するプラグインのフォルダ}/{常駐サーバーの起点}`
       - `StandardOutput=truncate:{~/.mindmap/server-start.log}`・`StandardError=inherit`
       - `Restart=on-failure`・`RestartSec=5`・`TimeoutStopSec={停止の上限}`
       - `StartLimitIntervalSec=60`・`StartLimitBurst=3`
@@ -1396,3 +1452,19 @@ callers:
   - IF-489-56#
 test_file: tests/integration/server/test_ensure_server.py
 visibility: internal
+tags:
+  - name: topic:常駐サーバー
+    main: true
+  - name: topic:起動
+  - name: topic:フック
+  - name: topic:ユニット
+  - name: topic:プラグイン
+  - name: topic:バージョン
+  - name: topic:ロック
+  - name: topic:タイムアウト
+  - name: topic:ログ
+  - name: topic:cli
+  - name: tool:systemd
+  - name: action:起動
+  - name: action:再起動
+  - name: action:確認

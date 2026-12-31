@@ -3,7 +3,7 @@ title: エージェントフローの参照
 entry:
   kind: operation
   value: |-
-    `plugins/mindstella/agent-flows/` のエージェントフローの YAML。project-index の配信元 `mindstella-agent-flows`。
+    `plugins/mindstella/content/agent-flows/` のエージェントフローの YAML。project-index の配信元 `mindstella-agent-flows`。
     MindStella のセッションと通常のセッションが、`search_docs` で ID を指して参照する
 lead: プラグインに同梱する記録のエージェントフロー（起動と再開・コメントの取り込み・記録の使い分け）のファイルの構造と、project-index の配信元として配り、どのセッションからも ID で参照できるようにする取り決め。
 idempotent: true
@@ -59,12 +59,12 @@ exceptions:
 constraints:
   - item: 配置場所
     constraint: |-
-      プラグインの `agent-flows/` に 1 エージェントフロー 1 ファイルで置き、配信元の設定（`project-index.yaml`）とスキーマを同じフォルダに持つ。
+      プラグインの `content/agent-flows/` に 1 エージェントフロー 1 ファイルで置き、配信元の設定（`project-index.yaml`）とスキーマを同じフォルダに持つ。
       ファイル名は、ID の `mindstella/` の後ろに `.yaml` を付けたものにする
   - item: 配信元の登録
     constraint: |-
       『ワークスペースの作成』が、配信元 `mindstella-agent-flows` の行が無ければ project-index の `POST /settings/sources` で追加する。
-      `config` は常駐サーバーが動くプラグインの `agent-flows/project-index.yaml`、`scope.read` は許可するフォルダとその下の全てのフォルダ、`outside_read` は真。
+      `config` は常駐サーバーが動くプラグインの `content/agent-flows/project-index.yaml`、`scope.read` は許可するフォルダとその下の全てのフォルダ、`outside_read` は真。
       `scope.write` は持たない。
       プラグインを上げてパスが変わったときは、『常駐サーバーの起動時の照合』が行の `config` を書き換える
   - item: 読み込み方法
@@ -143,7 +143,7 @@ flows:
       sequenceDiagram
         participant クライアント
         participant PI as project-index（search_docs）
-        participant IF as agent-flows/
+        participant IF as content/agent-flows/
 
         クライアント->>PI: search_docs source=mindstella-agent-flows id=mindstella/startup view=full
         PI-->>IF: エージェントフローを読む
@@ -162,14 +162,14 @@ flows:
       - name: Mock
         description: なし（MindStella の MCP と project-index の MCP を立て、ツールの一覧を取る）
       - name: エージェントフロー
-        description: プラグインの `agent-flows/` の全てのエージェントフロー
+        description: プラグインの `content/agent-flows/` の全てのエージェントフロー
     flow: |-
       <!-- map -->
 
       ```mermaid
       sequenceDiagram
         participant クライアント
-        participant IF as agent-flows/
+        participant IF as content/agent-flows/
         participant MCP as MindStella の MCP・project-index の MCP
 
         クライアント-->>IF: 全ての工程の calls を読む
@@ -203,3 +203,11 @@ refs:
     when: 『書き換えのまとまり』の入出力とフローを確認する場合
 test_file: tests/integration/plugin/test_agent_flows.py
 visibility: internal
+tags:
+  - name: topic:エージェントフロー
+    main: true
+  - name: topic:配信元
+  - name: topic:プラグイン
+  - name: topic:スキーマ
+  - name: tool:project-index
+  - name: action:参照

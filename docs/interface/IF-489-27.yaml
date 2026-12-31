@@ -2,7 +2,7 @@ id: IF-489-27
 title: "依存の確認"
 entry:
   kind: operation
-  value: '`python3 {プラグインのフォルダ}/skills/mindmap/scripts/check_env.py`（起動スクリプトがシステムの Python で起動する。引数・標準出力・終了コード）'
+  value: '`python3 {プラグインのフォルダ}/entrypoints/check_env.py`（起動スクリプトがシステムの Python で起動する。引数・標準出力・終了コード）'
 flows:
   - name: 正常系
     summary: 仮想環境に依存がそろっていて、起動する Python を返す
@@ -261,3 +261,11 @@ callers:
   - IF-489-56#
 test_file: tests/integration/server/test_check_env.py
 visibility: internal
+tags:
+  - name: topic:依存
+    main: true
+  - name: topic:環境
+  - name: topic:起動
+  - name: topic:cli
+  - name: tool:python
+  - name: action:確認

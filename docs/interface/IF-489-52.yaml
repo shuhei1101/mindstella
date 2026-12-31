@@ -732,7 +732,7 @@ flows:
       - 例外にならない
       - '`relation` が `same`、`steps` が空、`backup` が `null`'
       - '`source_files` が `.mindstella/schemas/docs.schema.json` の 1 件'
-      - '`.mindstella/schemas/docs.schema.json` の中身がプラグインの `skills/mindmap/schemas/docs.schema.json` と同じ'
+      - '`.mindstella/schemas/docs.schema.json` の中身がプラグインの `schemas/docs.schema.json` と同じ'
       - '`.mindstella/schemas/legacy.schema.json` が呼ぶ前と同じ中身で残っている'
       - '`.mindstella/schemas/` のほかのファイルと、記録の YAML・本文・バージョンのファイルの中身と更新日時が呼ぶ前と同じ'
     test: test_normal_when_schema_copy_stale
@@ -1751,7 +1751,7 @@ constraints:
     constraint: '`v` を落とした 3 つの整数を左から比べる。バージョンを記録する前の形式（バージョンのファイルが無い）はどのバージョンよりも古い'
   - item: 適用する手順
     constraint: |-
-      `plugins/mindstella/skills/mindmap/migrations/` のバージョンのフォルダのうち、`from_version` より後で `to_version` 以下のものを当てる。
+      `plugins/mindstella/migrations/` のバージョンのフォルダのうち、`from_version` より後で `to_version` 以下のものを当てる。
       バージョンの順に、各 `steps.yaml` の並びの順に当てる。
       `from_version` を省いたとき（ワークスペースのバージョンで埋めるとき）は、ワークスペースのバージョンのフォルダの手順も先に当てる。
       対象は、バージョンのファイルの「当て終えた手順の数」より後ろのもの。
@@ -1775,7 +1775,7 @@ constraints:
       - `rename_key`（`file`・`each_item`・`from`・`to`）
       - `set_default`（`file`・`each_item`・`key`・`value` か `ask`）
       - `map_values`（`file`・`each_item`・`key`・`map`）
-      - `call`（`script`）: `scripts/{script}.py` の `migrate(root)` を呼ぶ
+      - `call`（`script`）: `scripts/{script}.py` の `migrate(root)` を呼ぶ（制約「変換のスクリプトの import」）
 
       資料を mdmark の今の書き方へ移す手順は、`call` の `mdmark_documents`。
       ワークスペースの `.mindstella/` に、一時の mdmark の設定を置く。
@@ -1787,6 +1787,15 @@ constraints:
       `{タグ}` は設定の `mdmark.version`。無いか latest のときは v0.13.0。
       終了コード 0 なら、一時の設定に追記された `map` を `config.yaml` の `mdmark.map` へ移し、一時の設定と mdmark のコピー（`.mdmark/`）を削除し、標準出力の移行の報告を手順の結果に入れる。
       0 以外なら標準出力と標準エラーを理由にして手順の失敗にする。パスはワークスペースからの相対、`each_item: true` は `items[]` の各項目に当てる
+  - item: 変換のスクリプトの import
+    constraint: |-
+      変換のスクリプトは、次のモジュールをモジュール名のみで import できる。適用済みのスクリプトは書き換えられないため、名前と公開する関数・定数を維持する。
+      - `store`
+      - `kinds`
+      - `tag_text`
+      - `workspace_id`
+
+      import できるのは、変換のスクリプトを読み込んで実行する間のみ。常駐サーバーのモジュールは、この名前で import しない
   - item: コピー
     constraint: |-
       次の条件を両方満たすときだけ、ワークスペースのパスだけをコミットする。
@@ -2035,7 +2044,7 @@ constraints:
       - 手順を当ててバージョンのファイルを書いた後
       - バージョンが同じで手順を当てないとき
 
-      配信の設定が指す `.mindstella/schemas/` の複製を、プラグインの `skills/mindmap/schemas/` の同じ名前のファイルと比べる。
+      配信の設定が指す `.mindstella/schemas/` の複製を、プラグインの `schemas/` の同じ名前のファイルと比べる。
       対象は `common.schema.json` と種類ごとのスキーマ。
       無いか中身が違うファイルだけを書き直し、`source_files` に返す。
       複製の側にだけあるファイルは削除しない（配信の設定が指さないので検査に使われない）。コピーは取らない。書けなければ WriteFailedError。
@@ -2060,3 +2069,13 @@ refs:
     when: 『ワークスペースの作成』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_migrate.py
 visibility: internal
+tags:
+  - name: topic:移行
+    main: true
+  - name: topic:ワークスペース
+  - name: topic:バージョン
+  - name: topic:スキーマ
+  - name: topic:スクリプト
+  - name: topic:手順
+  - name: topic:バックアップ
+  - name: tool:mdmark

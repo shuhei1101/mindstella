@@ -339,7 +339,7 @@ response:
   - name: 本文
     type: text/html / text/javascript / text/css / image/svg+xml
     description: 'プレビューの画面の `index.html` か、`assets/` の下のファイルの中身'
-    constraints: '`plugins/mindstella/skills/mindmap/preview/spa/` の `index.html`（`/` のとき）か、`assets/` の下のファイルの中身'
+    constraints: '`plugins/mindstella/preview/spa/` の `index.html`（`/` のとき）か、`assets/` の下のファイルの中身'
   - name: Content-Type
     type: str
     description: 拡張子から決める
@@ -521,3 +521,10 @@ refs:
     when: 『npm registry』のエンドポイントと制約を確認する場合
 test_file: tests/integration/server/test_preview_serve.py
 visibility: internal
+tags:
+  - name: topic:プレビュー
+    main: true
+  - name: topic:配信
+  - name: topic:http
+  - name: topic:常駐サーバー
+  - name: topic:spa

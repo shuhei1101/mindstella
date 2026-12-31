@@ -224,7 +224,7 @@ constraints:
     constraint: |-
       記録が無いフォルダに、次のものを書く。
       - `.mindstella/project-index.yaml`: project-index の配信元の設定。書式は project-index のガイド『設定』
-      - `.mindstella/schemas/`: プラグインの `skills/mindmap/schemas/` の複製
+      - `.mindstella/schemas/`: プラグインの `schemas/` の複製
 
       複製するのは、種類ごとの 7 つのスキーマと `common.schema.json`。
       設定は次の値を持つ。
@@ -395,7 +395,7 @@ flows:
       - '`url` を開くと、そのワークスペースの画面が返る'
       - |-
         project-index に、配信元 `mindstella-agent-flows` の行を、ワークスペースの行の後に追加する。
-        行の `config` はプラグインの `agent-flows/project-index.yaml`、`scope.read` は許可するフォルダとその下で、`scope.write` は持たない。
+        行の `config` はプラグインの `content/agent-flows/project-index.yaml`、`scope.read` は許可するフォルダとその下で、`scope.write` は持たない。
       - project-index の Mock が受けた行の追加の本文の `expectedVersion` が、`GET /settings/sources` が返した `version` である
       - 直下に `CLAUDE.md` と `CLAUDE.local.md` が無い
     test: test_normal
@@ -1210,3 +1210,12 @@ callers:
   - SC-489-41#
 test_file: tests/integration/server/test_create_workspace.py
 visibility: internal
+tags:
+  - name: topic:ワークスペース
+    main: true
+  - name: topic:api
+  - name: topic:配信元
+  - name: topic:スキーマ
+  - name: topic:設定
+  - name: tool:project-index
+  - name: action:作成

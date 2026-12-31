@@ -5,7 +5,7 @@ items:
   - page: IF-489-68.yaml
     summary: "Claude Code がインストールして読み込む plugin.json とフォルダの構造"
   - page: IF-565-1.yaml
-    summary: "agent-flows/: MindStella のセッションが project-index で引く起動・コメントの取り込み・記録のエージェントフロー"
+    summary: "content/agent-flows/: MindStella のセッションが project-index で引く起動・コメントの取り込み・記録のエージェントフロー"
   - page: IF-489-67.yaml
     summary: "mindstella register: 起動スクリプトの alias と環境変数を、シェルの設定に登録・解除する"
   - page: IF-489-70.yaml

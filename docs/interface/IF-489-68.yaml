@@ -4,7 +4,7 @@ entry:
   kind: operation
   value: |-
     `plugins/mindstella/` の次のもの。Claude Code の `claude plugin install` が取り込むプラグインの中身。
-    `.claude-plugin/plugin.json`・`.mcp.json`・`hooks/`・`skills/mindmap/`・`config/`・`agent-flows/`・`bin/`・`LICENSE`
+    `.claude-plugin/plugin.json`・`.mcp.json`・`hooks/`・`entrypoints/`・`src/mindstella/`・`schemas/`・`migrations/`・`preview/`・`config/`・`content/`・`bin/`・`README.md`・`LICENSE`
 flows:
   - name: 正常系
     summary: プラグイン mindstella が、スキルを持たず、エージェントフローのフォルダと常駐サーバーへの接続の設定とフックを持って読み込まれる
@@ -22,7 +22,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
-        participant IF as plugins/mindstella/ の .claude-plugin/plugin.json・.mcp.json・hooks/・skills/mindmap/・config/・agent-flows/・LICENSE
+        participant IF as plugins/mindstella/ のマニフェスト・フォルダ・LICENSE
 
         C-->>IF: マニフェストとフォルダを取り込む
         C->>C: プラグイン mindstella を有効にする
@@ -33,9 +33,10 @@ flows:
       - '`claude plugin list` で `mindstella@mindstella` が有効である'
       - |-
         取り込まれたプラグインのフォルダが次の構成である。
-        - `skills/setup/`・`skills/session/`・`skills/upgrade/` が無い
-        - `skills/mindmap/` が `schemas/`・`scripts/` を持ち、`references/`・`playbooks/` を持たない
-        - `agent-flows/` に、`mindstella/startup`・`mindstella/on-comment`・`mindstella/record` の 3 件のエージェントフローがある
+        - `skills/` が無い
+        - `entrypoints/`・`src/mindstella/`・`schemas/`・`migrations/`・`preview/` がある
+        - `hooks/hooks.json` と `bin/mindstella` が起動するスクリプトが、全て `entrypoints/` にある
+        - `content/agent-flows/` に、`mindstella/startup`・`mindstella/on-comment`・`mindstella/record` の 3 件のエージェントフローがある
       - 取り込まれたプラグインのフォルダに `config/defaults.yaml` がある
       - 取り込まれたプラグインのフォルダに、実行の権限を持つ `bin/mindstella` がある
       - 取り込まれたプラグインのフォルダの直下に `LICENSE` があり、本文がリポジトリの直下の `LICENSE` と一致する
@@ -87,21 +88,49 @@ request:
     type: '"https://github.com/shuhei1101/mindstella"'
     required: true
     description: プラグインのソースコードのリポジトリ
-  - name: skills/mindmap/
+  - name: entrypoints/
     type: フォルダ
     required: true
-    description: 常駐サーバー・フックが読む置き場所
-    constraints: |-
-      `schemas/`・`scripts/`・`preview/`・`migrations/`・`README.md` を持ち、SKILL.md と `references/`・`playbooks/` は持たない
-      SKILL.md を持たないのでスキルとしては読み込まれない（PoC #22 で確かめた）。フォルダの名前は #518 では変えない
+    description: フック・起動スクリプト・systemd のユニットが、ファイルのパスで起動するスクリプト
+    constraints: 処理は持たず、`src/mindstella/` のモジュールを呼ぶのみにする。ファイル名は、インストール済みのユニットが参照するため変えない
+  - name: src/mindstella/
+    type: フォルダ
+    required: true
+    description: 常駐サーバー・フック・起動の処理の Python のパッケージ
+    constraints: 構成は、フォルダ構成の設計書に従う
+  - name: schemas/
+    type: フォルダ
+    required: true
+    description: 記録・設定・移し替えの手順のスキーマ
+  - name: migrations/
+    type: フォルダ
+    required: true
+    description: ワークスペースをバージョンごとに移し替える手順
+    constraints: 構造はインターフェース定義『記録の形式の移行』
+  - name: preview/
+    type: フォルダ
+    required: true
+    description: 常駐サーバーが配るプレビューのビルドの出力と、描画のライブラリの一覧・ライセンスの本文
   - name: config/defaults.yaml
     type: ファイル
     required: true
     description: '設定の固定の既定値。キーは設定『サーバー』'
-  - name: agent-flows/
+  - name: content/prompts/
+    type: フォルダ
+    required: true
+    description: セッションと救助エージェントに注入するプロンプト
+  - name: content/kinds.json
+    type: ファイル
+    required: true
+    description: 記録の種類の定義。常駐サーバーとプレビューのビルドが参照する
+  - name: content/agent-flows/
     type: フォルダ
     required: true
     description: 記録のエージェントフローと、project-index の配信元の設定・スキーマ。構造はインターフェース定義『エージェントフローの参照』
+  - name: README.md
+    type: ファイル
+    required: true
+    description: プラグインの案内
   - name: LICENSE
     type: ファイル
     required: true
@@ -135,7 +164,7 @@ constraints:
       - `SessionStart`・`SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`・`Interrupt`: 『MindStella のセッションのフック』
 
       スキル・コマンド・エージェントは持たない（#518）。
-      MCP サーバーの実体（`skills/mindmap/scripts/server.py`）は同梱する。
+      MCP サーバーの実体（`entrypoints/server.py`）は同梱する。
       `.mcp.json` は、起動せずに `url` でつなぐだけにする。
       常駐サーバーの起動は、『常駐サーバーの起動の確認』と起動のコマンドが担う
   - item: バージョン
@@ -174,3 +203,13 @@ refs:
     type: references
     when: 『エージェントフローの参照』の入出力とフローを確認する場合
 visibility: internal
+tags:
+  - name: topic:プラグイン
+    main: true
+  - name: topic:構成
+  - name: topic:フォルダ
+  - name: topic:フック
+  - name: topic:マニフェスト
+  - name: topic:ライセンス
+  - name: tool:claude-code
+  - name: action:インストール

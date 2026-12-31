@@ -95,7 +95,7 @@ constraints:
   constraint: |-
     プラグインの `hooks/hooks.json` の次の出来事（`matcher` なし）に、コマンドを置く。
     `SessionStart`・`SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`・`Interrupt`。
-    コマンドは `python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py" {出来事}`。
+    コマンドは `python3 "${CLAUDE_PLUGIN_ROOT}/entrypoints/session_hook.py" {出来事}`。
     `timeout` は、`SessionEnd` を除いて 600 秒にする
 - item: 動く Python
   constraint: システムの `python3` の標準ライブラリのみ（『常駐サーバーの起動の確認』と同じ）。制約「セッションプロンプトと文書の読み込み」の子プロセスは、スキル専用の仮想環境の Python で動かす
@@ -781,3 +781,9 @@ callers:
 - IF-531-2#
 test_file: tests/integration/plugin/test_session_hook.py
 visibility: internal
+tags:
+  - name: topic:フック
+    main: true
+  - name: topic:セッション
+  - name: topic:プロンプト
+  - name: tool:claude-code
