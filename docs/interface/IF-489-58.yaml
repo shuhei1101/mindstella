@@ -254,6 +254,74 @@ flows:
     expected:
       - 空の本文は 400、上限を超える本文は 413 で、偽のサーバーが依頼を受けていない
     test: test_error_when_audio_empty_or_too_large
+  - name: 正常系（依頼の応答に時間がかかる）
+    summary: '接続した後の応答が接続の上限より遅くても、打ち切らずに待つ'
+    setup:
+      - name: Mock
+        description: '文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで起動する'
+      - name: Mockの補足
+        description: '常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて起動する'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` は、受けてから 3 秒後に 202 と `job_id` を返却する'
+        notes: '3 秒は、接続の上限（2 秒）より長い値'
+      - name: make_workspace
+        description: '作成を済ませたワークスペース'
+      - name: 音声
+        description: 'テストの中で書き出した短い webm/opus'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/transcriptions
+        participant TR as 文字起こしのサービス（偽のサーバー）
+
+        クライアント->>IF: POST 音声
+        IF->>TR: 依頼する
+        TR-->>IF: 3 秒後に受け付ける
+        TR-->>IF: 起こした文字
+        IF-->>クライアント: 200、JSON（text）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ステータスが 200 で、`text` が「案 A にする」'
+      - '偽のサーバーが受けた依頼が 1 件である'
+    test: test_normal_when_service_slow
+  - name: 異常系（接続が拒否も受理もされない・503）
+    summary: '接続の上限で打ち切り、使用できない理由を返却する'
+    setup:
+      - name: Mock
+        description: '接続の待ち行列を埋めて、接続を拒否も受理もしないポートを用意する'
+        notes: '待ち受けの無いポートへの接続が拒否されない端末（WSL2 の `networkingMode=mirrored`）に該当する'
+      - name: Mockの補足
+        description: '常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` にそのポートの URL を入れて起動する'
+      - name: make_workspace
+        description: '作成を済ませたワークスペース'
+      - name: 音声
+        description: 'テストの中で書き出した短い webm/opus'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/transcriptions
+        participant TR as 文字起こしのサービス（接続を受理しない）
+
+        クライアント->>IF: POST 音声
+        IF->>TR: 接続する
+        IF->>IF: 接続の上限で打ち切る
+        IF-->>クライアント: 503（reason=stopped）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ステータスが 503 で、`reason` が `stopped`'
+      - '要求から応答までが 2 秒以上 10 秒未満である'
+      - '標準エラーの記録に、上限の秒数と `local_service.connect.timeout_sec` がある'
+    test: test_error_when_service_unreachable
 lead: コメント・返信の入力とレビュー中の書き込みの修正の入力で録音した音声を受け、文字起こしのサービスへ渡して終わるまで待ち、起こした文字を返す。ワークスペースは書き換えない（起こした文字の扱いは、録音を終えるときに押したボタンで画面が決める）。
 idempotent: false
 side_effects: 文字起こしのサービスに文字起こしのジョブを 1 件積む。ワークスペースのファイルは書き換えない。受けた音声はメモリにだけ持ち、ファイルにもログにも書かない
@@ -360,6 +428,13 @@ constraints:
   - item: 待ち受け
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
+  - item: 接続の待ち
+    constraint: |-
+      サービスへの接続の待ちは、応答の待ちと分けて、端末内のサービスへの接続の上限で打ち切る。
+      依頼の接続が打ち切られた場合は 503（`stopped`）。
+      結果を待つ間の接続が打ち切られた場合は、応答の打ち切りと同じく待ちを続け、終わるまでの待ちに数える。
+      依頼を打ち切った場合の記録に、超えた上限の秒数と設定のキーを含める
+    decided_by: NFR-489-1#requirements[端末内のサービスへの接続の上限]
 refs:
   - to: API-489-2
     type: references

@@ -136,6 +136,73 @@ flows:
       - ステータスが 200 で、`available` が `false`、`reason` が `unsupported`、`presets` が空
       - '`detail` が「文字起こしのサービスが音声の受け付けに対応していないため、音声で入力できません。」'
     test: test_normal_when_service_unsupported
+  - name: 正常系（サービスへの接続が拒否も受理もされない）
+    summary: '接続の上限で打ち切り、使用できない理由を 200 で返却する'
+    setup:
+      - name: Mock
+        description: '接続の待ち行列を埋めて、接続を拒否も受理もしないポートを用意する'
+        notes: '待ち受けの無いポートへの接続が拒否されない端末（WSL2 の `networkingMode=mirrored`）に該当する'
+      - name: Mockの補足
+        description: '常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` にそのポートの URL を入れて起動する'
+      - name: make_workspace
+        description: '作成を済ませたワークスペース'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/transcription
+        participant TR as 文字起こしのサービス（接続を受理しない）
+
+        クライアント->>IF: GET
+        IF->>TR: 接続する
+        IF->>IF: 接続の上限で打ち切る
+        IF-->>クライアント: 200、available=false・reason=stopped・presets=[]
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ステータスが 200 で、`available` が `false`、`reason` が `stopped`、`presets` が空'
+      - '要求から応答までが 2 秒以上 10 秒未満で、文字起こしのサービスの応答の上限（90 秒）まで待たない'
+      - '標準エラーの記録に、上限の秒数と `local_service.connect.timeout_sec` がある'
+    test: test_normal_when_service_unreachable
+  - name: 正常系（可否の確認が重なる）
+    summary: 'スレッドの上限と同じ数の確認が接続を待つ間も、常駐サーバーのほかの処理が応答する'
+    setup:
+      - name: Mock
+        description: '接続の待ち行列を埋めて、接続を拒否も受理もしないポートを用意する'
+        notes: '待ち受けの無いポートへの接続が拒否されない端末（WSL2 の `networkingMode=mirrored`）に該当する'
+      - name: Mockの補足
+        description: '常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` にそのポートの URL を入れて起動する'
+      - name: make_workspace
+        description: '検討事項 D-1 を持つワークスペース'
+      - name: 重なる確認
+        description: '可否の確認の要求 40 件を同時に送信する'
+        notes: '40 は、要求を処理するスレッドの上限の既定値'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C1 as クライアント（確認 40 件）
+        participant C2 as クライアント（ほかの処理）
+        participant IF as 常駐サーバー
+
+        C1->>IF: GET /w/{workspace}/api/transcription（40 件）
+        C2->>IF: MCP の pending
+        IF-->>C2: まだまとめていない変更
+        C2->>IF: レビュー中のコメントの追加
+        IF-->>C2: 追加した結果
+        C2->>IF: MCP の server_stop
+        IF-->>C2: 停止を受け付けた結果
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`pending`・レビュー中のコメントの追加・`server_stop` が、どれも要求から 10 秒未満で成功する'
+      - '`server_stop` の後に、常駐サーバーのプロセスが終わる'
+    test: test_normal_when_checks_overlap
 lead: コメント・返信の入力とレビュー中の書き込みの修正の入力のマイクのボタンと設定の画面が開いたときに読む、文字起こしを使えるかと使えない理由、用語集のプリセットの候補、ワークスペースの文字起こしの設定を返す。
 idempotent: true
 side_effects: なし（文字起こしのサービスに用語集のプリセットの一覧を 1 回尋ね、`config.yaml` を読むだけ）
@@ -205,19 +272,29 @@ constraints:
   - item: 使用可否の確認
     constraint: |-
       呼ばれるたびに文字起こしのインターフェースへ用語集のプリセットの一覧を 1 回尋ねて、使えるかを確かめる。
-      届かない（接続を断られた・応答の上限を超えた）ときは `stopped`、音声を受け付けるエンドポイントが無いときは `unsupported`、一覧が返れば `available: true`。結果を持ち越さない。
+      届かない（接続を断られた・接続の上限か応答の上限を超えた）ときは `stopped`、音声を受け付けるエンドポイントが無いときは `unsupported`、一覧が返れば `available: true`。結果を持ち越さない。
       サービスの応答をどれに読み替えるか（voice-paste のエンドポイントとステータス）は、サービスの実装（`voice_paste.py`）と外部 API の設計書が持つ
     decided_by: NFR-489-1#requirements[文字起こしのサービスの応答の上限]
   - item: 画面が待たないこと
     constraint: |-
       画面はこの応答を待たずに入力を描く。応答が返るまでマイクのボタンは押せるまま置き、押したときの『音声の文字起こし』が使えない理由を返したら、結果の行に出す。
       押せないマイクのボタンを押したときも再読み込みし、使えるようになっていれば押せる状態に戻す（録音は利用者がもう一度押して始める）。
-      サービスが止まっているときは接続をすぐ断られるため、普段は画面を開いてすぐ返る
+      サービスが止まっている場合は、接続を断られるか、接続の上限で打ち切られるため、長くても接続の上限の時間で返却する
   - item: 送信元の確認
     constraint: '`Host` と `Origin` は『プレビューの配信』と同じ'
   - item: 待ち受け
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
+  - item: 接続の待ち
+    constraint: |-
+      サービスへの接続の待ちと応答の待ちに、別の上限を設ける。接続の待ちは、端末内のサービスへの接続の上限で打ち切る。
+      待ち受けの無いポートへの接続が拒否されない端末（WSL2 の `networkingMode=mirrored`）では、停止中のサービスに断られないため。
+      打ち切った場合の記録に、上限の秒数と設定のキー（`local_service.connect.timeout_sec`）を含める
+    decided_by: NFR-489-1#requirements[端末内のサービスへの接続の上限]
+  - item: 確認が重なった場合
+    constraint: |-
+      重なった確認の結果は共有せず、確認ごとに接続する。
+      サービスの停止中も、1 件の確認が要求を処理するスレッドを占有する時間は、接続の上限までになる
 refs:
   - to: API-489-2
     type: references

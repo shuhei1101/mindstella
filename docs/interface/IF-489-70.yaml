@@ -2469,7 +2469,7 @@ flows:
     summary: 列を固定した表を再読み込みし、書体を読み込み終えて列の幅が変わった後も、固定した列の位置を合わせ直す
     setup:
       - name: Mock
-        description: 書体のファイル（`https://fonts.gstatic.com/`）の応答のみを、テストが合図するまで待たせる。ほかは差し替えない
+        description: 書体の CSS とファイルを固定のものに差し替え、ファイルの応答のみを、テストが合図するまで待たせる
         notes: MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く
       - name: make_workspace
         description: タイトルの長さが異なるタスク T-1〜T-29 を持つワークスペース
@@ -4326,6 +4326,98 @@ flows:
       - 「前の項目へ戻る」を押すと D-2 の詳細パネルが開き、「次の項目へ進む」を押せる
       - 「次の項目へ進む」を押すと、D-1 の詳細パネルが開く
     test: test_normal_when_voice_item_in_trail
+  - name: 正常系（書体の CSS の応答が遅れる）
+    summary: '書体の CSS の応答を待たずに画面を表示し、届いた後に書体を適用する'
+    setup:
+      - name: Mock
+        description: 'MCP サーバーを起動し、`preview_url` が返した URL の `/w/{workspace}/` を実際のブラウザで開く'
+      - name: 書体の配信元
+        description: '書体の CSS とファイルを固定のものに差し替え、CSS の応答をテストが合図するまで保留する'
+      - name: make_workspace
+        description: '検討事項 D-1 を持つワークスペース'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant FT as 書体の配信元
+
+        ユーザー->>IF: 開く
+        IF->>FT: 書体の CSS を要求する
+        IF-->>ユーザー: 代わりの書体で描いた概要
+        FT-->>IF: 書体の CSS とファイル
+        IF-->>ユーザー: 取得した書体で描いた概要
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'CSS の応答を保留している間に、概要が表示され、検討事項のタブで D-1 を開ける'
+      - '応答が届いた後に、再読み込みせずに、`document.fonts.check` が IBM Plex Sans JP で真になる'
+    test: test_normal_when_font_css_delayed
+  - name: 正常系（書体の適用でタブの幅が変わる）
+    summary: '書体が後から適用されてタブの幅が変わった後も、開いている画面のタブをバーの表示範囲に収める'
+    setup:
+      - name: Mock
+        description: 'MCP サーバーを起動し、`preview_url` が返した URL の `/w/{workspace}/` を実際のブラウザで開く'
+      - name: 書体の配信元
+        description: '書体の CSS とファイルを固定のものに差し替え、CSS の応答をテストが合図するまで保留する'
+      - name: make_workspace
+        description: '作成を済ませたワークスペース'
+      - name: 画面の幅
+        description: 'タブのバーが横にスクロールする 390px'
+        notes: 'バーの末尾の種類の画面を開く'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant FT as 書体の配信元
+
+        ユーザー->>IF: 末尾の種類の画面を開く
+        IF-->>ユーザー: 開いている画面のタブを表示範囲に収めたバー
+        FT-->>IF: 書体の CSS とファイル
+        IF->>IF: タブの幅が変わり、バーのスクロールを合わせ直す
+        IF-->>ユーザー: 開いている画面のタブを表示範囲に収めたバー
+      ```
+
+      <!-- /map -->
+    expected:
+      - '書体の適用の前後で、タブの幅が変わる'
+      - '書体の適用の後も、開いている画面のタブの左端と右端が、バーの表示範囲にある'
+    test: test_normal_when_tabs_realigned_after_fonts
+  - name: 異常系（書体を取得できない）
+    summary: '書体の CSS の取得に失敗しても、代わりの書体で画面を表示する'
+    setup:
+      - name: Mock
+        description: 'MCP サーバーを起動し、`preview_url` が返した URL の `/w/{workspace}/` を実際のブラウザで開く'
+      - name: 書体の配信元
+        description: '書体の CSS への要求を全て失敗させる'
+      - name: make_workspace
+        description: '検討事項 D-1 を持つワークスペース'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant FT as 書体の配信元
+
+        ユーザー->>IF: 開く
+        IF->>FT: 書体の CSS を要求する
+        FT--xIF: 取得できない
+        IF-->>ユーザー: 代わりの書体で描いた概要
+      ```
+
+      <!-- /map -->
+    expected:
+      - '概要が表示され、検討事項のタブで D-1 を開ける'
+      - '画面にエラーが表示されない'
+    test: test_error_when_fonts_unavailable
 lead: 利用者がサーバーの配信の `/w/{workspace}/` をブラウザで開くと、React のプレビューが記録をサーバーから読み、URL の search params が指す画面を開く
 callers:
   - SC-489-12#
@@ -5416,6 +5508,19 @@ constraints:
     constraint: |-
       記録を参照できなかった箇所を出す本文の区画（`main`）に、`tabindex="0"` と読み上げの名前「記録の読み込みの失敗」を付ける。
       Tab でフォーカスを移し、矢印・PageUp / PageDown・Home / End・Space でスクロールする。フォーカスの輪郭は全画面で共通の輪郭の色と太さで、区画の内側に描く
+  - item: 書体の読み込み
+    constraint: |-
+      書体の CSS は、画面の処理の開始と描画を待たせずに読み込み、取得した後に適用する。
+      link 要素を `media="print"` で配置し、`onload` で `media` を `all` にする。
+      取得できない間と、取得に失敗した場合は、代わりの書体で表示し、再取得とエラーの表示はしない。
+      書体の適用で幅が変わるため、次のものは、適用が終わるたびに位置を合わせ直す。
+      - トップバーのタブのスクロール
+      - 開いている用語の説明
+      - 固定した列（列の幅の変化で合わせ直す）
+  - item: 図の書体
+    constraint: |-
+      mermaid の `fontFamily` に、画面が読み込む書体を指定しない。
+      図のラベルの枠の幅は描画の時点の書体で決まり、後から書体が適用されると、文字が枠を超えるため
 refs:
   - to: IF-489-18
     type: references

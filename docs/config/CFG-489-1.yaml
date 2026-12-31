@@ -891,7 +891,7 @@ settings:
     file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
-    description: project-index へ 1 回要求し、応答を受けるまで待つ上限の秒数
+    description: project-index へ接続した後、1 回の要求の応答を受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
@@ -907,7 +907,7 @@ settings:
     file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
-    description: 文字起こしのサービスへ 1 回要求し、応答を受けるまで待つ上限の秒数
+    description: 文字起こしのサービスへ接続した後、1 回の要求の応答を受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
@@ -1465,6 +1465,24 @@ settings:
       - to: IF-1118-1
         type: references
         when: 『許可の確認画面への対応』の入出力とフローを確認する場合
+  - key: local_service.connect.timeout_sec
+    title: 端末内のサービスへの接続を待つ上限の秒数
+    file: plugins/mindstella/config/defaults.yaml
+    type: float
+    required: false
+    description: 同じ端末の project-index・文字起こしのサービスへの接続を待つ上限の秒数
+    missing: 過ぎた場合は、サービスに届かない場合と同じ結果にする
+    reload: restart
+    allowed: 1〜86,400 の数値。範囲外の扱いは、補足「待ちの上限の範囲」と同じ
+    reason: 利用者が画面で待機し、別の手段へ直ちに切り替えられるため、下限値より短い値を受け付ける
+    visibility: user
+    refs:
+      - to: NFR-489-1
+        type: references
+        when: 『端末内のサービスへの接続の上限』の値の根拠を確認する場合
+      - to: IF-489-41
+        type: references
+        when: 『文字起こしの可否』の入出力とフローを確認する場合
 files:
   - file: plugins/mindstella/config/defaults.yaml
     manages: |-
@@ -1527,7 +1545,8 @@ notes:
       ファイルが無い場合は既定値を使用する。
       YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。
   待ちの上限の範囲: |-
-    名前が `timeout_sec` で終わるキーと、`visibility` が `user` の待ちの上限の環境変数は、10〜86,400 の数値を受ける（`mdmark.version_wait.timeout_sec` を除く）。
+    名前が `timeout_sec` で終わるキーと、`visibility` が `user` の待ちの上限の環境変数は、10〜86,400 の数値を受ける。
+    `mdmark.version_wait.timeout_sec` と `local_service.connect.timeout_sec` を除く。
     下限は規約『資源値の決め方』の下限値のうち最も短い値、上限は 1 日。
 
     | 参照する側 | 範囲の外か数値でない場合 |
