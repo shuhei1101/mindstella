@@ -49,7 +49,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T03:47:47.315276+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.851521+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェントと、MCP のツール・引数・使用する場面は変わらない

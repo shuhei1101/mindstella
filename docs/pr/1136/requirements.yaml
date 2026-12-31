@@ -101,27 +101,39 @@ docs:
   - page: docs/interface/IF-489-38.yaml
     new: false
     change: 起点のパスを移動後にし、移動前のユニットとプラグインのフォルダの扱いを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
   - page: docs/interface/IF-489-52.yaml
     new: false
     change: 移し替えの手順とスキーマの配置先を移動後にし、既存のスクリプトの import の解決方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
   - page: docs/interface/IF-489-68.yaml
     new: false
     change: プラグインが持つフォルダとファイルを、移動後の構成に書き換える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
   - page: docs/interface/IF-565-1.yaml
     new: false
     change: エージェントフローの原本と配信元の設定のパスを移動後にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
   - page: docs/interface/IF-605-1.yaml
     new: false
     change: 配信元の行が指すパスを移動後にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
   - page: docs/interface
     new: false
     change: 上の行に無いインターフェース定義（IF-489-1・2・15・18・27・46・55、IF-531-1・7、IF-540-2）と目次のパスを移動後にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: ポートを記載したファイルのパスを移動後にする
