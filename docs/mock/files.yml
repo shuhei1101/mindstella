@@ -5,6 +5,7 @@ files:
   description: 画面全体のデザインスタイルの見本の配置場所を受け持ち、デザイン方針の見本を探す場合に参照する。
   tags:
   - topic:モック
+  - topic:デザインスタイル
   - topic:目次
   - topic:画面
   visibility: internal
