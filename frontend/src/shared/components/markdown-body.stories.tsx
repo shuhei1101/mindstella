@@ -251,6 +251,25 @@ export const Narrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
+/** 切れ目の無い長い URL とインラインコードを持つ本文 */
+const LONG_UNBROKEN_SOURCE = [
+  `参照先は https://example.com/${"long-path-segment-".repeat(12)}end です。`,
+  "",
+  `設定のキーは \`${"veryLongConfigurationKeyName".repeat(8)}\` です。`,
+  "",
+].join("\n");
+
+/** 画面の幅 320px。切れ目の無い長い URL とインラインコードを本文の幅で折り返して全文を出し、本文の区画を横にスクロールさせない */
+export const LongUnbrokenText: Story = {
+  args: { source: LONG_UNBROKEN_SOURCE },
+  parameters: {
+    viewport: {
+      options: { narrow: { name: "幅 320px", styles: { width: "320px", height: "844px" } } },
+    },
+  },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
 /** 音声を埋め込んだ本文（`files/sample.wav` は Storybook の静的なファイル） */
 const AUDIO_SOURCE = ["セリフの音声を確かめる。", "", "![セリフの音声](../files/sample.wav)", "", "音声の後ろの段落。", ""].join("\n");
 

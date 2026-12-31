@@ -124,7 +124,9 @@ def build_tool(
     prompt = prompts.tools.get(name)
     if prompt is None:
         raise _missing(prompts, [name])
-    tool = Tool.from_function(fn, name=name, description=prompt.description)
+    tool = Tool.from_function(
+        fn, name=name, title=title, description=prompt.description, annotations=annotations
+    )
     parameters = cast("dict[str, object]", tool.parameters)
     describer = _SchemaDescriber(path=prompts.path, defs=_child(parameters, "$defs"), missing=[])
     describer.describe(parameters, prompt.args, name)

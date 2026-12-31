@@ -1,3 +1,5 @@
+/* 本文の読み上げ用の要素（絶対配置）の基準にする。無いと、要素が画面の外枠を縦に広げる */
 .body {
+  position: relative;
   overflow-y: auto;
 }

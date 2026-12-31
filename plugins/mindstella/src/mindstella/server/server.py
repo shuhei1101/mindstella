@@ -567,12 +567,16 @@ def build_server(
     prompts = mcp_prompts.load_mcp_prompts(mcp_prompts.MCP_PROMPT_FILE)
     tools: list[Tool] = []
 
-    def register[F: Callable[..., object]](name: str) -> Callable[[F], F]:
-        """関数を、説明文のファイルの説明を付けたツールとして登録するデコレーターを返却する。"""
+    def register[F: Callable[..., object]](
+        name: str, *, title: str, annotations: ToolAnnotations
+    ) -> Callable[[F], F]:
+        """関数を、タイトル・注釈と、説明文のファイルの説明を付けたツールとして登録するデコレーターを返却する。"""
 
         def add(fn: F) -> F:
             """ツールの一覧に追加する。"""
-            tools.append(mcp_prompts.build_tool(fn, name=name, prompts=prompts))
+            tools.append(
+                mcp_prompts.build_tool(fn, name=name, title=title, annotations=annotations, prompts=prompts)
+            )
             return fn
 
         return add
@@ -655,7 +659,7 @@ def build_server(
             before_lock=None if prepare is None else lambda: prepare(root),
         )
 
-    @register("next_id")
+    @register("next_id", title="ID の採番", annotations=READ_ONLY_TOOL)
     def next_id(
         workspace: str,
         kind: str,
@@ -664,7 +668,7 @@ def build_server(
     ) -> CallToolResult:
         return read(workspace, session, lambda root: commands.run_next_id(root, kind, count=count))
 
-    @register("update_settings")
+    @register("update_settings", title="設定の更新", annotations=DESTRUCTIVE_TOOL)
     def update_settings(
         workspace: str,
         settings: dict[str, object],
@@ -672,7 +676,7 @@ def build_server(
     ) -> CallToolResult:
         return write(workspace, session, lambda root: commands.run_update_settings(root, settings))
 
-    @register("create_preset")
+    @register("create_preset", title="プリセットの作成", annotations=ADDITIVE_TOOL)
     def create_preset(
         workspace: str,
         name: str,
@@ -686,7 +690,7 @@ def build_server(
             lambda root: presets.create_preset(root, name=name, description=description, expr=filter),
         )
 
-    @register("update_preset")
+    @register("update_preset", title="プリセットの更新", annotations=DESTRUCTIVE_TOOL)
     def update_preset(
         workspace: str,
         name: str,
@@ -699,7 +703,7 @@ def build_server(
         changes = presets.PresetChanges(new_name=new_name, description=description, expr=filter, position=position)
         return write(workspace, session, lambda root: presets.update_preset(root, name=name, changes=changes))
 
-    @register("delete_preset")
+    @register("delete_preset", title="プリセットの削除", annotations=DESTRUCTIVE_TOOL)
     def delete_preset(
         workspace: str,
         name: str,
@@ -707,7 +711,7 @@ def build_server(
     ) -> CallToolResult:
         return write(workspace, session, lambda root: presets.delete_preset(root, name=name))
 
-    @register("set_favorite")
+    @register("set_favorite", title="お気に入りの登録・解除", annotations=DESTRUCTIVE_TOOL)
     def set_favorite(
         workspace: str,
         id: str,
@@ -719,7 +723,7 @@ def build_server(
             workspace, session, lambda root: favorites.set_favorite(root, item_id=id, favorite=favorite)
         )
 
-    @register("register_external_doc")
+    @register("register_external_doc", title="外部の資料の登録", annotations=ADDITIVE_TOOL)
     def register_external_doc(
         workspace: str,
         source: str,
@@ -747,7 +751,7 @@ def build_server(
 
         return call_tool(run, write_lock=write_lock)
 
-    @register("unregister_external_doc")
+    @register("unregister_external_doc", title="外部の資料の登録の解除", annotations=DESTRUCTIVE_TOOL)
     def unregister_external_doc(
         workspace: str,
         id: str,
@@ -774,7 +778,7 @@ def build_server(
         previews.discard_external(root, ref)
         previews.discard_records(root)
 
-    @register("adopt")
+    @register("adopt", title="採用する案の切り替え", annotations=DESTRUCTIVE_TOOL)
     def adopt(
         workspace: str,
         items: list[AdoptItem],
@@ -782,7 +786,7 @@ def build_server(
     ) -> CallToolResult:
         return write(workspace, session, lambda root: commands.run_adopt(root, items))
 
-    @register("edit_option")
+    @register("edit_option", title="案の書き換え", annotations=DESTRUCTIVE_TOOL)
     def edit_option(
         workspace: str,
         id: str,
@@ -795,15 +799,15 @@ def build_server(
             workspace, session, lambda root: commands.run_edit_option(root, id, action, key, option)
         )
 
-    @register("changes_since_read")
+    @register("changes_since_read", title="前回読んだ時点からの変更", annotations=ADDITIVE_TOOL)
     def changes_since_read(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return write(workspace, session, commands.run_changes_since_read)
 
-    @register("user_choices")
+    @register("user_choices", title="利用者が案を選んだ検討事項の一覧", annotations=READ_ONLY_TOOL)
     def user_choices(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return read(workspace, session, commands.run_user_choices)
 
-    @register("commit")
+    @register("commit", title="書き換えのまとまり", annotations=DESTRUCTIVE_TOOL)
     def commit(
         workspace: str,
         summary: str,
@@ -840,15 +844,15 @@ def build_server(
             )
         return result
 
-    @register("pending")
+    @register("pending", title="まだまとめていない変更", annotations=READ_ONLY_TOOL)
     def pending(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return read(workspace, session, commands.run_pending)
 
-    @register("check")
+    @register("check", title="ワークスペースの点検", annotations=READ_ONLY_TOOL)
     def check(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return read(workspace, session, lambda root: commands.run_check(root, port=context.pi_port))
 
-    @register("export")
+    @register("export", title="配る書き出し", annotations=DESTRUCTIVE_TOOL)
     def export(
         workspace: str,
         out: str,
@@ -860,7 +864,7 @@ def build_server(
             return error_result(error)
         return read(workspace, session, lambda root: commands.run_export(root, out_path))
 
-    @register("preview_url")
+    @register("preview_url", title="プレビューの URL", annotations=ADDITIVE_TOOL)
     def preview_url(
         workspace: str,
         diff: str | None = None,
@@ -872,11 +876,11 @@ def build_server(
             lambda root: commands.run_preview_url(root, previews=previews, diff=diff),
         )
 
-    @register("readme")
+    @register("readme", title="README の書き出し", annotations=ADDITIVE_TOOL)
     def readme(workspace: str, session: dict[str, object] | None = None) -> CallToolResult:
         return read(workspace, session, lambda root: commands.run_readme(root, previews=previews))
 
-    @register("threads")
+    @register("threads", title="スレッドの一覧", annotations=READ_ONLY_TOOL)
     def threads(
         workspace: str,
         status: Literal["open", "closed", "all"] | None = None,
@@ -892,7 +896,7 @@ def build_server(
             lambda root: commands.run_threads(root, status, tag, ai_unread=ai_unread, awaiting=awaiting),
         )
 
-    @register("thread")
+    @register("thread", title="スレッドの取得", annotations=ADDITIVE_TOOL)
     def thread(
         workspace: str,
         ids: list[str],
@@ -914,7 +918,7 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @register("new_thread")
+    @register("new_thread", title="スレッドの作成", annotations=ADDITIVE_TOOL)
     def new_thread(
         workspace: str,
         body: str,
@@ -932,7 +936,7 @@ def build_server(
             tool="new_thread",
         )
 
-    @register("reply")
+    @register("reply", title="スレッドへの返信", annotations=DESTRUCTIVE_TOOL)
     def reply(
         workspace: str,
         items: list[ReplyItem],
@@ -942,7 +946,7 @@ def build_server(
             workspace, session, lambda root: commands.run_reply(root, items), tool="reply"
         )
 
-    @register("set_thread_status")
+    @register("set_thread_status", title="スレッドの状態の書き換え", annotations=DESTRUCTIVE_TOOL)
     def set_thread_status(
         workspace: str,
         items: list[StatusItem],
@@ -955,7 +959,7 @@ def build_server(
             tool="set_thread_status",
         )
 
-    @register("update_thread")
+    @register("update_thread", title="スレッドの書き換え", annotations=DESTRUCTIVE_TOOL)
     def update_thread(
         workspace: str,
         items: list[UpdateItem],
@@ -968,7 +972,7 @@ def build_server(
             tool="update_thread",
         )
 
-    @register("workspaces")
+    @register("workspaces", title="ワークスペースの一覧", annotations=READ_ONLY_TOOL)
     def list_workspaces(
         *,
         include_closed: bool = False,
@@ -978,7 +982,7 @@ def build_server(
             lambda: workspaces.list_workspaces(context, include_closed=include_closed), write_lock=write_lock
         )
 
-    @register("workspace")
+    @register("workspace", title="ワークスペースの状態の取得", annotations=READ_ONLY_TOOL)
     def workspace_status(
         workspace_id: str, session: dict[str, object] | None = None
     ) -> CallToolResult:
@@ -987,7 +991,7 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @register("create_workspace")
+    @register("create_workspace", title="ワークスペースの作成", annotations=DESTRUCTIVE_TOOL)
     def create_workspace(
         folder: str,
         flow: dict[str, str] | None = None,
@@ -1009,7 +1013,7 @@ def build_server(
             lambda: workspaces.create_workspace(request, context)[1], write_lock=write_lock
         )
 
-    @register("create_session")
+    @register("create_session", title="MindStella のセッションの作成", annotations=DESTRUCTIVE_TOOL)
     def create_session(
         workspace_id: str,
         claude_config_dir: str | None = None,
@@ -1023,14 +1027,14 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @register("sessions")
+    @register("sessions", title="MindStella のセッションの一覧", annotations=READ_ONLY_TOOL)
     def list_sessions(workspace_id: str, session: dict[str, object] | None = None) -> CallToolResult:
         return call_tool(
             migrated(workspace_id, lambda: sessions.list_sessions(workspace_id, context)),
             write_lock=write_lock,
         )
 
-    @register("stop_session")
+    @register("stop_session", title="MindStella のセッションの停止", annotations=DESTRUCTIVE_TOOL)
     def stop_session(
         workspace_id: str,
         session_id: str,
@@ -1046,7 +1050,7 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @register("restart_session")
+    @register("restart_session", title="MindStella のセッションの再起動", annotations=DESTRUCTIVE_TOOL)
     def restart_session(
         workspace_id: str,
         session_id: str,
@@ -1065,7 +1069,7 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @register("reconnect_mcp")
+    @register("reconnect_mcp", title="MindStella のセッションの MCP の再接続", annotations=ADDITIVE_TOOL)
     def reconnect_mcp(
         workspace_id: str,
         session_id: str,
@@ -1078,14 +1082,14 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @register("close_workspace")
+    @register("close_workspace", title="ワークスペースのクローズ", annotations=DESTRUCTIVE_TOOL)
     def close_workspace(workspace_id: str, session: dict[str, object] | None = None) -> CallToolResult:
         return call_tool(
             migrated(workspace_id, lambda: workspaces.close_workspace(workspace_id, context)),
             write_lock=write_lock,
         )
 
-    @register("reopen_workspace")
+    @register("reopen_workspace", title="ワークスペースの再オープン", annotations=DESTRUCTIVE_TOOL)
     def reopen_workspace(
         workspace_id: str, session: dict[str, object] | None = None
     ) -> CallToolResult:
@@ -1094,7 +1098,7 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @register("delete_workspace")
+    @register("delete_workspace", title="ワークスペースの削除", annotations=DESTRUCTIVE_TOOL)
     def delete_workspace(
         workspace_id: str, session: dict[str, object] | None = None
     ) -> CallToolResult:
@@ -1103,7 +1107,7 @@ def build_server(
             write_lock=write_lock,
         )
 
-    @register("update_workspace")
+    @register("update_workspace", title="ワークスペースの設定の書き換え", annotations=DESTRUCTIVE_TOOL)
     def update_workspace(
         workspace_id: str,
         settings: dict[str, object] | None = None,
@@ -1134,11 +1138,11 @@ def build_server(
 
         return call_tool(migrated(workspace_id, run), write_lock=write_lock)
 
-    @register("server_status")
+    @register("server_status", title="常駐サーバーの状態", annotations=READ_ONLY_TOOL)
     def server_status(session: dict[str, object] | None = None) -> CallToolResult:
         return call_tool(server_state, write_lock=write_lock)
 
-    @register("server_stop")
+    @register("server_stop", title="常駐サーバーの停止", annotations=DESTRUCTIVE_TOOL)
     def server_stop(ctx: Context, session: dict[str, object] | None = None) -> CallToolResult:
         def request_stop() -> None:
             """このツールの呼び出しを受けた HTTP の要求の応答の後に、停止を依頼する。"""
