@@ -5872,6 +5872,14 @@ def _assert_topbar_at_top(page: Page) -> None:
     assert box["y"] == 0
 
 
+def _add_long_tags(adding: Locator) -> None:
+    """項目の追加のパネルで、1 行に 1 件ずつ並ぶ長さの名前のタグを TAG_COUNT 件入力する。"""
+    tags = adding.get_by_role("combobox", name="タグを追加")
+    for number in range(1, TAG_COUNT + 1):
+        tags.fill(f"topic:長い名前のタグを一行に一件ずつ並べて確認する{number}")
+        tags.press("Enter")
+
+
 def _press_side_toc(page: Page) -> None:
     """右側の目次を開き、「付録」を押す。"""
     page.get_by_role("button", name="目次を表示").click()
@@ -5965,10 +5973,7 @@ def test_normal_when_panels_keep_shell(
     open_spa(page, url, "?tab=decisions")
     page.get_by_role("button", name="検討事項の項目を追加").click()
     adding = page.get_by_role("complementary", name="検討事項を追加")
-    tags = adding.get_by_role("combobox", name="タグを追加")
-    for number in range(1, TAG_COUNT + 1):
-        tags.fill(f"topic:長い名前のタグを一行に一件ずつ並べて確認する{number}")
-        tags.press("Enter")
+    _add_long_tags(adding)
     last_field = adding.get_by_role("textbox").last
     last_field.scroll_into_view_if_needed()
     # 検証
