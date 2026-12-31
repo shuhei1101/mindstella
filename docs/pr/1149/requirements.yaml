@@ -1,0 +1,105 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-1149-1.yaml
+    impact: new
+    detail: 利用者が、プレビューのアイコンで Claude の状態を見分け、タップで開いた情報から利用枠などを確認し、端末で同じセッションを開くコマンドをコピーする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: changed
+    detail: フォルダ構成の異なる前のバージョンからの更新と切り戻しを削除する。移動後のバージョン同士の更新と切り戻しは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 流れは変わらない。コメントを送信した直後に、待機と表示されないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 流れは変わらない。画面を開いた時点で、状態のアイコンが加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 流れは変わらない。配る書き出しに、状態のアイコンが表示されないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。セッションの起動の指定にステータスラインが加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 流れは変わらない。端末で開いたセッションのステータスラインの表示が、利用者の設定のままであることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。再起動したセッションでも、情報を取得できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。端末の表示から状態を判定するため、ステータスラインの中継で判定が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1118-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。端末の表示から確認画面を判定するため、ステータスラインの中継で判定が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: インストールの流れは変わらない。プラグインに同梱するファイルが変わる
+    depends_on: []
+docs:
+  - page: docs/rule/rule-reflection-server-restart.yaml
+    new: false
+    change: 「ワークスペースの確認」の案の決定に合わせて、作業に固有の処理の記載（restart-03）を修正。未実行の行のみの案では確認のみ
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: '`--plugin-dir` に指定できるフォルダの条件から、移動前の起点を削除'
+    status: todo
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    new: false
+    change: 前のプラグインのフォルダの条件から、移動前の起点を削除
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 状態のアイコンの見分け方と、セッションの情報の確認・tmux のコマンドのコピーの手順を追加
+    status: todo
+  - page: docs/library/LIB-531-1.yaml
+    new: false
+    change: '`GET /accounts` のリセットの時刻と取得の時刻、値が null になる場合を追加'
+    status: todo
+  - page: docs/library/LIB-489-4.yaml
+    new: false
+    change: ステータスラインの入力の項目・更新の契機・起動の引数での指定と、PoC で確認した動作を追加
+    status: todo
+  - page: docs/layout/LAY-1131-1.yaml
+    new: false
+    change: 追加したファイルとフォルダの記載を追加
+    status: todo
+  - page: docs/glossary/GLO-1076-1.yaml
+    new: false
+    change: セッションの状態のアイコンと情報の呼び名を追加
+    status: todo
+scope_out:
+  - item: 常駐サーバーの機能のフォルダ同士の、直接の依存の解消
+    reason: 目的が異なり、並列不可の行のため。同じ `features/sessions` を変更するため、後に入る側が先の側に合わせる
+    plan: '#1138'
+  - item: 再起動の後に待ち受けているバージョンの確認
+    reason: 要望に含まれない。同じ `ensure_server.py` を変更するが、起点の判別とは目的が異なる
+    plan: '#546'
+  - item: 移し替えの手順が移動前のモジュール名を import するための再公開と、`test_migration_coverage.py` の移動前のパスの削除
+    reason: 既存の移し替えの手順と、過去のタグとの比較に使用しており、切り戻しの要否とは関係しない
+    plan: none
+  - item: claude-balancer に、セッションの情報を返却する機能を追加する
+    reason: ユーザーの決定で見送った。claude-balancer はセッションの中の状態を持たない
+    plan: none
+  - item: '`docs/pr/` の過去の反映作業のスクリプトの修正'
+    reason: 作成時点の記録のため変更しない
+    plan: none
