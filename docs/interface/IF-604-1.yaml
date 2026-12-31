@@ -138,7 +138,7 @@ constraints:
   - item: クローズしたワークスペース
     constraint: '配信元の行が `outside_read: false` でも受ける。`launch.json` はクローズで残るので、再度開いた後の『MindStella のセッションの作成』から書き換えた指定で起動する'
   - item: 記録のフォルダ
-    constraint: project-index の `GET /settings/sources` で引いた配信元の行の `config` からフォルダを引く（『状態の取得』と同じ）
+    constraint: project-index の `GET /settings/sources` で引いた配信元の行の `config` からフォルダを引く（『ワークスペースの状態の取得』と同じ）
   - item: 設定のキー
     constraint: 『設定の更新』の引数の確かめと置き換え（渡したキーだけを置き換え、スキーマと突き合わせる）を同じ関数で行う。変更履歴と書き換えのまとまりには入れない
   - item: 進め方の文書の確認方法
@@ -527,7 +527,7 @@ refs:
     when: 『ワークスペースの再オープン』の入出力とフローを確認する場合
   - to: IF-597-1
     type: references
-    when: 『状態の取得』の入出力とフローを確認する場合
+    when: 『ワークスペースの状態の取得』の入出力とフローを確認する場合
   - to: API-531-1
     type: references
     when: 『project-index の端末の設定の API と読み取り API』のエンドポイントと制約を確認する場合

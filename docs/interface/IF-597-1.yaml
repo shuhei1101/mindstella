@@ -1,5 +1,5 @@
 id: IF-597-1
-title: 状態の取得
+title: ワークスペースの状態の取得
 entry:
   kind: endpoint
   value: GET `/workspaces/{id}`
