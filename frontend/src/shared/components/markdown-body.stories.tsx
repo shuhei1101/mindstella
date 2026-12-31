@@ -253,7 +253,7 @@ export const Narrow: Story = {
 
 /** 切れ目の無い長い URL とインラインコードを持つ本文 */
 const LONG_UNBROKEN_SOURCE = [
-  `参照先は https://example.com/${"long-path-segment-".repeat(12)}end です。`,
+  `参照先は https://example.com/${"longpathsegment".repeat(12)} です。`,
   "",
   `設定のキーは \`${"veryLongConfigurationKeyName".repeat(8)}\` です。`,
   "",
