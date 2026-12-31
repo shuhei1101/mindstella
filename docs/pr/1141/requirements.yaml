@@ -54,6 +54,11 @@ use_cases:
     impact: run_only
     detail: 外部の資料の登録の流れは変わらない。project-index の停止中の待ち時間のみが変わる
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定を書き換える流れは変わらない。文字起こしのサービスの停止中に、用語集のプリセットの候補を読み込めない理由が表示されるまでの時間のみが変わる
+    depends_on: []
 docs:
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
