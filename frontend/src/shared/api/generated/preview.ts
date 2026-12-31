@@ -51,6 +51,7 @@ import type {
   SessionRestartReply,
   SessionRestartRequest,
   SessionStatusReply,
+  SessionUsageReply,
   StaleProblem,
   ThreadStatusInput,
   ThreadStatusReply,
@@ -2706,6 +2707,131 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getSessionUsageResponse200 = {
+  data: SessionUsageReply
+  status: 200
+}
+
+export type getSessionUsageResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type getSessionUsageResponse502 = {
+  data: Problem
+  status: 502
+}
+
+export type getSessionUsageResponseSuccess = (getSessionUsageResponse200) & {
+  headers: Headers;
+};
+export type getSessionUsageResponseError = (getSessionUsageResponse403 | getSessionUsageResponse502) & {
+  headers: Headers;
+};
+
+export type getSessionUsageResponse = (getSessionUsageResponseSuccess | getSessionUsageResponseError)
+
+export const getGetSessionUsageUrl = () => {
+
+
+
+
+  return `/api/session/usage`
+}
+
+/**
+ * @summary 使用中のアカウントの 5 時間と週間の利用枠
+ */
+export const getSessionUsage = async ( options?: Parameters<typeof apiClient>[1]): Promise<getSessionUsageResponse> => {
+
+  return apiClient<getSessionUsageResponse>(getGetSessionUsageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSessionUsageQueryKey = () => {
+    return [
+    `/api/session/usage`
+    ] as const;
+    }
+
+
+export const getGetSessionUsageQueryOptions = <TData = Awaited<ReturnType<typeof getSessionUsage>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionUsage>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSessionUsageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSessionUsage>>> = ({ signal }) => getSessionUsage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSessionUsage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSessionUsageQueryResult = NonNullable<Awaited<ReturnType<typeof getSessionUsage>>>
+export type GetSessionUsageQueryError = Problem
+
+
+export function useGetSessionUsage<TData = Awaited<ReturnType<typeof getSessionUsage>>, TError = Problem>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionUsage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSessionUsage>>,
+          TError,
+          Awaited<ReturnType<typeof getSessionUsage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSessionUsage<TData = Awaited<ReturnType<typeof getSessionUsage>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionUsage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSessionUsage>>,
+          TError,
+          Awaited<ReturnType<typeof getSessionUsage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSessionUsage<TData = Awaited<ReturnType<typeof getSessionUsage>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionUsage>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 使用中のアカウントの 5 時間と週間の利用枠
+ */
+
+export function useGetSessionUsage<TData = Awaited<ReturnType<typeof getSessionUsage>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSessionUsage>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSessionUsageQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

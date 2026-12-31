@@ -39,7 +39,8 @@ items:
     group: 作業に固有の処理
     name: ワークスペースの値の記録と確認
     body: |-
-      - 作業に固有の処理は、`ReflectionWork` の `snapshot`（再起動の前の値の記録）・`restore`（書き戻し）・`verify`（再起動の後の確認）のみに記載する。該当する処理が無い場合は `None` にする
+      - 作業に固有の処理は、`ReflectionWork` の `snapshot`（再起動の前の値の記録）・`restore`（書き戻し）・`verify`（再起動の後の確認）・`read_check`（反映の前でも実行できる読み取りの確認）のみに記載する。該当する処理が無い場合は `None` にする
+      - `verify` は、動いているコードが変更を含む場合のみ実行され、含まない場合は未実行になる。反映の前後で変わらない読み取りは `read_check` に分け、スクリプトの不具合をマージの前の確認で検出する
       - `snapshot` は、スクリプトの待ちの上限 300 秒から、共通処理の上限の合計（`reflection_restart.py` の `TOTAL_TIMEOUT_SEC`）を引いた時間に収める。`--dry-run` が出力する所要時間で確認する
       - PyYAML を使用する場合は、スキル専用の仮想環境の Python へ切り替えてから import する
 tags:

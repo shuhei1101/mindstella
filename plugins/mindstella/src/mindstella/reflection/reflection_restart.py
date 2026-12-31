@@ -92,6 +92,8 @@ class ReflectionWork:
     restore: Callable[[Path, object], list[str]] | None
     # 再起動の後のワークスペースを確認し、満たさない理由（満たせば None）を返却する関数
     verify: Callable[[Path], str | None] | None
+    # 反映の前でも実行できる読み取りを確認し、読み取れない理由（読み取れれば None）を返却する関数。反映の前後で変わる値は判定しない
+    read_check: Callable[[Path], str | None] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -104,6 +106,36 @@ class _Record:
     env: Mapping[str, object]
     # ワークスペースのフォルダと、記録した値
     workspaces: Mapping[str, object]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Passed[T]:
+    """判定を満たした結果。"""
+
+    # 後の判定が使用する値
+    value: T
+    # 結果の行の括弧の中に出す、観測した値（無ければ括弧を出さない）
+    note: str = ""
+
+
+class _CheckReport:
+    """依存しない判定を続ける手順の、判定ごとの結果の行の出力と、失敗の有無。"""
+
+    def __init__(self) -> None:
+        """失敗が無い状態で始める。"""
+        self.has_failed: bool = False
+
+    def check[T](self, step: str, judge: Callable[[], _Passed[T]]) -> _Passed[T] | None:
+        """判定を実行し、ok か failed の行を直ちに出力する。例外は種類と内容を failed の行に入れ、None を返却する。"""
+        raise NotImplementedError
+
+    def skip(self, step: str, reason: str) -> None:
+        """判定の対象が無いことを、skipped の行で直ちに出力する。"""
+        raise NotImplementedError
+
+    def miss(self, step: str, reason: str) -> None:
+        """依存する判定が失敗したために実行しないことを、missing の行で直ちに出力する。"""
+        raise NotImplementedError
 
 
 def probe(work: ReflectionWork) -> int:
@@ -236,6 +268,21 @@ def _run(step: Callable[[float], None]) -> int:
         print(error, file=sys.stderr)
         return 1
     return 0
+
+
+def _run_checks(checks: Callable[[_CheckReport, float], None]) -> int:
+    """依存しない判定を続ける手順を最後まで実行し、failed が 1 つでもあれば 1、無ければ 0 を返却する。"""
+    raise NotImplementedError
+
+
+def _require_port(unit: ensure_server.UnitSettings | None) -> int:
+    """ユニットの待ち受けのポートを返却する。整数でなければ、値を含めない理由で失敗にする。"""
+    raise NotImplementedError
+
+
+def _check_readable(read_check: Callable[[Path], str | None], workspaces: Sequence[Path]) -> _Passed[None]:
+    """反映の前でも実行できる読み取りを、待たずに全てのワークスペースで 1 回確認する。"""
+    raise NotImplementedError
 
 
 def _probe(work: ReflectionWork, deadline: float) -> None:

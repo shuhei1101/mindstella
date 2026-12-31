@@ -402,7 +402,40 @@ export const GetSessionResponse = zod.object({
   "schedule": zod.string().describe('周期の指定'),
   "next_at": zod.iso.datetime({"offset":true}).nullable().describe('次の実行予定（取得できなければ null）')
 })).describe('実行を待っている予約（応答の途中と、起動中でなければ空）'),
-  "unidentified": zod.boolean().describe('応答が止まった理由を特定できないか')
+  "unidentified": zod.boolean().describe('応答が止まった理由を特定できないか'),
+  "activity": zod.enum(['working', 'background', 'idle', 'stopped']).describe('作業中・バックグラウンド待ち・待機・停止のどれか'),
+  "balancer_account": zod.string().nullable().describe('使用中のアカウントの名前（claude-balancer を経由しなければ null）'),
+  "context": zod.union([zod.object({
+  "used_tokens": zod.int().describe('最後の応答の時点で使用中のトークン数'),
+  "max_tokens": zod.int().nullable().describe('上限のトークン数（取得できなければ null）'),
+  "used_percentage": zod.int().nullable().describe('上限に対する割合（上限が無ければ null）')
+}),zod.null()]).describe('コンテキストの使用状況（取得できなければ null）'),
+  "model": zod.union([zod.object({
+  "name": zod.string().describe('モデルの ID'),
+  "effort": zod.string().nullable().describe('最後の応答のエフォート')
+}),zod.null()]).describe('最後の応答のモデル（取得できなければ null）'),
+  "current_work": zod.union([zod.object({
+  "started_at": zod.iso.datetime({"offset":true}).nullable().describe('作業を始めた日時（取得できなければ null）')
+}),zod.null()]).describe('今の作業（作業をしていなければ null）'),
+  "tmux": zod.union([zod.object({
+  "session": zod.string().describe('tmux のセッションの名前'),
+  "attach_command": zod.string().describe('セッションにつながる 1 行のコマンド')
+}),zod.null()]).describe('動作中のペインがある tmux のセッション（無ければ null）')
+})
+
+
+/**
+ * @summary 使用中のアカウントの 5 時間と週間の利用枠
+ */
+export const GetSessionUsageResponse = zod.object({
+  "five_hour": zod.union([zod.object({
+  "used_percentage": zod.number().describe('使用率'),
+  "resets_at": zod.iso.datetime({"offset":true}).nullable().describe('リセットの時刻')
+}),zod.null()]).describe('5 時間の利用枠（取得できなければ null）'),
+  "seven_day": zod.union([zod.object({
+  "used_percentage": zod.number().describe('使用率'),
+  "resets_at": zod.iso.datetime({"offset":true}).nullable().describe('リセットの時刻')
+}),zod.null()]).describe('週間の利用枠（取得できなければ null）')
 })
 
 

@@ -75,13 +75,18 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T16:24:43.938951+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T16:41:22.810582+00:00'
   - process: ドキュメント修正
     status: todo
     note: 公開ドキュメント（コマンド・常駐サーバーを起動する・プレビューを見る）
   - process: 単体テスト作成
     status: todo
+    note: セッションの情報は、アイコン・外側・Esc のそれぞれで `onOpenChange` が 1 回ずつ呼ばれることを確認する
   - process: 実装
     status: todo
+    note: '利用枠の取得した値も、読み上げの範囲に含める（画面設計の `live: polite`）。コメントの一覧と重ねた場合の動作を、画面への組み込みの後に確認する'
   - process: 結合テスト作成
     status: todo
+    note: '`OpenedUnknown` とトップバーの 2 つのストーリーの基準の画像を比較する'

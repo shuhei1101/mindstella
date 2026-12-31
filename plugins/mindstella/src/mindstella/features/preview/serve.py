@@ -249,6 +249,9 @@ _RECORDS_PATH = "/api/records"
 _EVENTS_PATH = "/api/events"
 # 画面の MindStella のセッションの状態と、画面からの再起動
 SESSION_PATH = "/api/session"
+
+# 使用中のアカウントの利用枠のパス
+SESSION_USAGE_PATH = "/api/session/usage"
 # 適用されている CLAUDE.md の一覧の読み取り（後ろに `/{id}` を続けると本文の読み取り）
 CLAUDE_MD_PATH = "/api/claude-md"
 # 外部の資料の直コミットの可否の読み取りのパスの、資料の ID の前と後ろ
@@ -452,6 +455,10 @@ class SessionAccess:
     restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, object]]]
     # ワークスペースの ID から、開き直して `{id, reopened, closed}` を返却する（ApiError を送出する）
     reopen: Callable[[str], dict[str, object]]
+    # ワークスペースの ID から、使用中のアカウントの利用枠の応答を返却する（ApiError を送出する。None なら利用枠は全て null）
+    usage: Callable[[str], dict[str, object]] | None = None
+    # ワークスペースの ID から、ファイルの書き換えでは分からない状態の変化のマーカーを返却する（None なら通知の契機に加えない）
+    mark: Callable[[str], str] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1496,6 +1503,11 @@ def session_response(context: ServeContext) -> Response:
         content_type=_JSON_TYPE,
         body=json.dumps(body, ensure_ascii=False).encode("utf-8"),
     )
+
+
+def session_usage_response(context: ServeContext) -> Response:
+    """使用中のアカウントの利用枠を返却する。操作が無ければ、どちらも null を返却する。"""
+    raise NotImplementedError
 
 
 def claude_md_list_response(context: ServeContext) -> Response:

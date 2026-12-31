@@ -53,7 +53,9 @@ docs:
   - page: docs/rule/rule-reflection-server-restart.yaml
     new: false
     change: 「ワークスペースの確認」の案の決定に合わせて、作業に固有の処理の記載（restart-03）を修正。未実行の行のみの案では確認のみ
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T16:41:21.979409+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: '`--plugin-dir` に指定できるフォルダの条件から、移動前の起点を削除'
@@ -78,10 +80,6 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-31T15:30:45.527955+00:00'
-  - page: docs/layout/LAY-1131-1.yaml
-    new: false
-    change: 追加したファイルとフォルダの記載を追加
-    status: todo
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: セッションの状態のアイコンと情報の呼び名を追加

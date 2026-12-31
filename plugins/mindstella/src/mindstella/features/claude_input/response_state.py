@@ -79,6 +79,18 @@ class ResponseTracker:
         with self._guard:
             return self._last_event_at.get(session_id)
 
+    def is_awaiting_start(self, session_id: str) -> bool:
+        """入力を確定してから、応答の始まりが届くのを待っている（待つ上限を過ぎていない）かを返却する。"""
+        raise NotImplementedError
+
+    def set_waiting_for_choice(self, session_id: str, *, waiting: bool) -> None:
+        """利用者の選択を待って止まっているかを記録する。"""
+        raise NotImplementedError
+
+    def is_waiting_for_choice(self, session_id: str) -> bool:
+        """利用者の選択を待って止まっているかを返却する。記録が無ければ偽。"""
+        raise NotImplementedError
+
     def observe(
         self, session_id: str, *, recorded: Callable[[], bool], showing: bool | None
     ) -> ResponsePhase:

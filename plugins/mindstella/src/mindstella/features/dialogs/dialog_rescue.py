@@ -188,6 +188,11 @@ class DialogRescuer:
         self._observed.pop(workspace_id, None)
 
 
+def is_confirmation_requested(root: Path, workspace_id: str, current: SessionState, screen: PaneScreen) -> bool:
+    """許可の確認画面が開いていて、利用者の確認が必要と判断した記録が、そのセッションにあるかを返却する。"""
+    raise NotImplementedError
+
+
 def _is_finishing(record: DialogRecord | None) -> bool:
     """実行中の処理が、選択の後の確認・通知・記録の削除のどれかをしているか。"""
     return record is None or record.status == "selected"

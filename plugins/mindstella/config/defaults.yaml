@@ -19,6 +19,7 @@ MINDSTELLA_USAGE_WATCH_INTERVAL: 60 # claude-balancer の取り込みの間隔 5
 MINDSTELLA_REGISTRATION_WATCH_INTERVAL: 60 # 落ちたことの見回りと同じ値
 MINDSTELLA_INPUT_WATCH_INTERVAL: 30 # 動いていないと判定する 90 秒と合わせて、やり直しまでの遅れを 120 秒に収める値
 MINDSTELLA_EXTERNAL_WATCH_INTERVAL: 10
+MINDSTELLA_ACTIVITY_WATCH_INTERVAL: 5 # 選択待ちの表示の遅れとして許容できる時間
 
 claude_balancer:
   url: http://127.0.0.1:8770 # claude-balancer の既定の待ち受け先

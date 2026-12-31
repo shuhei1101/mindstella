@@ -79,6 +79,23 @@ class SessionCron:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class CurrentWork:
+    """利用者の入力か予約の実行で始まり、待っている作業が無い応答の終わりまで続く作業。"""
+
+    # 作業を始めた応答の開始日時（UTC の ISO 8601）
+    started_at: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ContextLimit:
+    """最後の応答の終了で受信した、使用中のモデルのコンテキストの上限。"""
+
+    # モデルの ID
+    model: str
+    max_tokens: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ResponseRecord:
     """最後の応答の終わりと、待っている作業。"""
 
@@ -88,6 +105,10 @@ class ResponseRecord:
     last_end: LastEnd | None
     background_tasks: tuple[BackgroundTask, ...]
     session_crons: tuple[SessionCron, ...]
+    # 今の作業。作業をしていないか、開始日時を取得できなければ None
+    current_work: CurrentWork | None = None
+    # コンテキストの上限。受信していなければ None
+    context: ContextLimit | None = None
 
 
 def read_response_record(root: Path, workspace_id: str, current: SessionState) -> ResponseRecord | None:
@@ -170,6 +191,33 @@ def next_record(
             cron for cron in base.session_crons if fired is None or fired.recurring or cron != fired
         ),
     )
+
+
+def with_current_work(
+    record: ResponseRecord | None,
+    kind: str,
+    event: Mapping[str, object],
+    *,
+    responding: bool,
+    now: datetime,
+) -> ResponseRecord | None:
+    """`next_record` の結果へ、今の作業の開始・維持・終了を反映する。`responding` は、出来事の前に応答の途中だったか。"""
+    raise NotImplementedError
+
+
+def queued_response_started(record: ResponseRecord, *, now: datetime) -> ResponseRecord:
+    """始まりのフックが届かない応答（待ち行列の入力の応答）の始まりを反映する。今の作業は、残っていても置き換える。"""
+    raise NotImplementedError
+
+
+def without_finished_work(record: ResponseRecord) -> ResponseRecord:
+    """応答が終わった時点で、待っている作業が無ければ、今の作業を取り除く。"""
+    raise NotImplementedError
+
+
+def context_limit_of(event: Mapping[str, object]) -> ContextLimit | None:
+    """応答の終了の出来事から、モデルとコンテキストの上限を取得する。どちらかが無ければ None。"""
+    raise NotImplementedError
 
 
 def is_started_by_waiting(record: ResponseRecord | None, event: Mapping[str, object]) -> bool:

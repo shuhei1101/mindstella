@@ -165,6 +165,11 @@ def mcp_panel(screen: PaneScreen) -> tuple[str, ...] | None:
     return panel if any(title in panel for title in MCP_SCREEN_TITLES) else None
 
 
+def is_choice_screen(screen: PaneScreen) -> bool:
+    """質問の選択か計画の承認の画面で、利用者の選択を待っているかを返却する。許可の確認画面と、利用者が開いた画面は偽。"""
+    raise NotImplementedError
+
+
 def is_responding(screen: PaneScreen) -> bool | None:
     """応答中の表示があるかを返却する。入力欄が無ければ None。"""
     box = input_box(screen)
