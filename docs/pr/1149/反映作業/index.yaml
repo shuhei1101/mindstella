@@ -12,7 +12,7 @@
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: '`claude plugin list --json` の mindstella@mindstella の全ての範囲の installPath のフォルダに entrypoints/server.py があり、/home/shuhei2441/.claude/settings.json の enabledPlugins に "mindstella@mindstella": true がある'
   事前の実行: 対象外
-  状態: todo
+  状態: done
 常駐サーバーの再起動:
   説明: 'マージで変わったセッションの状態の API・セッションの起動・プレビューの画面・起点の判別を、稼働中の常駐サーバー（systemd --user の mindstella.service）へ有効にする。インストールしたプラグイン（mindstella@mindstella の user の範囲）を更新し、変更を含むことを確認してから、更新後のプラグインで再起動する。スクリプトは、この作業 PR で変更した反映作業の共通処理（reflection_restart.py）を使用する。変更する本物の対象は、mindstella.service とインストールしたプラグイン'
   タグ: [再起動]
