@@ -38,6 +38,7 @@ SHOWN_SEVEN_DAY = {"used_percentage": 27.0, "resets_at": "2027-01-05T00:00:00Z"}
 # 問い合わせを待つ上限の秒数と、その間にほかの要求が応答するまでの秒数
 QUERY_TIMEOUT_SEC = 3
 OTHER_REQUEST_SEC = 1.5
+TIMEOUT_REASON = f"{QUERY_TIMEOUT_SEC} 秒（設定のキー: claude_balancer.query.timeout_sec）"
 
 # 受けないホスト名
 REJECTED_HOST = "evil.example.test"
@@ -141,13 +142,16 @@ class _FailingBalancer:
     def __init__(self, status: int, payload: object, *, held: bool) -> None:
         """空きポートで待ち受ける。held が真なら、close まで応答しない。"""
         self._release = threading.Event()
-        release = self._release
+        # 1 件目の要求を受けた合図
+        self.received = threading.Event()
+        release, received = self._release, self.received
 
         class Handler(BaseHTTPRequestHandler):
             """決めた応答を返却する。"""
 
             def do_GET(self) -> None:
                 """応答を返却する。"""
+                received.set()
                 if held:
                     release.wait()
                     return
@@ -212,13 +216,9 @@ def _no_accounts(start: Callable[..., _FailingBalancer]) -> str:
     ("arrange", "reason"),
     [
         pytest.param(_refused, "/accounts", id="refused"),
-        pytest.param(
-            _held,
-            f"{QUERY_TIMEOUT_SEC} 秒（設定のキー: claude_balancer.query.timeout_sec）",
-            id="timeout",
-        ),
         pytest.param(_server_error, "500", id="server-error"),
         pytest.param(_no_accounts, "accounts が配列ではありません", id="no-accounts"),
+        pytest.param(_held, TIMEOUT_REASON, id="timeout"),
     ],
 )
 def test_error_when_balancer_unavailable(
@@ -227,22 +227,38 @@ def test_error_when_balancer_unavailable(
     arrange: Callable[[Callable[..., _FailingBalancer]], str],
     reason: str,
 ) -> None:
-    """取得できない理由を返却し、その間もセッションの状態を返却する（異常系）。"""
+    """取得できない理由を返却する（異常系）。"""
     # 準備
     workspace_id = _running(session_world, arrange(failing_balancer))
-    results: list[tuple[int, dict[str, object]]] = []
-    request = threading.Thread(target=lambda: results.append(session_world.api("GET", _usage_path(workspace_id))))
     # 実行
+    status, body = session_world.api("GET", _usage_path(workspace_id))
+    # 検証
+    assert status == 502
+    assert reason in as_str(body["detail"])
+
+
+def test_error_when_balancer_slow(
+    session_world: SessionWorld, failing_balancer: Callable[..., _FailingBalancer]
+) -> None:
+    """claude-balancer の応答を待つ間も、セッションの状態を返却する（異常系）。"""
+    # 準備
+    fake = failing_balancer(held=True)
+    workspace_id = _running(session_world, fake.url)
+    results: list[int] = []
+    request = threading.Thread(
+        target=lambda: results.append(session_world.api("GET", _usage_path(workspace_id))[0])
+    )
+    # 実行（問い合わせが届いた後に、セッションの状態を取得する）
     request.start()
+    received = fake.received.wait(OTHER_REQUEST_SEC)
     before = time.monotonic()
     status, _session = session_world.api("GET", f"/w/{workspace_id}/api/session")
     elapsed = time.monotonic() - before
+    waiting = list(results)
     request.join()
     # 検証
-    [(usage_status, body)] = results
-    assert usage_status == 502
-    assert reason in as_str(body["detail"])
-    assert status == 200
+    assert received is True
+    assert (status, waiting, results) == (200, [], [502])
     assert elapsed < OTHER_REQUEST_SEC
 
 
