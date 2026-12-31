@@ -1,0 +1,16 @@
+$ python3 docs/pr/1149/反映作業/プロジェクトの範囲のプラグインの更新/疎通確認.py
+プロジェクトの範囲の行: ok（da997001ada9）
+有効の設定: ok（true）
+claude のコマンド: ok（2.1.358 (Claude Code)）
+動作中の会話: ok（0 件）
+終了コード: 0
+
+$ python3 docs/pr/1149/反映作業/プロジェクトの範囲のプラグインの更新/確認.py
+全ての範囲のプラグインの構成: failed（entrypoints/server.py の有無 {'user': True, 'project': False}。user: /home/shuhei2441/.claude-sub6/plugins/cache/mindstella/mindstella/96e8c3d0bfa2、project: /home/shuhei2441/.claude-sub6/plugins/cache/mindstella/mindstella/da997001ada9）
+有効の設定: ok（True）
+終了コード: 1
+
+$ python3 docs/pr/1149/反映作業/プロジェクトの範囲のプラグインの更新/切り戻し-import.py
+
+終了コード: 0
+

@@ -5,10 +5,10 @@
   時期: マージの前
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: プロジェクトの範囲のプラグインの更新/疎通確認.py
+  実行: プロジェクトの範囲のプラグインの更新/実行.py
+  確認: プロジェクトの範囲のプラグインの更新/確認.py
+  切り戻し: プロジェクトの範囲のプラグインの更新/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: '`claude plugin list --json` の mindstella@mindstella の全ての範囲の installPath のフォルダに entrypoints/server.py があり、/home/shuhei2441/.claude/settings.json の enabledPlugins に "mindstella@mindstella": true がある'
   事前の実行: 対象外
@@ -21,10 +21,10 @@
   回数: 1 回限り
   起動し直す対象: mindstella.service
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: 常駐サーバーの再起動/疎通確認.py
+  実行: 常駐サーバーの再起動/実行.py
+  確認: 常駐サーバーの再起動/確認.py
+  切り戻し: 常駐サーバーの再起動/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: '常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が変更を含むプラグインのフォルダを指し、配信中のワークスペースのセッションの状態の API（GET /w/{workspace}/api/session）の応答に、この作業 PR で追加した項目がある'
   事前の実行: 対象外

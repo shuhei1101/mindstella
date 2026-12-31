@@ -31,7 +31,6 @@ elements:
       max_length: 24
     action: 開いた時点で、セッションの状態と利用枠を取得し直す。もう一度押すと閉じる
     action_ref: IF-733-1#
-    status: planned
   - name: 情報
     kind: popover
     position: 状態のアイコンの下（左端を合わせる）
@@ -44,7 +43,6 @@ elements:
       escape: close
     visible_when: 状態のアイコンで開いている間
     width: 21rem。画面の幅から左右 8px を引いた幅を超える場合は縮める
-    status: planned
   - name: 今の作業
     kind: label
     position: 情報 > 一覧
@@ -55,7 +53,6 @@ elements:
       type: wrap
       max_length: 40
     display_format: "{MM/DD HH:mm} 開始・{n} 分（1 時間以上は {h} 時間 {m} 分）"
-    status: planned
   - name: モデル
     kind: label
     position: 情報 > 一覧
@@ -65,7 +62,6 @@ elements:
     overflow:
       type: wrap
       unbounded: true
-    status: planned
   - name: エフォート
     kind: label
     position: 情報 > 一覧
@@ -75,7 +71,6 @@ elements:
     overflow:
       type: wrap
       max_length: 10
-    status: planned
   - name: アカウント
     kind: label
     position: 情報 > 一覧
@@ -85,7 +80,6 @@ elements:
     overflow:
       type: wrap
       unbounded: true
-    status: planned
   - name: tmux のセッション
     kind: label
     position: 情報 > 一覧
@@ -95,7 +89,6 @@ elements:
     overflow:
       type: wrap
       unbounded: true
-    status: planned
   - name: tmux のコマンドをコピー
     kind: button
     component: CMP-825-1#
@@ -120,7 +113,6 @@ elements:
       failure: 選択した状態のコマンドを、情報の中に出す
     visible_when: '`tmux` が `null` でない'
     action: クリップボードへ書き込む。情報は開いたままにする
-    status: planned
   - name: コンテキスト
     kind: label
     position: 情報 > 割合の並び
@@ -131,7 +123,6 @@ elements:
       type: wrap
       max_length: 60
     display_format: "上限の {n}%、使用量 {n,nnn}・上限 {n,nnn}"
-    status: planned
   - name: 5 時間の利用枠
     kind: label
     position: 情報 > 割合の並び
@@ -143,7 +134,6 @@ elements:
       max_length: 40
     display_format: "{n}%（小数は四捨五入）、{MM/DD HH:mm} にリセット"
     live: polite
-    status: planned
   - name: 週間の利用枠
     kind: label
     position: 情報 > 割合の並び
@@ -155,7 +145,6 @@ elements:
       max_length: 40
     display_format: "{n}%（小数は四捨五入）、{MM/DD HH:mm} にリセット"
     live: polite
-    status: planned
 notes:
   状態の対応: |-
     | 条件 | `activity` |
