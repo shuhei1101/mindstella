@@ -3863,8 +3863,6 @@ def test_normal_when_tabs_realigned_after_fonts(page: Page, spa_preview: str) ->
     assert abs(as_float(after["width"]) - as_float(before["width"])) >= TAB_TOLERANCE_PX
 
 
-
-
 def test_normal_when_title_truncated_after_fonts(
     page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_post: MakePost
 ) -> None:
