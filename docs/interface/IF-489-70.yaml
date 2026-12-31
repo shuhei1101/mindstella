@@ -4456,7 +4456,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
-        description: コードブロックを画面の高さの数倍まで並べ、先頭に「付録」への見出しのリンクがあり、後ろに見出し「付録」を持つ資料 A-1 を持つワークスペース
+        description: 先頭に「付録」への見出しのリンク、途中に見出し「付録」を持つ資料 A-1 を持つワークスペース
         notes: 幅 1,440px・高さ 900px と、幅 390px・高さ 844px で開く
       - name: 移動の方法
         description: 次の 3 通りをそれぞれ確認する
@@ -4464,6 +4464,8 @@ flows:
           - 目次で「付録」を押す
           - 本文の「付録」への見出しのリンクを押す
           - `h=付録` を付けた URL で開く
+      - name: 本文の量
+        description: 「付録」の前と後ろに、それぞれ本文の区画の高さの 2 倍以上になるまでコードブロックを並べる
     flow: |-
       <!-- map -->
 
@@ -4491,8 +4493,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
-        description: コードブロックを画面の高さの数倍まで並べ、後ろに見出し「付録」を持つ資料 A-1 を持つワークスペース
+        description: 途中に見出し「付録」を持つ資料 A-1 を持つワークスペース
         notes: '`/w/{workspace}/?tab=docs&id=A-1&full=1&h=付録` を幅 1,440px・高さ 900px で開く'
+      - name: 本文の量
+        description: 「付録」の前と後ろに、それぞれ本文の区画の高さの 2 倍以上になるまでコードブロックを並べる
     flow: |-
       <!-- map -->
 
