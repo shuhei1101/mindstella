@@ -161,6 +161,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-31T07:00:28.427962+00:00'
+  - page: docs/component/CMP-489-42.tsx.yaml
+    new: false
+    change: 再計測の契機に、書体の適用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:09:32.594941+00:00'
+  - page: docs/component/CMP-489-30.tsx.yaml
+    new: false
+    change: マーカーの再配置の契機に、書体の適用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:09:32.594941+00:00'
 scope_out:
   - item: 文字起こしのサービスの応答の上限（90 秒）の変更
     reason: 公開仕様の 66 秒から導いた値で、応答に時間のかかる音声の依頼を打ち切らないために維持する
