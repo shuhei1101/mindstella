@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../../refs/65/assets/style.css">
   <link rel="stylesheet" href="../../refs/71/assets/style.css">
   <link rel="stylesheet" href="../../refs/78/assets/style.css">
-  <!-- 表示の設定のパネルと確かめの分 -->
+  <!-- 表示の設定のパネルと確認の分 -->
   <link rel="stylesheet" href="../../refs/95/assets/style.css">
   <!-- 種類の行のホバーで件数の文字を濃くする分 -->
   <link rel="stylesheet" href="../../refs/123/assets/style.css">
@@ -46,18 +46,18 @@
     .is-hover .n { color: var(--text-2); }
     .is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
-  <!-- 表示の設定のパネルと確かめの中身の組み方（画面のモックと共有） -->
+  <!-- 表示の設定のパネルと確認の中身の組み方（画面のモックと共有） -->
   <script src="../../refs/542/assets/settings.js" defer></script>
 </head>
 <body>
   <main class="content">
     <!-- パンくず -->
-    <nav class="crumbs" aria-label="パンくず"><a href="../index.md">components</a> / settings-panel</nav>
+    <nav class="crumbs" aria-label="パンくず"><a href="../index.mark.md">components</a> / settings-panel</nav>
     <h1 style="margin: 0; font-size: var(--fs-h1); letter-spacing: -.02em;">表示の設定のパネル</h1>
     <!-- 状態ごとの見本: 下のスクリプトが data-demo の名前で中身を描く -->
     <div id="catalog"></div>
   </main>
-  <!-- 見本の描き分け: 画面のモックと同じ settings.js の組み方に、状態ごとの値を渡す -->
+  <!-- 見本の描き分け: 画面のモックと同じ settings.js の組み方に、状態ごとの値を指定する -->
   <script>
     addEventListener("DOMContentLoaded", () => {
       const S = window.SETTINGS_UI;

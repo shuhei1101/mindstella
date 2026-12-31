@@ -2,7 +2,7 @@
 version: "3"
 name: mindstella
 worktrees: [".claude/worktrees/*"]
-description: 話し合いを記録しながら決めたことを形にしていく Claude Code のスキルの設計書・目次・Markdown・コード・テスト
+description: 話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のプラグインの設計書・目次・Markdown・コード・テスト
 instructions: |-
   設計書は `docs/` の種別ごとの YAML が原本で、書式は knowledge の `schemas/design/{種別}.schema.yaml`（`documents[].schema` の `ref` のタグ）が持つ。他の設計書の項目は `{ID}#{項目のパス}` で指す。目次は `docs/` の各フォルダの `index.yaml`。
   Markdown・コード・テスト・設定ファイルは、リポジトリの直下・`docs/guide/`・`docs/mock/`・`plugins/mindstella/`・`frontend/`・`tests/` の `files.yml` の行が名前・概要文・タグ・関連を持つ。コードの行の `implements` が設計書を、テストの行の `tests` がコードを指す。各文書の公開範囲は `visibility`（`public` / `internal`）で、YAML の文書はキー、Markdown は `files.yml` の行が持つ。
@@ -19,7 +19,7 @@ direct_commit:
     - interface
     - agent
     - launch
-    - module
+    - layout
     - screen
     - component
     - data
@@ -115,19 +115,6 @@ documents:
       main_tags: tags[main].name
       related: refs
       visibility: visibility
-  # AI Monitor がこの行の schema.ref で適用する手順を判別するため、該当する文書が無くても残す
-  - id: module
-    title: モジュール構成
-    paths: ["docs/module/*.yaml"]
-    exclude: [index.yaml]
-    schema:
-      source: knowledge
-      path: schemas/design/module.schema.yaml
-      ref: design-schemas/v17.0.0
-    metadata:
-      name: title
-      description: lead
-      visibility: visibility
   - id: screen
     title: 画面設計
     paths: ["docs/screen/*.yaml"]
@@ -202,6 +189,21 @@ documents:
     metadata:
       name: title
       description: lead
+      visibility: visibility
+  - id: layout
+    title: フォルダ構成
+    paths: ["docs/layout/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/layout.schema.yaml
+      ref: design-schemas/v17.0.0
+    metadata:
+      name: title
+      description: lead
+      tags: tags[].name
+      main_tags: tags[main].name
+      related: refs
       visibility: visibility
   - id: rule
     title: 規約
@@ -373,6 +375,7 @@ nav:
           items:
             - auto: {document: architecture, filter: {not: {field: kind, op: eq, values: [index]}}}
             - auto: {document: nonfunctional, filter: {not: {field: kind, op: eq, values: [index]}}}
+            - auto: {document: layout, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: シナリオ
           items:
             - auto: {document: scenario, filter: {not: {field: kind, op: eq, values: [index]}}}
@@ -398,6 +401,8 @@ nav:
         - group: データ
           items:
             - auto: {document: data, filter: {not: {field: kind, op: eq, values: [index]}}}
+        - group: 設定
+          items:
             - auto: {document: config, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: 外部との接続
           items:

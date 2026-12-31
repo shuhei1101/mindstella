@@ -26,6 +26,8 @@ scenarios:
       - name: ワークスペース
         description: 題名を持ち、プレビューを配信している。MindStella のセッションが応答の途中でない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -42,6 +44,8 @@ scenarios:
         SRV->>DC: 停止の依頼で止まったことを 1 件の通知で送信する
         DC-->>SRV: 受けた
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに 1 件だけ要求が届いている（停止の依頼と SessionEnd で重ねて送信していない）
       - 通知に、ワークスペースの名前・止まったこと・止まった理由（停止の依頼）・プレビューの URL が記載されている
@@ -56,6 +60,8 @@ scenarios:
       - name: ワークスペース
         description: 状態は起動中だが tmux のペインとプロセスが無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -68,6 +74,8 @@ scenarios:
         SRV->>SRV: 停止済みを記録する（既に落ちたことを通知したので送信しない）
         SRV-->>APP: 停止済み
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに 1 件だけ要求が届き、止まった理由が異常終了になっている
       - 見回りの後の停止の依頼で、通知が重ねて届いていない
@@ -82,6 +90,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -93,6 +103,8 @@ scenarios:
         HK->>SRV: 停止済みを記録する
         SRV->>DC: Claude Code が終了したことを 1 件の通知で送信する
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに 1 件だけ要求が届き、止まった理由が Claude Code の終了になっている
     test: test_normal_when_session_ended
@@ -106,6 +118,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -116,6 +130,8 @@ scenarios:
         HK->>SRV: 終了を記録する
         SRV->>SRV: 起動中のままなので送信しない
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに要求が届いていない
       - 状態が起動中のまま
@@ -129,6 +145,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -140,6 +158,8 @@ scenarios:
         CC->>SRV: 停止済み（SessionEnd のフック）
         SRV->>SRV: Webhook の設定が無いので送信しない
       ```
+
+      <!-- /map -->
     expected:
       - 状態に停止済みが記録されている
       - どこにも要求を送信していない
@@ -154,6 +174,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -167,6 +189,8 @@ scenarios:
         SRV->>SRV: 止める間に失敗し、落ちたことと失敗の理由を記録する
         SRV->>DC: 止める間に失敗して落ちたことを 1 件の通知で送信する
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに 1 件だけ要求が届き、止まった理由が停止処理の失敗になっている
     test: test_error_when_stop_failed
@@ -180,6 +204,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -194,6 +220,8 @@ scenarios:
         DC-->>SRV: 失敗（500）
         SRV->>SRV: 送信の失敗をログに記録する（URL を含めない）
       ```
+
+      <!-- /map -->
     expected:
       - 状態に停止済みが記録されている
       - エンドポイントに 1 件だけ要求が届いている（再送信しない）
@@ -209,6 +237,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -223,6 +253,8 @@ scenarios:
         CC->>HK: SessionEnd
         HK->>SRV: 終了を記録する（再起動の途中なので送信しない）
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに 1 件だけ要求が届き、止まった理由が利用上限になっている
       - 再起動のための SessionEnd で、通知が重ねて届いていない

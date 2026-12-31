@@ -74,7 +74,7 @@ def render_readme(root: Path, *, plugin_dir: Path, preview_url: str | None) -> s
         ),
         (
             "接続",
-            "起動中の MindStella のセッションにつなぎ直します。",
+            "起動中の MindStella のセッションに再接続します。",
             f"tmux attach-session -t ={session}",
         ),
     )

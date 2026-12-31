@@ -15,6 +15,8 @@ flows:
         description: '環境の `MINDSTELLA_PREVIEW_STOP_HOOK` に、受け取った引数を記録するコマンドを渡す'
         notes: 引数は、テストの一時フォルダのファイルへ 1 行ずつ追記する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -28,6 +30,8 @@ flows:
         IF->>P: 待ち受けを止める
         IF->>IF: プロセスを終える
       ```
+
+      <!-- /map -->
     expected:
       - 結果の `stopping` が真で、`previews` にフォルダ A と B の画面の URL がある
       - 常駐サーバーのプロセスが 5 秒以内に終わり、`MINDSTELLA_PORT` で待ち受けていない

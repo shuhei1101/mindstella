@@ -23,6 +23,8 @@ scenarios:
       - name: 削除するキーを持つ前のバージョンのワークスペースの補足 6
         description: R-1 の `angles` は `[費用, 運用]`、`confidence` は `中`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -36,6 +38,8 @@ scenarios:
         SV->>WS: 点検し、バージョンのファイルを書き換える
         SV-->>CL: ワークスペースの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - '`.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョンである'
       - '`config.yaml` が `playbooks`・`goal`・`phases`・`targets`・`target_label`・`categories` を持たず、ほかのキーは移し替える前と同じである'
@@ -54,6 +58,8 @@ scenarios:
       - name: 今のバージョンのワークスペース
         description: '今のバージョンで作り、資料 A-1（`status: 完成`）を追加したワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -65,6 +71,8 @@ scenarios:
         SV->>WS: スキーマの複製をプラグインのスキーマと比べる（同じ）
         SV-->>CL: ワークスペースの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースの全てのファイルの中身と更新日時が、呼ぶ前と同じである
       - コピーが取られていない
@@ -77,6 +85,8 @@ scenarios:
         description: この作業 PR の前のバージョンをバージョンのファイルに持ち、`decisions.yaml` が YAML として読めない中身のワークスペース
         notes: '`decisions.yaml` には閉じていない括弧（`items: [`）を書く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -89,6 +99,8 @@ scenarios:
         SV->>WS: コピーから戻す
         SV-->>CL: エラー（失敗したバージョン・手順・理由）
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースの作成がエラーを返し、応答に失敗したバージョン・手順・`decisions.yaml` を読めない理由がある
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
@@ -101,6 +113,8 @@ scenarios:
       - name: バージョンが新しいワークスペース
         description: 今のバージョンで作り、バージョンのファイルを `v99.0.0` に書き換えたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -111,6 +125,8 @@ scenarios:
         SV->>WS: バージョンのファイルを読む（v99.0.0）
         SV-->>CL: エラー（ワークスペースのバージョンが新しい。プラグインを更新する）
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースの作成がエラーを返し、理由にワークスペースのバージョンがプラグインより新しいことがある
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
@@ -127,6 +143,8 @@ scenarios:
         description: '資料 A-1（`done: true`）・A-2（`done: false`）を持つ'
         notes: ワークスペースは、YAML を直接書いて作る。フォルダの名前は `要件出し`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -139,6 +157,8 @@ scenarios:
         SV->>WS: 題名にフォルダの名前を仮に入れ、バージョンのファイルを書く
         SV-->>CL: ワークスペースの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - '`.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョンである'
       - '`docs.yaml` の A-1 が `status: 完成`、A-2 が `status: 下書き` で、どちらも `done` を持たない'
@@ -160,6 +180,8 @@ scenarios:
         description: 未決定の検討事項 D-2 は、案を持たない。未決定の検討事項 D-4 は、案 A を採用している
         notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -172,6 +194,8 @@ scenarios:
         CL->>SV: check
         SV-->>CL: D-2 が案を持たない・D-4 が採用した案を持つのに未決定
       ```
+
+      <!-- /map -->
     expected:
       - D-1 が案を 1 つだけ持ち、その案が採用で、`content` が移し替えの前の `answer`、`reason` が移し替えの前の `reason` であり、D-1 は決定済みのままである
       - D-2・D-4 は移し替える前と同じ中身で、`check` が D-2 と D-4 を問題として返す
@@ -192,6 +216,8 @@ scenarios:
         description: '資料 A-2 の本文に、今の書き方の引数のマーカー（`<!-- table: data +count -->`）を持つ'
         notes: 本文は mdmark の移行の試験の入力に合わせて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -209,6 +235,8 @@ scenarios:
         CL->>SV: check
         SV-->>CL: 問題 0 件
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の本文に flow・sequence の範囲が残らず、map の範囲が 2 件ある
       - 'A-2 の本文のマーカーが JSON の記載（`<!-- table: {...} -->`）である'
@@ -225,6 +253,8 @@ scenarios:
       - name: mdmark の今の書き方より前の資料を持つワークスペース
         description: 正常シナリオ（資料の図とマーカーを mdmark の今の書き方へ移す）と同じワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -239,6 +269,8 @@ scenarios:
         SV->>WS: コピーから戻す
         SV-->>CL: エラー（失敗したバージョン・手順・mdmark が返した理由）
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースの作成がエラーを返し、応答に失敗したバージョン・手順と mdmark が返した理由がある
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
@@ -259,6 +291,8 @@ scenarios:
         description: project-index の端末の設定に、直コミットの衝突のスクリプトの指定を持つほかの配信元の行がある
         notes: '`direct_commit.on_conflict`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -272,6 +306,8 @@ scenarios:
         SV->>PI: 配信元を読み直させる
         SV-->>CL: ワークスペースの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - '`.mindstella/schemas/docs.schema.json` の中身が、プラグインの `skills/mindmap/schemas/docs.schema.json` と同じである'
       - '`.mindstella/schemas/` のほかのファイルと、記録の YAML・本文の中身と更新日時が、呼ぶ前と同じである'
@@ -294,6 +330,8 @@ scenarios:
         description: '`.mindstella/docs/` に、D-1・A-1・A-2 の本文のファイルがある'
         notes: YAML と本文を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -308,6 +346,8 @@ scenarios:
         CL->>SV: check
         SV-->>CL: 問題 0 件
       ```
+
+      <!-- /map -->
     expected:
       - |-
         D-1 の `body` が `../docs/D-1.mark.md`、A-1 の `body` が `../docs/A-1.mark.md` である。
@@ -412,6 +452,8 @@ scenarios:
         description: '検討事項 D-1 が `body: docs/D-1.md` を持ち、記録の読み込みがスキーマに合わない'
         notes: YAML と本文を直接書いて作る。手順を追加する前にそのバージョンを記録したワークスペースに当たる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -429,6 +471,8 @@ scenarios:
         SV->>SV: 実行していない手順が無い
         SV-->>CL: ワークスペースの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の `body` が `../docs/D-1.mark.md` で、直下の `docs/D-1.mark.md` の中身が移し替える前の `D-1.md` と同じである
       - project-index の `search_docs` で D-1 がヒットし、スキーマに合わない旨の警告が無い
@@ -492,6 +536,8 @@ scenarios:
         description: D-3 への案の選択（案 A・一言「後で決める」）が、レビュー中にある
         notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as 外部のアプリ（起動のコマンド）
@@ -507,6 +553,8 @@ scenarios:
         CL->>SV: user_choices
         SV-->>CL: D-1（案 B）と D-2（案 A）
       ```
+
+      <!-- /map -->
     expected:
       - D-1 が利用者の選択（案 B）を一言なしで持ち、D-1 へ向けたオープンのスレッドに、利用者の書き込み「費用を優先する」が AI の未読で取り込み待ちとして 1 件ある
       - D-2 の利用者の選択は移し替える前と同じで、D-2 へのスレッドは追加されない

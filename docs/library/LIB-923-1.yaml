@@ -1,7 +1,7 @@
 id: LIB-923-1
 title: lucide-react
 kind: ライブラリ
-lead: Lucide の線のアイコンを、1 つずつ import できる React コンポーネントで提供するライブラリ（React の外で SVG の要素を作る、同じ提供元の `lucide` を含む）。
+lead: 線のアイコンを React の部品で提供する Lucide の利用方法を定め、画面のアイコンを追加・変更する際に参照する。
 version:
   current: 1.94.0
   latest: 1.94.0
@@ -37,7 +37,7 @@ catalogs:
             type: number | string
             required: false
             default: '2'
-            description: 24px の枠での線の太さ
+            description: 24px の表示領域での線の太さ
           - name: color
             type: string
             required: false
@@ -112,3 +112,11 @@ install: |-
   npm install --save-exact lucide-react@1.94.0 lucide@1.94.0
   ```
 visibility: internal
+tags:
+  - name: tool:lucide
+    main: true
+  - name: tool:react
+  - name: tool:svg
+  - name: topic:アイコン
+  - name: topic:ライブラリ
+  - name: topic:部品

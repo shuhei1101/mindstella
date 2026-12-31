@@ -12,6 +12,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 と、レビュー中のコメント C-1（D-1）・C-2（項目を指さない）と、D-1 への下書きを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -22,6 +24,8 @@ flows:
         IF-->>WS: comments.yaml・drafts.yaml・項目を読む
         IF-->>クライアント: 200、JSON（items・drafts）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`items` が C-1・C-2 の順
       - C-1 の `target_title` が D-1 のタイトルで、C-2 の `target` と `target_title` が `null`
@@ -36,6 +40,8 @@ flows:
       - name: make_workspace
         description: '`comments.yaml` と `drafts.yaml` を持たないワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -44,6 +50,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/api/comments
         IF-->>クライアント: 200、items と drafts が空
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`items` と `drafts` が空
       - '`comments.yaml`・`drafts.yaml` が作られていない'
@@ -56,6 +64,8 @@ flows:
       - name: make_workspace
         description: '`comments.yaml` の C-1 から `body` を削除したワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -67,6 +77,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: 422
       ```
+
+      <!-- /map -->
     expected:
       - 'ステータスが 422 で、`detail` に `comments.yaml: items[0]` で始まる行がある'
     test: test_error_when_schema_mismatch

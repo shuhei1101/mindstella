@@ -17,6 +17,8 @@ flows:
         description: '`summary`・`description`・`links` を渡す'
         notes: '`links` は `[{title: 設計書, url: https://example.com}]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -29,6 +31,8 @@ flows:
         IF->>WS: config.yaml を書く
         IF-->>クライアント: JSON（changed・files）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`config.yaml` の `summary`・`description`・`links` が渡した値で、`history_limit`・`display` が呼ぶ前と同じ'
@@ -44,6 +48,8 @@ flows:
         description: 作成を済ませ、`config.yaml` が `display` を持たないワークスペース
         notes: '`settings` は `{"display": {"visible_kinds": [会話ログを除いた 6 種類]}}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -56,6 +62,8 @@ flows:
         IF->>WS: config.yaml を書く
         IF-->>クライアント: JSON（changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`config.yaml` の `display.visible_kinds` が `logs` を除いた 6 種類'
@@ -69,6 +77,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -79,6 +89,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -94,6 +106,8 @@ flows:
         description: '`summary` を空の文字列にして渡す'
         notes: '`{"summary": ""}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -103,6 +117,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `config.yaml: summary` で始まる行がある'
@@ -120,6 +136,8 @@ flows:
         description: '`summary` を渡す'
         notes: '`config.yaml` と `decisions.yaml` の 2 つを書く場合'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -131,6 +149,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文が `エラー: ` で始まり、トレースバックを含まない'
@@ -147,6 +167,8 @@ flows:
         description: '`summary` と削除したキー `playbooks` を渡す'
         notes: '`{"summary": "題", "playbooks": ["壁打ち"]}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -156,6 +178,8 @@ flows:
         クライアント->>IF: update_settings workspace（playbooks を含む）
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文に `playbooks` がある
@@ -172,6 +196,8 @@ flows:
         description: '`links` を 1 件、`history_limit` を 3 にする'
         notes: '`links` は `title: 仕様`・`url: https://example.com/spec` の 1 件、`history_limit` は 3'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -184,6 +210,8 @@ flows:
         IF->>WS: config.yaml を書く
         IF-->>クライアント: JSON（changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`changed` が `links`・`history_limit`'
@@ -199,6 +227,8 @@ flows:
         description: 作成を済ませ、`config.yaml` が `transcription` を持たないワークスペース
         notes: '`settings` は `{"transcription": {"preset": "開発"}}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -211,6 +241,8 @@ flows:
         IF->>WS: config.yaml を書く
         IF-->>クライアント: JSON（changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`config.yaml` の `transcription` が `{preset: 開発}`'
@@ -225,6 +257,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`settings` は `{"transcription": {"action": "insert"}}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -234,6 +268,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `config.yaml: transcription:` で始まり、`action` を含む行がある'
@@ -248,6 +284,8 @@ flows:
         description: 作成を済ませ、`config.yaml` の `mdmark` が `map.kinds.llm` だけを持つワークスペース
         notes: '`settings` は `{"mdmark": {"version": "v0.17.0"}}`（`map` を指定しない）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -260,6 +298,8 @@ flows:
         IF->>WS: config.yaml を書く
         IF-->>クライアント: JSON（changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`config.yaml` の `mdmark.version` が `v0.17.0` で、`mdmark.map.kinds.llm` が呼ぶ前と同じ'
@@ -274,6 +314,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`settings` は `{"mdmark": {"version": "develop"}}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -283,6 +325,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `config.yaml: mdmark.version` で始まる行がある'
@@ -303,6 +347,8 @@ flows:
       - name: make_workspaceの補足 3
         description: '`question` は `{"shape": "rect"}`。ほかの種類も、mdmark の設定のスキーマに合う値にする'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -315,6 +361,8 @@ flows:
         IF->>WS: config.yaml を書く
         IF-->>クライアント: JSON（changed）
       ```
+
+      <!-- /map -->
     expected:
       - 結果の `changed` が `["mdmark"]`
       - '`config.yaml` の `mdmark.map` が渡した `kinds`・`lines` で、`mdmark.version` が `v0.17.0` のまま'
@@ -331,6 +379,8 @@ flows:
       - name: make_workspaceの補足
         description: スキーマが認める `shape` は `rounded`・`rect`・`pill`・`double` のどれか
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -340,6 +390,8 @@ flows:
         IF->>IF: mdmark の設定のスキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `config.yaml: mdmark.map.kinds.question.shape` で始まる行がある'
@@ -354,6 +406,8 @@ flows:
         description: 作成を済ませ、`config.yaml` が `compact_docs` を持たないワークスペース
         notes: '`settings` は `{"compact_docs": ["docs/M1.md", "docs/M2.md"]}`。どちらのファイルもまだ無い'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -366,6 +420,8 @@ flows:
         IF->>WS: config.yaml を書き込む
         IF-->>クライアント: JSON（changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`config.yaml` の `compact_docs` が `docs/M1.md`・`docs/M2.md` の順'
@@ -381,6 +437,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`settings` は `{"compact_docs": [""]}` と、`docs/M1.md` を 2 件並べた値の 2 通り'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -390,6 +448,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - どちらもツールのエラーになる
       - 'エラーの本文に `config.yaml: compact_docs` で始まる行がある'
@@ -404,6 +464,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`settings` は `{"mdmark": {"version": "v0.16.0"}}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -413,6 +475,8 @@ flows:
         IF->>IF: 受け付けるタグより前で合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `config.yaml: mdmark.version: ` で始まり、`v0.16.0` より後のタグか `latest` を指定する旨を持つ行がある'
@@ -431,6 +495,8 @@ flows:
       - name: make_workspaceの補足 2
         description: '`settings` に `version`・`map` は指定しない'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -443,6 +509,8 @@ flows:
         IF->>WS: config.yaml を書き込む
         IF-->>クライアント: JSON（changed）
       ```
+
+      <!-- /map -->
     expected:
       - 結果の `changed` が `["mdmark"]`
       - '`config.yaml` の `mdmark.media` が `{max-height: 60%}` で、`mdmark.version` と `mdmark.map.kinds.llm` が呼ぶ前と同じ'
@@ -461,6 +529,8 @@ flows:
       - name: make_workspaceの補足 2
         description: '値: `{"max-height": "400px"}`・`{"width": "50%"}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -470,6 +540,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - どの値でもツールのエラーになる
       - 'エラーの本文に `config.yaml: mdmark.media` で始まる行がある'
@@ -488,6 +560,8 @@ flows:
         description: '`config.yaml` の `mdmark` は `media.max-height: 60%` も持つ'
         notes: '`settings` は `{"mdmark": {"media": {}}}`'
     flow: |
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -500,6 +574,8 @@ flows:
         IF->>WS: config.yaml を書き込む
         IF-->>クライアント: JSON（changed）
       ```
+
+      <!-- /map -->
     expected:
       - 結果の `changed` が `["mdmark"]`
       - '`config.yaml` の `mdmark.media` が `max-height` を持たず、`mdmark.version` と `mdmark.map.kinds.llm` が呼ぶ前と同じ'

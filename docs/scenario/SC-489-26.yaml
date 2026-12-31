@@ -16,6 +16,8 @@ scenarios:
         description: 作成したばかりで、項目もスレッドも持たないワークスペース
         notes: 進め方の文書を指定せずに作った MindStella のセッション
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant HK as SessionStart のフック
@@ -34,6 +36,8 @@ scenarios:
         PI-->>CC: 0 件
         CC->>CC: 進め方の文書が無いので、コメントを待つ
       ```
+
+      <!-- /map -->
     expected:
       - 注入文が、起動の契機 `起動` と、起動と再開のエージェントフロー `mindstella/startup` を参照する案内を持つ
       - 注入文が、次の候補・スキルの呼び方を持たない
@@ -61,6 +65,8 @@ scenarios:
         description: 要見直しの検討事項 D-1・進行中の作業 T-1・未決定の検討事項 D-2 と、まだまとめていない変更と、取り込み待ちのスレッド 1 件を持つワークスペース
         notes: 前回参照した時点を状態のフォルダに記録した後に、`write_docs` で D-1 のタイトルを書き換え、`commit` せずに残す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant HK as SessionStart のフック
@@ -78,6 +84,8 @@ scenarios:
         SV-->>CC: 1 件
         CC->>CC: 保留のタスクの見直しをコメントの取り込みに任せ、コメントの取り込みへ進む
       ```
+
+      <!-- /map -->
     expected:
       - 注入文が、起動の契機 `再開` と、取り込み待ちのスレッドの件数 1・前回参照した後に変わった D-1 の ID と要約・要見直しの D-1・進行中の T-1 を持つ
       - 注入文が、次の候補を持たず、未決定の D-2 を候補として並べない
@@ -101,6 +109,8 @@ scenarios:
       - name: make_workspace
         description: 進め方の文書（外部のアプリの配信元の文書 1 件）を指定して作ったワークスペースと MindStella のセッション
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant HK as SessionStart のフック
@@ -117,6 +127,8 @@ scenarios:
         SV-->>CC: 0 件
         CC->>CC: 進め方の起動時の工程へ進む
       ```
+
+      <!-- /map -->
     expected:
       - 注入文が、進め方の文書の場所（配信元の ID と文書の ID）を持つ
       - 進め方の文書が project-index の `search_docs` で参照できる
@@ -129,6 +141,8 @@ scenarios:
       - name: make_workspace
         description: 取り込み待ちのスレッド 1 件を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant HK as SessionStart のフック
@@ -137,6 +151,8 @@ scenarios:
         HK->>HK: MINDSTELLA_SESSION が無いので注入しない
         HK-->>CC: 空の出力
       ```
+
+      <!-- /map -->
     expected:
       - フックの出力が、起動と再開の案内も再開の状況も持たない
       - 前回参照した時点が書き換わらない
@@ -157,6 +173,8 @@ scenarios:
       - name: make_workspace
         description: 利用者の選択（案 B）を持つ未決定の検討事項 D-1 を持ち、取り込み待ちのスレッドとまだまとめていない変更を持たないワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant HK as SessionStart のフック
@@ -172,6 +190,8 @@ scenarios:
         SV-->>CC: スレッド 0 件・検討事項 D-1
         CC->>CC: コメントの取り込みへ進む
       ```
+
+      <!-- /map -->
     expected:
       - 注入文が、起動の契機 `再開` と、利用者が案を選んだ検討事項の件数 1 を持つ
       - 取り込み待ちのスレッドが 0 件でも、起動と再開を終えずにコメントの取り込みへ進む

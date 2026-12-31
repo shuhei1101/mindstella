@@ -63,6 +63,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A で起動中で、取り込み待ちのスレッドを 1 件持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -83,6 +85,8 @@ scenarios:
         HK->>MGR: 新しい session_id・tmux のペイン・アカウント B を登録する
         MGR->>CC: 起動メッセージを貼る
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が `exec` を 2 回受け、2 回目の引数に `--resume` と 1 回目の Claude Code の `session_id` がある
       - 2 回目に起動した Claude Code の `CLAUDE_CONFIG_DIR` がアカウント B の設定のフォルダである
@@ -106,6 +110,8 @@ scenarios:
       - name: ワークスペース
         description: 状態は起動中で Claude Code の `session_id` を持つが、tmux のペインと Claude Code のプロセスが無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -126,6 +132,8 @@ scenarios:
         MGR->>NT: 準備ができた
         NT->>CC: 届いた件数を貼る
       ```
+
+      <!-- /map -->
     expected:
       - 一覧や停止の依頼が無くても、状態に落ちたことが記録され、Webhook の Mock が止まった理由「異常終了」の通知を 1 件受けている
       - 起動した Claude Code が `--resume` と前の `session_id` を受けている
@@ -144,6 +152,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションが起動中で、応答の途中
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -164,6 +174,8 @@ scenarios:
         APP->>API: MindStella のセッションの一覧を取得する
         API-->>APP: 起動中
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、再起動の依頼をすぐに受け付けられている
       - 待つ間の『MindStella のセッションの一覧』が再起動の途中を返している
@@ -183,6 +195,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションが落ちていて、状態に `session_id` が残っている。その会話の記録のファイルが、設定のフォルダの会話の置き場に無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -196,6 +210,8 @@ scenarios:
         CB->>CC: 起動する
         CC->>MGR: SessionStart（startup）で登録する
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が `exec` を 1 回だけ受け、その引数に `--resume` が無い
       - 『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返し、新しい `session_id` が状態に記録されている
@@ -211,6 +227,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションが落ちていて、取り込み待ちのスレッドを 1 件持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -225,6 +243,8 @@ scenarios:
         MGR->>MGR: ペインを閉じ、失敗した段階と理由を状態に記録する
         NT->>NT: コメントをスレッドに残す
       ```
+
+      <!-- /map -->
     expected:
       - コメントがスレッドに取り込み待ちとして残っている
       - 『MindStella のセッションの一覧』が、落ちている状態と、再起動に失敗した段階（アカウント）と理由（claude-balancer の標準エラー）を返す
@@ -239,6 +259,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションが落ちていて、状態のフォルダに記録したプラグインのフォルダが削除されている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -252,6 +274,8 @@ scenarios:
         APP->>API: MindStella のセッションの一覧を取得する
         API-->>APP: 落ちている・再起動に失敗した理由（読めないプラグインのフォルダ）
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が `exec` を受けていない
       - 『MindStella のセッションの一覧』が、再起動に失敗した段階と、読めないプラグインのフォルダを示す理由を返す
@@ -285,6 +309,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A で起動中で、応答の途中
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant MGR as セッションの管理
@@ -305,6 +331,8 @@ scenarios:
         CC->>MGR: SessionStart（resume）で新しい session_id・アカウント B を登録する
         MGR->>CC: 起動メッセージを貼る
       ```
+
+      <!-- /map -->
     expected:
       - Mock の Claude Code が Stop のフックを叩いた後に `/exit` を受けている
       - Mock の claude-balancer が `exec` を 2 回受け、2 回目の引数に `--resume` と 1 回目の Claude Code の `session_id` がある
@@ -331,6 +359,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A で起動中
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant MGR as セッションの管理
@@ -342,6 +372,8 @@ scenarios:
         MGR->>MGR: 切り替え先が無いので、再起動しない
         Note over CC: アカウント A のまま続ける
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が `exec` を 1 回だけ受けている
       - Mock の Claude Code が `/exit` を受けていない
@@ -360,6 +392,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A で起動中
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant MGR as セッションの管理
@@ -371,6 +405,8 @@ scenarios:
         MGR->>MGR: 再起動せず、次の間隔でもう一度確かめる
         Note over CC: アカウント A のまま続ける
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が `exec` を 1 回だけ受けている
       - Mock の Claude Code が `/exit` を受けていない
@@ -403,6 +439,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A で起動中で、取り込み待ちのスレッドを 1 件持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant MGR as セッションの管理
@@ -419,6 +457,8 @@ scenarios:
         CB-->>MGR: 終了コード 125（借りられない）
         MGR->>MGR: ペインを閉じ、失敗した段階と理由を状態に記録する
       ```
+
+      <!-- /map -->
     expected:
       - 『MindStella のセッションの一覧』が、落ちている状態と、再起動に失敗した段階（アカウント）と理由（claude-balancer の標準エラー）を返す
       - 取り込み待ちのスレッドが残っている
@@ -437,6 +477,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A を指定して起動中
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -449,6 +491,8 @@ scenarios:
         MGR->>CB: 指定したアカウント A で exec を起動する（--account A・claude --resume {前の session_id}）
         CB->>CC: アカウント A で前の会話を引き継いで起動する
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が 2 回目に受けた引数に、`--account` とアカウント A の設定のフォルダ、`--resume` と 1 回目の `session_id` がある
       - 『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返し、アカウントが A である
@@ -464,6 +508,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A を指定して起動中
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -480,6 +526,8 @@ scenarios:
         MGR->>CB: アカウントを指定せずに exec を起動する（claude --resume {前の session_id}）
         CB->>CC: アカウント B で前の会話を引き継いで起動する
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が 1 回目に受けた引数に `--account` があり、2 回目に受けた引数に `--account` が無く `--resume` と 1 回目の `session_id` がある
       - 2 回目に起動した Claude Code の `CLAUDE_CONFIG_DIR` がアカウント B の設定のフォルダである
@@ -501,6 +549,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A を指定して起動中
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant MGR as セッションの管理
@@ -512,6 +562,8 @@ scenarios:
         MGR->>MGR: 指定の解除がオフなので、再起動しない
         Note over CC: アカウント A のまま続ける
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が `exec` を 1 回だけ受けている
       - Mock の Claude Code が `/exit` を受けていない
@@ -529,6 +581,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A を指定して起動中で、取り込み待ちのスレッドを 1 件持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -542,6 +596,8 @@ scenarios:
         MGR->>DC: 止まった理由「利用上限」で通知する
         MGR->>MGR: 指定の解除がオフなので再起動せず、落ちた状態と理由を記録する
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が `exec` を 1 回だけ受けている
       - 『MindStella のセッションの一覧』が、落ちている状態と、起動し直さなかった理由（指定したアカウントの利用上限）を返す
@@ -561,6 +617,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A を指定して起動中で、応答の途中
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant MGR as セッションの管理
@@ -579,6 +637,8 @@ scenarios:
         MGR->>CB: アカウントを指定せずに exec を起動する（claude --resume {前の session_id}）
         CB->>CC: アカウント B で前の会話を引き継いで起動する
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が 1 回目に受けた引数に `--account` があり、2 回目に受けた引数に `--account` が無く `--resume` と 1 回目の `session_id` がある
       - 2 回目に起動した Claude Code の `CLAUDE_CONFIG_DIR` がアカウント B の設定のフォルダである
@@ -604,6 +664,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A を指定して起動中で、アカウント A がしきい値以上になっている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -619,6 +681,8 @@ scenarios:
         MGR->>CB: アカウントを指定せずに exec を起動する
         CB->>CC: アカウント B で起動する
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が `--account` 付きの `exec` を受けた後に、`--account` の無い `exec` を 1 回受けている
       - 最後に起動した Claude Code の `CLAUDE_CONFIG_DIR` がアカウント B の設定のフォルダである
@@ -635,6 +699,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A を指定して起動中で、アカウント A がしきい値以上になっていて、取り込み待ちのスレッドを 1 件持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -648,6 +714,8 @@ scenarios:
         CB-->>MGR: 終了コード 125（アカウント A を貸せない）
         MGR->>MGR: 指定の解除がオフなので再度借りず、ペインを閉じ、失敗した段階と理由を状態に記録する
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が `exec` を `--account` 付きの 1 回だけ受けている
       - 『MindStella のセッションの一覧』が、落ちている状態と、再起動に失敗した段階（アカウント）と理由（claude-balancer の標準エラー）を返す
@@ -819,6 +887,8 @@ scenarios:
         description: MindStella のセッションがアカウント A を指定して起動中
         notes: アカウント B の設定のフォルダが端末にあり、claude-balancer に登録されている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -837,6 +907,8 @@ scenarios:
         APP->>API: アカウントを添えずに再起動を依頼する
         MGR->>CB: 指定したアカウント B で exec を起動する（--account B）
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が 2 回目に受けた引数に、`--account` とアカウント B の設定のフォルダ、`--resume` と 1 回目の `session_id` がある
       - Mock の claude-balancer が 3 回目に受けた引数に、`--account` とアカウント B の設定のフォルダがある

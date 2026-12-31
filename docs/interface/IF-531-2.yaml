@@ -258,6 +258,8 @@ flows:
       - name: ワークスペース
         description: 『ワークスペースの作成』で作り、`mcp_config`・`plugin_dirs`・`flow` を記録したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -276,6 +278,8 @@ flows:
         API->>TM: 起動メッセージを貼る
         API-->>クライアント: 201 session・pane・url・account
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 201 で、`session` が `S-` で始まる
       - Mock の claude-balancer が `exec --client mindstella` を受けている
@@ -308,6 +312,8 @@ flows:
         description: 指定する `claude_config_dir` の一時フォルダに、ほかのフォルダの `projects` の行
         notes: 最上位のキーを持つ `.claude.json` を配置する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -320,6 +326,8 @@ flows:
         CC->>API: SessionStart
         API-->>クライアント: 201 account
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 201
       - Mock の Claude Code が `CLAUDE_CONFIG_DIR` に渡した値を受けている
@@ -337,6 +345,8 @@ flows:
       - name: ワークスペース
         description: 正常系で MindStella のセッションを起動したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -345,6 +355,8 @@ flows:
         クライアント->>API: POST
         API-->>クライアント: 409 stage: exists・session・pane
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 409 で、`session`・`pane` が起動中のもの
       - Mock の claude-balancer が 2 回目の `exec` を受けていない
@@ -360,6 +372,8 @@ flows:
       - name: ワークスペース
         description: クローズしたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -368,6 +382,8 @@ flows:
         クライアント->>API: POST
         API-->>クライアント: 409 stage: closed
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 409 で `stage` が `closed`
       - tmux のセッションが立っていない
@@ -381,6 +397,8 @@ flows:
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -396,6 +414,8 @@ flows:
         API->>TM: capture-pane で最後の 20 行を読み、ペインを閉じる
         API-->>クライアント: 503 stage: account
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 503 で `stage` が `account`、`detail` に Mock の claude-balancer の標準エラーの文がある
       - 準備を待つ上限より前に返っている
@@ -409,6 +429,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -419,6 +441,8 @@ flows:
         API->>TM: pane_dead 1・pane_dead_status 1
         API-->>クライアント: 502 stage: launch
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 502 で `stage` が `launch`、`detail` に終了コード 1 がある
       - tmux のセッションと `session.json` が残っていない
@@ -431,6 +455,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ。準備を待つ上限をテストの環境変数で短くする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -443,6 +469,8 @@ flows:
         API->>CC: 止めてペインを閉じる
         API-->>クライアント: 504 stage: ready
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 504 で `stage` が `ready`
       - Mock の Claude Code のプロセスと tmux のセッションが残っていない
@@ -460,6 +488,8 @@ flows:
       - name: 依頼
         description: '`claude_config_dir` にテストの一時フォルダを渡す'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -473,6 +503,8 @@ flows:
         CC->>API: SessionStart（claude_config_dir）
         API-->>クライアント: 201 account
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 201
       - Mock の claude-balancer が `exec --client mindstella --account {渡したフォルダ}` を受けている
@@ -488,6 +520,8 @@ flows:
       - name: 依頼
         description: '`claude_config_dir` を渡す'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -500,6 +534,8 @@ flows:
         API->>API: ペインを閉じる
         API-->>クライアント: 503 stage: account
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 503 で `stage` が `account`、`detail` に claude-balancer が書いた理由がある
       - Mock の claude-balancer が `exec` を 1 回だけ受けている
@@ -518,6 +554,8 @@ flows:
         description: 状態のフォルダに `specified_account`（アカウント B の設定のフォルダ）を持つ `account.json` がある
         notes: '`session.json` が `stopped`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -528,6 +566,8 @@ flows:
         API->>API: account.json の specified_account を読む
         API->>CB: exec --client mindstella --account {B} -- claude
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 201
       - Mock の claude-balancer が受けた引数に `--account` と B の設定のフォルダがある
@@ -546,6 +586,8 @@ flows:
       - name: 設定のフォルダ
         description: 指定する `claude_config_dir` の一時フォルダに `.claude.json` を配置しない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -555,6 +597,8 @@ flows:
         API->>API: .claude.json が無い
         API-->>クライアント: 502 stage: trust
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 502 で `stage` が `trust`、`detail` に `.claude.json` のパスと初期設定を済ませる案内がある
       - Mock の Claude Code が起動しておらず、tmux のセッションと `session.json` が無い
@@ -570,6 +614,8 @@ flows:
       - name: ワークスペース
         description: 2 つのファイルをこの順で `system_prompt_files` に指定して作ったワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -584,6 +630,8 @@ flows:
         API->>状態: session.json の system_prompt_hash
         API-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 201
       - Mock の Claude Code が `--append-system-prompt-file` を 1 回だけ、値を `workspaces/{id}/system-prompt.md` で受ける
@@ -598,6 +646,8 @@ flows:
       - name: ワークスペース
         description: 状態のフォルダの `launch.json` を削除したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -608,6 +658,8 @@ flows:
         API->>状態: system-prompt.md（土台だけ）
         API-->>クライアント: 201 warnings: launch_record_missing
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 201 で、`warnings` が `launch_record_missing` を含む
       - '`system-prompt.md` が土台のプロンプトファイルの本文と同じ'
@@ -621,6 +673,8 @@ flows:
       - name: ワークスペース
         description: 追加のシステムプロンプトを指定して作った後に、そのファイルを削除したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -630,6 +684,8 @@ flows:
         API->>API: 追加のシステムプロンプトを参照できない
         API-->>クライアント: 422 system_prompt
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 422 で、`stage` が `system_prompt`、`detail` がファイルのパスを含む
       - Mock の Claude Code を起動しない
@@ -795,6 +851,8 @@ flows:
         description: アカウント A の指定で起動した、応答の途中でない MindStella のセッション
         notes: 作成の依頼は、SessionEnd の記録の後に送信し、`claude_config_dir` にアカウント B を指定する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -808,6 +866,8 @@ flows:
         クライアント->>API: POST
         API-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の作成の応答が 409 で `stage` が `stopping`、`session`・`pane` が停止の途中のもの
       - 1 回目の作成の後の `account.json` の `specified_account` が、アカウント A のままである
@@ -827,6 +887,8 @@ flows:
         description: アカウント A の指定で起動した、応答の途中でない MindStella のセッション
         notes: 作成の依頼は、2 回目の `exec` を受けた後に送信し、`claude_config_dir` にアカウント B を指定する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -838,6 +900,8 @@ flows:
         API-->>クライアント: 409 stage: restarting・session・pane
         RS->>RS: running を記録する
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 409 で `stage` が `restarting`、`session`・`pane` が再起動の途中のもの
       - '`account.json` の `specified_account` がアカウント A のままである'

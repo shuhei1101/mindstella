@@ -28,7 +28,7 @@
 
   <main class="catalog">
     <!-- パンくず -->
-    <nav class="crumbs" aria-label="パンくず"><a href="../index.md">components</a> / unread-mark</nav>
+    <nav class="crumbs" aria-label="パンくず"><a href="../index.mark.md">components</a> / unread-mark</nav>
     <h1>未読のマーカー</h1>
 
     <!-- スレッドの行: 未読と既読 -->
@@ -38,7 +38,7 @@
       <div class="stage" id="s-row"></div>
     </section>
 
-    <!-- 状態の札・レビュー中のマーカーと並んだとき -->
+    <!-- 状態の札・レビュー中のマーカーと並んだ場合 -->
     <section class="cat-sec">
       <h2>状態の札・レビュー中のマーカーと並んだとき</h2>
       <p>状態の札は線の枠とマーカー、レビュー中のマーカーは破線の枠と鉛筆のアイコン、未読のマーカーは塗りつぶしと点で、形状が違う。上から、AI が立てたスレッド（未読）・未読とレビュー中の返信の両方を持つ行・まだ送信していない新規スレッド（未読にならない）。</p>
@@ -88,7 +88,7 @@
     </section>
   </main>
 
-  <!-- 台ごとの見本: app.js の部品へ状態ごとの引数を渡して置く -->
+  <!-- 台ごとの見本: app.js の部品へ状態ごとの引数を指定して配置する -->
   <script>
     (() => {
       const { h } = MindmapPreview;
@@ -180,7 +180,7 @@
       place("s-btn-b", bars("count"));
     })();
   </script>
-  <!-- カタログだけの見た目: トップバーの帯を台の幅いっぱいに縦へ並べる・ボタンのホバーの見本 -->
+  <!-- カタログのみの見た目: トップバーのバーを台の幅いっぱいに縦へ並べる・ボタンのホバーの見本 -->
   <style>
     /* 帯を縦に並べる台 */
     .stage.col { flex-direction: column; align-items: stretch; }

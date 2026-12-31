@@ -13,6 +13,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -21,6 +23,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/（Host: 127.0.0.1:{ポート}）
         IF-->>クライアント: 200、index.html
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`Content-Type` が `text/html; charset=utf-8`、`Cache-Control` が `no-store`
       - 本文に `id="root"` の要素と、`/w/{workspace}/assets/` を指す `<script type="module">` がある
@@ -33,6 +37,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`/w/{workspace}/` の本文の `<script>` と `<link rel="stylesheet">` が指す URL を GET する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -43,6 +49,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/assets/{名前}.css
         IF-->>クライアント: 200、CSS
       ```
+
+      <!-- /map -->
     expected:
       - JavaScript はステータスが 200 で、`Content-Type` が `text/javascript; charset=utf-8`
       - CSS はステータスが 200 で、`Content-Type` が `text/css; charset=utf-8`
@@ -59,6 +67,8 @@ flows:
       - name: make_workspaceの補足 2
         description: 'GET するパス: `/w/{workspace}/spa/?tab=decisions&id=D-1`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -69,6 +79,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/spa/?tab=decisions&id=D-1
         IF-->>クライアント: 302、Location: /w/{workspace}/?tab=decisions&id=D-1
       ```
+
+      <!-- /map -->
     expected:
       - 3 つともステータスが 302
       - '`/w/{workspace}` と `/w/{workspace}/mindstella.html` の `Location` が `/w/{workspace}/`'
@@ -85,6 +97,8 @@ flows:
       - name: make_workspaceの補足
         description: 'GET するパス: `/w/{workspace}/` と `/w/{workspace}/assets/{名前}.js`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -93,6 +107,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/（Host: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - どちらもステータスが 403
       - 本文に HTML と JavaScript が無い
@@ -110,6 +126,8 @@ flows:
       - name: make_workspaceの補足 2
         description: '`..` は正規化せずに送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -120,6 +138,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/assets/../config.yaml
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - どちらもステータスが 404
       - 本文に `config.yaml` の中身が無い
@@ -134,6 +154,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`Host: preview.example.test` と `Host: PREVIEW.example.test:8443` の 2 回つなぐ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -144,6 +166,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/（Host: PREVIEW.example.test:8443）
         IF-->>クライアント: 200、HTML
       ```
+
+      <!-- /map -->
     expected:
       - どちらもステータスが 200 で、`Content-Type` が `text/html; charset=utf-8`
       - '`Host: other.example.test` でつなぐと 403'
@@ -159,6 +183,8 @@ flows:
       - name: make_workspaceの補足
         description: 'GET するパス: `/w/{B の ID}/api/records`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -169,6 +195,8 @@ flows:
         クライアント->>IF: GET /w/{B の ID}/api/records
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - 3 つともステータスが 404 で、`Content-Type` が `application/problem+json`
       - 本文に B の記録が無い
@@ -182,6 +210,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: 配信が読む出力のフォルダを、`index.html` を置かない一時フォルダに差し替えて `/w/{workspace}/` を GET する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -190,6 +220,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/
         IF-->>クライアント: 500、problem+json
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 500 で、`Content-Type` が `application/problem+json`
     test: test_error_when_index_missing
@@ -205,6 +237,8 @@ flows:
       - name: Mockの補足 3
         description: '次に、返った URL のパスへ `Host: preview.example.test` で HTTP のクライアントでつなぐ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -213,6 +247,8 @@ flows:
         クライアント->>IF: GET（Host: preview.example.test）
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、画面の HTML が返る
     test: test_normal_when_public_url_host
@@ -231,6 +267,8 @@ flows:
         description: 作成を済ませたワークスペース A（検討事項 D-1 を持つ）
         notes: 起動し直す前に `preview_url` が返した URL を控えておき、起動し直した後は `preview_url` を呼ばない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -241,6 +279,8 @@ flows:
         IF->>IF: 記録の ID を確かめ、移し替え待ちを待って配る前の検査を通して配り始める
         IF-->>クライアント: 200、index.html
       ```
+
+      <!-- /map -->
     expected:
       - 起動し直した直後は `GET /workspaces` の A の `url` が `null` で、`GET /w/{A の ID}/` を受けた後は起動し直す前に控えた URL と同じになる
       - '`GET /w/{A の ID}/` のステータスが 200 で、続けて `GET /w/{A の ID}/api/records` が 200 で D-1 を持つ'
@@ -257,6 +297,8 @@ flows:
       - name: make_workspaceの補足
         description: E はグローバルの設定のファイルの配信元の行から除く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -267,6 +309,8 @@ flows:
         IF->>IF: フォルダが無い
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - '`GET /w/{C・D・E の ID}/` がどれもステータス 404 で、`Content-Type` が `application/problem+json`、`detail` が「配っていないワークスペースです」'
       - D の要求に、置き換えた記録のワークスペースの画面も記録も返らない
@@ -354,7 +398,7 @@ constraints:
       全てのパスで `Host` を確かめ、合わなければ 403 を返す（別のサイトがこの端末の名前を名乗って配信を読む DNS の付け替えを防ぐ）。
       受けるのは次のどれか。
       - `127.0.0.1:{常駐サーバーのポート}`・`localhost:{常駐サーバーのポート}`
-      - ポートを外したホスト名の部分が、許可するホスト名（『設定: サーバー』の `MINDSTELLA_ALLOWED_HOSTS`）のどれかと同じもの
+      - ポートを外したホスト名の部分が、許可するホスト名（設定『サーバー』の `MINDSTELLA_ALLOWED_HOSTS`）のどれかと同じもの
 
       比べるときは大文字と小文字を区別しない。許可するホスト名は入口のポートを問わない（トンネル・リバースプロキシが転送したものしか `127.0.0.1` に届かないため）
   - item: 読み込むファイル

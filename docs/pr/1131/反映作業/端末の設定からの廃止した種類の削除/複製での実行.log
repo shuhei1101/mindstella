@@ -1,0 +1,36 @@
+==> 一時の常駐サーバー（稼働中の project-index と同じ develop のコード。配信元は、作業ブランチの複製を指す mindstella と、スキーマの取得元の knowledge・rule-inject・ai-monitor の 4 行）
+$ PROJECT_INDEX_CONFIG=/tmp/pr1131-dup/config/settings.yaml PROJECT_INDEX_PORT=33829 XDG_STATE_HOME=/tmp/pr1131-dup/state project-index serve
+==> 置き換えた箇所
+API_PORT = 8786 -> API_PORT = 33829
+/home/shuhei2441/repo/mindstella/.claude/worktrees/develop/project-index.yaml -> /tmp/pr1131-dup/repo/project-index.yaml
+/home/shuhei2441/.config/project-index/settings.yaml -> /tmp/pr1131-dup/config/settings.yaml
+/home/shuhei2441/.config/project-index/bk -> /tmp/pr1131-dup/bk
+==> 複製に加えた別の作業のバックアップ
+settings.yaml.bak-20990101-000000（write_api_kinds=['other']）
+==> 実行
+前提確認: ok
+mindstella の write_api_kinds: ['architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'screen', 'component', 'er', 'config', 'api', 'library', 'test_procedure', 'index', 'files_guide', 'files_root', 'files_plugin', 'files_frontend', 'files_tests', 'rule_index'] → ['architecture', 'nonfunctional', 'scenario', 'interface', 'screen', 'component', 'config', 'api', 'library', 'test_procedure', 'index', 'files_guide', 'files_root', 'files_plugin', 'files_frontend', 'files_tests', 'rule_index']
+バックアップ: ok（/tmp/pr1131-dup/bk/settings.yaml.bak-20261231-090739-pr1131）
+廃止した種類の削除: changed
+終了コード: 0
+==> 確認
+端末の設定のAPIの write_api_kinds: ok（['architecture', 'nonfunctional', 'scenario', 'interface', 'screen', 'component', 'config', 'api', 'library', 'test_procedure', 'index', 'files_guide', 'files_root', 'files_plugin', 'files_frontend', 'files_tests', 'rule_index']）
+端末の設定のファイルの write_api_kinds: ok（['architecture', 'nonfunctional', 'scenario', 'interface', 'screen', 'component', 'config', 'api', 'library', 'test_procedure', 'index', 'files_guide', 'files_root', 'files_plugin', 'files_frontend', 'files_tests', 'rule_index']）
+check_project の違反: ok（なし）
+mindstella の状態: ok（serving）
+終了コード: 0
+==> 実行（2 回目）
+前提確認: ok
+廃止した種類の削除: skipped
+終了コード: 0
+==> 切り戻し
+バックアップ: ok（/tmp/pr1131-dup/bk/settings.yaml.bak-20261231-090739-pr1131）
+廃止した種類の戻し: changed
+終了コード: 0
+==> 切り戻しの後の比較
+write_api_kinds: ok
+ほかの値: ok
+==> 実行後の片付け
+一時の常駐サーバー: 停止済み
+/tmp/pr1131-dup: 削除済み
+本物の端末の設定とバックアップ: 変更なし

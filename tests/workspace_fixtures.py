@@ -6,12 +6,14 @@ fixture は `tests/conftest.py` が読み込み、`tests/` の下の全てのテ
 from __future__ import annotations
 
 import asyncio
+import codecs
 import contextlib
 import copy
 import hashlib
 import json
 import os
 import re
+import select
 import shutil
 import socket
 import subprocess
@@ -25,7 +27,7 @@ from collections.abc import Awaitable, Callable, Generator, Iterator
 from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
@@ -78,6 +80,9 @@ SERVER_EXIT_TIMEOUT_SEC = 10
 
 # サーバーの出力のうち、失敗の報告に残す直近の行数（残りは読み捨てる）
 STDERR_KEEP_LINES = 200
+
+# サーバーの出力を 1 回に読み込むバイト数
+OUTPUT_READ_BYTES = 65536
 
 # 標準エラーを読み切るのを待つ上限秒数
 STDERR_JOIN_TIMEOUT_SEC = 10
@@ -356,8 +361,6 @@ class McpServer:
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
             env={**env, PORT_ENV: str(self.port)},
             cwd=cwd,
         )
@@ -365,6 +368,9 @@ class McpServer:
         spawn_watchdog(self.process.pid)
         # 出力のパイプは満杯になるとサーバーの書き込みが止まるので、別のスレッドで読み込み続ける
         self._output_lines: deque[str] = deque(maxlen=STDERR_KEEP_LINES)
+        self._output_rest = ""
+        self._output_decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+        self._output_lock = threading.Lock()
         self._output_reader = threading.Thread(target=self._drain_output, daemon=True)
         self._output_reader.start()
         self._wait_listening()
@@ -376,8 +382,22 @@ class McpServer:
     def _drain_output(self) -> None:
         """サーバーの標準出力と標準エラーを終わりまで読み込み、直近の行だけを残す。"""
         assert self.process.stdout is not None
-        for line in cast("IO[str]", self.process.stdout):
-            self._output_lines.append(line)
+        ended = False
+        while not ended:
+            select.select([self.process.stdout], [], [])
+            ended = self._read_arrived_output()
+
+    def _read_arrived_output(self) -> bool:
+        """パイプに届いている出力を全て読み込み、出力の終わりに達したかを返却する。"""
+        assert self.process.stdout is not None
+        with self._output_lock:
+            while select.select([self.process.stdout], [], [], 0)[0]:
+                chunk = os.read(self.process.stdout.fileno(), OUTPUT_READ_BYTES)
+                if not chunk:
+                    return True
+                *lines, self._output_rest = (self._output_rest + self._output_decoder.decode(chunk)).split("\n")
+                self._output_lines.extend(f"{line}\n" for line in lines)
+        return False
 
     def _wait_listening(self) -> None:
         """起動したプロセスから `GET /_admin/status` が返るまで待つ。先に終わる・上限を過ぎる・別のサーバーが応答するときはテストを止める。"""
@@ -392,10 +412,12 @@ class McpServer:
         )
 
     def stderr_text(self) -> str:
-        """サーバーが標準エラーへ書き込んだ直近の行を返却する（サーバーが終わっていれば読み切ってから）。"""
-        if self.process.poll() is not None:
-            self._output_reader.join(timeout=STDERR_JOIN_TIMEOUT_SEC)
-        return "".join(self._output_lines)
+        """サーバーが呼び出しの時点までに標準エラーへ書き込んだ直近の行を返却する。"""
+        # 出力のパイプを閉じた後は、読み込み済みの行のみを返却する
+        if self.process.stdout is not None and not self.process.stdout.closed:
+            self._read_arrived_output()
+        with self._output_lock:
+            return "".join(self._output_lines) + self._output_rest
 
     def connect(self) -> McpClient:
         """同じ常駐サーバーへ、もう 1 つのクライアントをつなぐ。"""

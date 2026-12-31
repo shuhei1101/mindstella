@@ -1,0 +1,159 @@
+id: LIB-1131-1
+visibility: internal
+title: GitHub Actions
+kind: サービス
+lead: リポジトリの workflow ファイルに記載したジョブをランナーで実行する GitHub のサービスと、公式の Action の利用方法を定め、workflow を修正する際に参照する。
+tags:
+  - name: tool:github-actions
+    main: true
+  - name: topic:ci
+  - name: topic:キャッシュ
+  - name: topic:ランナー
+  - name: topic:ファイル
+  - name: topic:リポジトリ
+  - name: topic:ワークフロー
+  - name: action:実行
+supplier: GitHub
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - .github/workflows/test.yml
+version:
+  current: actions/checkout v7・actions/setup-node v7・actions/cache v6・actions/upload-artifact v7
+  latest: actions/checkout v7.0.1・actions/setup-node v7.2.0・actions/cache v6.1.0・actions/upload-artifact v7.0.2
+  checked_on: '2026-12-31'
+  source: '`.github/workflows/test.yml` の `uses`'
+  pinning: 公式の Action はメジャーバージョンのタグで指定する
+license: 公式の Action は MIT（CI で実行するのみで配布しない）
+official_url: https://github.com/features/actions
+docs_url: https://docs.github.com/en/actions
+selection:
+  candidates: GitHub Actions
+  decision: リポジトリが GitHub にあり、public のリポジトリは標準のランナーを無料で使用できる
+install: 'workflow の step に `uses: {Action}@{バージョン}` と、`with` の入力を記載する'
+catalogs:
+  - name: Action
+    version: '2026-12-31'
+    entries:
+      - name: actions/checkout
+        kind: Action
+        purpose: workflow を起動したブランチを取得する
+        description: '既定の `fetch-depth: 1` は最新の commit のみを取得する'
+      - name: actions/cache
+        kind: Action
+        purpose: フォルダをキーで保存・復元する
+        description: |-
+          保存はジョブの終了時の post step で実行し、ジョブが成功した場合のみ保存する（`post-if: success()`）。`key` に一致するキャッシュを復元した場合は保存しない。
+          出力 `cache-hit` は、`key` に完全に一致したキャッシュを復元した場合に `'true'` になる
+        params:
+          - name: path
+            type: string
+            required: true
+            description: 保存・復元するフォルダ。複数行で並べる
+          - name: key
+            type: string
+            required: true
+            description: 保存・復元のキー
+      - name: actions/setup-node
+        kind: Action
+        purpose: 指定したバージョンの Node をインストールする
+        params:
+          - name: node-version
+            type: string
+            required: false
+            description: Node のバージョン
+          - name: package-manager-cache
+            type: boolean
+            required: false
+            default: 'true'
+            description: npm のキャッシュを自動で有効にするか。依存は `actions/cache` で保存するため、`false` を指定する
+      - name: actions/upload-artifact
+        kind: Action
+        purpose: ファイルを実行の成果物に保存する
+        params:
+          - name: name
+            type: string
+            required: false
+            default: artifact
+            description: 成果物の名前
+          - name: path
+            type: string
+            required: true
+            description: 保存するファイルのパス
+          - name: if-no-files-found
+            type: warn / error / ignore
+            required: false
+            default: warn
+            description: '`path` にファイルが無い場合の扱い。`ignore` は警告を出さずに成功で終わる'
+  - name: workflow のキー
+    version: '2026-12-31'
+    entries:
+      - name: on.workflow_dispatch
+        kind: 設定
+        purpose: workflow を手動で起動する
+        description: 既定のブランチにある workflow のみを起動でき、`--ref` に指定したブランチのファイルの内容で実行する。`inputs` で入力を定義する
+      - name: on.push
+        kind: 設定
+        purpose: push で workflow を起動する
+        description: '`branches`・`paths` で起動する条件を絞る'
+      - name: on.schedule
+        kind: 設定
+        purpose: cron の時刻（UTC）に workflow を起動する
+        description: 既定のブランチの最新の commit で実行する
+      - name: concurrency
+        kind: 設定
+        purpose: 同じ `group` の実行を 1 つにする
+        description: '`cancel-in-progress: true` は、先に起動した実行を停止する'
+      - name: permissions
+        kind: 設定
+        purpose: '`GITHUB_TOKEN` の権限を制限する'
+      - name: timeout-minutes
+        kind: 設定
+        purpose: step・ジョブの実行時間の上限（分）
+        description: 超えた場合の結論は、step の上限が `failure`、ジョブの上限が `cancelled`
+      - name: if
+        kind: 設定
+        purpose: step・ジョブを実行する条件
+        description: '`always()` は、前の step の成否によらず実行する'
+      - name: hashFiles
+        kind: 関数
+        purpose: ファイルの内容からハッシュを計算する
+limitations:
+  - item: キャッシュの削除
+    content: |-
+      7 日アクセスの無いキャッシュは削除される
+      （https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching ）
+  - item: キャッシュの範囲
+    content: |-
+      復元できるのは、同じブランチか既定のブランチで保存したキャッシュのみ
+      （https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching ）
+  - item: 1 ジョブの上限
+    content: |-
+      1 ジョブの実行時間は 6 時間まで
+      （https://docs.github.com/en/actions/reference/limits ）
+verification:
+  state: 未確認
+  detail: |-
+    一時的なブランチへの push で、Python・npm の依存、ブラウザ、Claude Code、project-index を用意し、5 つの層を実行した。
+    記録は[実行](https://github.com/shuhei1101/mindstella/actions/runs/52840499512)にある。
+
+    - 準備は、チェックアウトが最長 23 秒、依存のインストールが最長 125 秒、OS のパッケージが最長 61 秒
+    - 成功したジョブのみが、post step でキャッシュ（1.23GiB）を保存した
+    - 成果物は `gh run download` で取得できた
+
+    上限の超過は、1 分の上限に対して `sleep 120` を実行して測定した。
+    記録は[上限の超過の実行](https://github.com/shuhei1101/mindstella/actions/runs/52849571178)にある。
+
+    - step の `timeout-minutes` を超えると、step とジョブの結論が `failure` になる
+    - ジョブの `timeout-minutes` を超えると、step とジョブの結論が `cancelled` になる
+    - どちらも、後にある `if: always()` の step は実行される
+
+    `concurrency` の取り消しとキャッシュは、続けて 2 回 push して測定した。
+
+    - 先の実行は `cancelled` になり、post step が `skipped` でキャッシュを保存しない
+      （[先の実行](https://github.com/shuhei1101/mindstella/actions/runs/52849571180)）
+    - 後の実行はキャッシュを保存する。再実行では復元し、`cache-hit` で分岐した step が `skipped` になる
+      （[後の実行](https://github.com/shuhei1101/mindstella/actions/runs/52849642741)）
+
+    `workflow_dispatch`・`schedule` による起動は未確認。workflow が既定のブランチに入った後に確認する
+  date: '2026-12-31'

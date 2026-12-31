@@ -180,6 +180,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 を持ち、記録のファイルに開いた回 P の連番 1 の行を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -190,6 +192,8 @@ flows:
         IF->>LOG: 連番 2・3 を追記する
         IF-->>クライアント: 200、appended: 2、duplicates: 1
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`appended` が 2、`duplicates` が 1、`truncated` が 0
       - 記録のファイルが P の連番 1・2・3 の 3 行で、追記した行に `received_at` がある
@@ -206,6 +210,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: '`Content-Type: text/plain;charset=UTF-8` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -216,6 +222,8 @@ flows:
         IF->>LOG: 追記する
         IF-->>クライアント: 200、appended: 1
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`appended` が 1
       - 記録のファイルが 1 行
@@ -230,6 +238,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: 1024 バイトの記録と 1025 バイトの記録を 1 回で送信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -240,6 +250,8 @@ flows:
         IF->>LOG: 1025 バイトの記録の detail を置き換えて 2 件を追記する
         IF-->>クライアント: 200、appended: 2、truncated: 1
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`appended` が 2、`truncated` が 1
       - 1024 バイトの記録の行は `detail` が送信したまま
@@ -254,6 +266,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 を持ち、記録のファイルを NFR-43 の上限まで 100 バイトの行で埋めたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -264,6 +278,8 @@ flows:
         IF->>LOG: 追記し、上限に収まるまで先頭の行を削除する
         IF-->>クライアント: 200、appended: 1
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - 記録のファイルが NFR-43 の上限以下で、最後の行が送信した記録
@@ -279,6 +295,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: '`parametrize`: 配列の本文 / `entries` が空 / `entries` が文字列'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -287,6 +305,8 @@ flows:
         クライアント->>IF: POST（合わない値）
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400
       - '`detail` に合わない理由がある'
@@ -302,6 +322,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -310,6 +332,8 @@ flows:
         クライアント->>IF: POST（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - 記録のファイルが作られていない
@@ -324,6 +348,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: '`parametrize`: 本文が NFR-40 の上限ちょうど / 上限 + 1 バイト'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -332,6 +358,8 @@ flows:
         クライアント->>IF: POST（上限 + 1 バイト）
         IF-->>クライアント: 413
       ```
+
+      <!-- /map -->
     expected:
       - 上限ちょうどはステータスが 200
       - 上限 + 1 バイトはステータスが 413 で、記録のファイルが作られていない
@@ -346,6 +374,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: '`Content-Type: application/x-www-form-urlencoded` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -354,6 +384,8 @@ flows:
         クライアント->>IF: POST（application/x-www-form-urlencoded）
         IF-->>クライアント: 415
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 415
       - 記録のファイルが作られていない
@@ -368,6 +400,8 @@ flows:
         description: 資料 A-1 を持つ
         notes: '`preview_url` を呼んだ後に状態のフォルダの `workspaces/{ID}/` を読み取り専用（`0o500`）にしたワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -380,6 +414,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/api/records
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 500 で、`detail` に書き込めなかったパスと理由がある
       - 続けて呼んだ `GET /w/{workspace}/api/records` が 200
@@ -394,6 +430,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: 1 件目は合う記録、2 件目は `seq` が無い記録、3 件目は `body` のキーを持つ記録を 1 回で送信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -404,6 +442,8 @@ flows:
         IF->>LOG: 合う記録だけを追記する
         IF-->>クライアント: 200、appended: 1、rejected: 2
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`appended` が 1、`rejected` が 2
       - 記録のファイルが 1 件目の記録の 1 行だけ

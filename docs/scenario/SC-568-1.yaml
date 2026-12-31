@@ -40,6 +40,8 @@ scenarios:
       - name: ワークスペース
         description: 題名を持ち、プレビューを配信している
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -53,6 +55,8 @@ scenarios:
         SRV->>DC: 作業が終わったことを 1 件の通知で送信する
         DC-->>SRV: 受けた
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに、手番を返す直前の `commit` 1 回につき 1 件の要求が届いている
       - 通知に、ワークスペースの名前・作業が終わったこと・プレビューの URL が記載されている
@@ -68,6 +72,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ。まとめていない書き換えが無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -81,6 +87,8 @@ scenarios:
         SRV->>DC: 作業が終わったことを 1 件の通知で送信する
         DC-->>SRV: 受けた
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに 1 件の要求が届いている
       - 書き換えのまとまりが増えていない
@@ -93,6 +101,8 @@ scenarios:
       - name: 常駐サーバー
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -105,6 +115,8 @@ scenarios:
         SRV-->>HK: 受けた
         SRV->>SRV: commit が無いので送信しない
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに要求が届いていない
       - スレッドの返信が残っている
@@ -116,6 +128,8 @@ scenarios:
       - name: 常駐サーバー
         description: 起動している。Webhook の設定のファイルの環境変数を指定していない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -126,6 +140,8 @@ scenarios:
         SRV-->>CC: まとめた
         SRV->>SRV: Webhook の設定が無いので送信しない
       ```
+
+      <!-- /map -->
     expected:
       - '`commit` が成功し、スレッドの返信が残っている'
       - どこにも要求を送信していない
@@ -138,6 +154,8 @@ scenarios:
       - name: 常駐サーバー
         description: 起動している。Webhook の設定のファイルはテストのエンドポイントの URL を記載した一時ファイル
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -151,6 +169,8 @@ scenarios:
         DC-->>SRV: 失敗（500・上限を過ぎても応答しない）
         SRV->>SRV: 送信の失敗をログに記録する（URL を含めない）
       ```
+
+      <!-- /map -->
     expected:
       - '`commit` の応答が、送信の結果を待たずに返却されている'
       - まとまりとスレッドの返信が残っている
@@ -166,6 +186,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -182,6 +204,8 @@ scenarios:
         SRV-->>CC: まとめる書き換えが無い
         SRV->>DC: 作業が終わったことを 1 件の通知で送信する
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントに届いた要求が 1 件だけである
       - 書き換えのまとまりが 2 つ増えている
@@ -201,6 +225,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ。未着手のタスク T-1 を持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -215,6 +241,8 @@ scenarios:
         SRV-->>CC: まとめた
         SRV->>DC: 作業が終わったことを 1 件の通知で送信する
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の `commit` がエラーになり、その時点でエンドポイントに要求が届いていない
       - 呼び直した `commit` が成功した後に、エンドポイントに届いた要求が 1 件だけである

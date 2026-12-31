@@ -20,8 +20,8 @@ catalogs:
     entries:
       - name: framework（@storybook/react-vite）
         kind: 設定
-        purpose: ルートの vite.config.ts の React Compiler と postcss.config.js を使う
-        description: '`viteFinal` で root と出力のフォルダを外す'
+        purpose: ルートの vite.config.ts の React Compiler と postcss.config.js を使用する
+        description: '`viteFinal` で root と出力のフォルダを除外する'
       - name: preview.tsx の loaders・decorators
         kind: 設定
         purpose: MSW の worker（`public/mockServiceWorker.js`）を始め、QueryClientProvider で包む
@@ -36,15 +36,15 @@ catalogs:
     entries:
       - name: args
         kind: 設定
-        purpose: ストーリーごとに部品の props を渡す
+        purpose: ストーリーごとに部品の props を指定する
       - name: play
         kind: 関数
-        purpose: ストーリーの中でクリックなどの操作と確かめを書く
+        purpose: ストーリーの中でクリックなどの操作と確認を記載する
       - name: configure({ asyncUtilTimeout })（storybook/test）
         kind: 関数
         purpose: '`play` で使用する `findBy*`・`waitFor` の待ちの上限（ミリ秒）を、preview.tsx で全てのストーリーへ指定する'
         description: 既定は 1000
-lead: UI の部品を状態ごとのストーリーとして一覧・操作できる開発用のツール。React の framework（`@storybook/react-vite`）とビルダーの Vite を含む。
+lead: 部品を状態ごとに一覧で表示する Storybook の利用方法を定め、ストーリーの追加や設定を変更する際に参照する。
 purl: pkg:npm/storybook
 dependency_scope: 開発のみ
 adoption: 採用
@@ -56,11 +56,12 @@ verification:
   state: 済
   date: '2026-12-25'
   detail: |-
-    PoC 検証（#430）で、storybook 10.6.1・@storybook/react-vite 10.6.1・vite 8.3.2 で React の部品のストーリーをビルドした。
-    MSW の handler でデータを差し込んだストーリーが描けることを確かめた。
+    PoC 検証で、storybook 10.6.1・@storybook/react-vite 10.6.1・vite 8.3.2 で React の部品のストーリーをビルドした。
+    出典: [mindstella#430](https://github.com/shuhei1101/mindstella/pull/430)
+    MSW の handler でデータを差し込んだストーリーが描けることを確認した。
     2026-12-25 に、storybook 10.6.1 のビルドを Chromium で開いて確認した。
     preview.tsx の `configure` で指定した `asyncUtilTimeout` が、`play` の `findBy*`・`waitFor` の待ちの上限に適用される
-license: MIT（storybook・@storybook/react-vite・vite。開発用だけで配る物に入らない）
+license: MIT（storybook・@storybook/react-vite・vite。開発用のみで配る物に入らない）
 official_url: https://storybook.js.org/
 docs_url: https://storybook.js.org/docs
 install: |
@@ -72,3 +73,11 @@ limitations:
   - item: Node のバージョン
     content: vite 8.3.2 が `^20.19.0 || >=22.12.0` を求める
 visibility: internal
+tags:
+  - name: tool:storybook
+    main: true
+  - name: tool:vite
+  - name: topic:ストーリー
+  - name: topic:部品
+  - name: topic:ライブラリ
+  - name: topic:テスト

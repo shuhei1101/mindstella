@@ -8,7 +8,7 @@ version:
   source: package.json
   pinning: 1.170.46 に固定する（`^` を付けない）
 catalogs:
-  - name: 使うもの
+  - name: 使用するもの
     version: 1.170.46
     entries:
       - name: 'createRouter（basepath: /spa）'
@@ -19,7 +19,7 @@ catalogs:
         purpose: 概要のルートの search を Zod で検証する
       - name: redirect（beforeLoad）
         kind: 関数
-        purpose: 決めた値以外の search を URL から外して再度開く
+        purpose: 決めた値以外の search を URL から除外して再度開く
       - name: '@tanstack/router-plugin/vite'
         kind: プラグイン
         purpose: routes/ から route-tree.gen.ts を生成する
@@ -30,7 +30,7 @@ catalogs:
       - name: data-scroll-restoration-id
         kind: 属性
         purpose: スクロール領域の識別子を決める（省くと DOM の並びから作られる）。画面・項目ごとに異なる値を指定し、別の画面・項目の位置の引き継ぎを止める
-lead: 型の付いたルートと search params の検証を持つ React のルーター。
+lead: 型の付いたルートと search params を持つ TanStack Router の利用方法を定め、画面の移動と URL の状態を変更する際に参照する。
 purl: pkg:npm/@tanstack/react-router
 dependency_scope: 必須
 adoption: 採用
@@ -42,12 +42,12 @@ verification:
   state: 済
   date: '2026-12-27'
   detail: |-
-    /spa/?tab=unknown が /spa/ に再送信され概要が開くこと、Vitest で createAppRouter の basepath と context を確かめた。
-    2026-11-21 に 1.170.46 で、次のことを確かめた。
-    - `scrollRestoration: true` を渡したルーターの `options.scrollRestoration` が真
+    /spa/?tab=unknown が /spa/ にリダイレクトされて概要が開くこと、Vitest で createAppRouter の basepath と context を確認した。
+    2026-11-21 に 1.170.46 で、次のことを確認した。
+    - `scrollRestoration: true` を指定したルーターの `options.scrollRestoration` が真
     - jsdom では移動のたびに `window.scrollTo` を呼ぶ
 
-    jsdom は `window.scrollTo` を持たないため、単体テストの準備で空の実装を置く。
+    jsdom は `window.scrollTo` を持たないため、単体テストの準備で空の実装を配置する。
     2026-12-27 に、1.170.46（`@tanstack/router-core` 1.171.39）と Chromium 151 で、最小の構成をビルドして移動先の `scrollTop` を測定した。
     最小の構成は、`scrollRestoration: true` のルーターが search params の `tab` で 2 つの `main` を切り替えるもの。
     2 つの `main` は同じ位置に描き、高さ 300px で縦にスクロールする。
@@ -66,5 +66,13 @@ install: '```bash
   ```'
 limitations:
   - item: 生成物
-    content: route-tree.gen.ts は vite build（dev）のときに生成する。Vitest はプラグインを通さないため、生成物を commit して読む
+    content: route-tree.gen.ts は vite build（dev）の場合に生成する。Vitest はプラグインを経由しないため、生成物を commit して読み込む
 visibility: internal
+tags:
+  - name: tool:tanstack-router
+    main: true
+  - name: tool:react
+  - name: topic:ルート
+  - name: topic:url
+  - name: topic:ルーティング
+  - name: topic:ライブラリ

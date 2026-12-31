@@ -6,7 +6,7 @@ version:
   latest: 6.0.3
   checked_on: '2026-11-04'
   source: package.json
-  pinning: 6.0.3 に固定する（`^` を付けない）。型だけを使う描画のライブラリは、雛形が jsDelivr から読むバージョンと同じバージョンに固定する
+  pinning: 6.0.3 に固定する（`^` を付けない）。型のみを使用する描画のライブラリは、雛形が jsDelivr から読み込むバージョンと同じバージョンに固定する
 catalogs:
   - name: コマンド
     version: 6.0.3
@@ -26,10 +26,10 @@ catalogs:
         description: React の側の型検査（`frontend/tsconfig.json`）で、依存の型（@storybook/react・vitest・@rolldown/plugin-babel など）にある誤りで止まらないようにする
       - name: types
         kind: 設定
-        purpose: 自動で読む @types を空にする（6.0 からの既定）
+        purpose: 自動で読み込む @types を空にする（6.0 からの既定）
       - name: rootDir
         kind: 設定
-        purpose: 型検査の対象の置き場所（6.0 で既定が ./ に変わったため明示する）
+        purpose: 型検査の対象の配置場所（6.0 で既定が ./ に変わったため明示する）
       - name: exactOptionalPropertyTypes
         kind: 設定
         purpose: 省略できる項目へ、型に無い `undefined` を指定する記載を誤りにする
@@ -39,7 +39,7 @@ catalogs:
       - name: rootDirs
         kind: 設定
         purpose: ソースと、生成した CSS Modules の型宣言のフォルダを 1 つの並びとして扱い、相対パスの import から型宣言を参照する
-lead: TypeScript のコンパイラ `tsc`。型検査と、`.ts` から `.js` への変換を 1 つで行う。7.0 から Go 製のネイティブバージョンになった。
+lead: TypeScript のコンパイラの利用方法を定め、型検査の設定や TypeScript のバージョンを変更する際に参照する。
 purl: pkg:npm/typescript
 dependency_scope: 開発のみ
 adoption: 採用
@@ -50,10 +50,11 @@ verification:
   state: 済
   date: '2026-11-04'
   detail: |-
-    6.0.3 で、次のことを確かめた（PoC 検証 #430 と #429 の実装）。
+    6.0.3 で、次のことを確認した。
+    出典: [PoC #430](https://github.com/shuhei1101/mindstella/pull/430)・[mindstella#429](https://github.com/shuhei1101/mindstella/pull/429)
     - `tsc -p frontend` の React の側の型検査が終了コード 0 になる
-    - typescript-eslint の parser が 6.0.3 を読む
-license: Apache-2.0（開発用だけで配る物に入らない）
+    - typescript-eslint の parser が 6.0.3 を読み込む
+license: Apache-2.0（開発用のみで配る物に入らない）
 official_url: https://www.typescriptlang.org/
 docs_url: https://www.typescriptlang.org/tsconfig/
 selection:
@@ -61,20 +62,27 @@ selection:
     typescript 7.0.2（tsc）・esbuild 0.28.2・SWC（@swc/core 1.16.13 + @swc/cli 0.8.1）・oxc-transform 0.152.0 を比べた。
     参照: [選定の案](https://github.com/shuhei1101/mindmap/pull/21#discussion_r4170820233)。
     tsgo（`@typescript/native-preview`）は 7.0 の本体に吸収済み
-  decision: tsc だけにする。esbuild・SWC・Oxc は型を削除するだけで、型検査のために tsc が残る。外部規約『ビルドレス原則』が許す変換も tsc の 1 段階だけ
-  consequences: React の側の型情報つきの lint（typescript-eslint。peer は `<6.1.0`）に合わせ、6.0.3 に揃える。`.js` への変換は Vite（Rolldown）が行い、tsc は型検査だけにする
+  decision: tsc のみにする。esbuild・SWC・Oxc は型を削除するのみで、型検査のために tsc が残る。外部規約『ビルドレス原則』が許可する変換も tsc の 1 段階のみ
+  consequences: React の側の型情報つきの lint（typescript-eslint。peer は `<6.1.0`）に合わせ、6.0.3 に統一する。`.js` への変換は Vite（Rolldown）が行い、tsc は型検査のみにする
 install: |-
   ```bash
   npm install --save-dev --save-exact typescript@6.0.3
   npx tsc -p frontend
   ```
 
-  `tsconfig.json` は `frontend/` に置き、`strict: true`・`noEmit: true`・`lib: ["es2022", "dom", "dom.iterable"]` を持つ。
+  `tsconfig.json` は `frontend/` に配置し、`strict: true`・`noEmit: true`・`lib: ["es2022", "dom", "dom.iterable"]` を持つ。
 limitations:
   - item: モジュールの扱い
     content: |-
-      `.ts` の本体に import / export を書くとモジュール扱いになり、出力の末尾に `export {};` が残る。
-      雛形が classic script として差し込むと構文エラーになり、ほかのファイルの名前空間ともつながらない。グローバルの型の割り当ては、出力しない `.d.ts` に置く
+      `.ts` の本体に import / export を記載するとモジュール扱いになり、出力の末尾に `export {};` が残る。
+      雛形が classic script として差し込むと構文エラーになり、ほかのファイルの名前空間ともつながらない。グローバルの型の割り当ては、出力しない `.d.ts` に配置する
   - item: ファイルの連結
-    content: '6.0 からは `--outFile` が使えない（`module: none` が TS6046）。生成した `.js` をつなぐのは `build` の役目'
+    content: '6.0 からは `--outFile` が使用できない（`module: none` が TS6046）。生成した `.js` をつなぐのは `build` の役目'
 visibility: internal
+tags:
+  - name: tool:typescript
+    main: true
+  - name: topic:型
+  - name: topic:ライブラリ
+  - name: topic:設定
+  - name: action:検査

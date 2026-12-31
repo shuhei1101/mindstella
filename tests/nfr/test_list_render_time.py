@@ -229,6 +229,8 @@ def _measure_threads(page: Page, url: str) -> dict[str, float]:
     return {"表示": open_ms, "ページの切り替え": page_ms, "絞り込み": filter_ms}
 
 
+# 上限は基準の端末（8 コアの WSL2）で決めた主スレッドの処理時間のため、CPU の性能が異なるランナーでは実行しない
+@pytest.mark.local_only
 @pytest.mark.parametrize(
     "measure",
     [

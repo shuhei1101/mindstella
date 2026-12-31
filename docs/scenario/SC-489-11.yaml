@@ -6,13 +6,13 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない
       - name: Mockの補足
-        description: 起動スクリプトの代わりに MCP サーバーを立てる
+        description: 起動スクリプトの代わりに MCP サーバーを起動する
       - name: Mockの補足 2
         description: 手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
       - name: Mockの補足 3
         description: 書き出す先を聞くスレッドとその回答、書き出したファイルのパスの返信、その後の `commit` は再生しない
       - name: Mockの補足 4
-        description: 再生しないのは『AIがスレッドの作成』『送信の取り込み』『スレッドで話す』が確認するため
+        description: 再生しないのは『AIがスレッドを作成する』『送信の取り込み』『スレッドで話す』が確認するため
       - name: Mockの補足 5
         description: 書き出しは、書き出す先が回答で届いたものとして呼ぶ
       - name: Mockの補足 6
@@ -23,13 +23,15 @@ scenarios:
         description: 検討事項 D-1 と、D-1 を前提に持つ D-2
         notes: 資料 A-1（本文の Markdown に表と mermaid の図と言語 `python` のコードブロックを 1 つずつ持つ）
       - name: ワークスペースの既定
-        description: '`config.yaml` の表示する種類の既定から用語集を外す'
+        description: '`config.yaml` の表示する種類の既定から用語集を除外する'
       - name: 書き出す先
-        description: ワークスペースの外の一時フォルダの中のパス
+        description: ワークスペース外部の一時フォルダの中のパス
       - name: プリセット
-        description: タグ「画面」に当たるプリセット「画面の設計」
+        description: タグ「画面」に該当するプリセット「画面の設計」
         notes: A-1 にタグ「画面」を付ける
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -39,12 +41,12 @@ scenarios:
         participant CDN as jsDelivr
         participant P as 配る書き出し（通信を止めたブラウザ）
 
-        U->>CC: 記録を人に渡したい
+        U->>CC: 記録を人に配布したい
         CC->>SV: スレッドの作成（書き出す先のパスを聞く）
         CC->>SV: 手番を返す直前の commit
         U->>SV: スレッドへ書き出す先のパスを送信する
         CC->>SV: 配る書き出し
-        SV->>WS: 全ての YAML と docs/ を読む
+        SV->>WS: 全ての YAML と docs/ を読み込む
         SV->>CDN: 描画のライブラリ（本文のコードブロックの言語の highlight.js を含む）とライセンスの本文を取る
         SV->>SV: データ・画面・描画のライブラリを 1 枚の HTML にまとめる
         SV-->>CC: 書き出したファイルのパス
@@ -55,11 +57,13 @@ scenarios:
         U->>P: A-1 の詳細パネルを開く
         P-->>U: 表と図と色分けしたコードブロックを描いた本文
       ```
+
+      <!-- /map -->
     expected:
-      - 配る書き出しのツールが成功を返し、出力に書き出す先のファイルの絶対パスがある
-      - 書き出した HTML の `script`・`link`・`img` の `src`・`href` に、外のファイルや URL を指すものが無い
+      - 配る書き出しのツールが成功を返却し、出力に書き出す先のファイルの絶対パスがある
+      - 書き出した HTML の `script`・`link`・`img` の `src`・`href` に、外部のファイルや URL を指すものが無い
       - 開いてから操作を終えるまでに、ブラウザが外へ出した要求が 0 件
-      - どの画面にも、読めなかったライブラリの知らせが出ない
+      - どの画面にも、読み込めなかったライブラリの通知が出ない
       - A-1 の詳細パネルの本文が mdmark で描かれ（本文の要素が class `mdmark` を持つ）、表が `table` 要素で、mermaid の図が SVG で描かれる
       - トップバーに用語集のタブが無い
       - トップバーの表示の設定でパネルが開き、「ワークスペースの既定にする」が無い
@@ -68,8 +72,8 @@ scenarios:
       - |-
         書き出した HTML の中に、次のものがある。
         - mdmark が同梱するライブラリのライセンスの本文（mdmark の `dist/THIRD_PARTY_LICENSES.txt`）
-        - React の画面が中に束ねたライブラリごとの名前・バージョン・ライセンスの本文
-      - 書き出した HTML の埋め込みの記録に、プリセット「画面の設計」と、当たる件数 1 がある
+        - React の画面が中に含むライブラリごとの名前・バージョン・ライセンスの本文
+      - 書き出した HTML の埋め込みの記録に、プリセット「画面の設計」と、該当する件数 1 がある
       - A-1 の本文にある `python` のコードブロックの `code` の中に class が `hljs-` で始まる `span` があり、`code` の `textContent` が本文のコードと同じ
       - |-
         書き出した HTML の mdmark のライセンスの表示の入手先（Source）が、GitHub に実在する mdmark の ref を指す。
@@ -81,15 +85,17 @@ scenarios:
   - name: 異常シナリオ（YAML がスキーマに合わない）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 書き出す先
-        description: ワークスペースの外の一時フォルダの中に、一度配る書き出しを書き出したファイル
+        description: ワークスペース外部の一時フォルダの中に、一度配る書き出しを書き出したファイル
       - name: 手で崩した YAML
         description: '`decisions.yaml` の検討事項の状態を、決めた状態の名前に無い値へ直接書き換える'
         notes: 状態 `完了`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -97,19 +103,21 @@ scenarios:
         participant WS as ワークスペース
 
         CC->>SV: 配る書き出し
-        SV->>WS: 全ての YAML を読む
+        SV->>WS: 全ての YAML を読み込む
         SV->>SV: スキーマと突き合わせて合わない
         SV-->>CC: 合わないファイルと箇所を示すエラー
       ```
+
+      <!-- /map -->
     expected:
-      - 配る書き出しのツールがエラーを返す
+      - 配る書き出しのツールがエラーを返却する
       - エラーの本文に、合わないファイル `decisions.yaml` とキー `status` がある
       - 書き出す先のファイルの中身が、呼ぶ前と同じである
     test: test_error_when_schema_mismatch
   - name: 正常シナリオ（HTML の資料を配る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを起動し、手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ
         notes: 描画のライブラリは jsDelivr から取る。ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -117,8 +125,10 @@ scenarios:
         description: 本文を HTML で持ち、`<style>` と見出し・表・`<svg>` の図・`<script>` を持つ資料 A-1
         notes: '`<script>` は実行されるとページの変数にマーカーを残す中身にする'
       - name: 書き出す先
-        description: ワークスペースの外の一時フォルダの中のパス
+        description: ワークスペース外部の一時フォルダの中のパス
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -128,15 +138,17 @@ scenarios:
         participant P as 配る書き出し（通信を止めたブラウザ）
 
         CC->>SV: 配る書き出し
-        SV->>WS: 全ての YAML と docs/ を読む
+        SV->>WS: 全ての YAML と docs/ を読み込む
         SV-->>CC: 書き出したファイルのパス
         U->>P: 書き出したファイルを開き、A-1 の詳細パネルを開く
         P-->>U: HTML を描いた本文
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の詳細パネルに、本文の見出し・表・図が HTML を描いた結果で出る
       - ページの変数にマーカーが残らない（本文のスクリプトが実行されていない）
-      - 本文の `<style>` が、詳細パネルの外の色と余白を変えない
+      - 本文の `<style>` が、詳細パネルの外側の色と余白を変えない
       - 開いてから操作を終えるまでに、ブラウザが外へ出した要求が 0 件
     test: test_normal_when_html_doc_exported
   - name: 正常シナリオ（設定したバージョンの mdmark で map の図を配る）
@@ -144,7 +156,7 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない
       - name: Mockの補足
-        description: 起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ
+        description: 起動スクリプトの代わりに MCP サーバーを起動し、配る書き出しのツールを MCP のクライアントで呼ぶ
       - name: Mockの補足 2
         description: mdmark は、npm registry と jsDelivr の代わりの偽のサーバーから取る
       - name: Mockの補足 3
@@ -159,8 +171,10 @@ scenarios:
       - name: 記録
         description: 本文の Markdown に map の図（種類 `llm` のノード）を 1 つ持つ資料 A-1
       - name: 書き出す先
-        description: ワークスペースの外の一時フォルダの中のパス
+        description: ワークスペース外部の一時フォルダの中のパス
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -171,30 +185,34 @@ scenarios:
         participant P as 配る書き出し（通信を止めたブラウザ）
 
         CC->>SV: 配る書き出し
-        SV->>WS: 設定・全ての YAML・docs/ を読む
+        SV->>WS: 設定・全ての YAML・docs/ を読み込む
         SV->>CDN: 設定のバージョンの mdmark の配布ファイルとライセンスの本文を取る
         SV-->>CC: 書き出したファイルのパス
         U->>P: 書き出したファイルを開き、A-1 の詳細パネルを開く
         P-->>U: map の図を描いた本文
       ```
+
+      <!-- /map -->
     expected:
       - 書き出した HTML の中の mdmark の名前・バージョンが、設定したバージョンである
       - A-1 の詳細パネルの本文に map の図が描かれ、ノードが種類 `llm` の札とアイコンを持つ
       - 開いてから操作を終えるまでに、ブラウザが外へ出した要求が 0 件
-      - どの画面にも、読めなかったライブラリの知らせが出ない
+      - どの画面にも、読み込めなかったライブラリの通知が出ない
     test: test_normal_when_map_exported_with_pinned_mdmark
   - name: 正常シナリオ（描画のライブラリの取得が一時的に失敗する）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ
-        notes: サーバーが jsDelivr へ出す要求のうち、mdmark のライセンスの本文への 1 回目を 403 で返し、2 回目からは本物の応答を返す差し替えを挟む
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを起動し、配る書き出しのツールを MCP のクライアントで呼ぶ
+        notes: サーバーが jsDelivr へ出す mdmark のライセンスの本文の要求のうち、1 回目のみ 403 を返却する
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 検討事項 D-1
       - name: 書き出す先
-        description: ワークスペースの外の一時フォルダの中のパス
+        description: ワークスペース外部の一時フォルダの中のパス
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -204,25 +222,29 @@ scenarios:
         CC->>SV: 配る書き出し
         SV->>CDN: mdmark のライセンスの本文を取る
         CDN-->>SV: 403
-        SV->>CDN: 間を空けて取り直す
+        SV->>CDN: 間を空けて再取得する
         CDN-->>SV: ライセンスの本文
         SV-->>CC: 書き出したファイルのパス
       ```
+
+      <!-- /map -->
     expected:
-      - 配る書き出しのツールが成功を返し、書き出す先にファイルがある
+      - 配る書き出しのツールが成功を返却し、書き出す先にファイルがある
       - 書き出した HTML の中に、mdmark が同梱するライブラリのライセンスの本文がある
       - サーバーが mdmark のライセンスの本文へ出した要求が 2 回である
     test: test_normal_when_cdn_fails_temporarily
-  - name: 異常シナリオ（取り直しても描画のライブラリを取れない）
+  - name: 異常シナリオ（再取得しても描画のライブラリを取得できない）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ
-        notes: サーバーが jsDelivr へ出す mdmark のライセンスの本文への要求を、何回でも 403 で返す差し替えを挟む
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを起動し、配る書き出しのツールを MCP のクライアントで呼ぶ
+        notes: サーバーが jsDelivr へ出す mdmark のライセンスの本文への要求を、何回でも 403 で返却する差し替えを挟む
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 書き出す先
-        description: ワークスペースの外の一時フォルダの中に、一度配る書き出しを書き出したファイル
+        description: ワークスペース外部の一時フォルダの中に、一度配る書き出しを書き出したファイル
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -230,12 +252,14 @@ scenarios:
         participant CDN as jsDelivr
 
         CC->>SV: 配る書き出し
-        SV->>CDN: mdmark のライセンスの本文を取る（取り直しの上限まで）
+        SV->>CDN: mdmark のライセンスの本文を取る（再取得の上限まで）
         CDN-->>SV: 403
         SV-->>CC: 取れなかった URL と理由を示すエラー
       ```
+
+      <!-- /map -->
     expected:
-      - 配る書き出しのツールがエラーを返し、本文に取れなかった URL と HTTP 403 がある
+      - 配る書き出しのツールがエラーを返却し、本文に取れなかった URL と HTTP 403 がある
       - サーバーが mdmark のライセンスの本文へ出した要求の回数が、非機能要件『配る書き出しの取り直し』の要求の上限の 3 回である
       - 書き出す先のファイルの中身が、呼ぶ前と同じである
     test: test_error_when_cdn_keeps_failing
@@ -244,7 +268,7 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない
       - name: Mockの補足
-        description: 起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
+        description: 起動スクリプトの代わりに MCP サーバーを起動し、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
       - name: Mockの補足 2
         description: ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
@@ -258,7 +282,7 @@ scenarios:
       - name: 記録の補足
         description: 本文に `![画面](../files/shot.png)` を持つ
       - name: 書き出す先
-        description: ワークスペースの外の一時フォルダの中のパス `share.html`
+        description: ワークスペース外部の一時フォルダの中のパス `share.html`
     flow: |-
       <!-- map -->
 
@@ -271,7 +295,7 @@ scenarios:
         participant P as 配る書き出し（通信を止めたブラウザ）
 
         CC->>SV: 配る書き出し
-        SV->>WS: 全ての YAML・docs/・本文が指す files/ のファイルを読む
+        SV->>WS: 全ての YAML・docs/・本文が指す files/ のファイルを読み込む
         SV->>SV: 画像を HTML に埋め、動画・音声を書き出す先の隣の share_files/ へコピーする
         SV-->>CC: 書き出したファイルのパス
         U->>P: 書き出したファイルを開き、A-1 の詳細パネルを開く
@@ -291,14 +315,14 @@ scenarios:
   - name: 異常シナリオ（埋め込んだファイルが無い）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
         notes: 本文に `![完成した動画](../files/missing.mp4)` を持ち、`files/missing.mp4` は配置しない
       - name: 書き出す先
-        description: ワークスペースの外の一時フォルダの中に、一度配る書き出しを書き出したファイル `share.html`
+        description: ワークスペース外部の一時フォルダの中に、一度配る書き出しを書き出したファイル `share.html`
     flow: |-
       <!-- map -->
 
@@ -309,14 +333,14 @@ scenarios:
         participant WS as ワークスペース
 
         CC->>SV: 配る書き出し
-        SV->>WS: 本文が指す files/ のファイルを読む
+        SV->>WS: 本文が指す files/ のファイルを読み込む
         SV->>SV: missing.mp4 が無い
         SV-->>CC: 読み込めないファイルの資料の ID と本文のパスを示すエラー
       ```
 
       <!-- /map -->
     expected:
-      - 配る書き出しのツールがエラーを返し、本文に A-1 と `../files/missing.mp4` がある
+      - 配る書き出しのツールがエラーを返却し、本文に A-1 と `../files/missing.mp4` がある
       - 書き出す先の `share.html` の中身が呼ぶ前と同じで、`share_files/` が作られていない
     test: test_error_when_embedded_file_missing
   - name: 正常シナリオ（取り込みのマーカーを持つ資料を配る）
@@ -363,32 +387,57 @@ scenarios:
       - 書き出した HTML の埋め込みの記録に、ワークスペースの外部のファイルの本文とパスが無い
       - 開いてから操作を終えるまでに、ブラウザが外部へ出した要求が 0 件
     test: test_normal_when_include_exported
-lead: 利用者が、記録を見るだけの 1 枚の HTML（配る書き出し）に書き出してもらい、ネットにつながらない端末のブラウザで開いて読む単一ユースケース。
+lead: 利用者が、記録を 1 枚の HTML に書き出してもらい、通信できない端末のブラウザで参照する単一ユースケースで、配る書き出しの流れを確認する際に参照する。
 test_file: tests/e2e/単一ユースケース/test_preview_export.py
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
-    interest: ワークスペースもサーバーも持たない人へ、ファイルを 1 つ渡すだけで記録を見せられる
+    interest: ワークスペースもサーバーも持たない人へ、ファイルを 1 つ配布するのみで記録を見せられる
   - name: 受け取る人
-    interest: ネットにつながらなくても開いて読め、記録を書き換える操作に触れない
-trigger: 利用者が記録を人に渡したいと言う
+    interest: ネットにつながらなくても開いて参照でき、記録を書き換える操作に触れない
+trigger: 利用者が記録を人に配布したいと言う
 preconditions:
   - ワークスペースが作成済みである
-  - 起動スクリプトで立ち上げ、mindstella の MCP のツールが使える
+  - 起動スクリプトで立ち上げ、mindstella の MCP のツールが使用できる
 success_guarantee: |-
-  書き出す先に、記録のデータ・画面・描画のライブラリを全て中に持つ 1 枚の HTML があり、ネットにつながらないブラウザで開いて記録を読める。
+  書き出す先に、記録のデータ・画面・描画のライブラリを全て中に持つ 1 枚の HTML があり、ネットにつながらないブラウザで開いて記録を参照できる。
   資料の本文が埋め込んだ画像は HTML の中に、動画・音声は書き出す先の隣の `{名前}_files/` にあり、書き出した先で再生できる。
-minimal_guarantee: YAML がスキーマに合わないときと、資料の本文が埋め込んだファイルが無いときは、書き出す先のファイルと `{名前}_files/` を書き換えない。
-frequency: 記録を人に渡すときに数回
+minimal_guarantee: YAML がスキーマに合わない場合と、資料の本文が埋め込んだファイルが無い場合は、書き出す先のファイルと `{名前}_files/` を書き換えない。
+frequency: 記録を人に配布する際に数回
 priority: 中
 notes:
   E2E の範囲: |-
-    タブ・表示形式の切り替え・絞り込み・検索・ライトとダークは、サーバーが配るプレビューと同じ React の画面のソースから作るため、それぞれの単一ユースケースの E2E が確かめる。
-    このユースケースは、描画のライブラリを使う画面（本文・図）が通信なしで描けることを確かめる
-  検討事項の案: セットアップの検討事項は、単一ユースケース『記録の追加と更新』の補足「検討事項の案」の構造で作る
+    このユースケースは、描画のライブラリを使用する画面（本文・図）を通信なしで描けることを確認する。
+    タブ・表示形式の切り替え・絞り込み・検索・ライトとダークは、プレビューと同じソースから作るため、それぞれの単一ユースケースの E2E が確認する。
+    ページの切り替えは[項目を表で絞り込む](id:SC-489-49)が確認する
+  検討事項の案: |-
+    セットアップの検討事項は、[記録の追加と更新](id:SC-489-34)の補足「検討事項の案」の構造で作る
   埋め込んだファイル: |-
-    画像は `data:` URL にして HTML に埋め、動画・音声は書き出す先の隣の `{名前}_files/` へコピーする（mdmark の書き出しと同じ扱い）。
-    `{名前}_files/` が既にあるときは、同じ名前のファイルを上書きし、ほかのファイルは残す。
-    配る書き出しの中で資料を HTML でエクスポートするときは、`files/` を読めないため、動画・音声は配る書き出しの `{名前}_files/` を指す参照のまま 1 枚の HTML に入れる
-  一覧のページ: 配る書き出しの一覧も、サーバーが配るプレビューと同じ件数でページに分かれる。ページを切り替える動作は、単一ユースケース『項目を表で絞り込む』が確認する
+    <!-- table: {"kind": "data"} -->
+
+    | 項目 | 内容 |
+    | --- | --- |
+    | 画像 | `data:` URL にして HTML に埋め込む |
+    | 動画・音声 | 書き出す先の隣の `{名前}_files/` へコピーする（mdmark の書き出しと同じ扱い） |
+    | `{名前}_files/` が既にある場合 | 同じ名前のファイルを上書きし、ほかのファイルは残す |
+    | 配る書き出しの中で資料を HTML でエクスポートする場合 | `files/` を参照できないため、動画・音声は配る書き出しの `{名前}_files/` を指す参照のまま 1 枚の HTML に入れる |
+
+    <!-- /table -->
 visibility: internal
+refs:
+  - to: SC-489-49
+    type: references
+    when: 『項目を表で絞り込む』のシナリオの流れを確認する場合
+  - to: SC-489-34
+    type: references
+    when: 『記録の追加と更新』のシナリオの流れを確認する場合
+tags:
+  - name: topic:書き出し
+    main: true
+  - name: topic:html
+  - name: topic:プレビュー
+  - name: topic:ライセンス
+  - name: topic:ファイル
+  - name: tool:mdmark
+  - name: action:配布
+  - name: action:埋め込み

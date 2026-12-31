@@ -49,19 +49,19 @@ elements:
       - name: pendingBlocked
         value: 概要と同じ
       - name: voice
-        value: 画面で 1 つの音声入力の状態（プレビューを開く.音声の入力）。録音・文字起こし中だけ渡し、`label` は録音を始めた入力欄の名前。配る書き出しでは渡さない
+        value: 画面で 1 つの音声入力の状態（プレビューを開く.音声の入力）。録音・文字起こし中のみ指定し、`label` は録音を始めた入力欄の名前。配る書き出しでは指定しない
       - name: voiceNotice
         value: |-
-          録音を破棄した（行き先の項目・スレッドが記録から無くなった）か、入力欄が画面に無い間に文字起こし・送信・修正が失敗したときの理由。× か「入力欄を開く」で削除する。
-          開いたときに戻す対象の残っている録音があれば、次の値にし、扱うまで残す。
+          録音を破棄した（行き先の項目・スレッドが記録から無くなった）か、入力欄が画面に無い間に文字起こし・送信・修正が失敗した場合の理由。× か「入力欄を開く」で削除する。
+          開いた場合に戻す対象の残っている録音があれば、次の値にし、扱うまで残す。
           対象は、インターフェース定義『プレビューを開く』の制約「録音の端末への保存と戻し」に従う。
-          - 行き先があるとき: restorable
-          - 行き先が無いとき: orphan。文字起こし中は orphan-transcribing、失敗は orphan-failed、結果は orphan-result
+          - 行き先がある場合: restorable
+          - 行き先が無い場合: orphan。文字起こし中は orphan-transcribing、失敗は orphan-failed、結果は orphan-result
 
-          録音を端末に残せないときは not-saved にする。
-          録音中・一時停止中に動画・音声の再生を押したときは playback-blocked、録音が途切れたときは stalled にする。
+          録音を端末に残せない場合は not-saved にする。
+          録音中・一時停止中に動画・音声の再生を押した場合は playback-blocked、録音が途切れた場合は stalled にする。
           stalled は扱うまで残す（インターフェース定義『プレビューを開く』の制約「録音中の再生」「録音の途切れ」）
-    description: 全ての画面で共通の帯
+    description: 全ての画面で共通のバー
     visible_when: 常時
   - name: 画面の見出し
     kind: heading
@@ -83,7 +83,7 @@ elements:
       - what: 表示形式
         store: url_query
         key: view
-        reset_when: その画面のタブを開き直したとき（既定の表示形式に戻す）
+        reset_when: その画面のタブを再度開いた場合（既定の表示形式に戻す）
     options: その画面の表示形式（検討事項・タスクはボード・表、資料はカード・ボード・表）。既定は先頭
     visible_when: 常時
   - name: 条件のチップ
@@ -92,15 +92,15 @@ elements:
     description: '選んでいる絞り込みの条件のチップの並び'
     action: |-
       絞り込みのドロワーで選んでいる値を `{列}: {値}` のチップで、列の文字の条件を `{列}に「{文字}」を含む` のチップ（英数字で終わる列名の後は空白を挟む）で並べ、× で 1 つ解除する。
-      末尾の「すべて解除」で全ての条件を外す（表の上のチップと同じ行）。
+      末尾の「すべて解除」で全ての条件を解除する（表の上のチップと同じ行）。
       解除するとドロワー・バッジ・カード・ボードを再描画する
     retained_state:
       - what: 絞り込みの条件
         store: url_query
         key: f.{列}・tx
-        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
+        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で反映する
     io: input
-    visible_when: 表示形式がカード・ボードで、値を 1 つ以上選んでいる条件があるとき
+    visible_when: 表示形式がカード・ボードで、値を 1 つ以上選んでいる条件がある場合
     component: CMP-649-2#
     args:
       - name: filters
@@ -110,9 +110,9 @@ elements:
       - name: tagMatch
         value: プレビューを開く.tagmatch（無ければ all）
       - name: tagExprText
-        value: プレビューを開く.tx があるとき、その式を文にしたもの
+        value: プレビューを開く.tx がある場合、その式を文にしたもの
       - name: onClearTagExpr
-        value: タグの条件を解除する（tx を外す）
+        value: タグの条件を解除する（tx を除外する）
   - name: 資料のカード
     kind: list
     description: 絞り込みのドロワーの条件に合う資料 1 件 = カード 1 枚
@@ -120,38 +120,38 @@ elements:
       カードを並べる列の数は、ビューポートではなく資料の画面の領域の幅（コンテナクエリ）で切り替え、右の詳細パネルを広げて領域が狭くなってもその幅に合う列の数にする（広いと 3 列、中くらいで 2 列、狭いと 1 列）。
       カードのタイトルは画面の見出し（`h1`）の 1 段階下の見出し（`h2`）にし、見た目の大きさは変えない。
       並べ替え（`sort`。既定は更新日時の新しい順）の順に並べ、端末の保存領域の `favorites_first` が偽でなければお気に入りを先頭に並べる（お気に入りの中とそれ以外の中は並べ替えの順のまま）。
-      `favorites_only` が真のときはお気に入りの資料だけに絞る（記録に無い ID は無視する）。種類・資料の状態（下書き / 確認中 / 完成）・作成日時・更新日時（部品『項目の日時』）・タグを出す。
+      `favorites_only` が真の場合はお気に入りの資料のみに絞る（記録に無い ID は無視する）。種類・資料の状態（下書き / 確認中 / 完成）・作成日時・更新日時（部品『項目の日時』）・タグを出す。
       押すと詳細を開き、その履歴の行に一覧から開いたマーカーを持たせ、カードの全てのページの並びを詳細の一覧の並びにする（『プレビューを開く』の制約「一覧の並び」）。
       カードの外枠は `div`（`data-card={ID}`）にし、タイトルを `button`（`data-id={ID}`）にして、その押せる範囲をカード全体へ広げる。
-      タグのボタンはタイトルのボタンより前面に置き、ボタンを入れ子にしない（部品『項目のカード』と同じ構造）。
-      結合テストのセレクタは、タイトルの文字を確かめる `button[data-id]` をそのまま使い、カードの中のマーカーを確かめる `[data-id] [title=…]` を `[data-card] [title=…]` に変える。
-      タグを押したときは詳細を開かずにそのタグを絞り込みのタグの条件（f.tags）に加え、履歴に 1 つ積む（既にあれば条件も履歴も変えない）。条件に合う資料が無いときは「該当する資料はありません。別の条件を試してください。」。
-      tx で絞っているときは『プレビューを開く』の制約「タグを押して絞り込む」のとおり tx に加える。
+      タグのボタンはタイトルのボタンより前面に配置し、ボタンを入れ子にしない（部品『項目のカード』と同じ構造）。
+      結合テストは、タイトルの文字を `button[data-id]` で確認し、カードの中のマーカーを `[data-card] [title=…]` で確認する。
+      タグを押した場合は詳細を開かずにそのタグを絞り込みのタグの条件（f.tags）に加え、履歴に 1 つ追加する（既にあれば条件も履歴も変えない）。条件に合う資料が無い場合は「該当する資料はありません。別の条件を試してください。」。
+      tx で絞っている場合は『プレビューを開く』の制約「タグを押して絞り込む」のとおり tx に加える。
       詳細パネルで開いている資料のカードは枠の全体と面の色で示す。
-      タイトルのボタンに `aria-current="true"` を付け（ボードと同じ）、詳細パネルの「一覧で場所を表示する」で移ったときはそのカードを画面に入る位置までスクロールし、フォーカスをそのカードのタイトルのボタンへ移す。
+      タイトルのボタンに `aria-current="true"` を付け（ボードと同じ）、詳細パネルの「一覧で場所を表示する」で移った場合はそのカードを画面に入る位置までスクロールし、フォーカスをそのカードのタイトルのボタンへ移す。
       開いている資料のカードのタイトルのボタンにフォーカスがある間は、↑・↓ で並びの前後の資料を開く（『プレビューを開く』の制約「一覧の並び」）
     retained_state:
       - what: 絞り込み・並べ替えの条件
         store: url_query
         key: f.{列}・tx・sort
-        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
+        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で反映する
       - what: スクロール位置
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
-        save_on: スクロールが止まったとき
-        restore_on: タブを移って戻ったとき・表示形式を切り替えて戻ったとき・再読み込みしたとき
-        reset_when: 絞り込み・並べ替え・ページを変えたとき
+        save_on: スクロールが止まった場合
+        restore_on: タブを移って戻った場合・表示形式を切り替えて戻った場合・再読み込みした場合
+        reset_when: 絞り込み・並べ替え・ページを変えた場合
       - what: 今のページ
         store: url_query
         key: page
-        precedence: URL の値を使用する。タブの帯・全体の検索の結果・表示形式の切り替えで移った場合のみ、sessionStorage の値を URL に付ける
-        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+        precedence: URL の値を使用する。タブのバー・全体の検索の結果・表示形式の切り替えで移った場合のみ、sessionStorage の値を URL に付ける
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えた場合
       - what: 画面を移る前のページ
         store: session_storage
         key: mindmap-list-page:{ワークスペース}
-        save_on: ページを切り替えたとき
-        restore_on: タブの帯・全体の検索の結果・表示形式の切り替えで戻ったとき
-        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+        save_on: ページを切り替えた場合
+        restore_on: タブのバー・全体の検索の結果・表示形式の切り替えで戻った場合
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えた場合
     io: output
     source: 記録の取得.docs（`external` を持たない資料）
     overflow:
@@ -168,7 +168,7 @@ elements:
       - name: kind
         value: docs
       - name: columns
-        value: ID・タイトル（外せない）・状態（絞れる）・種類（絞れる）・形式（`body` の拡張子から `MD` / `HTML`。絞れる）・タグ（絞れる）
+        value: ID・タイトル（非表示にできない）・状態（絞れる）・種類（絞れる）・形式（`body` の拡張子から `MD` / `HTML`。絞れる）・タグ（絞れる）
       - name: rows
         value: 記録の取得.docs（`external` を持たない資料）のうち、今のページのもの
       - name: filters
@@ -177,25 +177,25 @@ elements:
         value: 差分の表示の間、選んだ時点で追加した・変えた資料（記録の取得.changes）
       - name: comments
         value: |-
-          サーバーにつながって開いたとき、資料の ID → その資料を指すレビュー中のコメントの件数。
+          サーバーにつながって開いた場合、資料の ID → その資料を指すレビュー中のコメントの件数。
           レビュー中のコメントの読み取り.items のうち、次のものを数える。部品『コメントのマーカー』の `count` と同じ数え方。
           - `target` がその項目のもの
           - `thread` のスレッドの `target` がその項目のもの
       - name: tagMatch
         value: プレビューを開く.tagmatch（無ければ all）
       - name: onSelectTag
-        value: そのタグを f.tags に加えて履歴に 1 つ積む（既にあれば何もしない。tx で絞っているときは『プレビューを開く』の制約「タグを押して絞り込む」のとおり tx に加える）
+        value: そのタグを f.tags に加えて履歴に 1 つ追加する（既にあれば何もしない。tx で絞っている場合は『プレビューを開く』の制約「タグを押して絞り込む」のとおり tx に加える）
       - name: tagExprText
-        value: プレビューを開く.tx があるとき、その式を文にしたもの
+        value: プレビューを開く.tx がある場合、その式を文にしたもの
       - name: onClearTagExpr
-        value: タグの条件を解除する（tx を外す）
+        value: タグの条件を解除する（tx を除外する）
       - name: lookup
         value: 記録の項目・スレッドから ID を検索する関数（記録に無い ID と、配る書き出しのスレッドの ID は `null`）
     description: 資料の表。列の末尾に作成日時（`created`）・更新日時（`updated`）を並べ、見出しで並べ替えられる
     action: |-
       行のタイトルを押して開くと、その履歴の行に一覧から開いたマーカーを持たせ、表の全てのページの並びを詳細の一覧の並びにする。
-      取り下げた資料（`withdrawn` が真）の行は、差分の表示によらずタイトルの右に取り下げの札を置き、行の文字を薄くする（部品設計『表』の `rows`）。
-      詳細パネルで開いている資料の行は選択中の面で示し（部品設計『表』の `selectedId`）、詳細パネルの「一覧で場所を表示する」で移ったときはその行を画面に入る位置までスクロールし、フォーカスをその行のタイトルのボタンへ移す。
+      取り下げた資料（`withdrawn` が真）の行は、差分の表示によらずタイトルの右に取り下げの札を配置し、行の文字を薄くする（部品設計『表』の `rows`）。
+      詳細パネルで開いている資料の行は選択中の面で示し（部品設計『表』の `selectedId`）、詳細パネルの「一覧で場所を表示する」で移った場合はその行を画面に入る位置までスクロールし、フォーカスをその行のタイトルのボタンへ移す。
       開いている項目の行のタイトルのボタンにフォーカスがある間は、↑・↓ で前後の行の項目を開く（『プレビューを開く』の制約「一覧の並び」）
     table:
       default_sort: 更新日時の降順。見出しを押すと昇順 → 降順 → 既定で巡回する
@@ -208,33 +208,33 @@ elements:
       - what: 絞り込み・並べ替えの条件
         store: url_query
         key: f.{列}・tx・sort
-        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
+        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で反映する
       - what: 絞り込みの条件
         store: session_storage
         key: mindmap-filters:{ワークスペース}
-        save_on: 条件を変えたとき
-        restore_on: タブを移って戻ったときと再読み込みしたとき
+        save_on: 条件を変えた場合
+        restore_on: タブを移って戻った場合と再読み込みした場合
       - what: 表示する列とピン留め
         store: local_storage
         key: mindmap-preview:{ワークスペース}
-        save_on: 列の表示・ピン留めを変えたとき
+        save_on: 列の表示・ピン留めを変えた場合
       - what: 縦・横のスクロール位置
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
-        save_on: スクロールが止まったとき
-        restore_on: タブを移って戻ったとき・表示形式を切り替えて戻ったとき・再読み込みしたとき
-        reset_when: 絞り込み・並べ替え・ページを変えたとき
+        save_on: スクロールが止まった場合
+        restore_on: タブを移って戻った場合・表示形式を切り替えて戻った場合・再読み込みした場合
+        reset_when: 絞り込み・並べ替え・ページを変えた場合
       - what: 今のページ
         store: url_query
         key: page
-        precedence: URL の値を使用する。タブの帯・全体の検索の結果・表示形式の切り替えで移った場合のみ、sessionStorage の値を URL に付ける
-        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+        precedence: URL の値を使用する。タブのバー・全体の検索の結果・表示形式の切り替えで移った場合のみ、sessionStorage の値を URL に付ける
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えた場合
       - what: 画面を移る前のページ
         store: session_storage
         key: mindmap-list-page:{ワークスペース}
-        save_on: ページを切り替えたとき
-        restore_on: タブの帯・全体の検索の結果・表示形式の切り替えで戻ったとき
-        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+        save_on: ページを切り替えた場合
+        restore_on: タブのバー・全体の検索の結果・表示形式の切り替えで戻った場合
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えた場合
     visible_when: 表示形式が表
     count_limit:
       max_count: 50
@@ -243,11 +243,11 @@ elements:
     kind: board
     description: '資料の状態（下書き・確認中・完成）ごとの列に、絞り込みのドロワーの条件に合う資料をカードで並べる'
     action: |-
-      状態の条件から外した状態の列も残し、列の中に「状態の条件で外しています。」と書く。ほかの 0 件の列も出し、「資料はありません。」と書く。列の中は並べ替え（`sort`。既定は更新日時の新しい順）の順。
+      状態の条件から除外した状態の列も残し、列の中に「状態の条件で外しています。」と記載する。ほかの 0 件の列も出し、「資料はありません。」と記載する。列の中は並べ替え（`sort`。既定は更新日時の新しい順）の順。
       カードに種類・タイトル・ID・作成日時・更新日時・タグを出し、状態のマーカーは出さない。
       ボードは、mdmark の `<mdmark-view>` で描く。次の値を指定する。
       - `group`: 状態
-      - `order`: 状態の決まった順
+      - `order`: 状態の定義の順
       - `columnEmptyText`: 0 件の列の文言
       - `viewSwitch`・`filterDrawer`: `false`。表示形式の切り替えと絞り込みは画面の要素が持つ
 
@@ -255,33 +255,33 @@ elements:
       `fill: true` で、カードの件数によらず同じ高さに広げて中でスクロールする。`stackMaxWidth: 720` で、要素の幅 720px 以下は列を縦に 1 列に並べて縦にスクロールする（タスク・検討事項のボードと同じ）。
       列の見出し（状態のアイコン・状態・件数）と、カードへのフォーカス・Enter での押下は `<mdmark-view>` が持つ。
       カードを押す（`mdmark-item-click`）と詳細を開き（開いたカードの列の全てのページの並びを詳細の一覧の並びにする）、開いているカードは `selected` で示す。
-      カードの中身は `renderCard` で部品『項目のカード』を返却し、カードのタグを押すと詳細を開かずにそのタグを絞り込みのタグの条件（f.tags）に加え、履歴に 1 つ積む（既にあれば条件も履歴も変えない）。
-      tx で絞っているときは『プレビューを開く』の制約「タグを押して絞り込む」のとおり tx に加える。
-      詳細パネルの「一覧で場所を表示する」で移ったときは、開いているカードを画面に入る位置までスクロールする（`<mdmark-view>` の中の `aria-current="true"` のカードを
+      カードの中身は `renderCard` で部品『項目のカード』を返却し、カードのタグを押すと詳細を開かずにそのタグを絞り込みのタグの条件（f.tags）に加え、履歴に 1 つ追加する（既にあれば条件も履歴も変えない）。
+      tx で絞っている場合は『プレビューを開く』の制約「タグを押して絞り込む」のとおり tx に加える。
+      詳細パネルの「一覧で場所を表示する」で移った場合は、開いているカードを画面に入る位置までスクロールする（`<mdmark-view>` の中の `aria-current="true"` のカードを
       `scrollIntoView({ block: "nearest", inline: "nearest" })` でスクロールする）。
       フォーカスもそのカードへ移す。カードの間の ↑・↓ でのフォーカスの移動は `<mdmark-view>` が持ち、開いている項目のカードから移った場合は、移った先の項目を開く（『プレビューを開く』の制約「一覧の並び」）
     retained_state:
       - what: 絞り込み・並べ替えの条件
         store: url_query
         key: f.{列}・tx・sort
-        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
+        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で反映する
       - what: 縦・横のスクロール位置
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
-        save_on: スクロールが止まったとき
-        restore_on: タブを移って戻ったとき・表示形式を切り替えて戻ったとき・再読み込みしたとき
-        reset_when: 絞り込み・並べ替え・ページを変えたとき
+        save_on: スクロールが止まった場合
+        restore_on: タブを移って戻った場合・表示形式を切り替えて戻った場合・再読み込みした場合
+        reset_when: 絞り込み・並べ替え・ページを変えた場合
       - what: 今のページ
         store: url_query
         key: page.{状態}
-        precedence: URL の値を使用する。タブの帯・全体の検索の結果・表示形式の切り替えで移った場合のみ、sessionStorage の値を URL に付ける
-        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+        precedence: URL の値を使用する。タブのバー・全体の検索の結果・表示形式の切り替えで移った場合のみ、sessionStorage の値を URL に付ける
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えた場合
       - what: 画面を移る前のページ
         store: session_storage
         key: mindmap-list-page:{ワークスペース}
-        save_on: ページを切り替えたとき
-        restore_on: タブの帯・全体の検索の結果・表示形式の切り替えで戻ったとき
-        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+        save_on: ページを切り替えた場合
+        restore_on: タブのバー・全体の検索の結果・表示形式の切り替えで戻った場合
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えた場合
     io: output
     source: 記録の取得.docs（`external` を持たない資料）
     overflow:
@@ -297,13 +297,13 @@ elements:
     args:
       - name: kind
         value: 選んだ時点で追加した項目は new、変えた項目は changed（記録の取得.changes）
-    description: 資料のカードとボードのカードのタイトルの横に文言なしで置く
+    description: 資料のカードとボードのカードのタイトルの横に文言なしで配置する
     io: output
-    visible_when: 差分の表示の間で、その項目が選んだ時点で追加されたか変わったとき
+    visible_when: 差分の表示の間で、その項目が選んだ時点で追加されたか変わった場合
   - name: 絞り込みのドロワー
     kind: dialog
     component: CMP-489-46#
-    position: タブの帯の下から左に重ねる
+    position: タブのバーの下から左に重ねる
     description: 画面設計『検討事項』の絞り込みのドロワーと同じ出し方（列の文字の欄を含む）で、カード・ボード・表で 1 つの条件を共有する
     return_focus: トップバーの絞り込みのボタン
     initial_focus: 最初の「文字を含む」の欄
@@ -311,25 +311,25 @@ elements:
       outside_click: close
       escape: close
     io: input
-    visible_when: トップバーの絞り込みのボタンを押したとき
+    visible_when: トップバーの絞り込みのボタンを押した場合
     initial_value: |-
-      どの値も選んでいない。サーバーの配信でこの画面の残した条件があればその条件（今の記録に無い値は外す）。
-      URL の search params に `f.{列}` があるときはその条件で開き、残した条件をその条件に書き換える（『プレビューを開く』の制約「保存した絞り込みの条件」）
+      どの値も選んでいない。サーバーの配信でこの画面の残した条件があればその条件（今の記録に無い値は除外する）。
+      URL の search params に `f.{列}` がある場合はその条件で開き、残した条件をその条件に書き換える（『プレビューを開く』の制約「保存した絞り込みの条件」）
     args:
       - name: groups
         value: 変更（changed。マーカーは change。値「未読の変更あり」の件数は、未読のまとまりで追加・変更された資料の数）・種類（kind）・状態（status。マーカーは status）・タグ（tags）
       - name: selected
-        value: 開いたときは「初期値」。以降はドロワーと表のチップで変えた条件
+        value: 開いた場合は「初期値」。以降はドロワーと表のチップで変えた条件
       - name: total
         value: 記録の取得.docs の件数
       - name: shown
         value: 条件に合う資料の件数
       - name: narrow
-        value: 画面の幅が 900px 以下のとき true
+        value: 画面の幅が 900px 以下の場合 true
       - name: tagMatch
         value: プレビューを開く.tagmatch（無ければ all）
       - name: onTagMatchChange
-        value: 組み合わせ方を tagmatch に書き（all は外す）、カード・ボード・表・チップを再描画する
+        value: 組み合わせ方を tagmatch に設定し（all は除外する）、カード・ボード・表・チップを再描画する
       - name: presets
         value: 記録の取得.settings.presets を並び順で、この画面の項目のうち式に合う件数と、今のタグの条件と同じ式か（applied）を添えたもの
       - name: onApplyPreset
@@ -340,21 +340,21 @@ elements:
         value: タグの条件を式で置き換え（1 つの「含む」の条件に収まる式は f.tags・tagmatch、それ以外は tx。null なら解除）、カード・ボード・表・チップを再描画する
   - name: 画面の領域
     kind: pane
-    description: トップバーとタブの帯の下の、窓の高さに収めた領域。ページ全体は縦にも横にもスクロールさせず、トップバーとタブの帯は常に見えたままにする
+    description: トップバーとタブのバーの下の、窓の高さに収めた領域。ページ全体は縦にも横にもスクロールさせず、トップバーとタブのバーは常に見えたままにする
     retained_state:
       - what: 縦・横のスクロール位置
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
-        save_on: スクロールが止まったとき
-        restore_on: タブを移って戻ったとき・表示形式を切り替えて戻ったとき・再読み込みしたとき
-        reset_when: 絞り込み・並べ替え・ページを変えたとき
+        save_on: スクロールが止まった場合
+        restore_on: タブを移って戻った場合・表示形式を切り替えて戻った場合・再読み込みした場合
+        reset_when: 絞り込み・並べ替え・ページを変えた場合
     visible_when: 常時
     action: |-
-      カード・表・ボードの上でホイールを回すと、カード・表・ボードの中のみが縦・横に動き、最後の行・カードまで届く。トップバーとタブの帯は動かない。縦のスクロール位置によらず、表・ボードの下端（横のスクロールバーの位置）が画面の中にある。
+      カード・表・ボードの上でホイールを回すと、カード・表・ボードの中のみが縦・横に動き、最後の行・カードまで届く。トップバーとタブのバーは動かない。縦のスクロール位置によらず、表・ボードの下端（横のスクロールバーの位置）が画面の中にある。
       ボードの下端の位置は、カードの件数によらず同じにする。
       カード・表・ボードは、幅によらずこの領域の高さに収め、中で縦・横にスクロールする（カードと、列を縦に 1 列に並べたボードは縦のみ）。ボードは、カードが少ない場合も、カードが多い場合と同じ高さに広げる。
       横のスクロールバーは、縦のスクロール位置によらず画面の中に出す。
-      カード・表・ボードの縦・横のスクロール位置は、表示形式ごとにそのタブの保存領域に残し、画面（タブ）の切り替え・表示形式の切り替えと戻る・進むで戻ったときに描画の後にその位置へ戻す（『プレビューを開く』の制約「スクロール位置の復元」）
+      カード・表・ボードの縦・横のスクロール位置は、表示形式ごとにそのタブの保存領域に残し、画面（タブ）の切り替え・表示形式の切り替えと戻る・進むで戻った場合に描画の後にその位置へ戻す（『プレビューを開く』の制約「スクロール位置の復元」）
   - name: カード・ボードのコメントのマーカー
     kind: label
     component: CMP-489-10#
@@ -362,10 +362,10 @@ elements:
       - name: count
         value: その資料を指すレビュー中のコメントの件数（レビュー中のコメントの読み取り.items[].target で数える）
     description: 資料のカードとボードのカードの一番下の行に右寄せで配置する（ID の行には配置しない）
-    action: コメントを溜める・修正する・削除する・戻す・送信すると、スクロールの位置を動かさずにマーカーだけを描き替える。マーカーだけを押す操作は持たない
+    action: コメントを溜める・修正する・削除する・戻す・送信すると、スクロールの位置を動かさずにマーカーのみを描き替える。マーカーのみを押す操作は持たない
     io: output
-    visible_when: サーバーにつながって開いていて、その資料を指すレビュー中のコメントが 1 件以上あるとき
-  - name: 削除した項目の帯
+    visible_when: サーバーにつながって開いていて、その資料を指すレビュー中のコメントが 1 件以上ある場合
+  - name: 削除した項目のバー
     kind: list
     component: CMP-489-44#
     args:
@@ -376,7 +376,7 @@ elements:
       - name: onOpen
         value: 項目の ID は詳細パネルを開き、スレッドの ID はそのスレッドを開いて、履歴に追加する
     position: ツールバー・条件のチップの下、カード・ボード・表の上
-    description: 選んだ時点で削除した資料を並べる。表示形式と絞り込みの条件によらず同じ帯を出す。項目は押せず、詳細パネルを開かない
+    description: 選んだ時点で削除した資料を並べる。表示形式と絞り込みの条件によらず同じバーを出す。項目は押せず、詳細パネルを開かない
     retained_state:
       - what: なし
         store: none
@@ -386,18 +386,18 @@ elements:
     overflow:
       type: wrap
       unbounded: true
-    visible_when: 差分の表示の間で、選んだ時点で資料を 1 件以上消したとき
+    visible_when: 差分の表示の間で、選んだ時点で資料を 1 件以上消した場合
     status: implemented
   - name: カード・ボードの取り下げの札
     kind: label
     component: CMP-489-24#
-    description: 資料のカードとボードのカードのタイトルの右、差分のマーカーより前に置き、カードの文字を薄くする。押すと詳細を開くのはほかのカードと同じ
+    description: 資料のカードとボードのカードのタイトルの右、差分のマーカーより前に配置し、カードの文字を薄くする。押すと詳細を開くのはほかのカードと同じ
     io: output
     source: 記録の取得.docs[].withdrawn
     overflow:
       type: wrap
       unbounded: true
-    visible_when: その資料の `withdrawn` が真のとき（差分の表示によらない）
+    visible_when: その資料の `withdrawn` が真の場合（差分の表示によらない）
     status: implemented
   - name: カード・ボードの形式の札
     kind: label
@@ -417,16 +417,16 @@ elements:
     status: implemented
   - name: 項目を追加
     kind: button
-    position: 表示形式が表のときは表の上の帯 > 列の表示の左、ほかの表示形式は表示形式の切り替えの帯 > 右端
-    description: 資料の項目を追加する入力を、詳細パネルと同じ置き方で開く（開いていた詳細パネルは閉じる）
+    position: 表示形式が表の場合は表の上のバー > 列の表示の左、ほかの表示形式は表示形式の切り替えのバー > 右端
+    description: 資料の項目を追加する入力を、詳細パネルと同じ配置方法で開く（開いていた詳細パネルは閉じる）
     action: |-
-      タイトルを書いて入力欄を離れたときに `item-add` を 1 件溜め、残りのキーは、返った仮の ID で同じ `item-add` の `value` を書き換えて溜める（1 件のまま）。
-      ツールチップ「項目追加」付きの＋のアイコンだけのボタン（knowledge の部品『ボタン』のアイコンだけの形状）にし、文字を読み上げに残す。入力を閉じた後は、このボタンへフォーカスを戻す
+      タイトルを入力して入力欄を離れた場合に `item-add` を 1 件溜め、残りのキーは、返った仮の ID で同じ `item-add` の `value` を書き換えて溜める（1 件のまま）。
+      ツールチップ「項目追加」付きの＋のアイコンのみのボタン（knowledge の部品『ボタン』のアイコンのみの形状）にし、文字を読み上げに残す。入力を閉じた後は、このボタンへフォーカスを戻す
     confirm: none
     icon: plus
     label_display: icon_and_text
     label: 項目追加
-    visible_when: サーバーの配信で、差分の表示をしていないとき（配る書き出しでは出さない）
+    visible_when: サーバーの配信で、差分の表示をしていない場合（配る書き出しでは出さない）
     action_ref: SCR-489-32#elements[編集の表示]
     status: planned
   - name: 一覧の保存待ちのマーカー
@@ -438,7 +438,7 @@ elements:
       - name: compact
         value: 'false'
     position: カード・ボードのカード・表の行のタイトルの後ろ（レビュー中のコメントのマーカーの左）
-    description: 保存待ちの編集がある項目にマーカーを付け、削除を溜めた項目はタイトルに取り消し線を引く。保存待ちが変わるたびに再設定する
+    description: 保存待ちの編集がある項目にマーカーを付け、削除を溜めた項目はタイトルに取り消し線を付ける。保存待ちが変わるたびに再設定する
     io: output
     visible_when: その項目に保存待ちの編集が 1 件以上あり、差分の表示をしていない
     source: 保存待ちの編集の読み取り.items（target がその項目のもの）
@@ -451,10 +451,10 @@ elements:
     position: カード・ボード・表の先頭
     description: 溜めた `item-add` の項目を、カードの一覧の先頭、ボードは状態の列（溜めた状態か、無ければ「下書き」）の先頭、表は先頭の行に出す
     action: |-
-      カードの一覧のカードは破線の枠にする。ボードは `<mdmark-view>` の `items` の列の先頭に `key` を `add:{保存待ちの編集の ID}` にして入れ、`renderCard` で描き、列の件数に数える。
+      カードの一覧のカードは破線の枠線にする。ボードは `<mdmark-view>` の `items` の列の先頭に `key` を `add:{保存待ちの編集の ID}` にして入れ、`renderCard` で描き、列の件数に数える。
       この `key` の `mdmark-item-click` は詳細を開かずに追加する入力を再度開き、詳細の一覧の並びと `selected` には含めない。
-      ID は保存で決まるため出さず、ID の場所に「ID は保存時に決定」（表は「—」）を置き、タイトルが空なら「（タイトル未入力）」と出す。
-      保存待ちのマーカー（直前の保存で書き込めなかったときは blocked、それ以外は pending）を付け、押すと追加する入力を再度開く
+      ID は保存で決定するため出さず、ID の場所に「ID は保存時に決定」（表は「—」）を配置し、タイトルが空なら「（タイトル未入力）」と出す。
+      保存待ちのマーカー（直前の保存で書き込めなかった場合は blocked、それ以外は pending）を付け、押すと追加する入力を再度開く
     retained_state:
       - what: なし
         store: none
@@ -474,13 +474,13 @@ elements:
       - name: values
         value: 記録の取得（docs[].tags）
     position: 資料のカード・ボードのカードの下端
-    description: 資料のタグを記録の順のまま並べ、主題のタグは名前の前に二重丸のマーカーを置く。表のタグの列と絞り込みのドロワーのタグは、主題の有無によらず名前で出す
+    description: 資料のタグを記録の順のまま並べ、主題のタグは名前の前に二重丸のマーカーを配置する。表のタグの列と絞り込みのドロワーのタグは、主題の有無によらず名前で出す
     retained_state:
       - what: なし
         store: none
-        reason: 記録の値を出すだけで、利用者が変える状態を持たない
+        reason: 記録の値を出すのみで、利用者が変える状態を持たない
     io: output
-    visible_when: 資料がタグを持つとき
+    visible_when: 資料がタグを持つ場合
     source: 記録の取得（docs[].tags）
     overflow:
       type: wrap
@@ -492,16 +492,16 @@ elements:
     args:
       - name: value
         value: 'プレビューを開く.sort（無ければ `{key: updated, dir: desc}`）'
-    position: 表示形式の切り替えの帯 > 表示形式の切り替えの右
+    position: 表示形式の切り替えのバー > 表示形式の切り替えの右
     description: カードの並びとボードの各列の中の並びを、連番・作成日時・更新日時で切り替える
-    action: 押すたびに URL の `sort` を書き直し（更新日時の新しい順は書かず、連番は `sort=id`）、履歴に 1 つ積む
+    action: 押すたびに URL の `sort` を書き換え（更新日時の新しい順は設定せず、連番は `sort=id`）、履歴に 1 つ追加する
     retained_state:
       - what: 並べ替え
         store: url_query
         key: sort
     options: 連番・作成日時・更新日時の 3 つ（それぞれ昇順・降順）
     io: input
-    visible_when: カードかボードの表示のとき（表は見出しで並べ替える）
+    visible_when: カードかボードの表示の場合（表は見出しで並べ替える）
     action_ref: IF-489-70#
     status: planned
   - name: カードのタイトルの中の ID
@@ -509,8 +509,8 @@ elements:
     component: CMP-701-1#
     position: 資料のカード・ボード > カード
     description: 資料のカードとボードのカードのタイトルと関係する項目のタイトルの中の、記録にある項目の ID・スレッドの ID をマーカーにする
-    action: 乗せると ID の項目・スレッドのタイトルと状態のツールチップを出し、押すとカードを押したときと同じく詳細を開く
-    visible_when: 記録にある ID を持つタイトルのカードを出すとき
+    action: 乗せると ID の項目・スレッドのタイトルと状態のツールチップを出し、押すとカードを押した場合と同じく詳細を開く
+    visible_when: 記録にある ID を持つタイトルのカードを出す場合
     args:
       - name: text
         value: カードの項目のタイトル・関係する項目のタイトル
@@ -545,7 +545,7 @@ elements:
       - name: "on"
         value: 端末の保存領域の `favorites` にその行の ID があるか
     position: 表 > 一番左の列
-    description: 表の一番左に見出し「お気に入り」の列を配置し（`favoriteColumn`。列の表示で外せない）、行ごとに星を出す
+    description: 表の一番左に見出し「お気に入り」の列を配置し（`favoriteColumn`。列の表示で非表示にできない）、行ごとに星を出す
     action: 押すとその行の資料をお気に入りに登録・解除し、行の詳細は開かない。見出しを押すとほかの列と同じく昇順 → 降順 → 解除で並べ替え（`sort` の `favorite`）、昇順でお気に入りが先頭になる
     toggle_state: pressed
     confirm: none
@@ -572,7 +572,7 @@ elements:
     confirm: none
     label_display: text_only
     io: input
-    visible_when: 端末の保存領域の `favorites_only` が真のとき
+    visible_when: 端末の保存領域の `favorites_only` が真の場合
   - name: ボードの読み込み中の表示
     kind: progress
     component: CMP-986-1#
@@ -591,7 +591,7 @@ elements:
     position: ボードの位置
     description: ボードの代わりに出す
     io: output
-    visible_when: 表示形式がボードで、mdmark を読み込めなかったとき（待ちの上限を超えたときを含む）
+    visible_when: 表示形式がボードで、mdmark を読み込めなかった場合（待ちの上限を超えた場合を含む）
   - name: 一覧のページの切り替え
     kind: nav
     component: CMP-1076-1#
@@ -610,7 +610,7 @@ elements:
     history: push
     visible_when: 表示形式がカードか表で、資料が 51 件以上
     action: |-
-      今のページを変え、履歴に 1 つ積む（『プレビューを開く』の制約「一覧のページ」）。
+      今のページを変え、履歴に 1 つ追加する（『プレビューを開く』の制約「一覧のページ」）。
       画面の下の通知は、この要素がある間はその上に出す
   - name: ボードの列のページの切り替え
     kind: nav
@@ -632,26 +632,42 @@ elements:
     history: push
     visible_when: 表示形式がボードで、その状態の資料が 51 件以上
     action: |-
-      その列の今のページを変え、履歴に 1 つ積む（『プレビューを開く』の制約「一覧のページ」）。
+      その列の今のページを変え、履歴に 1 つ追加する（『プレビューを開く』の制約「一覧のページ」）。
       押すとその列のみを切り替え、列の先頭をボードの上端に合わせて、押したボタンのフォーカスを保つ。列の見出しの件数は、全てのページの件数（追加する項目を含む）にする。画面の下の通知は、この要素がある間はその上に出す
-lead: 資料をカード（既定）・ボード・表で見る画面。
+lead: 資料をカード（既定）・ボード・表で参照する画面で、資料の一覧・絞り込み・並べ替えの仕様を確認する際に参照する。
 notes:
-  補足: |-
-    - コメントのマーカーのモック: コメントのマーカーの見本は `docs/mock/pages/docs/121/standard/index.html`
-    - 削除した項目と取り下げのモック: 削除した項目の帯と取り下げの札の見本は `docs/mock/pages/docs/179/b-band/index.html`
-  補足（2）: |-
-    - 形式の札のモック: カード・ボードの形式の札と表の形式の列の見本は `docs/mock/pages/docs/214/a-kind/index.html`（種類の右に置く案 A を採用）
-    - 外部の資料: 外部の資料（`external` を持つ資料）は画面設計『外部』に並べ、この画面には出さない。両方の画面を同じ画面の部品（`screen`）で、並べる範囲を切り替えて描く
-  主題のタグのモック: 'カード・ボードのタグの主題のマーカーの見本は `docs/mock/pages/docs/385/a-ring/index.html`（採用した案 A。確認ログ: docs/pr/385/確認ログ.md）'
-  横幅: 横幅の共通のルールは、デザイン方針の「横幅」。この画面では、列の多い表を持つ資料でもトップバーの閉じるボタンが画面の中に残り、チャットの入力欄が表示の幅に収まる。確認する場面は列の多い表・幅 360px
-  読み込みの途中の確認: |
+  横幅: |-
+    デザイン方針の「横幅」に従う。確認する場面は列の多い表・幅 360px
+  読み込みの途中の確認: |-
+    <!-- table: {"kind": "data"} -->
+
     | 要素 | 確認すること | 結合テスト |
     | --- | --- | --- |
     | ボードの読み込み中の表示 | mdmark の応答を止めて開くと、1 秒以上で「ボードを読み込んでいます」が出る。応答を再開すると消え、ボードが描かれる | `test_board_loading_visible_when_library_late` |
     | ボードを表示できない旨 | mdmark が待ちの上限を超えると、読み込み中の表示がこの旨に替わる | `test_board_unavailable_visible_when_timed_out` |
+
+    <!-- /table -->
+  モック: |-
+    - [コメントのマーカー](../mock/pages/docs/121/standard/index.html)
+    - [削除した項目のバーと取り下げの札](../mock/pages/docs/179/b-band/index.html)
+    - [形式の札と形式の列](../mock/pages/docs/214/a-kind/index.html)
+    - [タグの主題のマーカー](../mock/pages/docs/385/a-ring/index.html)
+  外部の資料: |-
+    `external` を持つ資料は、[外部](id:SCR-869-1)の画面に並べ、この画面には出さない。両方の画面を同じ部品（`screen`）で描き、並べる範囲を切り替える
 test_file: tests/integration/preview/test_spa_docs_screen.py
 refs:
   - to: IF-489-70
     type: references
-    when: 『プレビューを開く』の仕様を確かめるとき
+    when: 『プレビューを開く』の仕様を確認する場合
 visibility: internal
+tags:
+  - name: topic:資料
+    main: true
+  - name: topic:カード
+  - name: topic:ボード
+  - name: topic:テーブル
+  - name: topic:一覧
+  - name: topic:絞り込み
+  - name: topic:画面
+  - name: topic:形式
+  - name: action:並べ替え

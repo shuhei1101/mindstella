@@ -1,17 +1,17 @@
 id: CFG-489-1
-title: "設定: サーバー"
-lead: 起動スクリプトと常駐の MCP サーバーが読む環境変数と、mindstella のホームの設定 `${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml`。
+title: "サーバー"
+lead: 起動スクリプトと常駐サーバーの環境変数・ホームの設定のキーと既定値を定め、設定を変更・追加する際に参照する。
 settings:
   - key: MINDSTELLA_VENV
     title: 仮想環境のフォルダ
     file: 環境変数
     type: str
     required: false
-    description: 常駐サーバーを動かす仮想環境のフォルダ。『常駐サーバーの起動の確認』と起動スクリプトが依存の確認に使い、その Python で常駐サーバーを起動する
+    description: 常駐サーバーを動かす仮想環境のフォルダ。『常駐サーバーの起動の確認』と起動スクリプトが依存の確認に使用し、その Python で常駐サーバーを起動する
     missing: |-
       `~/.mindmap/venv` を使用する。
       『MindStella のセッションのフック』は、再開の状況を取得できない場合に、その Python でセッションプロンプトと文書を読み込む。
-      MindStella のセッションには、セッションの管理が、常駐サーバーを動かしている仮想環境のフォルダを渡す
+      MindStella のセッションには、セッションの管理が、常駐サーバーを動かしている仮想環境のフォルダを指定する
     env_var: MINDSTELLA_VENV
     reload: restart
     status: implemented
@@ -40,12 +40,12 @@ settings:
     required: false
     description: 常駐サーバーが `127.0.0.1` で待ち受けるポート。MCP・MindStella の API と、全てのワークスペースの画面をこのポートで配る
     missing: |-
-      常駐サーバーが起動時に読み、プラグインの `.mcp.json` の `url` と『常駐サーバーの起動の確認』も同じ値を使う
+      常駐サーバーが起動時に読み込み、プラグインの `.mcp.json` の `url` と『常駐サーバーの起動の確認』も同じ値を使用する
     env_var: MINDSTELLA_PORT
     reload: restart
     allowed: 1〜65535 の整数（違えば常駐サーバーが InvalidPortError で終わる）
     reason: |-
-      端末で別のサービスが既定のポートを使っているときに変えるため。Claude Code と常駐サーバーが同じ値を読む必要があり、ワークスペースの `config.yaml` には置かない。
+      端末で別のサービスが既定のポートを使用している際に変えるため。Claude Code と常駐サーバーが同じ値を読み込む必要があり、ワークスペースの `config.yaml` には配置しない。
     status: planned
     visibility: user
     refs:
@@ -65,8 +65,8 @@ settings:
     required: false
     description: MindStella のセッションを起動するアカウントの、Claude Code の設定のフォルダ
     missing: |-
-      あれば起動スクリプトが tmux のセッションへ `new-session -e` で渡し、`claude plugin list --json` もそのフォルダで引く。
-      起動のコマンドは、この値を『MindStella のセッションの作成』の `claude_config_dir` に渡す。
+      あれば起動スクリプトが tmux のセッションへ `new-session -e` で指定し、`claude plugin list --json` もそのフォルダで取得する。
+      起動のコマンドは、この値を『MindStella のセッションの作成』の `claude_config_dir` に指定する。
       claude-balancer がある端末では、`exec --account` でそのアカウントを借りる。
       無い端末では、MindStella のセッションの `CLAUDE_CONFIG_DIR` になる。
       指定が無い場合: Claude Code の既定の設定のフォルダ
@@ -86,17 +86,17 @@ settings:
     file: 環境変数
     type: str
     required: false
-    description: 常駐サーバーが画面の要求の `Host` と `Origin` で受ける外のホスト名。トンネル・リバースプロキシの内側で、端末の外から開くときに設定する
+    description: 常駐サーバーが画面の要求の `Host` と `Origin` で受ける外部のホスト名。トンネル・リバースプロキシの内側で、端末の外から開く場合に設定する
     missing: |-
-      外のホスト名を受けない（今と同じ動き）。
-      常駐サーバーを起動した環境から読む。
-      指定が無い場合: `127.0.0.1` と `localhost` だけを受ける
+      外部のホスト名を受けない（今と同じ動き）。
+      常駐サーバーを起動した環境から読み込む。
+      指定が無い場合: `127.0.0.1` と `localhost` のみを受ける
     env_var: MINDSTELLA_ALLOWED_HOSTS
     reload: restart
     allowed: |-
-      ホスト名をカンマで区切ったもの（例 `preview.example.com,notes.example.com`）。前後の空白は外し、大文字と小文字を区別しない。
-      スキーム・ポート・`/` を含む要素と空の要素は使わず、常駐サーバーが起動するときに標準エラーへ記録する
-    reason: 待ち受けは `127.0.0.1` のままで、外から開く画面の認証は外の入口に任せる。端末ごとに決まる値のため、ワークスペースの `config.yaml` には置かない
+      ホスト名をカンマで区切ったもの（例 `preview.example.com,notes.example.com`）。前後の空白は除去し、大文字と小文字を区別しない。
+      スキーム・ポート・`/` を含む要素と空の要素は使用せず、常駐サーバーが起動する際に標準エラーへ記録する
+    reason: 待ち受けは `127.0.0.1` のままで、外から開く画面の認証は外部公開サーバーに任せる。端末ごとに決定する値のため、ワークスペースの `config.yaml` には配置しない
     status: implemented
     visibility: user
     refs:
@@ -107,7 +107,7 @@ settings:
         type: references
         when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_PREVIEW_START_HOOK
-    title: ワークスペースを配り始めたときのフック
+    title: ワークスペースを配り始めた場合のフック
     file: 環境変数
     type: str
     required: false
@@ -121,12 +121,12 @@ settings:
 
       例えば `pub add` なら `pub add 8784 家計簿 {画面のパス}`。
       画面のパスの構造は『プレビューの配信』が持つ。
-      外の入口へワークスペースの画面を登録するのに使用する。常駐サーバーを起動した環境から読む。
+      外部公開サーバーへワークスペースの画面を登録するのに使用する。常駐サーバーを起動した環境から読み込む。
       指定が無い場合: 何も呼ばない
     env_var: MINDSTELLA_PREVIEW_START_HOOK
     reload: restart
-    allowed: シェルの書き方で区切ったコマンドと引数（`shlex.split` で分け、シェルを通さずに呼ぶ）
-    reason: コマンドを動かす値のため、ワークスペースと一緒に他の端末へ渡る `config.yaml` には置かない
+    allowed: シェルの記載方法で区切ったコマンドと引数（`shlex.split` で分け、シェルを経由せずに呼ぶ）
+    reason: コマンドを動かす値のため、ワークスペースと一緒に他の端末へ渡る `config.yaml` には配置しない
     status: implemented
     visibility: user
     refs:
@@ -137,16 +137,16 @@ settings:
         type: references
         when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_PREVIEW_STOP_HOOK
-    title: ワークスペースを配るのをやめるときのフック
+    title: ワークスペースを配るのをやめる場合のフック
     file: 環境変数
     type: str
     required: false
-    description: ワークスペースを配るのをやめるときに呼ぶコマンド
+    description: ワークスペースを配るのをやめる際に呼ぶコマンド
     missing: |-
       呼ばない。
-      常駐サーバーが終わるときは配っているワークスペースごとに、ワークスペースを削除したときはそのワークスペースについて、配っているフォルダを移した先を配り始めるときは前のフォルダについて 1 回呼ぶ。
-      末尾に起動時と同じポート・ワークスペースの名前・画面のパスを引数で追加して呼ぶ（例 `pub rm` なら `pub rm 8784 家計簿 {画面のパス}`）。外の入口からワークスペースの画面の登録を削除するのに使用する。
-      常駐サーバーを起動した環境から読む。
+      常駐サーバーが終わる場合は配っているワークスペースごとに、ワークスペースを削除した場合はそのワークスペースについて、配っているフォルダを移した先を配り始める場合は前のフォルダについて 1 回呼ぶ。
+      末尾に起動時と同じポート・ワークスペースの名前・画面のパスを引数で追加して呼ぶ（例 `pub rm` なら `pub rm 8784 家計簿 {画面のパス}`）。外部公開サーバーからワークスペースの画面の登録を削除するのに使用する。
+      常駐サーバーを起動した環境から読み込む。
       指定が無い場合: 何も呼ばない
     env_var: MINDSTELLA_PREVIEW_STOP_HOOK
     reload: restart
@@ -162,21 +162,21 @@ settings:
         type: references
         when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_PREVIEW_CHECK_HOOK
-    title: 外の入口の登録を確認するフック
+    title: 外部公開サーバーの登録を確認するフック
     file: 環境変数
     type: str
     required: false
-    description: 配っているワークスペースの画面が外の入口に登録されているかを返却するコマンド
+    description: 配っているワークスペースの画面が外部公開サーバーに登録されているかを返却するコマンド
     missing: |-
-      登録を確認せず、起動時のフックを呼び直さない。
+      登録を確認せず、起動時のフックを再呼び出ししない。
       末尾に起動時のフックと同じポート・ワークスペースの名前・画面のパスを引数で追加して呼ぶ（例 `pub check` なら `pub check 8784 家計簿 {画面のパス}`）。
-      登録があれば終了コード 0、登録が無ければ終了コード 3 で終える。ほかの終了コードは、確認できなかったとみなす。登録が無ければ、常駐サーバーが `MINDSTELLA_PREVIEW_START_HOOK` を呼び直す。
-      常駐サーバーを起動した環境から読む。
+      登録があれば終了コード 0、登録が無ければ終了コード 3 で終える。ほかの終了コードは、確認できなかったとみなす。登録が無ければ、常駐サーバーが `MINDSTELLA_PREVIEW_START_HOOK` を再呼び出しする。
+      常駐サーバーを起動した環境から読み込む。
       指定が無い場合: 登録を確認しない
     env_var: MINDSTELLA_PREVIEW_CHECK_HOOK
     reload: restart
     allowed: '`MINDSTELLA_PREVIEW_START_HOOK` と同じ'
-    reason: 登録先は利用者が選ぶため、確認の方法も登録・削除と同じくコマンドで受ける。`config.yaml` に置かない理由は `MINDSTELLA_PREVIEW_START_HOOK` と同じ
+    reason: 登録先は利用者が選ぶため、確認の方法も登録・削除と同じくコマンドで受ける。`config.yaml` に配置しない理由は `MINDSTELLA_PREVIEW_START_HOOK` と同じ
     visibility: user
     refs:
       - to: IF-937-1
@@ -193,14 +193,13 @@ settings:
     file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
-    description: 『音声の文字起こし』『文字起こしの可否』が使う文字起こしのインターフェースの実装。今は `voice-paste` だけ
+    description: 『音声の文字起こし』『文字起こしの可否』が使用する文字起こしのインターフェースの実装。今は `voice-paste` のみ
     env_var: MINDSTELLA_TRANSCRIBER
     reload: restart
     allowed: '`voice-paste`（違えば常駐サーバーが起動時に InvalidTranscriberError で終わる）'
     reason: |-
-      配信の処理を文字起こしのサービスに直接依存させず、別のサービスへ切り替えられるようにするため（PR #476 の確認ログ）。
-      端末に 1 つのサービスを選ぶ値で、ワークスペースの `config.yaml` には置かない
-     #476 の確認ログ）。端末に 1 つのサービスを選ぶ値で、ワークスペースの `config.yaml` には置かない
+      配信の処理を文字起こしのサービスに直接依存させず、別のサービスへ切り替えられるようにするため。
+      端末に 1 つのサービスを選ぶ値で、ワークスペースの `config.yaml` には配置しない
     status: planned
     visibility: user
     refs:
@@ -219,7 +218,7 @@ settings:
     env_var: MINDSTELLA_TRANSCRIBER_URL
     reload: restart
     allowed: '`http://127.0.0.1:{ポート}` か `http://localhost:{ポート}`（違えば常駐サーバーが起動時に InvalidTranscriberError で終わる）'
-    reason: サービスの待ち受けのポートは端末ごとに変えられるため。voice-paste は Host が `127.0.0.1`・`localhost` の Origin の無い要求だけを受けるため、ほかのホストを受けない
+    reason: サービスの待ち受けのポートは端末ごとに変えられるため。voice-paste は Host が `127.0.0.1`・`localhost` の Origin の無い要求のみを受けるため、ほかのホストを受けない
     status: planned
     visibility: user
     refs:
@@ -237,7 +236,7 @@ settings:
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: list[str]
     required: false
-    description: ワークスペースを作ってよいフォルダの絶対パスの並び。『ワークスペースの作成』は、渡されたフォルダがこのどれかの下でなければ断る
+    description: ワークスペースを作ってよいフォルダの絶対パスの並び。『ワークスペースの作成』は、指定されたフォルダがこのどれかの下でなければ断る
     missing: '指定が無い場合: どのフォルダにもワークスペースを作れない'
     reload: immediate
     status: planned
@@ -246,7 +245,7 @@ settings:
       - to: IF-531-1
         type: references
         when: 『ワークスペースの作成』の入出力とフローを確認する場合
-    reason: project-index は最上位の知らないキーを警告にして読み込みを続ける（shuhei1101/project-index#11）。作成のたびにファイルを読む
+    reason: project-index は最上位の知らないキーを警告にして読み込みを続ける（shuhei1101/project-index#11）。作成のたびにファイルを読み込む
   - key: PROJECT_INDEX_PORT
     title: project-index のポート
     file: plugins/mindstella/config/defaults.yaml
@@ -265,7 +264,7 @@ settings:
         type: references
         when: 『ワークスペースのクローズ』の入出力とフローを確認する場合
     reason: |-
-      project-index と同じ環境変数を読む
+      project-index と同じ環境変数を読み込む
   - key: XDG_STATE_HOME
     title: 状態のフォルダの親
     file: 環境変数
@@ -281,15 +280,15 @@ settings:
       - to: IF-489-1
         type: references
         when: 『MCP サーバーの起動』の入出力とフローを確認する場合
-    reason: テストは一時フォルダを渡す（利用者の状態に触れない）
+    reason: テストは一時フォルダを指定する（利用者の状態に触れない）
   - key: MINDSTELLA_SESSION
     title: MindStella のセッションの ID
     file: 環境変数
     type: str
     required: false
-    description: セッションの管理が MindStella のセッションを起動するときに渡す、MindStella のセッションの ID
+    description: セッションの管理が MindStella のセッションを起動する際に指定する、MindStella のセッションの ID
     missing: |-
-      『MindStella のセッションのフック』は、これがあるセッションでだけ動く。『起動のコマンド』の `session reconnect-mcp` は、ワークスペースの指定を省いた場合の対象にする。
+      『MindStella のセッションのフック』は、これがあるセッションでのみ動く。『起動のコマンド』の `session reconnect-mcp` は、ワークスペースの指定を省いた場合の対象にする。
       指定が無い場合: 通常のセッション
     env_var: MINDSTELLA_SESSION
     reload: restart
@@ -310,7 +309,7 @@ settings:
     file: 環境変数
     type: str
     required: false
-    description: セッションの管理が MindStella のセッションを起動するときに渡す、ワークスペースの ID
+    description: セッションの管理が MindStella のセッションを起動する際に指定する、ワークスペースの ID
     missing: |-
       『MindStella のセッションのフック』は、再開の状況を取得できない場合に、この ID でワークスペースのフォルダを探す。
       『起動のコマンド』の `session reconnect-mcp` は、ワークスペースの指定を省いた場合の対象にする。
@@ -334,7 +333,7 @@ settings:
     file: 環境変数
     type: str
     required: false
-    description: セッションの管理が、起動のたびにワークスペースの設定の進め方の文書から作って渡す `{配信元の ID}#{文書の ID}`
+    description: セッションの管理が、起動のたびにワークスペースの設定の進め方の文書から作って指定する `{配信元の ID}#{文書の ID}`
     missing: |-
       『MindStella のセッションのフック』の SessionStart が注入する。
       指定が無い場合: 進め方の文書を持たない
@@ -385,7 +384,7 @@ settings:
     file: 環境変数
     type: str
     required: false
-    description: 『MindStella のセッションの停止』が応答の終わりを待つ秒数を上書きする
+    description: 『MindStella のセッションの停止』が応答の終了を待つ秒数を上書きする
     missing: '`session.response.timeout_sec` の値を使用する'
     env_var: MINDSTELLA_STOP_WAIT_TIMEOUT
     reload: restart
@@ -403,12 +402,12 @@ settings:
     required: false
     description: 『作業の完了の通知』が送信する Discord の Webhook の URL を 1 行目に記載したファイルの絶対パス
     missing: |-
-      通知しない。ファイルが無い・1 行目が `http://` か `https://` で始まらないときも通知しない。
+      通知しない。ファイルが無い・1 行目が `http://` か `https://` で始まらない場合も通知しない。
       常駐サーバーを起動した環境から参照し、ファイルは送信のたびに参照する
     env_var: MINDSTELLA_DISCORD_WEBHOOK_FILE
     reload: restart
     allowed: ファイルのパス。中身の差し替えは再起動せずに有効になる
-    reason: Webhook の URL はそれ自体が資格情報なので、環境変数にもリポジトリにも `config.yaml` にも配置せず、利用者が用意したファイルの場所だけを指定する
+    reason: Webhook の URL はそれ自体が資格情報のため、環境変数にもリポジトリにも `config.yaml` にも配置せず、利用者が用意したファイルの場所のみを指定する
     status: planned
     visibility: user
     refs:
@@ -429,18 +428,18 @@ settings:
       - to: IF-582-2
         type: references
         when: 『落ちたことの見回り』の入出力とフローを確認する場合
-    reason: 結合テストが短くするために使う
+    reason: 結合テストが短くするために使用する
   - key: claude_balancer.url
     title: claude-balancer の常駐の待ち受け先
     file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
-    description: 常駐サーバーが、使用中のアカウントの利用枠を確かめるのに `GET /accounts` を呼ぶ claude-balancer の常駐の待ち受け先
+    description: 常駐サーバーが、使用中のアカウントの利用枠を確認するのに `GET /accounts` を呼ぶ claude-balancer の常駐の待ち受け先
     missing: |-
-      利用枠の問い合わせには既定値を使用し、ペインには `CLAUDE_BALANCER_URL` を渡さない。
-      常駐サーバーが起動時に読む。
-      MindStella のセッションを起動するときに、`respawn-pane -e` で環境変数 `CLAUDE_BALANCER_URL` に渡す。
-      ペインの中の `claude-balancer exec` も同じ値を使う。
+      利用枠の問い合わせには既定値を使用し、ペインには `CLAUDE_BALANCER_URL` を指定しない。
+      常駐サーバーが起動時に読み込む。
+      MindStella のセッションを起動する際に、`respawn-pane -e` で環境変数 `CLAUDE_BALANCER_URL` に指定する。
+      ペインの中の `claude-balancer exec` も同じ値を使用する。
     reload: restart
     status: planned
     visibility: user
@@ -455,7 +454,7 @@ settings:
         type: references
         when: 『利用枠の見回り』の入出力とフローを確認する場合
     allowed: '`http://` か `https://` で始まる URL（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）'
-    reason: '端末ごとに変わる値なので、ホームの設定に置く（PR #616 の確認ログ）'
+    reason: '端末ごとに変わる値のため、ホームの設定に配置する'
   - key: MINDSTELLA_USAGE_WATCH_INTERVAL
     title: 利用枠を見回る間隔の秒数
     file: plugins/mindstella/config/defaults.yaml
@@ -473,13 +472,13 @@ settings:
       - to: IF-616-1
         type: references
         when: 『利用枠の見回り』の入出力とフローを確認する場合
-    reason: 結合テストが短くするために使う
+    reason: 結合テストが短くするために使用する
   - key: MINDSTELLA_REGISTRATION_WATCH_INTERVAL
-    title: 外の入口の登録を見回る間隔の秒数
+    title: 外部公開サーバーの登録を見回る間隔の秒数
     file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
-    description: 外の入口の登録を見回る間隔の秒数を上書きする
+    description: 外部公開サーバーの登録を見回る間隔の秒数を上書きする
     env_var: MINDSTELLA_REGISTRATION_WATCH_INTERVAL
     reload: restart
     visibility: developer
@@ -487,19 +486,19 @@ settings:
       - to: IF-937-2
         type: references
         when: 『外の入口の登録の見回り』の入出力とフローを確認する場合
-    reason: 結合テストが短くするために使う
+    reason: 結合テストが短くするために使用する
   - key: account.release_on_limit
     title: 指定したアカウントの自動解除
     file: plugins/mindstella/config/defaults.yaml
     type: bool
     required: false
-    description: 指定したアカウントを使えなくなったときに、指定を解除して自動で選んだアカウントへ切り替えるか
+    description: 指定したアカウントを使用できなくなった場合に、指定を解除して自動で選んだアカウントへ切り替えるか
     missing: |-
-      アカウントを指定して起動した MindStella のセッションで、指定したアカウントが利用上限に達した・利用枠がしきい値以上になった・借りられなかったときに、指定を解除して自動で選んだアカウントへ切り替えるか。
-      `false` のときは指定したアカウント以外では再起動しない
+      アカウントを指定して起動した MindStella のセッションで、指定したアカウントが利用上限に達した・利用枠がしきい値以上になった・借りられなかった場合に、指定を解除して自動で選んだアカウントへ切り替えるか。
+      `false` の場合は指定したアカウント以外では再起動しない
     reload: restart
     allowed: '`true` か `false`（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）'
-    reason: '指定したアカウント以外を使わせたくない端末のためにオフにできるようにする（PR #616 の確認ログ）'
+    reason: '指定したアカウント以外を使用させたくない端末のためにオフにできるようにする'
     status: planned
     visibility: user
     refs:
@@ -522,7 +521,7 @@ settings:
     status: planned
     visibility: user
     allowed: '`http://` か `https://` で始まり、パスを持たない URL（末尾の `/` は無視する。違えば常駐サーバーが起動時に InvalidSettingsError で終わる）'
-    reason: 全てのワークスペースを常駐サーバーの 1 つのポートで配るため、基底を 1 つ指定すれば足りる。端末ごとに変わる値なのでホームの設定に配置する
+    reason: 全てのワークスペースを常駐サーバーの 1 つのポートで配るため、基底を 1 つ指定すれば足りる。端末ごとに変わる値のためホームの設定に配置する
     refs:
       - to: IF-568-1
         type: references
@@ -538,14 +537,14 @@ settings:
     file: 環境変数
     type: str
     required: false
-    description: 常駐サーバーが記録を書くファイルのパス。上限の容量でローテーションする
+    description: 常駐サーバーが記録を書き込むファイルのパス。上限の容量でローテーションする
     missing: |-
-      標準エラーへ書く。
-      『常駐サーバーの起動の確認』がユニットの `Environment=` に `~/.mindmap/server.log` で書き、利用者は指定しない。一時の常駐サーバーには引き継がせない。常駐サーバーが起動時に読む。
-      指定が無い場合: 標準エラーへ書き、ローテーションしない
+      標準エラーへ書き込む。
+      『常駐サーバーの起動の確認』がユニットの `Environment=` に `~/.mindmap/server.log` で記載し、利用者は指定しない。一時の常駐サーバーには引き継がせない。常駐サーバーが起動時に読み込む。
+      指定が無い場合: 標準エラーへ書き込み、ローテーションしない
     env_var: MINDSTELLA_LOG_FILE
     reload: restart
-    reason: ログの置き場所を決めるのはユニットを書く側で、テストと一時の常駐サーバーが利用者のログへ書かないようにするため
+    reason: ログの配置場所を決めるのはユニットを記載する側で、テストと一時の常駐サーバーが利用者のログへ書き込まないようにするため
     visibility: developer
     refs:
       - to: IF-489-38
@@ -556,15 +555,15 @@ settings:
     file: 環境変数
     type: str
     required: false
-    description: '`1` のとき、project-index と配信のフックを呼ばない、隔てた起動にする'
+    description: '`1` の場合、project-index と配信のフックを呼ばない、隔てた起動にする'
     missing: |-
       普段の起動（再作成・確認・配り始めを行う）。
-      `1` のとき、常駐サーバーは起動時に ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。
+      `1` の場合、常駐サーバーは起動時に ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。
       `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK` があっても配信の開始・終了のフックを呼ばない。
-      反映作業・検証のスクリプトが、一時の `XDG_STATE_HOME` で常駐サーバーを起動するときに指定する。常駐サーバーが起動時に読む
+      反映作業・検証のスクリプトが、一時の `XDG_STATE_HOME` で常駐サーバーを起動する際に指定する。常駐サーバーが起動時に読み込む
     env_var: MINDSTELLA_ISOLATED
     reload: restart
-    allowed: '`1` だけが隔てた起動。ほかの値は普段の起動'
+    allowed: '`1` のみが隔てた起動。ほかの値は普段の起動'
     reason: |-
       一時の常駐サーバーが、本物の project-index の `mindstella-agent-flows` の行を一時のプラグインのパスへ書き換え、本物のワークスペースを配って README を書き換えるのを防ぐため。
       状態のフォルダと同じく環境変数で指定する
@@ -581,7 +580,7 @@ settings:
     description: 隔てた起動（`MINDSTELLA_ISOLATED` が `1`）の常駐サーバーを起動したプロセスの ID。常駐サーバーはこのプロセスが止まったら自分で終わる
     missing: |-
       常駐サーバーを起動した親プロセスを起動元として監視する（親プロセスが 1 なら監視しない）。
-      一時の常駐サーバーの起動・停止の手段が、自分のプロセスの ID を指定する。無いときは親プロセスを起動元にする。普段の起動では参照しない。
+      一時の常駐サーバーの起動・停止の手段が、自分のプロセスの ID を指定する。無い場合は親プロセスを起動元にする。普段の起動では参照しない。
       指定が無い場合: 常駐サーバーを起動した親プロセスを起動元にする
     env_var: MINDSTELLA_PARENT_PID
     reload: restart
@@ -875,11 +874,11 @@ settings:
         type: references
         when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
   - key: migration.wait.timeout_sec
-    title: 移し替えの終わりを待つ上限の秒数
+    title: 移し替えの終了を待つ上限の秒数
     file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
-    description: 移し替え待ちのワークスペースを指す呼び出しが、移し替えの終わりを待つ上限の秒数
+    description: 移し替え待ちのワークスペースを指す呼び出しが、移し替えの終了を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
@@ -1187,7 +1186,7 @@ settings:
     file: 環境変数
     type: float
     required: false
-    description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.post.timeout_sec` の値。フックが参照する
+    description: 常駐サーバーが MindStella のセッションを起動する際に引き渡す、`hook.post.timeout_sec` の値。フックが参照する
     missing: '`hook.post.timeout_sec` の既定値を使用する'
     env_var: MINDSTELLA_HOOK_POST_TIMEOUT
     reload: immediate
@@ -1205,7 +1204,7 @@ settings:
     file: 環境変数
     type: float
     required: false
-    description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.resume.timeout_sec` の値。フックが参照する
+    description: 常駐サーバーが MindStella のセッションを起動する際に引き渡す、`hook.resume.timeout_sec` の値。フックが参照する
     missing: '`hook.resume.timeout_sec` の既定値を使用する'
     env_var: MINDSTELLA_HOOK_RESUME_TIMEOUT
     reload: immediate
@@ -1223,7 +1222,7 @@ settings:
     file: 環境変数
     type: float
     required: false
-    description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.prompt.timeout_sec` の値。フックが参照する
+    description: 常駐サーバーが MindStella のセッションを起動する際に引き渡す、`hook.prompt.timeout_sec` の値。フックが参照する
     missing: '`hook.prompt.timeout_sec` の既定値を使用する'
     env_var: MINDSTELLA_HOOK_PROMPT_TIMEOUT
     reload: immediate
@@ -1489,26 +1488,26 @@ files:
   - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml
     manages: |-
       claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、待ちの上限（名前が `timeout_sec` で終わるキー）。
-      端末ごとに変更する値のみを記載する。常駐サーバーが起動時に 1 回だけ読む。
+      端末ごとに変更する値のみを記載する。常駐サーバーが起動時に 1 回のみ読み込む。
       `unread.lock.timeout_sec` は SessionStart のフックが起動のたびに参照し、誤りの扱いは補足「フックが参照するホームの設定」に従う。以降は常駐サーバーの扱い。
-      ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。
-      知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）
+      ファイルが無ければ全てのキーを既定値として扱う。YAML として読み込めない場合と、最上位がマッピングでない場合は、常駐サーバーが起動時に InvalidSettingsError で終わる。
+      知らないキーは常駐サーバーのログへ記録して除外し、起動を続ける。Git の外に配置し、利用者が作る（常駐サーバーは作らない）
   - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/session-prompts.md
     manages: |-
       全てのワークスペースの MindStella のセッションに、起動・再開・圧縮の際に入力する文書（セッションプロンプト）。
       `XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/session-prompts.md`。UTF-8 の Markdown で、キーを持たない。
-      SessionStart の注入のたびに読む（書き換えたら次の注入から入る）。
+      SessionStart の注入のたびに読み込む（書き換えたら次の注入から入る）。
       ワークスペースのセッションプロンプト（データ『ワークスペースのセッションプロンプト』（`session-prompts.md`））の前に、空行を 1 行挟んで結合する。
-      ファイルが無いか空白文字のみのときは、無いものとして扱う。読み込めないときは、常駐サーバーのログに残して無いものとして扱う。Git の外に置き、利用者が作る（常駐サーバーは作らない）
+      ファイルが無いか空白文字のみの場合は、無いものとして扱う。読み込めない場合は、常駐サーバーのログに残して無いものとして扱う。Git の外に配置し、利用者が作る（常駐サーバーは作らない）
   - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/turn-prompts.md
     manages: |-
       全てのワークスペースの MindStella のセッションに、コメント・案の選択が届くたびに入力する文書（ターンプロンプト）。
-      コメント・案の選択が届いたときの入力のたびに読む（書き換えたら次の入力から入る）。場所・形式・結合の順・無いときと読み込めないときの扱いは、`session-prompts.md` と同じ
+      コメント・案の選択が届いた場合の入力のたびに読み込む（書き換えたら次の入力から入る）。場所・形式・結合の順・無い場合と読み込めない場合の扱いは、`session-prompts.md` と同じ
   - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml
     manages: |-
-      なし（前のバージョンの、毎回守らせる決まりのファイル。使用しない）。
-      常駐サーバーは、起動時に有無と中身のみを確かめ、`rules` が空の並びか中身の無いファイルを除いて、使用しない決まりが残っていることと、2 つのプロンプトのファイルに記載する案内をログに 1 行残す。
-      YAML として読み込めないときも、決まりが残っているものとして扱う。書き換えず、削除しない
+      なし（前のバージョンの、毎回守らせるルールのファイル。使用しない）。
+      常駐サーバーは、起動時に有無と中身のみを確認し、`rules` が空の並びか中身の無いファイルを除いて、使用しないルールが残っていることと、2 つのプロンプトのファイルに記載する案内をログに 1 行残す。
+      YAML として読み込めない場合も、ルールが残っているものとして扱う。書き換えず、削除しない
   - file: 環境変数
     manages: |-
       プロセスの起動時に引き渡す値。ファイルを持たない。
@@ -1523,10 +1522,10 @@ notes:
   補足: |-
     - 環境変数の反映: 常駐サーバーが起動した環境から読み込む環境変数は、ユニット `mindstella.service` の `Environment=` で持つ。
       `mindstella server restart` と、ユニットのファイルが無い端末での最初の起動が、呼び出し元の環境変数でユニットを作成する。
-      停止中の常駐サーバーを起動フックか起動スクリプトが起動するときは、既存のユニットの値を維持し、`MINDSTELLA_PORT` だけを呼び出し元に合わせる（『常駐サーバーの起動の確認』の制約「環境変数の引き継ぎ」）
+      停止中の常駐サーバーを起動フックか起動スクリプトが起動する場合は、既存のユニットの値を維持し、`MINDSTELLA_PORT` のみを呼び出し元に合わせる（『常駐サーバーの起動の確認』の制約「環境変数の引き継ぎ」）
     - フックが参照するホームの設定: `reset_unread.py` は、`unread.lock.timeout_sec` のみを参照して検証する。ほかのキーの値の誤りと知らないキーは無視し、常駐サーバーの起動時の検証に任せる。
       ファイルが無い場合は既定値を使用する。
-      YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲の外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。
+      YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。
   待ちの上限の範囲: |-
     名前が `timeout_sec` で終わるキーと、`visibility` が `user` の待ちの上限の環境変数は、10〜86,400 の数値を受ける（`mdmark.version_wait.timeout_sec` を除く）。
     下限は規約『資源値の決め方』の下限値のうち最も短い値、上限は 1 日。
@@ -1583,3 +1582,13 @@ notes:
     | 同上 | `unread.lock`（ワークスペースごと） | 『未読へ戻す』の全体を 400 秒で打ち切り、各待ちは残り時間を超えない |
     | Claude Code の自動の拒否の秒読み（120 秒） | `permission_dialog.judge` | 秒読みがある確認画面では、設定値が 80 秒を超えていても、80 秒で打ち切る（非機能要件『確認画面の判断を待つ上限』） |
     | `session.exit` | SessionEnd のフック | 『MindStella のセッションのフック』の制約「出来事ごとの上限」 |
+tags:
+  - name: topic:設定
+    main: true
+  - name: topic:環境変数
+  - name: topic:常駐サーバー
+  - name: topic:タイムアウト
+  - name: topic:フック
+  - name: topic:ポート
+  - name: topic:通知
+  - name: topic:起動

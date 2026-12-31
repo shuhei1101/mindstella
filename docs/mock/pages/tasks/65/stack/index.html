@@ -7,23 +7,23 @@
   <!-- color-scheme: 既定は端末の明暗。切り替えは app.js が data-theme に持つ -->
   <meta name="color-scheme" content="light dark">
   <title>タスク | mindmap プレビューのモック</title>
-  <!-- 文字: 英数字は Inter、日本語は Noto Sans JP、ID は JetBrains Mono を読む（デザイン方針） -->
+  <!-- 文字: 英数字は Inter、日本語は Noto Sans JP、ID は JetBrains Mono を読み込む（デザイン方針） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
   <!-- トークン: 採用したデザインスタイル（dev-swiss-cards）の値 -->
   <link rel="stylesheet" href="../../../../../../plugins/mindstella/skills/mindmap/preview/tokens.css">
   <link rel="stylesheet" href="../../../../refs/65/assets/style.css">
-  <!-- Markdown の描画と無害化、マップの配置の計算: バージョンを固定し、integrity でファイルの中身を確かめる -->
+  <!-- Markdown の描画と無害化、マップの配置の計算: バージョンを固定し、integrity でファイルの中身を確認する -->
   <script src="https://cdn.jsdelivr.net/npm/marked@18.0.14/lib/marked.umd.js" integrity="sha384-2vpGtuKqJvFlwJqYnf/wUMuzUfhUnYBt9oay0e2yaFcq0Dh6/aEbQ8YAOeKGzlYo" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.16/dist/purify.min.js" integrity="sha384-a7SzOxErzJ3ZpQz0zJ32d67dSitNzPcbfybc/ykU9KJhMgZkwqfSxlhhdJRS+XGL" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/elkjs@0.12.0/lib/elk.bundled.js" integrity="sha384-ww57TDqx4cGknIavPm0QKO+aygLUR1BLSn2Vhbnt1XdYKWcwLyWTFKX7aZMaKIi2" crossorigin="anonymous" defer></script>
   <script src="../../../../refs/52/assets/data.js" defer></script>
   <script src="../../../../refs/52/assets/app.js" defer></script>
 </head>
-<!-- data-screen: 描く画面。data-pages: pages/ への相対パス。data-initial: ハッシュが無いときに開く状態 -->
+<!-- data-screen: 描く画面。data-pages: pages/ への相対パス。data-initial: ハッシュが無い際に開く状態 -->
 <body data-screen="tasks" data-pages="../../../" data-toggle-all="check" data-initial="view=board">
-  <!-- モック専用の操作列: 描画のライブラリが読めない状態に切り替える -->
+  <!-- モック専用の操作列: 描画のライブラリが読み込めない状態に切り替える -->
   <div class="mockbar" role="group" aria-label="モックの状態">
     <span>モック</span>
     <span id="mock-states"></span>
@@ -45,7 +45,7 @@
   <nav class="tabbar" id="tabs" aria-label="項目の種類"></nav>
 
   <!-- パンくず -->
-  <nav class="crumbs crumbs-bar" aria-label="パンくず"><a href="../../../index.md">pages</a> / <a href="../../index.md">tasks</a> / <a href="../index.md">65</a> / stack</nav>
+  <nav class="crumbs crumbs-bar" aria-label="パンくず"><a href="../../../index.mark.md">pages</a> / <a href="../../index.mark.md">tasks</a> / <a href="../index.md">65</a> / stack</nav>
 
   <!-- 本文 -->
   <main class="content" id="main"></main>
@@ -63,7 +63,7 @@
     <div class="panel-body"></div>
   </aside>
 
-  <!-- 詳細の全画面: 周りに余白を空けたモーダル。全画面表示のボタンは押された見た目で出し、もう一度押すか外側の押下と Esc で詳細パネルに戻す（図を拡大しているときは Esc で本文へ戻る） -->
+  <!-- 詳細の全画面: 周りに余白を空けたモーダル。全画面表示のボタンは押された見た目で出し、もう一度押すか外側の押下と Esc で詳細パネルに戻す（図を拡大している場合は Esc で本文へ戻る） -->
   <dialog class="full" id="full" aria-label="詳細の全画面">
     <div class="panel-head">
       <span class="panel-kind"></span>
@@ -97,7 +97,7 @@
     <div class="v-canvas"><div class="v-stage"></div></div>
   </dialog>
 
-  <!-- 列の絞り込み・表示する列・カードの絞り込みで使い回すポップオーバー -->
+  <!-- 列の絞り込み・表示する列・カードの絞り込みで再利用するポップオーバー -->
   <div class="pop" id="pop" popover></div>
 </body>
 </html>

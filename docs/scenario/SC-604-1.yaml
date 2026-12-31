@@ -36,6 +36,8 @@ scenarios:
         description: 単一ユースケース『外部のアプリから起動する』で進め方の文書・追加の MCP・プラグインを指定して作り、MindStella のセッションが起動している
         notes: 書き換える前と後で、進め方の文書・追加の MCP の定義・プラグインのフォルダを全て別の値にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -63,6 +65,8 @@ scenarios:
         APP->>API: MindStella のセッションの一覧を取得する（GET /workspaces/{id}/sessions）
         API-->>APP: 起動中
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースの設定の進め方の文書と、状態のフォルダの追加の MCP・プラグインの記録が、書き換えの依頼で指定した値になっている
       - 書き換えの応答を受け取った時点で、Mock のセッションが書き換える前の 1 回だけ起動している（書き換えで止まっていない）
@@ -81,6 +85,8 @@ scenarios:
         description: 進め方の文書を指定して作った後で、状態のフォルダの追加の MCP・プラグインの記録が無い。MindStella のセッションは無い
         notes: 作成の応答が、追加の MCP・プラグインの指定を記録しなかったと示した状態
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -100,6 +106,8 @@ scenarios:
         CC->>MGR: SessionStart
         API-->>APP: MindStella のセッションの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - 状態のフォルダに、指定した追加の MCP・プラグインの記録がある
       - ワークスペースの設定の進め方の文書が、書き換える前と同じ
@@ -119,6 +127,8 @@ scenarios:
       - name: 書き換える設定
         description: 参照できる進め方の文書と読める追加の MCP の定義に、無いプラグインのフォルダを混ぜて指定する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -130,6 +140,8 @@ scenarios:
         WSM->>WSM: プラグインのフォルダが無い
         API-->>APP: 読めないプラグインのフォルダを示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、読めないプラグインのフォルダを示すエラーを受け取っている
       - ワークスペースの設定と、状態のフォルダの追加の MCP・プラグインの記録が、依頼の前と同じ（参照できる進め方の文書と読める追加の MCP も記録していない）
@@ -147,6 +159,8 @@ scenarios:
       - name: 書き換える設定
         description: project-index に無い進め方の文書を指定する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -160,6 +174,8 @@ scenarios:
         PI-->>WSM: 文書が無い
         API-->>APP: 参照できない進め方の文書を示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、参照できない進め方の文書を示すエラーを受け取っている
       - ワークスペースの設定と、状態のフォルダの追加の MCP・プラグインの記録が、依頼の前と同じ
@@ -173,6 +189,8 @@ scenarios:
       - name: ワークスペース
         description: 状態のフォルダの ID の一覧に無い ID
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -184,6 +202,8 @@ scenarios:
         WSM->>WSM: 状態のフォルダの ID の一覧に無い
         API-->>APP: ワークスペースが無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、ほかのエラー（読めない指定・project-index の失敗）と区別できる、ワークスペースが無いエラーを受け取っている
       - 状態のフォルダが、依頼の前と同じ
@@ -202,6 +222,8 @@ scenarios:
       - name: 書き換える設定
         description: プラグインだけを、作成のときと別のフォルダで指定する（進め方の文書と追加の MCP は指定しない）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -224,6 +246,8 @@ scenarios:
         CC->>MGR: SessionStart
         API-->>APP: MindStella のセッションの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - クローズしたワークスペースの書き換えが受け付けられている
       - 状態のフォルダのプラグインの記録が指定したフォルダで、追加の MCP の記録と設定の進め方の文書は作成のときのまま

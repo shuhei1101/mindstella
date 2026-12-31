@@ -22,6 +22,8 @@ scenarios:
         description: 状態に登録していない `session_id` で project-index の `write_docs` を呼ぶ
         notes: MindStella のセッションは状態に無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（通常のセッション）
@@ -36,6 +38,8 @@ scenarios:
         CD->>CD: 書き換えが止んでから決めた時間を待つ
         CD->>WS: 外部の変更のまとまりとして commit する
       ```
+
+      <!-- /map -->
     expected:
       - D-1 が変更履歴を 1 回分持ち、修正する前の回答が入っている
       - D-1 の `updated_by` と、その変更履歴の書き換えた人が、`external`である
@@ -51,6 +55,8 @@ scenarios:
       - name: MindStella のセッション
         description: 状態に登録し、応答の始まり（UserPromptSubmit）を記録した MindStella のセッション
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（MindStella のセッション）
@@ -66,6 +72,8 @@ scenarios:
         CC->>MS: pending
         MS-->>CC: D-1
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の `updated_by` と、その変更履歴の書き換えた人が `ai` である
       - '`pending` が D-1（変えたキー `answer`）を返し、自動で commit されない'
@@ -79,6 +87,8 @@ scenarios:
       - name: MindStella のセッション
         description: 状態は応答の途中のまま、tmux のペインとプロセスが無い MindStella のセッション
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（通常のセッション）
@@ -92,6 +102,8 @@ scenarios:
         CD->>CD: 状態は応答の途中だが、ペインとプロセスが無いので外部の変更とする
         CD->>WS: 外部の変更のまとまりとして commit する
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴が外部の変更のまとまりに属する
     test: test_normal_when_session_gone
@@ -104,6 +116,8 @@ scenarios:
       - name: 保存待ちの編集
         description: D-1 の回答を修正する保存待ちの編集
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant BR as ブラウザ
@@ -116,6 +130,8 @@ scenarios:
         CD->>WS: 書き換えを見つける
         CD->>CD: 配信が記録した書き込みなので、記録しない
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴が 1 回分だけで、書き換えた人が利用者である
       - まとまりが利用者のまとまり 1 つだけ増える
@@ -127,6 +143,8 @@ scenarios:
       - name: make_workspace
         description: Git で管理し、D-1 の回答が違う 2 つのブランチを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant US as 利用者
@@ -137,6 +155,8 @@ scenarios:
         CD->>WS: 書き換えを見つける
         CD->>CD: Git の操作による書き換えなので、記録しない
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴が増えない
       - まとまりが増えず、`pending` が空を返す
@@ -149,6 +169,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、MindStella のセッションを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（通常のセッション）
@@ -163,6 +185,8 @@ scenarios:
         CD->>BR: 重なった ID を通知する
         CD->>CD: MindStella のセッションのペインへ、重なった ID を貼り付ける
       ```
+
+      <!-- /map -->
     expected:
       - 開いている画面に、重なった ID `D-1` の通知が届く
       - MindStella のセッションのペインへ、重なった ID `D-1` の通知が 1 回貼り付けられる
@@ -174,6 +198,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `history_limit` を 1 にして、本文を持つ検討事項 D-1 を 1 件追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code
@@ -188,6 +214,8 @@ scenarios:
         CC->>PI: D-1 の本文を同じ中身で修正する
         CD->>CD: 変わったキーが無く、変更履歴を積まない
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴が 1 回分だけで、本文を修正した回のものである
       - その変更履歴から、本文を修正する前の本文を組み立てられる
@@ -202,6 +230,8 @@ scenarios:
       - name: make_workspace
         description: 保持する回数を 0 にし、検討事項 D-1 を 1 件追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code
@@ -213,6 +243,8 @@ scenarios:
         PI->>WS: decisions.yaml に書く
         CD->>CD: 保持する回数が 0 のため、変更履歴を積まない
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の回答が修正した値になっている
       - D-1 が変更履歴を持たない
@@ -224,6 +256,8 @@ scenarios:
       - name: make_workspace
         description: 保持する回数を 1 にし、検討事項 D-1 を追加してから前回読んだ時点からの変更を一度読んだワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（MindStella のセッション）
@@ -238,6 +272,8 @@ scenarios:
         CC->>PI: D-1 の回答をもう一度修正する
         CD->>CD: 読み終えた回のうち、保持する回数を超えた古い回を削除する
       ```
+
+      <!-- /map -->
     expected:
       - 2 回修正した後、D-1 が変更履歴を 2 回分持ち、`history_dropped_seq` を持たない
       - 前回読んだ時点からの変更が、D-1 の回答と理由の両方を前の値つきで返す
@@ -254,6 +290,8 @@ scenarios:
         description: ワークスペースの外の数秒の mp4
         notes: MindStella のセッションは状態に無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -264,6 +302,8 @@ scenarios:
         CD-->>WS: 見るファイルを比べる
         CD->>CD: 見るファイルが変わらないので、何も記録しない
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴と `updated_at` が変わらない
       - どの項目の追加・変更・削除も、変更履歴と `changes.yaml` に記録されない

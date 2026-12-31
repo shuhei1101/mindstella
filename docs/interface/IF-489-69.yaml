@@ -13,6 +13,8 @@ flows:
         description: テストごとの空の一時フォルダを Claude Code の設定のフォルダにする
         notes: 環境変数 `CLAUDE_CONFIG_DIR`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
@@ -22,6 +24,8 @@ flows:
         C->>C: マニフェストを検証する
         C->>C: マーケットプレイス mindstella を登録する
       ```
+
+      <!-- /map -->
     expected:
       - '`claude plugin validate` をリポジトリの直下で流すと、終了コード 0 で誤りが無く、警告は `plugin.json` の `version` の 1 件だけである'
       - '`claude plugin marketplace add` にリポジトリの直下を渡すと、登録済みのマーケットプレイスの一覧に `mindstella` が出る'
@@ -55,7 +59,7 @@ request:
     required: true
     description: プラグインの説明。インストールの画面に出る
     constraints: リポジトリの説明と同じ文言
-    example: 話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のスキル
+    example: 話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のプラグイン
   - name: plugins[].license
     type: '"MIT"'
     required: true
@@ -81,12 +85,12 @@ request_example: |-
   {
     "name": "mindstella",
     "owner": { "name": "shuhei1101" },
-    "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のスキル",
+    "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のプラグイン",
     "plugins": [
       {
         "name": "mindstella",
         "source": "./plugins/mindstella",
-        "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のスキル",
+        "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のプラグイン",
         "license": "MIT",
         "homepage": "https://github.com/shuhei1101/mindstella",
         "repository": "https://github.com/shuhei1101/mindstella"

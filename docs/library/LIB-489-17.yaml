@@ -13,10 +13,10 @@ catalogs:
     entries:
       - name: page
         kind: fixture
-        purpose: pytest-playwright が渡すページ（テストごとに新しい文脈）
+        purpose: pytest-playwright が指定するページ（テストごとに新しい文脈）
       - name: Page.add_script_tag
         kind: 関数
-        purpose: プレビューの classic script をページに読む
+        purpose: プレビューの classic script をページに読み込む
       - name: Page.evaluate
         kind: 関数
         purpose: 部品・画面の関数を引数付きで呼ぶ
@@ -28,7 +28,7 @@ catalogs:
         purpose: file:// と URL のハッシュで `preview.html` を開く
       - name: expect
         kind: 関数
-        purpose: 要素の文字・属性・表示を待ちながら確かめる
+        purpose: 要素の文字・属性・表示を待ちながら確認する
       - name: Playwright.webkit
         kind: 関数
         purpose: WebKit を起動し、HTML の本文のリンクと選択を確認する
@@ -37,11 +37,11 @@ catalogs:
     entries:
       - name: python -m playwright install --only-shell chromium
         kind: コマンド
-        purpose: テストで使うヘッドレスの Chromium を入れる
+        purpose: テストで使用するヘッドレスの Chromium を入れる
       - name: python -m playwright install webkit
         kind: コマンド
         purpose: テストで使用する WebKit を導入する
-lead: ブラウザ（Chromium ほか）を動かして画面を開き・操作し・確かめる Python のライブラリと、それを pytest から使うプラグイン（pytest-playwright）。
+lead: ブラウザを操作する Playwright と pytest のプラグインの利用方法を定め、画面の結合テストを変更する際に参照する。
 purl: pkg:pypi/playwright
 dependency_scope: 開発のみ
 adoption: 採用
@@ -53,17 +53,17 @@ verification:
   date: '2026-10-03'
   detail: |-
     pytest-playwright 0.9.0・playwright 1.63.0 を仮想環境に入れる。
-    `--only-shell chromium` でブラウザを入れて pytest で 3 件通した: `add_script_tag` で読んだ classic script の部品の関数を `evaluate` で呼び
-    次の 3 種類のテストで確かめる。
-    - 単体: `aria-pressed` を確かめる
-    - 結合: `page.route("https://cdn.jsdelivr.net/**", abort)` の下で file:// とハッシュの HTML を開き、`onerror` の知らせとハッシュを確かめる
-    - 部品: `storybook build` の出力を HTTP で配る fixture から `iframe.html?id=...` のストーリーを開き、押下で切り替わることを確かめる
+    `--only-shell chromium` でブラウザを入れて pytest で 3 件通した: `add_script_tag` で読み込んだ classic script の部品の関数を `evaluate` で呼び出した。
+    次の 3 種類のテストで確認する。
+    - 単体: `aria-pressed` を確認する
+    - 結合: `page.route("https://cdn.jsdelivr.net/**", abort)` の下で file:// とハッシュの HTML を開き、`onerror` の通知とハッシュを確認する
+    - 部品: `storybook build` の出力を HTTP で配る fixture から `iframe.html?id=...` のストーリーを開き、押下で切り替わることを確認する
 
-    2026-12-23 に、`python -m playwright install webkit` で導入した WebKit 26.6 で、`sandbox` の枠の中のリンクの押下・新規のタブ・マウスのドラッグでの選択を確認した。
-    Chromium では、`sandbox` の枠の中の文をドラッグすると応答が無く、停止する（原因は未確認）。
+    2026-12-23 に、`python -m playwright install webkit` で導入した WebKit 26.6 で、`sandbox` の iframe の中のリンクの押下・新規タブ・ドラッグでの選択を確認した。
+    Chromium では、`sandbox` の iframe の中の文をドラッグすると応答が無く、停止する（原因は未確認）。
     ドラッグは、`page.mouse.down()` の後の `page.mouse.move()` で行う。`set_default_timeout` でも打ち切られない。
     枠の中の文は、`click(click_count=3)` か CDP の `Input.dispatchMouseEvent` で選ぶ
-license: Apache-2.0（playwright・pytest-playwright。開発用だけで配る物に入らない）
+license: Apache-2.0（playwright・pytest-playwright。開発用のみで配る物に入らない）
 official_url: https://playwright.dev/python/
 docs_url: https://playwright.dev/python/docs/api/class-page
 selection:
@@ -72,7 +72,7 @@ selection:
     参照: [選定の案](https://github.com/shuhei1101/mindmap/pull/21#discussion_r4169565472)
   decision: |-
     pytest-playwright にする。
-    既存のテストは全て pytest で、`preview.html` を書き出す fixture をそのまま使え、単体・結合・E2E と部品のストーリーを 1 つの入口から本物のブラウザで確かめられる
+    既存のテストは全て pytest で、`preview.html` を書き出す fixture をそのまま使用でき、単体・結合・E2E と部品のストーリーを 1 つの実行方法（pytest）により、本物のブラウザで確認できる
 install: |-
   ```bash
   pip install -r requirements-dev.txt
@@ -82,3 +82,11 @@ install: |-
 
   CI は `--with-deps` を付ける。
 visibility: internal
+tags:
+  - name: tool:playwright
+    main: true
+  - name: tool:pytest
+  - name: topic:ブラウザ
+  - name: topic:結合テスト
+  - name: topic:ライブラリ
+  - name: topic:画面

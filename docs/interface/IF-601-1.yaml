@@ -78,6 +78,8 @@ flows:
         description: 'クローズしたワークスペース（配信元の行が `outside_read: false`、`session.json` の `close_pending` が真）'
         notes: クローズ待ちの間に届いたコメントが 1 件、スレッドに取り込み待ちとして残っている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -90,6 +92,8 @@ flows:
         API->>API: close_pending を偽にする
         API-->>クライアント: 200 reopened: true
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で、`reopened` が真
       - 'project-index の Mock が `outside_read: true` の変更を受けている'
@@ -108,6 +112,8 @@ flows:
         description: 'MindStella のセッションを API で止めたワークスペース'
         notes: '配信元の行が `outside_read: true`、`close_pending` が真'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -119,6 +125,8 @@ flows:
         API->>API: close_pending を偽にする
         API-->>クライアント: 200 reopened: false
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で、`reopened` が偽
       - project-index の Mock が変更を受けていない
@@ -134,6 +142,8 @@ flows:
       - name: 入力
         description: 状態のフォルダの ID の一覧に無い ID
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -142,6 +152,8 @@ flows:
         クライアント->>API: POST
         API-->>クライアント: 404 stage: workspace
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 404 で、`stage` が `workspace`
       - project-index の Mock が変更を受けていない
@@ -156,6 +168,8 @@ flows:
       - name: ワークスペース
         description: 正常系と同じくクローズした
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -167,6 +181,8 @@ flows:
         PI-->>API: 500
         API-->>クライアント: 502 stage: source
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 502 で、`stage` が `source`
       - '`session.json` の `close_pending` が真のまま'

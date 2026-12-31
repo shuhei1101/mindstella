@@ -1,0 +1,881 @@
+id: LAY-1131-1
+visibility: internal
+tags:
+- name: topic:フォルダ
+  main: true
+- name: topic:構成
+- name: topic:リポジトリ
+- name: action:配置
+aliases:
+- mindstella のフォルダ構成
+title: フォルダ構成
+repository: shuhei1101/mindstella
+lead: mindstella のフォルダとファイルの構成を定め、新規のファイルの配置先を決める際に参照する。
+content_types:
+- name: code
+  group: role
+  summary: 実行するコードとスクリプト
+- name: config
+  group: role
+  summary: 設定・マニフェスト・メタデータの一覧
+- name: schema
+  group: role
+  summary: データと API の構造の定義
+- name: migration
+  group: role
+  summary: ワークスペースの移し替えの手順
+- name: agent_flow
+  group: role
+  summary: エージェントフロー
+- name: prompt
+  group: role
+  summary: エージェントに注入するプロンプト
+- name: design
+  group: role
+  summary: 設計書と規約
+- name: guide
+  group: role
+  summary: 利用者とエージェント向けの案内
+- name: mock
+  group: role
+  summary: 画面のモック
+- name: record
+  group: role
+  summary: 作業の記録
+- name: test
+  group: role
+  summary: テストと、その補助・基準の画像
+- name: license
+  group: role
+  summary: ライセンスの本文
+entries:
+- type: folder
+  name: .basedpyright
+  contents: Python の型検査のベースライン
+  content_types:
+  - config
+  children:
+  - type: file
+    name: baseline.json
+    contents: 変更できない移し替えの手順の違反の記録
+    content_types:
+    - config
+- type: folder
+  name: .claude-plugin
+  contents: マーケットプレイスのマニフェスト
+  content_types:
+  - config
+  children:
+  - type: file
+    name: marketplace.json
+    contents: 配るプラグインの一覧
+    content_types:
+    - config
+- type: folder
+  name: .github
+  contents: GitHub Actions の workflow
+  children:
+  - type: folder
+    name: workflows
+    contents: テストをランナーで実行する workflow
+    content_types:
+    - config
+- type: folder
+  name: .storybook-react
+  contents: Storybook の設定と共通の描画
+  content_types:
+  - config
+  children:
+  - type: file
+    name: main.ts
+    contents: ストーリーの場所とアドオン
+    content_types:
+    - config
+  - type: file
+    name: mdmark-ref.js
+    contents: 読み込む mdmark のバージョンの決定
+    content_types:
+    - code
+  - type: file
+    name: mdmark-ref.d.ts
+    contents: mdmark-ref.js の型
+    content_types:
+    - code
+  - type: file
+    name: preview.tsx
+    contents: 全てのストーリーの共通の描画と API のモック
+    content_types:
+    - code
+  - type: folder
+    name: public
+    contents: ストーリーが参照する静的なファイル
+    children:
+    - type: file
+      name: mockServiceWorker.js
+      contents: API のモックの Service Worker
+      content_types:
+      - code
+      generated_from:
+        source: npm:msw@3.0.3
+        tracked: Storybook のビルドが、生成を実行せずに配信するため
+    - type: folder
+      name: files
+      contents: ストーリーに埋め込む画像・動画
+      content_types:
+      - test
+- type: folder
+  name: docs
+  contents: 設計書・規約・使い方・モック・作業 PR の記録
+  content_types:
+  - design
+  children:
+  - type: folder
+    name: agent
+    contents: エージェントの定義と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - AG-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: architecture
+    contents: アーキテクチャ図と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - ARCH-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: component
+    contents: 部品設計と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - CMP-{pr}-{number}.tsx.yaml
+    - index.yaml
+  - type: folder
+    name: config
+    contents: 設定の設計書と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - CFG-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: data
+    contents: データの設計書と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - DATA-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: external-api
+    contents: 外部 API の設計書と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - API-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: glossary
+    contents: 用語集と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - GLO-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: interface
+    contents: インターフェース定義と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - IF-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: launch
+    contents: エージェントの起動の構成と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - LCH-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: layout
+    contents: フォルダ構成の設計書と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - LAY-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: library
+    contents: 外部ライブラリの設計書と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - LIB-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: nonfunctional
+    contents: 非機能要件と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - NFR-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: scenario
+    contents: シナリオと、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - SC-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: screen
+    contents: 画面設計と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - SCR-{pr}-{number}.tsx.yaml
+    - index.yaml
+  - type: folder
+    name: test-procedure
+    contents: テスト実行方法と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - TP-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
+    name: images
+    contents: README に掲載する画面の画像
+    content_types:
+    - guide
+    naming:
+    - '{screen}.png'
+  - type: folder
+    name: guide
+    contents: 利用者向けの使い方・リファレンス・変更履歴の Markdown
+    content_types:
+    - guide
+  - type: folder
+    name: mock
+    contents: 画面・部品・デザインスタイルのモックと、Issue / PR ごとのモックへのリンク
+    content_types:
+    - mock
+    children:
+    - type: file
+      name: files.yml
+      contents: モックの目次のメタデータ
+      content_types:
+      - config
+    - type: file
+      name: index.md
+      contents: モックの配置場所の一覧
+      content_types:
+      - mock
+    - type: folder
+      name: components
+      contents: 部品のモック
+      content_types:
+      - mock
+    - type: folder
+      name: pages
+      contents: 画面のモック
+      content_types:
+      - mock
+    - type: folder
+      name: refs
+      contents: Issue / PR ごとのモックへのリンク
+      content_types:
+      - mock
+    - type: folder
+      name: styles
+      contents: デザインスタイルの候補のモック
+      content_types:
+      - mock
+  - type: folder
+    name: pr
+    contents: 作業 PR ごとの計画・テスト結果・反映作業の記録
+    children:
+    - type: file
+      name: files.yml
+      contents: PR ドキュメントの Markdown のメタデータ
+      content_types:
+      - config
+    - type: folder
+      name: '{pr}'
+      contents: 作業 PR 1 件の PR ドキュメント
+      content_types:
+      - record
+  - type: folder
+    name: rule
+    contents: このリポジトリのみの規約
+    content_types:
+    - design
+    naming:
+    - rule-{topic}.yaml
+    - index.yaml
+  - type: file
+    name: design-policy.mark.md
+    contents: 画面全体に適用するデザイン方針
+    content_types:
+    - design
+  - type: file
+    name: index.yaml
+    contents: docs/ の目次
+    content_types:
+    - design
+- type: folder
+  name: frontend
+  contents: React のプレビューのソースコード
+  children:
+  - type: file
+    name: files.yml
+    contents: プレビューのファイルのメタデータ
+    content_types:
+    - config
+  - type: file
+    name: index.html
+    contents: 画面の起点の HTML
+    content_types:
+    - code
+  - type: file
+    name: openapi.yaml
+    contents: 常駐サーバーの配信の API の定義
+    content_types:
+    - schema
+  - type: file
+    name: tsconfig.json
+    contents: TypeScript の設定
+    content_types:
+    - config
+  - type: folder
+    name: src
+    contents: 画面・部品・共通のコード
+    children:
+    - type: file
+      name: route-tree.gen.ts
+      contents: ルートの一覧
+      content_types:
+      - code
+      generated_from:
+        path: frontend/src/routes/
+        command: TP-489-1#layers[lint]
+        tracked: 型検査と単体テストが、ビルドを実行せずに参照するため
+    - type: folder
+      name: shared
+      contents: 機能をまたいで使用するコード
+      children:
+      - type: folder
+        name: api
+        contents: 常駐サーバーの API の呼び出し
+        children:
+        - type: folder
+          name: generated
+          contents: API の型・クエリ・Zod のスキーマ・MSW のハンドラ
+          generated_from:
+            path: frontend/openapi.yaml
+            command: TP-489-1#layers[lint]
+            tracked: 型検査と単体テストが、生成を実行せずに参照するため
+    convention: react-core-folder-structure
+- type: folder
+  name: plugins
+  contents: 配布するプラグイン
+  children:
+  - type: folder
+    name: mindstella
+    contents: 利用者の端末へ配るプラグインの全体
+    children:
+    - type: folder
+      name: .claude-plugin
+      contents: プラグインのマニフェスト
+      content_types:
+      - config
+      children:
+      - type: file
+        name: plugin.json
+        contents: プラグインの名前・説明・作者・ライセンス
+        content_types:
+        - config
+    - type: folder
+      name: agent-flows
+      contents: 記録のエージェントフローと、それを配る project-index の設定
+      content_types:
+      - agent_flow
+      naming:
+      - '{flow}.yaml'
+      - agent-flow.schema.json
+      - project-index.yaml
+    - type: folder
+      name: bin
+      contents: 起動スクリプト
+      content_types:
+      - code
+      children:
+      - type: file
+        name: mindstella
+        contents: 利用者が端末で実行する起動のコマンド
+        content_types:
+        - code
+    - type: folder
+      name: config
+      contents: 設定の固定の既定値
+      content_types:
+      - config
+      children:
+      - type: file
+        name: defaults.yaml
+        contents: 待ちの上限・見回りの間隔・接続先などの既定値
+        content_types:
+        - config
+    - type: folder
+      name: content
+      contents: コードではない原本
+      children:
+      - type: file
+        name: workspace-rules.md
+        contents: 全てのワークスペースに適用する決まりの原本
+        content_types:
+        - prompt
+      - type: folder
+        name: prompts
+        contents: セッションと救助エージェントに注入するプロンプト
+        content_types:
+        - prompt
+        naming:
+        - '{prompt}.yaml'
+    - type: folder
+      name: hooks
+      contents: Claude Code のフックの登録
+      content_types:
+      - config
+      children:
+      - type: file
+        name: hooks.json
+        contents: イベントごとに呼ぶスクリプト
+        content_types:
+        - config
+    - type: folder
+      name: skills
+      contents: 常駐サーバーの実体を配置するフォルダ
+      children:
+      - type: folder
+        name: mindmap
+        contents: 常駐サーバー・プレビュー・スキーマ・移し替えの手順
+        children:
+        - type: file
+          name: README.md
+          contents: このフォルダの案内
+          content_types:
+          - guide
+        - type: file
+          name: kinds.json
+          contents: 記録の種類の定義。サーバーとプレビューが参照する
+          content_types:
+          - schema
+        - type: folder
+          name: migrations
+          contents: ワークスペースをバージョンごとに移し替える手順
+          children:
+          - type: file
+            name: no-steps.yaml
+            contents: 移し替えの手順が不要なスキーマの変更の一覧
+            content_types:
+            - migration
+          - type: folder
+            name: '{version}'
+            contents: バージョン 1 つの移し替えの手順
+            content_types:
+            - migration
+            children:
+            - type: file
+              name: steps.yaml
+              contents: 移し替えの操作の並び
+              content_types:
+              - migration
+            - type: folder
+              name: scripts
+              contents: 移し替えの変換のスクリプト
+              content_types:
+              - migration
+              naming:
+              - '{conversion}.py'
+        - type: folder
+          name: preview
+          contents: 常駐サーバーが配るプレビューのビルドの出力
+          content_types:
+          - config
+          children:
+          - type: file
+            name: libraries.json
+            contents: プレビューが読み込む描画のライブラリの一覧
+            content_types:
+            - config
+          - type: folder
+            name: licenses
+            contents: 描画のライブラリのライセンスの本文
+            content_types:
+            - license
+          - type: folder
+            name: spa
+            contents: プレビューの画面のビルドの出力
+            generated_from:
+              path: frontend/
+              command: TP-489-1#layers[lint]
+              tracked: プラグインの導入では、このフォルダのファイルのみが利用者の端末へ配られ、ビルドを実行しないため
+          - type: folder
+            name: export
+            contents: 配る書き出しのビルドの出力
+            generated_from:
+              path: frontend/
+              command: TP-489-1#layers[lint]
+              tracked: プラグインの導入では、このフォルダのファイルのみが利用者の端末へ配られ、ビルドを実行しないため
+        - type: folder
+          name: schemas
+          contents: 記録・設定・移し替えの手順の JSON Schema
+          content_types:
+          - schema
+          naming:
+          - '{kind}.schema.json'
+        - type: folder
+          name: scripts
+          contents: 常駐サーバー・MCP のツール・フック・起動・移し替えの Python
+          content_types:
+          - code
+          naming:
+          - '{module}.py'
+          used_by:
+          - ARCH-489-1#subsystems[server]
+    - type: file
+      name: .mcp.json
+      contents: 常駐サーバーへの接続の設定
+      content_types:
+      - config
+    - type: file
+      name: LICENSE
+      contents: プラグインに同梱するライセンスの本文
+      content_types:
+      - license
+    - type: file
+      name: files.yml
+      contents: プラグインのファイルのメタデータ
+      content_types:
+      - config
+    - type: file
+      name: version.ini
+      contents: プラグインのバージョン
+      content_types:
+      - config
+- type: folder
+  name: tests
+  contents: テストと、テストの共通の補助
+  content_types:
+  - test
+  children:
+  - type: folder
+    name: unit
+    contents: 単体テスト
+    content_types:
+    - test
+    children:
+    - type: folder
+      name: scripts
+      contents: 常駐サーバーの Python の単体テスト
+      content_types:
+      - test
+      naming:
+      - test_{module}.py
+      - conftest.py
+      - '{subject}_helpers.py'
+      - '{subject}_fixtures.py'
+      - '{subject}_types.py'
+    - type: folder
+      name: tools
+      contents: tools/ のスクリプトの単体テスト
+      content_types:
+      - test
+    naming:
+    - test_{subject}.py
+  - type: folder
+    name: integration
+    contents: 結合テスト
+    content_types:
+    - test
+    children:
+    - type: folder
+      name: plugin
+      contents: プラグインの読み込みとフックの結合テスト
+      content_types:
+      - test
+      used_by:
+      - ARCH-489-1#subsystems[plugin]
+    - type: folder
+      name: preview
+      contents: プレビューの画面の結合テスト
+      content_types:
+      - test
+      used_by:
+      - ARCH-489-1#subsystems[preview]
+    - type: folder
+      name: server
+      contents: 常駐サーバーの結合テスト
+      content_types:
+      - test
+      used_by:
+      - ARCH-489-1#subsystems[server]
+    - type: folder
+      name: storybook_react
+      contents: 部品のストーリーの結合テスト
+      content_types:
+      - test
+      used_by:
+      - ARCH-489-1#subsystems[preview]
+    naming:
+    - __init__.py
+    - conftest.py
+    - '{subject}_helpers.py'
+  - type: folder
+    name: e2e
+    contents: E2E テスト
+    content_types:
+    - test
+    children:
+    - type: folder
+      name: workflow
+      contents: GitHub Actions の workflow の E2E テスト
+      content_types:
+      - test
+      naming:
+      - conftest.py
+      - test_{workflow}_yml.py
+      - '{subject}_types.py'
+  - type: folder
+    name: nfr
+    contents: 非機能要件テスト
+    content_types:
+    - test
+    naming:
+    - test_{requirement}.py
+  - type: folder
+    name: screenshots
+    contents: 画面とストーリーの基準の画像
+    children:
+    - type: folder
+      name: edge
+      contents: Edge で撮影した基準の画像
+      children:
+      - type: folder
+        name: story
+        contents: ストーリーごとの基準の画像
+        content_types:
+        - test
+  - type: file
+    name: conftest.py
+    contents: テスト全体の共通の準備
+    content_types:
+    - test
+  - type: file
+    name: dialog_samples.py
+    contents: 確認画面の文字の見本
+    content_types:
+    - test
+  - type: file
+    name: fakes.py
+    contents: 差し替える関数の型を、元の関数の型にそろえる補助
+    content_types:
+    - test
+  - type: file
+    name: json_values.py
+    contents: JSON の値の型の確認
+    content_types:
+    - test
+  - type: file
+    name: server_watchdog.py
+    contents: テスト用のサーバーの停止漏れの監視
+    content_types:
+    - test
+  - type: file
+    name: files.yml
+    contents: テストのファイルのメタデータ
+    content_types:
+    - config
+  naming:
+  - '{subject}_fixtures.py'
+  - '{subject}_helpers.py'
+- type: folder
+  name: tools
+  contents: ビルドと lint を補助するスクリプト
+  content_types:
+  - code
+  children:
+  - type: file
+    name: export-theme-css.mjs
+    contents: テーマの CSS 変数の書き出し
+    content_types:
+    - code
+  - type: file
+    name: generate-css-types.mjs
+    contents: CSS Modules の型宣言の生成
+    content_types:
+    - code
+  - type: file
+    name: lint_imports.py
+    contents: Python の依存の向きの検査
+    content_types:
+    - code
+- type: file
+  name: .gitignore
+  contents: Git で管理しないファイルのパターン
+  content_types:
+  - config
+- type: file
+  name: CLAUDE.md
+  contents: Claude Code へのリポジトリの案内
+  content_types:
+  - guide
+- type: file
+  name: LICENSE
+  contents: ライセンスの本文
+  content_types:
+  - license
+- type: file
+  name: README.md
+  contents: リポジトリの概要と、導入・使い方への案内
+  content_types:
+  - guide
+- type: file
+  name: ai-monitor-theme.yaml
+  contents: AI Monitor のテーマを受け取らない宣言
+  content_types:
+  - config
+- type: file
+  name: ai-monitor-version.ini
+  contents: 追従している AI Monitor のバージョン
+  content_types:
+  - config
+- type: file
+  name: eslint.config.js
+  contents: ESLint の設定
+  content_types:
+  - config
+- type: file
+  name: eslint.config.d.ts
+  contents: eslint.config.js の型
+  content_types:
+  - config
+- type: file
+  name: files.yml
+  contents: 直下と docs/ の直下のファイルのメタデータ
+  content_types:
+  - config
+- type: file
+  name: lefthook.yml
+  contents: Git フックの設定
+  content_types:
+  - config
+- type: file
+  name: mdmark-version.ini
+  contents: 使用する mdmark のバージョン
+  content_types:
+  - config
+- type: file
+  name: orval.config.ts
+  contents: API のコードの生成の設定
+  content_types:
+  - config
+- type: file
+  name: package.json
+  contents: Node の依存とスクリプト
+  content_types:
+  - config
+- type: file
+  name: package-lock.json
+  contents: Node の依存のバージョンの固定
+  content_types:
+  - config
+- type: file
+  name: postcss.config.js
+  contents: PostCSS の設定
+  content_types:
+  - config
+- type: file
+  name: project-index.yaml
+  contents: 設計書とコードの配信の設定
+  content_types:
+  - config
+- type: file
+  name: pyproject.toml
+  contents: ruff・basedpyright・import-linter の設定
+  content_types:
+  - config
+- type: file
+  name: pytest.ini
+  contents: pytest の設定とマーカー
+  content_types:
+  - config
+- type: file
+  name: requirements-dev.in
+  contents: 開発用の Python の依存
+  content_types:
+  - config
+- type: file
+  name: requirements-dev.txt
+  contents: 開発用の Python の依存のバージョンの固定
+  content_types:
+  - config
+- type: file
+  name: rules.yaml
+  contents: このリポジトリのルールの索引
+  content_types:
+  - config
+- type: file
+  name: stylelint.config.js
+  contents: Stylelint の設定
+  content_types:
+  - config
+- type: file
+  name: version.ini
+  contents: リポジトリのバージョン
+  content_types:
+  - config
+- type: file
+  name: vite.config.ts
+  contents: プレビューの画面のビルドの設定
+  content_types:
+  - config
+- type: file
+  name: vite.export.config.ts
+  contents: 配る書き出しのビルドの設定
+  content_types:
+  - config
+- type: file
+  name: vitest.config.ts
+  contents: フロントの単体テストの設定
+  content_types:
+  - config
+gitignore:
+- pattern: docs/generated/
+  reason: 設計書から生成する Markdown
+- pattern: __pycache__/
+  reason: Python の実行で作成されるキャッシュ
+- pattern: .pytest_cache/
+  reason: pytest の実行で作成されるキャッシュ
+- pattern: node_modules/
+  reason: '`npm ci` でインストールする依存'
+- pattern: '*.local.*'
+  reason: 端末ごとの設定
+- pattern: storybook-react-static/
+  reason: Storybook のビルドの出力
+- pattern: .vitest/
+  reason: Vitest の実行で作成されるファイル
+refs:
+- to: ARCH-489-1
+  type: references
+  when: サブシステムの役割と境界を確認する場合
+- to: TP-489-1
+  type: references
+  when: ビルドの出力の確認とテストの実行方法を確認する場合

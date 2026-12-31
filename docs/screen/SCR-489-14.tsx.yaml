@@ -21,13 +21,13 @@ elements:
     description: '選んだ時点の図との差分と凡例を描いた図'
     action: '`<mdmark-map>` の `options.before` に選んだ時点の図の記法を指定し、差分の色と凡例（追加したもの・削除したもの）を mdmark が描く'
     io: output
-    visible_when: 差分の表示の間で、その図の記法が選んだ時点で変わったとき
+    visible_when: 差分の表示の間で、その図の記法が選んだ時点で変わった場合
   - name: Raw
     kind: button
-    description: 上の帯に置き、押すと図の代わりに記法を出す
+    description: 上のバーに配置し、押すと図の代わりに記法を出す
     action: |-
-      `<mdmark-map>` の Raw（`options.raw`）は使用せず、この画面の Raw と記法の枠で出す。差分の表示の間は、記法の行ごとに追加した行（+）と削除した行（−）をマーカーつきで出す。
-      jsdiff を読めないときと記法の行の差分を打ち切ったときは、今の記法を差分なしで出す。押した状態を `aria-pressed` で伝える
+      `<mdmark-map>` の Raw（`options.raw`）は使用せず、この画面の Raw と記法のブロックで出す。差分の表示の間は、記法の行ごとに追加した行（+）と削除した行（−）をマーカーつきで出す。
+      jsdiff を読み込めない場合と記法の行の差分を打ち切った場合は、今の記法を差分なしで出す。押した状態を `aria-pressed` で伝える
     toggle_state: pressed
     confirm: none
     label_display: text_only
@@ -35,15 +35,15 @@ elements:
     visible_when: 常時
   - name: 記法
     kind: pane
-    description: Raw で図の代わりに出す記法の枠。長い行を折り返して窓の幅に収め、横にスクロールさせない
+    description: Raw で図の代わりに出す記法のブロック。長い行を折り返して窓の幅に収め、横にスクロールさせない
     action: |-
-      差分の表示の間の行は、折り返した続きをマーカー（+ / −）の幅だけ下げて、マーカーの列の下へ回り込ませない。変えた行の対は、詳細パネルの図の Raw の差分と同じく変わった語だけに濃い面を付ける。
-      窓の高さで縦にスクロールし、Tab の順で上の帯のボタンの後に入り、フォーカスしたら上下の矢印・PageUp / PageDown・Home / End でスクロールする。
-      読み上げの名前は「図の記法」で、フォーカスの輪郭は全画面で共通の輪郭の色と太さで、枠の内側に描く
+      差分の表示の間の行は、折り返した続きをマーカー（+ / −）の幅のみ下げて、マーカーの列の下へ回り込ませない。変えた行の対は、詳細パネルの図の Raw の差分と同じく変わった単語のみに濃い面を付ける。
+      窓の高さで縦にスクロールし、Tab の順で上のバーのボタンの後に入り、フォーカスしたら上下の矢印・PageUp / PageDown・Home / End でスクロールする。
+      スクリーンリーダー向けの名前は「図の記法」で、フォーカスの輪郭は全画面で共通の輪郭の色と太さで、枠の内側に描く
     retained_state:
       - what: Raw の表示
         store: memory
-        reset_when: 図の拡大を閉じたとき
+        reset_when: 図の拡大を閉じた場合
     io: output
     visible_when: Raw を押している間
     reason: 非機能要件の入力方式（全ての操作にキーボードで届く）を満たすため
@@ -81,11 +81,20 @@ elements:
     accessible_name: 縮小 / 拡大
     tooltip: 縮小 / 拡大
     visible_when: 図を `<mdmark-map>` で描いていない場合
-lead: 本文の図を大きく見る。詳細パネルからはモーダルで開き、詳細の全画面からは全画面の中身を切り替える。
+lead: 本文の図を拡大して表示する画面で、詳細パネルからはモーダル、詳細の全画面からは中身の切り替えで開く図の拡大の仕様を確認する際に参照する。
 test_file: tests/integration/preview/test_spa_diagram_viewer_screen.py
 refs:
   - to: IF-489-70
     type: references
-    when: 『プレビューを開く』の仕様を確かめるとき
+    when: 『プレビューを開く』の仕様を確認する場合
 mock: frontend/src/features/detail/diagram-viewer/diagram-viewer-screen.stories.tsx
 visibility: internal
+tags:
+  - name: topic:図
+    main: true
+  - name: topic:拡大
+  - name: topic:モーダル
+  - name: topic:画面
+  - name: topic:差分
+  - name: tool:mermaid
+  - name: action:表示

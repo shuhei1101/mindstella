@@ -19,6 +19,8 @@ flows:
       - name: make_workspaceの補足 2
         description: '`target` は `D-1`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -30,6 +32,8 @@ flows:
         IF->>WS: TH-2 を追加する
         IF-->>クライアント: JSON（id TH-2・post TH-2-1）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`threads.yaml` に TH-2 が `status: open`・タグ `起票`・渡した要約・`target: D-1` で追加され、TH-1 は呼ぶ前と同じ'
@@ -47,6 +51,8 @@ flows:
         description: スレッドを持たないワークスペース
         notes: '`body` は `"  "`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -55,6 +61,8 @@ flows:
         クライアント->>IF: new_thread workspace body 空白
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文に `エラー: 引数の誤り: body:` がある'
       - '`threads.yaml` が作られていない'
@@ -68,6 +76,8 @@ flows:
         description: 検討事項 D-1 だけを持ち、スレッドを持たないワークスペース
         notes: '`target` は `D-9`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -76,6 +86,8 @@ flows:
         クライアント->>IF: new_thread workspace body target D-9
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになり、本文に `D-9` がある
       - '`threads.yaml` が作られていない'
@@ -88,6 +100,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -96,6 +110,8 @@ flows:
         クライアント->>IF: new_thread workspace body
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -109,6 +125,8 @@ flows:
         description: スレッド TH-1 を持ち、ワークスペースのフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -119,6 +137,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文が `エラー: ` で始まりトレースバックを含まない'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -131,6 +151,8 @@ flows:
       - name: make_workspace
         description: '`threads.yaml` の TH-1 から `status` を削除したワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -140,6 +162,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文に `threads.yaml: items[0]` で始まる行がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -154,6 +178,8 @@ flows:
       - name: 呼ぶ値
         description: '`session.claude_session_id` に、状態の MindStella のセッションと違う値を入れる'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -162,6 +188,8 @@ flows:
         クライアント->>IF: new_thread（違う claude_session_id）
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文が `エラー: MindStella のセッションだけが呼べます: new_thread`'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -278,7 +306,7 @@ constraints:
 
       データ『スレッド』（`threads.yaml`）
   - item: 取り込み待ち
-    constraint: AI の書き込みだけのスレッドは取り込み待ちにならない（単一ユースケース『AIがスレッドの作成』）
+    constraint: AI の書き込みだけのスレッドは取り込み待ちにならない（単一ユースケース『AIがスレッドを作成する』）
   - item: 同時の呼び出し
     constraint: 書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。画面からのまとめて送信すると重なっても ID が重ならない
   - item: タグ
@@ -293,7 +321,7 @@ refs:
     when: 『スレッド』のキーを確認する場合
   - to: SC-489-1
     type: references
-    when: 『AIがスレッドの作成』のシナリオの流れを確認する場合
+    when: 『AIがスレッドを作成する』のシナリオの流れを確認する場合
   - to: IF-568-1
     type: references
     when: 『作業の完了の通知』の入出力とフローを確認する場合

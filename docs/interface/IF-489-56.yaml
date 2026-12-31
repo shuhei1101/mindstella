@@ -45,6 +45,8 @@ flows:
       - name: project-index
         description: 『ワークスペースの作成』の正常系と同じ Mock
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -67,6 +69,8 @@ flows:
         API-->>IF: session・pane・url・account
         IF-->>クライアント: 画面の URL と起動したアカウントとつなぐコマンド、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - フォルダ `家計簿アプリ` に `.mindstella/config.yaml` があり、状態のフォルダのワークスペースの ID の一覧にある
@@ -87,6 +91,8 @@ flows:
       - name: tmux
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -99,6 +105,8 @@ flows:
         IF->>IF: 新しいバージョンの ensure_server.py で常駐サーバーを起動する
         IF-->>クライアント: 終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - '`GET /_admin/status` の `plugin_root` が新しいバージョンのフォルダ'
@@ -113,6 +121,8 @@ flows:
       - name: tmux
         description: 正常系と同じ。同じフォルダ `家計簿アプリ` で起動のコマンドを一度叩き、MindStella のセッションを先に起動しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -126,6 +136,8 @@ flows:
         API-->>IF: 409 exists・session・pane
         IF-->>クライアント: つなぐコマンド、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - tmux のセッションの数が呼ぶ前と同じで、偽の `claude-balancer` が 2 回目の `exec` を受けていない
@@ -139,6 +151,8 @@ flows:
       - name: 指定
         description: 一時フォルダの追加の MCP の定義のファイルと、`.claude-plugin/plugin.json` を持つプラグインのフォルダ 2 つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -150,6 +164,8 @@ flows:
         IF->>API: POST /workspaces/{id}/sessions
         IF-->>クライアント: 終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - '常駐サーバーが受けた `flow` が `{source: aituber, doc: flow-1}`、`mcp_config` がファイルの中身、`plugin_dirs` が 2 つのフォルダの絶対パス'
     test: test_normal_when_options_given
@@ -159,6 +175,8 @@ flows:
       - name: Mock
         description: 正常系と同じ。常駐サーバーを先に起動しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -170,6 +188,8 @@ flows:
         SV-->>IF: 状態
         IF-->>クライアント: ポート・バージョン・プラグインのフォルダ・配信、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - 標準出力に、待ち受けのポート・バージョン・`plugin_root`・配信しているワークスペースの画面の URL がある
@@ -182,6 +202,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ。先に起動しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -194,6 +216,8 @@ flows:
         ES->>SC: --user daemon-reload・restart mindstella.service
         IF-->>クライアント: 終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - |-
         `server restart` で、ユニットのファイルの `ExecStart` が `installPath` のフォルダの `server.py` になる。
@@ -264,6 +288,8 @@ flows:
       - name: tmux
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -275,6 +301,8 @@ flows:
         PY-->>IF: 終了コード 1、install
         IF-->>クライアント: エラー、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `PyYAML`・`jsonschema`・`mcp`・`sse-starlette`・`Jinja2` と、`-m pip install` を含むそろえるコマンドがある
@@ -291,6 +319,8 @@ flows:
       - name: PATH
         description: 偽の `claude` と `python3` だけを置いたフォルダを `PATH` にする（`tmux` を含まない）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -300,6 +330,8 @@ flows:
         IF->>IF: tmux を探して見つからない
         IF-->>クライアント: エラー、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `tmux` がある
@@ -315,6 +347,8 @@ flows:
       - name: PATH
         description: '`python3` と `tmux` だけを置いたフォルダを `PATH` にする（`claude` を含まない）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -324,6 +358,8 @@ flows:
         IF->>IF: claude を探して見つからない
         IF-->>クライアント: エラー、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `claude` がある
@@ -339,6 +375,8 @@ flows:
       - name: tmux
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -350,6 +388,8 @@ flows:
         CC-->>IF: 空
         IF-->>クライアント: エラー、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `mindstella@mindstella` とインストールの案内がある
@@ -361,6 +401,8 @@ flows:
       - name: Mock
         description: 正常系と同じ偽の `claude`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -369,6 +411,8 @@ flows:
         クライアント->>IF: mindstella
         IF-->>クライアント: 使い方、終了コード 2
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 2
       - 標準エラーに使い方がある
@@ -387,6 +431,8 @@ flows:
         description: '`MINDSTELLA_ALLOWED_HOSTS` を設定する'
         notes: '`MINDSTELLA_ALLOWED_HOSTS=preview.example.test`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 利用者
@@ -397,6 +443,8 @@ flows:
         IF->>ES: 呼び出し元の環境のまま起動する
         IF-->>利用者: ワークスペースと MindStella のセッションを作る
       ```
+
+      <!-- /map -->
     expected:
       - 常駐サーバーのプロセスの環境変数 `MINDSTELLA_ALLOWED_HOSTS` が `preview.example.test`（systemd --user ではユニットの `Environment=` に書かれている）
       - MindStella のセッションの `claude` の環境変数に `MINDSTELLA_ALLOWED_HOSTS` を追加していない
@@ -417,6 +465,8 @@ flows:
       - name: tmux
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -430,6 +480,8 @@ flows:
         IF->>API: POST /workspaces・POST /workspaces/{id}/sessions
         IF-->>クライアント: つなぐコマンド、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - 標準エラーに `0.0.1` とプラグインのバージョンと、`mindstella server restart` で再起動する手順がある
@@ -448,6 +500,8 @@ flows:
       - name: tmux
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -460,6 +514,8 @@ flows:
         ES-->>IF: 使われているポート、終了コード 1
         IF-->>クライアント: エラー、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに、使われているポートの番号と `MINDSTELLA_PORT` の案内がある
@@ -474,6 +530,8 @@ flows:
         description: '`CLAUDE_CONFIG_DIR` に別のアカウントの設定のフォルダを渡す'
         notes: 初期設定を済ませたアカウントと同じく、フォルダの直下に `.claude.json` を配置する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -485,6 +543,8 @@ flows:
         IF->>API: POST /workspaces/{id}/sessions（claude_config_dir: ~/.claude-sub1 の絶対パス）
         IF-->>クライアント: つなぐコマンド、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 常駐サーバーが受けた `claude_config_dir` が `~/.claude-sub1` の絶対パス
       - '`PATH` に `claude-balancer` が無いので、偽の `claude` の環境変数 `CLAUDE_CONFIG_DIR` がその値'
@@ -497,6 +557,8 @@ flows:
       - name: ワークスペースのフォルダ
         description: 許可するフォルダの外
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -508,6 +570,8 @@ flows:
         API-->>IF: 403 stage: folder
         IF-->>クライアント: エラー、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `detail` の文がある
@@ -519,6 +583,8 @@ flows:
       - name: Mock
         description: 正常系と同じ。偽の `claude-balancer` は利用の上限で終わる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -531,6 +597,8 @@ flows:
         API-->>IF: 503 stage: account
         IF-->>クライアント: エラーと画面の URL、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `detail` の文と画面の URL がある
@@ -549,6 +617,8 @@ flows:
         description: 偽の `claude` と `python3` だけを置いたフォルダを `PATH` にする（`tmux` を含まない）
         notes: '`server check` が `tmux` を確かめないことを確かめる'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -566,6 +636,8 @@ flows:
         ES-->>IF: 合格の 1 行、終了コード 0
         IF-->>クライアント: 合格の 1 行、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0 で、標準出力に合格した旨の行がある
       - 偽の `systemctl` が `start`・`restart` を受けていない
@@ -580,6 +652,8 @@ flows:
       - name: Mockの補足
         description: HTTP のサーバーは、`plugin_root` の末尾のフォルダ名が `installPath` と違う JSON を返す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -591,6 +665,8 @@ flows:
         ES-->>IF: 違う組と再起動の手順、終了コード 1
         IF-->>クライアント: 同じ出力、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準出力に 2 つのフォルダの名前と `mindstella server restart` がある
@@ -726,6 +802,8 @@ flows:
       - name: tmux
         description: 正常系と同じ。同じフォルダ `家計簿アプリ` で起動した MindStella のセッションの停止を依頼し、SessionEnd が届いた後に呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -739,6 +817,8 @@ flows:
         API-->>IF: 409 stage: stopping
         IF-->>クライアント: エラーと画面の URL、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `detail` の文と画面の URL がある
@@ -829,41 +909,41 @@ request:
     required: false
     default: '`8784`'
     location: argument
-    description: '環境変数。常駐サーバーの待ち受けのポート（『設定: サーバー』）。『常駐サーバーの起動の確認』へ渡す'
+    description: '環境変数。常駐サーバーの待ち受けのポート（設定『サーバー』）。『常駐サーバーの起動の確認』へ渡す'
   - name: MINDSTELLA_ALLOWED_HOSTS
     type: str
     required: false
     default: なし（常駐サーバーへ渡さない）
-    description: '環境変数。常駐サーバーが画面の要求で受ける外のホスト名（『設定: サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
+    description: '環境変数。常駐サーバーが画面の要求で受ける外のホスト名（設定『サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
     status: implemented
   - name: MINDSTELLA_PREVIEW_START_HOOK
     type: str
     required: false
     default: なし（常駐サーバーへ渡さない）
-    description: '環境変数。ワークスペースを配り始めたときのフック（『設定: サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
+    description: '環境変数。ワークスペースを配り始めたときのフック（設定『サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
     status: implemented
   - name: MINDSTELLA_PREVIEW_STOP_HOOK
     type: str
     required: false
     default: なし（常駐サーバーへ渡さない）
-    description: '環境変数。ワークスペースを配るのをやめるときのフック（『設定: サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
+    description: '環境変数。ワークスペースを配るのをやめるときのフック（設定『サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
     status: implemented
   - name: MINDSTELLA_PREVIEW_CHECK_HOOK
     type: str
     required: false
     default: なし（登録を確認しない）
     location: argument
-    description: '環境変数。外の入口の登録を確認するフック（『設定: サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
+    description: '環境変数。外の入口の登録を確認するフック（設定『サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
   - name: MINDSTELLA_TRANSCRIBER
     type: str
     required: false
     default: なし（常駐サーバーへ渡さない）
-    description: '環境変数。コメント・返信の入力の音声入力が使う文字起こしのサービス（『設定: サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
+    description: '環境変数。コメント・返信の入力の音声入力が使う文字起こしのサービス（設定『サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
   - name: MINDSTELLA_TRANSCRIBER_URL
     type: str
     required: false
     default: なし（常駐サーバーへ渡さない）
-    description: '環境変数。文字起こしのサービスの待ち受けの URL（『設定: サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
+    description: '環境変数。文字起こしのサービスの待ち受けの URL（設定『サーバー』）。渡す時点は、制約「常駐サーバーへ指定する環境変数」'
   - name: register {show|set|add-account|remove-account|remove}
     type: サブコマンド
     required: false

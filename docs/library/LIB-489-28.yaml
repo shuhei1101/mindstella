@@ -11,21 +11,21 @@ catalogs:
     entries:
       - name: uvicorn.Config
         kind: クラス
-        purpose: MCP のアプリを渡し、ログの設定と停止の待ち時間を決める
-        description: MCP の `streamable_http_app()` のアプリを渡し、`log_config=None`（記録は `logging` の設定に任せる）と `timeout_graceful_shutdown` を決める
+        purpose: MCP のアプリを指定し、ログの設定と停止の待ち時間を決める
+        description: MCP の `streamable_http_app()` のアプリを指定し、`log_config=None`（記録は `logging` の設定に任せる）と `timeout_graceful_shutdown` を決める
       - name: uvicorn.Server
         kind: クラス
         purpose: 常駐サーバーの HTTP の待ち受けを動かす
       - name: Server.run(sockets=...)
         kind: メソッド
-        purpose: 先に bind したソケットで待ち受け、SIGTERM・SIGINT のハンドラーを置いて、終わるまで戻らない
+        purpose: 先に bind したソケットで待ち受け、SIGTERM・SIGINT のハンドラーを配置して、終わるまで戻らない
       - name: Server.should_exit
         kind: 属性
-        purpose: 真にすると、返している途中のレスポンスを待ってから終わり始める（`server_stop` が使う）
+        purpose: 真にすると、返却している途中のレスポンスを待ってから終わり始める（`server_stop` が使用する）
       - name: uvicorn.access
         kind: ロガー
         purpose: 受けた要求ごとに INFO の 1 行を出す。`log_config=None` ではレベルが設定されないため、常駐サーバーが WARNING にする
-lead: Python の ASGI のサーバー。
+lead: Python の ASGI のサーバー uvicorn の利用方法を定め、常駐サーバーの待ち受けと停止を変更する際に参照する。
 purl: pkg:pypi/uvicorn
 supplier: Encode
 dependency_scope: 必須
@@ -37,13 +37,22 @@ verification:
   state: 済
   date: '2026-11-02'
   detail: |-
-    0.54.0 で、`bind` したソケットを `Server.run(sockets=[...])` に渡すとそのポートで待ち受けた。
-    `server_stop` で `should_exit` を真にすると、返している途中のレスポンスを返し終えてから終わり、`run` が戻った。
+    0.54.0 で、`bind` したソケットを `Server.run(sockets=[...])` に指定するとそのポートで待ち受けた。
+    `server_stop` で `should_exit` を真にすると、返却している途中のレスポンスを返却し終えてから終わり、`run` が戻った。
     この動作は、SSE のストリームの応答には該当しない（sse-starlette の既定の動作が、送信を待たずに先に閉じる。待つには外部ライブラリ『sse-starlette』の設定が要る。2026-12-23 に確認した）。
     SIGTERM を受けると、終わり終えてから、受けたシグナルを `signal.raise_signal` で元のハンドラーへ再送信する。
     既定のハンドラーのままだと、`run` の後の処理を通らずにプロセスが終わる。
-    `run` の間だけ SIGTERM のハンドラーを `SystemExit` を投げる関数にして、終了時のフックが呼ばれることを確かめた。
+    `run` の間のみ SIGTERM のハンドラーを `SystemExit` を投げる関数にして、終了時のフックが呼ばれることを確認した。
 license: BSD-3-Clause（商用利用可）
 official_url: https://www.uvicorn.org/
 docs_url: https://www.uvicorn.org/settings/
 visibility: internal
+tags:
+  - name: tool:uvicorn
+    main: true
+  - name: tool:python
+  - name: topic:サーバー
+  - name: topic:常駐サーバー
+  - name: topic:http
+  - name: topic:ライブラリ
+  - name: action:停止

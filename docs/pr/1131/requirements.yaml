@@ -1,0 +1,206 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-2.yaml
+    impact: run_only
+    detail: README を書き直す手順は変わらない。接続の説明の文面が変わった後も、書き直せることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: run_only
+    detail: ワークスペースの作成の流れは変わらない。作成時に書き出す README の文面のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: 導入の流れは変わらない。プラグインの説明文を変えた後も導入できることを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: none
+    detail: 話し合いの流れの連鎖は変わらない。図の記法のみを変更する
+    depends_on: []
+docs:
+  - page: docs/scenario
+    new: false
+    change: 未変換の図 548 件を map の範囲へ変換する。プレビューの画面の操作の 20 ファイルには、手順 3〜6 と「一緒に行う改善」も適用する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/interface
+    new: false
+    change: '未変換の図 831 件を map の範囲へ変換する。『設定: サーバー』の参照の表記を統一する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:21:30.996074+00:00'
+  - page: docs/interface/IF-1131-1.yaml
+    new: true
+    change: テストの workflow（GitHub Actions）のインターフェース定義を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:46.220561+00:00'
+  - page: docs/interface/IF-489-2.yaml
+    new: false
+    change: 制約「README の中身」のエージェントフローの案内を 1 文に戻し、余分な空行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:46.220561+00:00'
+  - page: docs/interface/IF-489-68.yaml
+    new: false
+    change: プラグインの説明文の値を変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:46.220561+00:00'
+  - page: docs/interface/IF-489-69.yaml
+    new: false
+    change: マーケットプレイスの説明文の値を変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:46.220561+00:00'
+  - page: docs/screen
+    new: false
+    change: 手順 3〜6 と「一緒に行う改善」を適用する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/library
+    new: false
+    change: 手順 3〜6 と「一緒に行う改善」を適用する。開発用に追加する pytest-timeout と actionlint の設計書を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/external-api
+    new: false
+    change: 手順 3〜6 と「一緒に行う改善」を適用する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/architecture/ARCH-489-1.yaml
+    new: false
+    change: 外部システム連携に GitHub Actions の行を追加する。手順 3〜6 と「一緒に行う改善」を適用する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: '手順 3〜6 と「一緒に行う改善」を適用し、『設定: サーバー』の参照の表記を統一する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: 'タイトルから前置き「設定: 」を削除し、手順 3〜6 と「一緒に行う改善」を適用する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: 層ごとの location・run_runner・limits と lint の検査を追加し、excluded_paths・folder_map の要否を確認する。手順 3〜6 と「一緒に行う改善」を適用する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T23:00:36.948288+00:00'
+  - page: docs/design-policy.mark.md
+    new: false
+    change: 手順 3〜6 と「一緒に行う改善」を適用する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: 手順 3〜6 を適用し、目次に layout/ の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/layout/LAY-1131-1.yaml
+    new: true
+    change: リポジトリのフォルダ構成の設計書を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:21:30.996074+00:00'
+  - page: docs/layout/index.yaml
+    new: true
+    change: フォルダ構成の設計書の目次を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:21:30.996074+00:00'
+  - page: docs/mock
+    new: false
+    change: refs/ を除く index.md に手順 3〜6、HTML の説明文に手順 4 を適用し、記法を含む目次を index.mark.md へ改名する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: docs/mock/files.yml
+    new: false
+    change: 改名した目次のパスを変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: README.md
+    new: false
+    change: テンプレート『プロジェクト README』の書式に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: CLAUDE.md
+    new: false
+    change: 説明文を README の一言に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: plugins/mindstella/skills/mindmap/README.md
+    new: false
+    change: 説明文を README の一言に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: project-index.yaml
+    new: false
+    change: 種類 module の記載を削除し、種類 layout とサイドバーのグループ「設定」を追加する。説明文を README の一言に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:52:52.613560+00:00'
+  - page: ai-monitor-version.ini
+    new: false
+    change: v0.5.0 に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T22:21:30.996074+00:00'
+  - page: files.yml
+    new: false
+    change: 追加・変更するファイルの行と、設計書への関連を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T23:00:36.948288+00:00'
+  - page: docs/library/LIB-1131-1.yaml
+    new: true
+    change: GitHub Actions の設計書を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:54.154062+00:00'
+  - page: docs/library/LIB-1131-2.yaml
+    new: true
+    change: astral-sh/setup-uv の設計書を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:54.154062+00:00'
+scope_out:
+  - item: PR ドキュメント（docs/pr/）に残る未変換の図 8 件の変換
+    reason: 'PR ドキュメントの Markdown には図の形式を定めるスキーマが無く、過去の作業の記録でもあるため。対象の #418 は取り下げ済み'
+    plan: none
+  - item: インターフェース定義の文章とメタデータの移行
+    reason: インターフェースを作り直す方針により停止しており、#406 の範囲は図の変換のみのため
+    plan: none
+  - item: フォルダ構成の設計書の確認で見つかる問題の修正
+    reason: '#468 の終了の条件が、別の Issue で対処を決めると定めている。検出した 3 点を #1132 として起票した'
+    plan: '#1132'
+  - item: 外部疎通テスト（TL-6）の実行場所と上限
+    reason: 全件実行のコマンドが未確定で、実測できない。コマンドを確定する作業で記載する
+    plan: none
+  - item: 配信の設定（project-index.yaml の nav）のタブを 5 つにする変更
+    reason: '既存のタブ「コード」「PR ドキュメント」が、規約『開発ドキュメントのナビゲーション』の tab-02 に一致しない。#543 の範囲はグループ「設定」の追加で、2 つのタブは #773 の要望で追加したため'
+    plan: '#1133'
+  - item: 文字起こしのサービスの停止中に、利用可否の確認が常駐サーバーのスレッドを最大 90 秒占有する事象の修正
+    reason: 結合テストの失敗の調査で検出した製品の不具合で、今回の要望に含まれない。待ちの上限の再検討が必要なため、#1134 として起票した
+    plan: '#1134'
+  - item: Google Fonts の応答の遅れで画面の表示が止まる事象の修正と、結合テストからの通信の除去、API-489-1 の書体の記載の修正
+    reason: 変更前からある不具合と、規約『結合テストの Mock パターン』に適合しない箇所で、今回の要望に含まれない。#1135 として起票した
+    plan: '#1135'

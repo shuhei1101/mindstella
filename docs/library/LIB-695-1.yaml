@@ -1,6 +1,6 @@
 title: '@tanstack/react-hotkeys'
 kind: ライブラリ
-lead: キーボードのショートカットを IME・スコープ・入力欄の判定つきで受ける React のライブラリ。
+lead: キーボードのショートカットを扱う TanStack Hotkeys の利用方法を定め、画面のキー操作を追加・変更する際に参照する。
 version:
   current: 0.27.2
   latest: 0.27.2
@@ -13,7 +13,7 @@ catalogs:
     entries:
       - name: useHotkey
         kind: フック
-        purpose: 定義のキーを受け、押されたときに処理を呼ぶ
+        purpose: 定義のキーを受け、押された場合に処理を呼ぶ
         params:
           - name: ignoreInputs
             type: boolean | 'auto'
@@ -30,7 +30,7 @@ catalogs:
             type: boolean | 'always'
             required: false
             default: 'true'
-            description: 一致したときブラウザの既定の動きを止める
+            description: 一致した場合に、ブラウザの既定の動きを止める
 purl: pkg:npm/@tanstack/react-hotkeys
 dependency_scope: 必須
 adoption: 採用
@@ -40,7 +40,7 @@ upstream: TanStack/hotkeys
 verification:
   state: 済
   detail: |-
-    0.27.2 を入れた worktree で、jsdom の Vitest に `useHotkey('J', ...)`・`useHotkey('Mod+K', ...)` を描き、keydown を送って測った。
+    0.27.2 を入れた worktree で、jsdom の Vitest に `useHotkey('J', ...)`・`useHotkey('Mod+K', ...)` を描き、keydown を送信して測った。
     既定のオプション（`ignoreInputs: 'auto'`）で、`J` は `key: j` で発火する（Shift を要求しない）。
     次の場合は発火しない: `isComposing`・`keyCode: 229`・`input`・`textarea` にフォーカス・`Shift+j`・`Ctrl+j`。
     `Mod+K` は `input` にフォーカスがあっても発火する。
@@ -55,3 +55,10 @@ install: |-
   ```
 id: LIB-695-1
 visibility: internal
+tags:
+  - name: tool:tanstack-hotkeys
+    main: true
+  - name: tool:react
+  - name: topic:キー操作
+  - name: topic:ライブラリ
+  - name: topic:画面

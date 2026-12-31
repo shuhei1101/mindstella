@@ -7,6 +7,9 @@ files:
   - tool:html
   - tool:vite
   - topic:spa
+  related:
+  - to: API-489-1
+    type: references
 - path: openapi.yaml
   name: React のプレビューが読む配信の API の定義
   description: React のプレビューが読む、サーバーの配信の API の OpenAPI の定義で、orval が query とスキーマと MSW の handler を生成する元。React のプレビューが呼ぶ配信の API を追加・変更するときに読む。
@@ -14,6 +17,9 @@ files:
   - tool:openapi
   - tool:orval
   - topic:api
+  related:
+  - to: LIB-489-16
+    type: references
 - path: tsconfig.json
   name: React のプレビューの TypeScript の設定
   description: React のプレビューと Storybook・Vite の設定を型検査する TypeScript のコンパイラのオプションと対象のファイルを持ち、型検査の厳しさや対象を変更する際に参照する。
@@ -21,6 +27,9 @@ files:
   - scope:typescript
   - topic:型
   - topic:設定
+  related:
+  - to: LIB-489-27
+    type: references
 - path: src/app/app.test.tsx
   name: React のプレビューのアプリの組み立ての単体テスト
   description: React のプレビューのアプリの組み立ての振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -38,6 +47,9 @@ files:
   - tool:react
   - tool:tanstack-query
   - topic:アプリ
+  related:
+  - to: LIB-892-1
+    type: references
 - path: src/app/query-client.test.ts
   name: React のプレビューの QueryClient の単体テスト
   description: React のプレビューの QueryClient の振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -54,6 +66,9 @@ files:
   tags:
   - tool:tanstack-query
   - topic:クエリ
+  related:
+  - to: LIB-489-23
+    type: references
 - path: src/app/router.test.tsx
   name: React のプレビューのルーターの単体テスト
   description: React のプレビューのルーターの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -70,6 +85,9 @@ files:
   tags:
   - tool:tanstack-router
   - topic:ルーティング
+  related:
+  - to: LIB-489-24
+    type: references
 - path: src/features/overview/overview/components/list-tile.tsx
   name: 件数と名前のタイル
   description: 未読の AI の書き込み・未決定・要見直し・確認中の資料に共通の、件数と行と「すべて表示」のタイル。概要のタイルの表示を変更するときに読む。
@@ -126,6 +144,9 @@ files:
   tags:
   - tool:react
   - topic:起動
+  related:
+  - to: LIB-489-18
+    type: references
 - path: src/routes/__root.tsx
   name: ルートの外枠
   description: 描画中のエラーは errorComponent（ルーターの ErrorBoundary）で受ける。全てのルートに共通の外枠やエラーの受け方を変更するときに読む。
@@ -179,6 +200,9 @@ files:
   tags:
   - tool:react
   - topic:ダイアログ
+  related:
+  - to: LIB-892-4
+    type: references
 - path: src/shared/components/confirm-dialog.test.tsx
   name: 確認ダイアログの単体テスト
   description: 確認ダイアログが確定・取り消しの操作ごとに返却する答えを Vitest で確認し、期待値や準備を修正する際に参照する。
@@ -269,6 +293,8 @@ files:
   related:
   - to: CMP-923-1
     type: implements
+  - to: LIB-923-1
+    type: references
 - path: src/shared/components/topbar.stories.tsx
   name: React のトップバーのストーリー
   description: トップバーのストーリー（部品設計『トップバー.tsx』の状態）。React のトップバーの状態を追加・変更するときに読む。
@@ -799,6 +825,8 @@ files:
   related:
   - to: SC-1082-1
     type: implements
+  - to: SCR-1082-1
+    type: implements
 - path: src/features/settings/claude-md/claude-md-screen.module.css
   name: 「CLAUDE.md」タブの画面のスタイル
   description: 「CLAUDE.md」タブの画面の見た目を CSS Modules で持ち、画面の余白・見出しの見た目を変更する際に参照する。
@@ -971,6 +999,8 @@ files:
   related:
   - to: SC-797-1
     type: implements
+  - to: SCR-797-1
+    type: implements
 - path: src/features/settings/claude-md/claude-md-panel.test.tsx
   name: CLAUDE.md のペインの単体テスト
   description: ペインを開閉する操作・フォーカス・破棄の確認・表示できない理由・パスのコピーを Vitest で確認し、期待値や準備を修正する際に参照する。
@@ -1120,6 +1150,17 @@ files:
   description: 描画のライブラリ（mdmark・mermaid・marked・jsdiff）を読む。mermaid・marked・jsdiff はプラグインの `preview/libraries.json` の URL から `integrity` で確かめて読み、配る書き出しは HTML が中に持つ配布ファイルを使う（インターフェース定義『プレビューを開く』の制約「描画のライブラリ」「配る書き出しで開く」）。描画のライブラリを変更するときに参照する。
   tags:
   - tool:react
+  related:
+  - to: LIB-489-11
+    type: references
+  - to: LIB-489-13
+    type: references
+  - to: LIB-489-14
+    type: references
+  - to: LIB-489-8
+    type: references
+  - to: LIB-916-1
+    type: references
 - path: src/shared/components/board.stories.tsx
   name: 項目のカードのボードのストーリー
   description: 項目のカードのボードの状態ごとの Storybook のストーリー。項目のカードのボードの状態やストーリーを追加・変更するときに参照する。
@@ -1914,6 +1955,8 @@ files:
   related:
   - to: CMP-489-48
     type: implements
+  - to: LIB-489-25
+    type: references
 - path: src/shared/components/tag-list.stories.tsx
   name: タグの並びのストーリー
   description: タグの並びの状態ごとの Storybook のストーリー。タグの並びの状態やストーリーを追加・変更するときに参照する。
@@ -2041,6 +2084,9 @@ files:
   description: mdmark が描いた本文の中へ追加する要素の組み立て。描いた本文に追加する要素の組み立てを変更するときに参照する。
   tags:
   - tool:react
+  related:
+  - to: LIB-923-1
+    type: references
 - path: src/shared/core/edits.test.ts
   name: 保存待ちの編集を記録に重ねる計算の単体テスト
   description: 保存待ちの編集を記録に重ねる計算の振る舞いを確かめる単体テスト。保存待ちの編集を記録に重ねる計算の振る舞いや期待値を変更するときに参照する。
@@ -2180,6 +2226,9 @@ files:
   description: SPA の search params（インターフェース定義『プレビューを開く』の request）の Zod スキーマと、記録に合わない値を外す処理。SPA の search params を変更するときに参照する。
   tags:
   - tool:react
+  related:
+  - to: LIB-489-31
+    type: references
 - path: src/shared/core/records.test.ts
   name: 記録の型・索引・関係する項目の単体テスト
   description: 記録の型・索引・関係する項目の振る舞いを確かめる単体テスト。記録の型・索引・関係する項目の振る舞いや期待値を変更するときに参照する。
@@ -2214,6 +2263,9 @@ files:
   description: SPA が読む query（記録・レビュー中のコメント・保存待ちの編集・スレッド）と、先読み・invalidate。SPA が読む query を変更するときに参照する。
   tags:
   - tool:react
+  related:
+  - to: LIB-489-23
+    type: references
 - path: src/shared/hooks/use-diff-view.test.tsx
   name: 差分の表示の時点と項目のマーカーのフックの単体テスト
   description: 差分の表示の時点と項目のマーカーのフックの振る舞いを確かめる単体テスト。差分の表示の時点と項目のマーカーのフックの振る舞いや期待値を変更するときに参照する。
@@ -4135,6 +4187,9 @@ files:
   description: ショートカットの定義の ID からキーを引き、`@tanstack/react-hotkeys` で受ける薄いフック。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  related:
+  - to: LIB-695-1
+    type: references
 - path: src/shared/hooks/use-single-flight.test.ts
   name: 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 の単体テスト
   description: 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4256,6 +4311,9 @@ files:
   - tool:mdmark
   - tool:vitest
   - topic:単体テスト
+  related:
+  - to: LIB-489-13
+    type: references
 - path: src/testing/wait-timeout.ts
   name: 単体テストの待ちの上限
   description: 単体テストで条件を満たすまで待つ時間の上限を受け持ち、待ちの上限を変更するときと、テストで vi.waitFor を使用するときに参照する。
@@ -5517,6 +5575,9 @@ files:
   - tool:mantine
   - topic:テーマ
   - topic:スタイル
+  related:
+  - to: LIB-892-1
+    type: references
 - path: src/shared/styles/theme.module.css
   name: テーマの部品の既定のクラス
   description: テーマの部品の既定（ボタン・入力欄・モーダル・ポップオーバー）が参照するクラスを持つ。部品の既定の見た目を変更するときに参照する。

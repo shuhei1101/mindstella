@@ -30,6 +30,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバーと、資料の画面（カード）の URL。ワークスペースのお気に入りと端末の保存領域は空
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -51,6 +53,8 @@ scenarios:
         S->>WS: お気に入りから A-3 を削除する
         P-->>U: A-1・A-2・A-3 の順のカード（どれも星は空）
       ```
+
+      <!-- /map -->
     expected:
       - 星を押した直後と再読み込みした後のどちらも、A-3 のカードの右上に塗った星が出て、カードが A-3・A-1・A-2 の順に並ぶ
       - 星を押しても A-3 の詳細パネルが開かない
@@ -69,6 +73,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバーと、タスクの画面（ボード）の URL。ワークスペースのお気に入りは空
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -81,6 +87,8 @@ scenarios:
         P->>S: T-2 をお気に入りに登録する
         P-->>U: T-2 のカードの星を塗る（並びは T-1・T-2 のまま）
       ```
+
+      <!-- /map -->
     expected:
       - T-2 のカードの右上に塗った星が出る
       - 列の中の並びが T-1・T-2 のまま変わらない
@@ -99,6 +107,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバーと、用語集の画面（表）の URL
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -118,6 +128,8 @@ scenarios:
         P->>S: G-3 をお気に入りに登録する
         P-->>U: G-3 の星を塗る
       ```
+
+      <!-- /map -->
     expected:
       - 表の一番左の列が星の列で、G-2 の行だけ星が塗られている
       - |-
@@ -137,6 +149,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバーと、資料の画面（カード）の URL。ワークスペースのお気に入りは空
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -156,6 +170,8 @@ scenarios:
         U->>P: 全画面を閉じる
         P-->>U: ヘッダーの星が空の詳細パネルと、A-1・A-2 の順のカード（どれも星は空）
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルと詳細の全画面の固定のヘッダーに、カードと同じ星のボタンがあり、開いている項目がお気に入りかを塗った星・空の星で出す
       - 詳細パネルのヘッダーの星を押すと、ヘッダーの星と A-2 のカードの星が塗られ、カードが A-2・A-1 の順に並び、ワークスペースのお気に入りに A-2 が残る
@@ -176,6 +192,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバーと、資料の画面（カード）の URL
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -186,6 +204,8 @@ scenarios:
         P->>S: 記録を参照する
         P-->>U: A-2（星）・A-1 の順のカード（A-9 は出さない）
       ```
+
+      <!-- /map -->
     expected:
       - カードが A-2・A-1 の順に並び、A-2 だけ星が塗られている
       - A-9 のカード・空のカードが出ず、画面にエラーが出ない
@@ -205,6 +225,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバーと、資料の画面（カード）の URL
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -218,6 +240,8 @@ scenarios:
         P->>LS: 前のバージョンのお気に入りを削除する
         P-->>U: A-1（星）・A-3（星）・A-2 の順のカード
       ```
+
+      <!-- /map -->
     expected:
       - カードが A-1・A-3・A-2 の順に並び、A-1 と A-3 の星が塗られている
       - ワークスペースのお気に入りに A-1 と A-3 があり、記録に無い A-9 が無い
@@ -237,6 +261,8 @@ scenarios:
         description: 画面を開いた後に、ワークスペースのお気に入りを書き込めなくする
         notes: お気に入りのファイルの置き場所を、書き込みを許さないフォルダにする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -248,6 +274,8 @@ scenarios:
         S-->>P: 書き込めなかった
         P-->>U: A-2 の星を空に戻し、登録できなかったことを出す
       ```
+
+      <!-- /map -->
     expected:
       - A-2 の星が空のまま（押す前の状態）で、カードの並びが A-1・A-2 のまま
       - お気に入りに登録できなかったことが画面に出る

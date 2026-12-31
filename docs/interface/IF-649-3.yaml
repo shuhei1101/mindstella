@@ -69,6 +69,8 @@ flows:
       - name: make_workspace
         description: '`presets` に「画面の設計」・「通知」・「保存」を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -79,6 +81,8 @@ flows:
         IF->>WS: config.yaml の presets から除く
         IF-->>クライアント: deleted、remaining: 2
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`deleted` が「通知」、`remaining` が 2
       - '`presets` の並びが「画面の設計」・「保存」'
@@ -91,6 +95,8 @@ flows:
       - name: make_workspace
         description: '`presets` に「画面の設計」だけを持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -101,6 +107,8 @@ flows:
         IF->>WS: config.yaml から presets を除く
         IF-->>クライアント: remaining: 0
       ```
+
+      <!-- /map -->
     expected:
       - '`remaining` が 0'
       - '`config.yaml` に `presets` のキーが無く、ほかのキーは呼ぶ前と同じ'
@@ -113,6 +121,8 @@ flows:
       - name: make_workspace
         description: '`presets` に「画面の設計」を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -121,6 +131,8 @@ flows:
         クライアント->>IF: delete_preset（通知）
         IF-->>クライアント: ツールのエラー（PresetNotFoundError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に「通知」と今ある「画面の設計」がある
       - '`config.yaml` が呼ぶ前と同じ'
@@ -133,6 +145,8 @@ flows:
       - name: 空のフォルダ
         description: '`.mindstella/` を持たないフォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -141,6 +155,8 @@ flows:
         クライアント->>IF: delete_preset（空のフォルダ）
         IF-->>クライアント: ツールのエラー（WorkspaceNotFoundError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、フォルダに `.mindstella/config.yaml` が無い旨がある
       - フォルダにファイルが増えていない

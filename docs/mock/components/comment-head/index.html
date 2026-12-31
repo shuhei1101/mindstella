@@ -22,7 +22,7 @@
 <body>
   <main class="catalog">
     <!-- パンくず -->
-    <nav class="crumbs" aria-label="パンくず"><a href="../index.md">components</a> / comment-head</nav>
+    <nav class="crumbs" aria-label="パンくず"><a href="../index.mark.md">components</a> / comment-head</nav>
     <h1>コメントの一覧の見出しの帯</h1>
 
     <!-- レビュー中が 3 件 -->
@@ -46,7 +46,7 @@
       <div class="stage" id="s-many"></div>
     </section>
 
-    <!-- レビュー中を確かめる画面を開いている -->
+    <!-- レビュー中を確認する画面を開いている -->
     <section class="cat-sec">
       <h2>レビュー中を確かめる画面を開いている</h2>
       <p>見出しの帯の入口は出さず（押しても何も変わらない）、その下に「戻る」とタイトル・件数を出す。</p>
@@ -68,7 +68,7 @@
     </section>
   </main>
 
-  <!-- 台ごとの見本: app.js の部品へ状態ごとの引数を渡して置く -->
+  <!-- 台ごとの見本: app.js の部品へ状態ごとの引数を指定して配置する -->
   <script>
     const head = (count, over) => Catalog.pane(MindmapPreview.panelHead(Catalog.propsOf({ items: Array.from({ length: count }, (_, i) => ({ ...Catalog.REVIEW.newFree, id: `C-${i + 1}` })), ...over })));
     Catalog.place("s-some", head(3));

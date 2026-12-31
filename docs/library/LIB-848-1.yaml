@@ -1,7 +1,7 @@
 id: LIB-848-1
 title: basedpyright
 kind: CLI
-lead: pyright を基にした Python の型検査器。明示の `Any` を検知するルールと、既存の違反を記録して新規の違反だけで失敗させるベースラインを持つ。
+lead: Python の型検査器 basedpyright の利用方法を定め、型検査の設定やベースラインを変更する際に参照する。
 purl: pkg:pypi/basedpyright
 supplier: DetachHead
 dependency_scope: 開発のみ
@@ -12,7 +12,7 @@ used_in:
   - docs/test-procedure/TP-489-1.yaml
   - requirements-dev.in
 upstream: detachhead/basedpyright
-license: MIT（商用利用可。開発用だけで配る物に入らない）
+license: MIT（商用利用可。開発用のみで配る物に入らない）
 official_url: https://github.com/detachhead/basedpyright
 docs_url: https://docs.basedpyright.com/
 version:
@@ -20,7 +20,7 @@ version:
   latest: 1.40.2
   checked_on: '2026-12-12'
   source: requirements-dev.txt
-  pinning: '`requirements-dev.txt` に `basedpyright==1.40.2` とバージョンを固定する。上げて違反が出たときは、上げる作業 PR で違反を修正する'
+  pinning: '`requirements-dev.txt` に `basedpyright==1.40.2` とバージョンを固定する。上げて違反が出た場合は、上げる作業 PR で違反を修正する'
 install: |-
   ```bash
   pip install -r requirements-dev.txt
@@ -70,7 +70,7 @@ catalogs:
       - name: typeCheckingMode
         kind: 設定のキー
         purpose: '`"strict"` で厳格な検査の規則をまとめて有効にする'
-        description: '`strict` にしただけでは `reportExplicitAny` は有効にならない。'
+        description: '`strict` にするのみでは `reportExplicitAny` は有効にならない。'
       - name: reportExplicitAny
         kind: 設定のキー
         purpose: 明示の `Any`（型引数・`cast` の型・TypedDict のフィールドの中を含む）を検知する
@@ -83,12 +83,12 @@ catalogs:
         kind: 設定のキー
         purpose: フォルダごとに規則を上書きする
         description: |-
-          `root = "tests"` の環境で `reportPrivateUsage = false` にし、単体テストが `_` で始まる内部の名前を参照する違反だけを無効にする。
+          `root = "tests"` の環境で `reportPrivateUsage = false` にし、単体テストが `_` で始まる内部の名前を参照する違反のみを無効にする。
           環境を指定したフォルダは上の階層の `extraPaths` を引き継がないため、`tests` の環境にも同じ `extraPaths` を指定する。
       - name: '# pyright: ignore[reportExplicitAny] {理由}'
         kind: コメント
         purpose: 1 行の明示の `Any` を、ルール名と理由を添えて許可する
-        description: 外部ライブラリの型（PyYAML の Loader・Dumper、jsonschema、`subprocess.run`、`urlopen`）のために残す行だけに付け、明示の `Any` はこのコメントの行でだけ許可する
+        description: 外部ライブラリの型（PyYAML の Loader・Dumper、jsonschema、`subprocess.run`、`urlopen`）のために残す行のみに付け、明示の `Any` はこのコメントの行でのみ許可する
       - name: reportAny
         kind: 設定のキー
         purpose: ライブラリなどから流れ込む `Any` を検知する（`"error"`）。外から来た値は検証するか `cast` で型を付ける
@@ -146,7 +146,7 @@ verification:
     次のことを確認した。
     - 違反 4095 件（うち `reportExplicitAny` 1707 件。`reportMissingImports` は 0 件）で終了コード 1
     - `--writebaseline` の後は 0 件で終了コード 0
-    - `Any` を引数に持つファイルを追加すると、そのファイルの `reportExplicitAny` だけが出て終了コード 1
+    - `Any` を引数に持つファイルを追加すると、そのファイルの `reportExplicitAny` のみが出て終了コード 1
 
     2026-12-24 に `cb367a24` へ規約の規則を追加し、違反 1,649 件（うち `reportAny` 1,552 件）が出ることを確認した。
     ベースラインのコピーへ `--writebaseline --baselinefile` で書き出して、次のことを確認した。
@@ -157,3 +157,11 @@ verification:
     小さい見本で、既存の行の字下げを変えると終了コード 1 でコピーが変わり、行の移動のみでは変わらないことを確認した。
     違反が減った状態で `--baselinemode` を省略するとベースラインが書き換わり、`discard` では書き換わらずに終了コード 0 になることも確認した
 visibility: internal
+tags:
+  - name: tool:basedpyright
+    main: true
+  - name: tool:python
+  - name: topic:型
+  - name: topic:lint
+  - name: topic:ライブラリ
+  - name: action:検査

@@ -42,17 +42,17 @@
 <body data-cmshape="a">
   <main class="content">
     <!-- パンくず -->
-    <nav class="crumbs" aria-label="パンくず"><a href="../index.md">components</a> / comment-mark</nav>
+    <nav class="crumbs" aria-label="パンくず"><a href="../index.mark.md">components</a> / comment-mark</nav>
     <h1 style="margin: 0; font-size: var(--fs-h1); letter-spacing: -.02em;">コメントのマーカー</h1>
 
-    <!-- 件数ごと: data-n の件数で、下のスクリプトが吹き出しと数字と読み上げの名前を入れる -->
+    <!-- 件数ごと: data-n の件数で、下のスクリプトが吹き出しと数字とスクリーンリーダー向けの名前を入れる -->
     <section class="cat-sec">
       <h2>件数ごと（案 A: 吹き出しの線と件数の小さなピル）</h2>
       <p>件数 0 の項目には出さない。100 件以上はコメントのボタンと同じく「99+」にし、読み上げは「コメント 128 件」と実数で読む。</p>
       <div class="stage"><div class="row">1 件<span class="cmk" data-n="1"></span></div><div class="row">3 件<span class="cmk" data-n="3"></span></div><div class="row">12 件<span class="cmk" data-n="12"></span></div><div class="row">128 件<span class="cmk" data-n="128"></span></div><div class="row">0 件（出さない）</div></div>
     </section>
 
-    <!-- 差分のマーカーと並べる: 画面ごとの置き場所 -->
+    <!-- 差分のマーカーと並べる: 画面ごとの配置場所 -->
     <section class="cat-sec">
       <h2>差分のマーカーと同じ項目に並んだとき</h2>
       <p>差分のマーカー（新規の +・変更の ●）は並びの頭、コメントのマーカーは右端に置き、互いとタイトルを隠さない。カードはメタ情報の並びの右端、表はタイトルの右に続ける。</p>
@@ -63,7 +63,7 @@
       </div>
     </section>
 
-    <!-- 押したときの状態: マーカーは押せず、カード全体の押下で詳細パネルを開く -->
+    <!-- 押した場合の状態: マーカーは押せず、カード全体の押下で詳細パネルを開く -->
     <section class="cat-sec">
       <h2>ホバー・キーボードのフォーカス・詳細を開いている</h2>
       <p>マーカーだけを押す操作は持たない。カード・行の状態の表し方は今のまま変えず、マーカーは状態で色を変えない。</p>
@@ -94,7 +94,7 @@
       </div>
     </section>
   </main>
-  <!-- 見本のマーカーの中身: data-n の件数から吹き出し・数字・読み上げの名前を、data-df から差分の記号と名前を入れる（画面のモックの app.js と同じ構造） -->
+  <!-- 見本のマーカーの中身: data-n の件数から吹き出し・数字・スクリーンリーダー向けの名前を、data-df から差分の記号と名前を入れる（画面のモックの app.js と同じ構造） -->
   <script>
     const bubble = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-5 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg>';
     const DF = { new: ['<path d="M12 5v14M5 12h14"/>', "新規"], chg: ['<circle cx="12" cy="12" r="5"/>', "変更"] };

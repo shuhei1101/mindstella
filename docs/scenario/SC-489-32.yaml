@@ -11,6 +11,8 @@ scenarios:
       - name: MindStella のセッション
         description: 状態に登録した、応答の途中の MindStella のセッションの `session_id` で呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -29,6 +31,8 @@ scenarios:
         CC->>MS: メモの次の ID を取る
         MS-->>CC: N-3
       ```
+
+      <!-- /map -->
     expected:
       - '`delete_docs` が N-2 を削除した結果を返す'
       - '`.mindstella/notes.yaml` に N-2 が無く、N-1 は削除する前のまま残る'
@@ -45,6 +49,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、調査 R-1 と、R-1 を `related` で指す検討事項 D-1 を追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -56,6 +62,8 @@ scenarios:
         PI->>WS: research.yaml に書く
         CD->>WS: 取り下げる前の値を R-1 の変更履歴に積む
       ```
+
+      <!-- /map -->
     expected:
       - '`.mindstella/research.yaml` に R-1 が残り、取り下げのマーカーと渡した理由を持つ'
       - R-1 の変更履歴が、取り下げる前の値を 1 回分持つ
@@ -71,6 +79,8 @@ scenarios:
         description: 作成を済ませ、検討事項 D-1 と、D-1 に依存する検討事項 D-2 を追加したワークスペース
         notes: 'D-2 が `related: [{to: D-1, type: depends_on}]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -81,6 +91,8 @@ scenarios:
         PI->>WS: D-1 を関連で指す文書を探す
         PI-->>CC: エラー（D-1 を指している D-2）
       ```
+
+      <!-- /map -->
     expected:
       - '`delete_docs` がエラーを返す'
       - エラーに、D-1 を指している D-2 がある
@@ -93,6 +105,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、メモ N-1 を追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -101,6 +115,8 @@ scenarios:
         CC->>PI: N-9 を削除する
         PI-->>CC: エラー（N-9 が無い）
       ```
+
+      <!-- /map -->
     expected:
       - '`delete_docs` がエラーを返す'
       - エラーに、渡した ID `N-9` がある
@@ -115,6 +131,8 @@ scenarios:
         description: 作成を済ませ、メモ N-1 と、最初の書き込みが N-1 を指す取り込み待ちのスレッドと、MindStella のセッションを持つワークスペース
         notes: スレッドは利用者がクローズにしていて、利用者の書き込みを AI が取り込んでいない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code
@@ -129,6 +147,8 @@ scenarios:
         CD->>BR: 取り込み待ちのスレッドが削除した項目を指していることを通知する
         CD->>CD: MindStella のセッションのペインへ同じ内容を貼り付ける
       ```
+
+      <!-- /map -->
     expected:
       - '`.mindstella/notes.yaml` に N-1 が無い'
       - スレッドが N-1 を指したまま残っている
@@ -141,6 +161,8 @@ scenarios:
         description: 作成を済ませ、メモ N-1・N-2 と、最初の書き込みが N-2 を指すスレッド 2 件を追加したワークスペース
         notes: 1 件は最後の書き込みが AI の返信のオープンのスレッド、もう 1 件は利用者の書き込みだけのクローズのスレッド。どちらも利用者の書き込みは取り込み済み
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -155,6 +177,8 @@ scenarios:
         CC->>MS: check
         MS-->>CC: 問題が無い
       ```
+
+      <!-- /map -->
     expected:
       - '`.mindstella/notes.yaml` に N-2 が無い'
       - 2 件のスレッドが、N-2 を指したまま残っている
@@ -170,6 +194,8 @@ scenarios:
       - name: 記録
         description: 用語集の表で囲んだ 2 行の表を持つ資料 A-1 と、その表から登録した用語 G-1（`眠気のスキル`）・G-2（`会社員のスキル`）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -187,6 +213,8 @@ scenarios:
         PI->>WS: docs.yaml を書く
         CD->>WS: 取り下げた資料の表から登録した用語 G-1 を取り下げにする
       ```
+
+      <!-- /map -->
     expected:
       - '行を削除した後、G-2 は用語集に残り、`withdrawn: true` と、元の表から行が削除されたことを表す `reason` を持つ'
       - 行を削除した後も、G-1 は取り下げにならない
@@ -204,6 +232,8 @@ scenarios:
       - name: 記録
         description: 用語集の表で囲んだ 2 行の表を持つ資料 A-1 と、その表から登録した用語 G-1（`眠気のスキル`）・G-2（`会社員のスキル`）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -218,6 +248,8 @@ scenarios:
         PI->>WS: A-1 の本文を書く
         CD->>WS: 書き換わった表を見つけ、G-1 の意味を書き換え、G-2 のやめた言い方の前の名前は残す
       ```
+
+      <!-- /map -->
     expected:
       - G-2 の名前が `勤め人のスキル` になり、ID・タグ・意味は変わらない
       - G-2 のやめた言い方（`avoid`）に `会社員のスキル` が入る
@@ -245,7 +277,7 @@ notes:
     `delete_docs`・`write_docs`・`pending`・`commit`・`check`・`next_id` を呼んで、結果とワークスペースの状態を確かめる
   削除するか取り下げるか: |-
     やめた項目は経緯として読み返すため取り下げで残し、削除するのは誤って追加した・重複した項目に限る。削除した項目の中身は戻せない。
-    削除する前の利用者への確認は、ターミナルに書かず、削除する項目を向けたスレッドで取る（単一ユースケース『AIがスレッドの作成』）
+    削除する前の利用者への確認は、ターミナルに書かず、削除する項目を向けたスレッドで取る（単一ユースケース『AIがスレッドを作成する』）
   補足: |-
     - スレッドが指す項目: project-index はスレッドを知らないため、取り込み待ちのスレッドが指す項目の削除は止められない。変更の検知が、削除を見つけたときに画面と MindStella のセッションへ通知する
     - 指す側: ほかの項目の `related`（種類 `depends_on`・`parent`・`for`・`see_also`）が指しているとき。指している側の参照は、MindStella のセッションが先に付け替えるか外す

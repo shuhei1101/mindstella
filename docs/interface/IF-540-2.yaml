@@ -249,6 +249,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース。MindStella のセッションは状態に無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -262,6 +264,8 @@ flows:
         IF->>IF: 書き換えが止んでから待つ
         IF->>WS: pending を外部の変更のまとまりにする
       ```
+
+      <!-- /map -->
     expected:
       - D-1 が変更履歴を 1 回分持ち、`before` に変更する前の回答、`by` が `external`
       - '`history.yaml` の D-1 の `updated_by` が `external`'
@@ -279,6 +283,8 @@ flows:
       - name: MindStella のセッション
         description: '`responding: true` の `session.json`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -290,6 +296,8 @@ flows:
         IF->>IF: 応答の途中で、ペインとプロセスがある
         IF->>WS: history.yaml の D-1 に変更履歴・updated_by ai を書き、pending に入れる
       ```
+
+      <!-- /map -->
     expected:
       - '`history.yaml` の D-1 の `updated_by` と変更履歴の `by` が `ai`'
       - '`changes.yaml` の `pending.changed` が `[D-1]`、`pending.by` が `ai`'
@@ -305,6 +313,8 @@ flows:
       - name: MindStella のセッション
         description: '`responding: true` で、`pane` に無いペイン、`pid` に終わったプロセスを持つ `session.json`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -315,6 +325,8 @@ flows:
         IF->>IF: 応答の途中だが、ペインとプロセスが無い
         IF->>WS: 外部の変更として記録し、まとまりにする
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴の `by` が `external` で、外部の変更のまとまりに属する
     test: test_normal_when_session_crashed
@@ -326,6 +338,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、D-1 の回答を修正する保存待ちの編集を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -336,6 +350,8 @@ flows:
         IF-->>WS: decisions.yaml を読む
         IF->>IF: 前回の中身と違いが無い
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴が 1 回分だけで、`by` が `user`
       - まとまりが利用者のまとまり 1 つだけ増える
@@ -348,6 +364,8 @@ flows:
       - name: make_workspace
         description: Git の作業ツリーで、D-1 の回答が違う 2 つのブランチを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -358,6 +376,8 @@ flows:
         IF-->>WS: decisions.yaml を読む
         IF->>IF: HEAD が変わったので Git の操作とし、前回の中身を置き換える
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴が増えない
       - まとまりが増えず、`pending` が空
@@ -372,6 +392,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、MindStella のセッションを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -386,6 +408,8 @@ flows:
         クライアント->>WS: 別のキーを書き換える
         IF->>IF: 重なった ID の集まりが変わらないので知らせない
       ```
+
+      <!-- /map -->
     expected:
       - '`/w/{workspace}/api/events` に、`data` が `["D-1"]` の `event: duplicate_ids` が 1 回だけ届く（接続ごとの 1 回が空の配列で先に届いた場合は、それを除いて数える）'
       - 'ペインに `[mindstella] 同じ ID の項目が 2 件あります: D-1` で始まる行が 1 回だけある'
@@ -398,6 +422,8 @@ flows:
       - name: make_workspace
         description: '`history_limit` を 1 にし、本文を持つ検討事項 D-1 を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -411,6 +437,8 @@ flows:
         クライアント->>WS: D-1 の本文を同じ中身で書き直す
         IF->>IF: 変わったものが無い
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴が 1 回分だけで、本文を修正した回のもの
       - その回の `body_diff` を当てると、本文を修正する前の本文になる
@@ -424,6 +452,8 @@ flows:
       - name: make_workspace
         description: '`history_limit` を 0 にし、検討事項 D-1 を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -433,6 +463,8 @@ flows:
         クライアント->>WS: D-1 の回答を修正する
         IF->>WS: history.yaml の D-1 の updated・seq だけを書く
       ```
+
+      <!-- /map -->
     expected:
       - '`history.yaml` の D-1 が `history` を持たず、`seq` が書き換え前の `last_seq` + 1'
       - '`pending.changed` に D-1 が無い'
@@ -445,6 +477,8 @@ flows:
       - name: make_workspace
         description: '`history_limit` を 1 にし、検討事項 D-1 を持ち、`changes_since_read` を一度呼んだワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -458,6 +492,8 @@ flows:
         クライアント->>WS: D-1 の回答をもう一度修正する
         IF->>WS: 読み終えた古い回を削除する
       ```
+
+      <!-- /map -->
     expected:
       - 2 回修正した後、D-1 が変更履歴を 2 回分持ち、`history_dropped_seq` を持たない
       - 3 回目の後、D-1 の変更履歴が 3 回目の 1 回分だけで、`history_dropped_seq` が削除した回の最も大きい `seq`
@@ -470,6 +506,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、`snapshot/` を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -480,6 +518,8 @@ flows:
         IF-->>WS: 配信を始めたときに snapshot/ と比べる
         IF->>WS: 外部の変更として記録する
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴の `by` が `external`
     test: test_normal_when_server_was_stopped
@@ -491,6 +531,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -502,6 +544,8 @@ flows:
         クライアント->>WS: D-1 の回答を修正した正しい中身を書く
         IF->>WS: D-1 の変更を記録する
       ```
+
+      <!-- /map -->
     expected:
       - 読めない中身の間、`decisions.yaml` と `changes.yaml` を書き換えない
       - 正しい中身に戻した後、D-1 が変更履歴を 1 回分持つ
@@ -515,6 +559,8 @@ flows:
         description: 検討事項 D-1 を持ち `commit` を済ませたワークスペース
         notes: Git のリポジトリの中のワークスペースと Git 管理外のワークスペースの 2 つで確かめる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -525,6 +571,8 @@ flows:
         IF-->>WS: 見るファイルを比べる
         IF->>IF: 変わった見るファイルが無い
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の変更履歴と `updated_at` が変わらない
       - '`changes.yaml` と `history.yaml` の中身が配置の前と同じ'
@@ -542,6 +590,8 @@ flows:
         description: '列 `スキル`・`効き方` の 2 行の表を `glossary` のマーカーで囲んだ資料 A-1'
         notes: '`term` は列 `スキル`、`meaning` は列 `効き方`、`tags` は `["スキル"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -555,6 +605,8 @@ flows:
         IF->>IF: G-1 の意味が表の値と違う
         IF->>WS: G-1 の意味を表の値に戻す
       ```
+
+      <!-- /map -->
     expected:
       - A-1 を追加した後、`terms.yaml` に表の行と同じ名前・意味の G-1・G-2 があり、どちらもタグ `スキル` と、A-1 の紐づけを持つ
       - '`history.yaml` の G-1・G-2 の `updated_by` が `external` で、`pending.added` に G-1・G-2 がある'
@@ -569,6 +621,8 @@ flows:
       - name: make_workspace
         description: 用語集の表の 2 行を持つ資料 A-1 と、その表から登録した G-1（`眠気のスキル`）・G-2（`会社員のスキル`）を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -582,6 +636,8 @@ flows:
         クライアント->>WS: A-1 を取り下げにする
         IF->>WS: G-1・G-2 を取り下げにする
       ```
+
+      <!-- /map -->
     expected:
       - '行を削除した後、G-2 が `withdrawn: true` と `reason` を持ち、G-1 は取り下げにならない'
       - 行を戻した後、G-2 が同じ ID のまま `withdrawn` を持たず、用語の件数が 2 のまま
@@ -596,6 +652,8 @@ flows:
       - name: make_workspace
         description: 用語集の表の 2 行を持つ資料 A-1 と、その表から登録した G-1（`眠気のスキル`）・G-2（`会社員のスキル`）を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -607,6 +665,8 @@ flows:
         クライアント->>WS: 「眠気のスキル」の効き方を書き換える
         IF->>WS: G-1 の意味を書き換える
       ```
+
+      <!-- /map -->
     expected:
       - G-2 の名前が `勤め人のスキル`、`avoid` に `会社員のスキル` があり、用語の件数が 2 のまま
       - 「眠気のスキル」を書き換えた後も、G-2 の `avoid` に `会社員のスキル` が残る
@@ -620,6 +680,8 @@ flows:
       - name: make_workspace
         description: 用語集の表の 1 行（`眠気のスキル`）を持つ資料 A-1 と、その表から登録した G-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -635,6 +697,8 @@ flows:
         IF->>IF: terms.yaml の変更を見つけ、次の回に照合し直す
         IF->>PI: write_docs（G-1 の意味を表の値にする）
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の `write_docs` が断られた後、G-1 の意味がクライアントが記載した値のまま（検知が上書きしない）
       - 次の回の照合の後、G-1 の意味が表の `効き方` の値になる
@@ -651,6 +715,8 @@ flows:
       - name: 資料の本文
         description: 意味の列に表に無い列名 `説明` を指定した用語集の表を持つ資料 A-1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -660,6 +726,8 @@ flows:
         クライアント->>WS: A-1 と本文を追加する
         IF->>IF: 指定した列が無いので、その表を照合しない
       ```
+
+      <!-- /map -->
     expected:
       - '`terms.yaml` に用語が追加されない'
       - A-1 の追加は通常どおり記録される
@@ -675,6 +743,8 @@ flows:
       - name: 資料の本文
         description: 用語集の表の 1 行（`眠気のスキル`）を持つ資料 A-1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -690,6 +760,8 @@ flows:
         IF->>IF: terms.yaml の変更を見つけ、次の回に照合し直す
         IF->>PI: write_docs（表の行の用語を G-2 で追加する）
       ```
+
+      <!-- /map -->
     expected:
       - '`terms.yaml` に、クライアントが追加した G-1（`手で追加した用語`）と、表の行と同じ名前・意味で A-1 の紐づけを持つ G-2 がある'
       - G-1 の名前と意味はクライアントが記載した値のまま
@@ -704,6 +776,8 @@ flows:
       - name: make_workspace
         description: 用語集の表を持つ資料 A-1 を追加し、`changes.yaml` の `last_seq` を文字列に直接書き換えたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WS as ワークスペース
@@ -715,6 +789,8 @@ flows:
         IF->>IF: 再試行の間隔だけ待つ
         IF-->>WS: 照合をやり直して、同じ理由で失敗する
       ```
+
+      <!-- /map -->
     expected:
       - 2 秒待つ間に、ログの `glossary_failed` の行とスタックトレースが 1 つずつだけある
       - 2 秒の間に project-index が受けた用語の一覧の要求が、間隔から決まる 11 回以下である
@@ -730,6 +806,8 @@ flows:
       - name: 状態のフォルダ
         description: A の `open_decisions.json` は無く、B の `open_decisions.json` は D-2 を持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant IF as 変更の検知
@@ -740,6 +818,8 @@ flows:
         IF->>ST: A の open_decisions.json を作る
         IF-->>ST: B の open_decisions.json がある
       ```
+
+      <!-- /map -->
     expected:
       - A の `open_decisions.json` が D-1・D-3 を持つ
       - B の `open_decisions.json` の中身が起動の前と同じ

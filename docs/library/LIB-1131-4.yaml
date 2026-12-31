@@ -1,0 +1,51 @@
+id: LIB-1131-4
+visibility: internal
+title: actionlint
+kind: CLI
+lead: GitHub Actions の workflow を静的に検査する actionlint の利用方法を定め、lint の層の workflow の検査を変更する際に参照する。
+tags:
+  - name: tool:actionlint
+    main: true
+  - name: tool:github-actions
+  - name: topic:lint
+  - name: topic:ワークフロー
+  - name: topic:ci
+  - name: topic:ライブラリ
+  - name: action:検査
+purl: pkg:pypi/actionlint-py
+upstream: rhysd/actionlint
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - docs/test-procedure/TP-489-1.yaml
+version:
+  current: 1.7.12
+  latest: 1.7.12
+  checked_on: '2026-12-31'
+  source: テスト実行方法の lint の層の `uvx --from actionlint-py==1.7.12.25`
+  pinning: パッチバージョンまで固定する（`uvx` のコマンドに記載する）
+license: MIT（商用利用可。検査で使用するのみで配布しない）
+official_url: https://github.com/rhysd/actionlint
+docs_url: https://github.com/rhysd/actionlint/blob/main/docs/usage.md
+selection:
+  candidates: actionlint
+  decision: knowledge のテンプレート『テスト実行方法』が、workflow を持つリポジトリの lint の層に含めると定めている
+install: '`uvx` が実行時に取得するため、インストールは不要'
+catalogs:
+  - name: コマンド
+    version: 1.7.12
+    entries:
+      - name: actionlint
+        kind: コマンド
+        purpose: 引数を省略すると `.github/workflows/` の全ての workflow を検査し、違反があれば終了コード 1 で終わる
+      - name: shellcheck との連携
+        kind: 設定
+        purpose: '`PATH` に shellcheck があると、`run` のスクリプトも検査する'
+        description: '`uvx --with shellcheck-py==0.12.0.1` で追加する'
+verification:
+  state: 済
+  date: '2026-12-31'
+  detail: |-
+    `uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.12.0.1 actionlint` を、一時のリポジトリの直下で実行した。
+    未定義のコンテキストを参照する workflow は、違反の行を出力して終了コード 1 で終わった。
+    違反の無い workflow は、終了コード 0 で終わった。

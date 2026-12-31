@@ -13,6 +13,8 @@ flows:
         description: オープンのスレッド TH-1 を持つワークスペース
         notes: '本文は `{"status": "closed", "reason": "案 A で決着"}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -23,6 +25,8 @@ flows:
         IF->>WS: 状態を closed にし、記録を追加する
         IF-->>クライアント: 200、JSON（status closed・changed true）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - 'TH-1 の `status` が `closed` で、`events` の末尾が `kind: closed`・`author: user`・`reason: 案 A で決着`・日時'
@@ -37,6 +41,8 @@ flows:
         description: AI がクローズにしたスレッド TH-1 を持つワークスペース
         notes: '本文は `{"status": "open"}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -45,6 +51,8 @@ flows:
         クライアント->>IF: PATCH {status: open}
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - 'TH-1 の `status` が `open` で、`events` の末尾が `kind: reopened`・`author: user`・`reason: null`'
@@ -58,6 +66,8 @@ flows:
         description: オープンのスレッド TH-1 を持つワークスペース
         notes: '本文は `{"reason": "決着"}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -66,6 +76,8 @@ flows:
         クライアント->>IF: PATCH {reason}
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400 で、`detail` に `status` がある
       - '`threads.yaml` の中身が送信する前と同じ'
@@ -79,6 +91,8 @@ flows:
         description: オープンのスレッド TH-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -87,6 +101,8 @@ flows:
         クライアント->>IF: PATCH（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`threads.yaml` の中身が送信する前と同じ'
@@ -99,6 +115,8 @@ flows:
       - name: make_workspace
         description: スレッド TH-1 だけを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -107,6 +125,8 @@ flows:
         クライアント->>IF: PATCH {status: closed}
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`detail` に `TH-9` がある
     test: test_error_when_thread_not_found
@@ -119,6 +139,8 @@ flows:
         description: オープンのスレッド TH-1 を持つワークスペース
         notes: '`Content-Type: application/x-www-form-urlencoded` で `status=closed` を送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -127,6 +149,8 @@ flows:
         クライアント->>IF: PATCH（application/x-www-form-urlencoded）
         IF-->>クライアント: 415
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 415
       - '`threads.yaml` の中身が送信する前と同じ'
@@ -139,6 +163,8 @@ flows:
       - name: make_workspace
         description: '`threads.yaml` の TH-1 から `posts` を削除したワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -147,6 +173,8 @@ flows:
         クライアント->>IF: PATCH {status: closed}
         IF-->>クライアント: 422
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 422
       - '`threads.yaml` の中身が送信する前と同じ'
@@ -160,6 +188,8 @@ flows:
         description: オープンのスレッド TH-1 を持ち、ワークスペースのフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -170,6 +200,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: 500
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 500 で、`detail` が書けなかったパスを含み、トレースバックを含まない
       - '`threads.yaml` の中身が送信する前と同じ'
@@ -183,6 +215,8 @@ flows:
         description: '公開済みのオープンのスレッド TH-1 を AI がクローズにし、その状態の記録が `published: false` のワークスペース'
         notes: '本文は `{"status": "closed", "reason": "案 A で決着"}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -193,6 +227,8 @@ flows:
         IF->>WS: 公開していない AI の記録を削除し、利用者の記録を追加する
         IF-->>クライアント: 200、JSON（status closed・changed true）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`changed` が真
       - 'TH-1 の `events` が AI の記録を持たず、末尾が `kind: closed`・`author: user`・`reason: 案 A で決着`'

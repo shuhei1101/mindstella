@@ -21,6 +21,8 @@ scenarios:
       - name: 検討事項 D-4
         description: D-1 と関係しない検討事項（案 A を持つ未決定）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -36,6 +38,8 @@ scenarios:
         PI->>WS: 関連をたどる
         PI-->>CC: 影響を受ける項目の一覧
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の案 B が採用、案 A が採用でない
       - D-1 の採用する案が 1 つだけである
@@ -54,6 +58,8 @@ scenarios:
       - name: 検討事項 D-1
         description: 案 A（採用）と案 B を持つ検討事項
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -64,6 +70,8 @@ scenarios:
         SV->>WS: 案 Z を探して見つからない
         SV-->>CC: 案が無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - 切り替えの結果の D-1 の件がエラーである
       - エラーの理由に、渡した案のキー `Z` と、D-1 が持つ案のキー `A`・`B` がある
@@ -80,6 +88,8 @@ scenarios:
       - name: 検討事項 D-2
         description: 案 A を採用した要見直しの検討事項
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -94,6 +104,8 @@ scenarios:
         SV->>SV: 案 A を採用にしたまま、状態を決定済みにする
         SV->>WS: decisions.yaml に書く
       ```
+
+      <!-- /map -->
     expected:
       - D-1 が決定済みで、案 B だけが採用である
       - D-1 の変更履歴の回に、切り替える前の状態 `未決定` が入っている
@@ -114,6 +126,8 @@ scenarios:
       - name: 検討事項 D-3
         description: 案 A・B を持ち、利用者の選択を持たない未決定の検討事項
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -130,6 +144,8 @@ scenarios:
         CC->>SV: 利用者が案を選んだ検討事項の一覧
         SV-->>CC: 0 件
       ```
+
+      <!-- /map -->
     expected:
       - D-1・D-2 が決定済みで、案 B だけが採用である
       - D-1・D-2 が利用者の選択を持たない

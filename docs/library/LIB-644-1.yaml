@@ -8,13 +8,13 @@ version:
   source: package.json
   pinning: 2.3.4 に固定する（`^` を付けない）
 catalogs:
-  - name: 使うもの
+  - name: 使用するもの
     version: 2.3.4
     entries:
       - name: viteSingleFile()
         kind: Vite のプラグイン
         purpose: 書き出し用のビルド（vite.export.config.ts）で、JavaScript・CSS を HTML の中へ入れて 1 枚の HTML にする
-lead: Vite のビルドの JavaScript・CSS を HTML の中に入れて 1 枚の HTML にする Vite のプラグイン。
+lead: ビルドの出力を 1 枚の HTML にまとめる Vite のプラグインの利用方法を定め、配る書き出しのビルドを変更する際に参照する。
 purl: pkg:npm/vite-plugin-singlefile
 dependency_scope: 開発のみ
 adoption: 採用
@@ -25,10 +25,11 @@ verification:
   state: 済
   date: '2026-11-21'
   detail: |-
-    PoC PR #645 で vite 8.3.2 に加え、React の画面を 1 枚の HTML（1.01 MB）にした。
-    `file://` で外部への要求を止めて、Chromium・Firefox で開けることを確かめた
-   #645 で vite 8.3.2 に加え、React の画面を 1 枚の HTML（1.01 MB）にして、`file://` で外部への要求を止めて Chromium・Firefox で開けることを確かめた
-license: MIT（開発用だけで配る物に入らない）
+    [PoC PR #645](https://github.com/shuhei1101/mindstella/pull/645) で vite 8.3.2 に追加し、React の画面を 1 枚の HTML（1.01 MB）にした。
+    `file://` で外部への要求を止めて、Chromium・Firefox で開けることを確認した
+    vite 8.3.2 に追加し、React の画面を 1 枚の HTML（1.01 MB）にして、`file://` で外部への要求を止めて Chromium・Firefox で開けることを確認した
+    出典: [mindstella#645](https://github.com/shuhei1101/mindstella/pull/645)
+license: MIT（開発用のみで配る物に入らない）
 official_url: https://github.com/richardtallent/vite-plugin-singlefile
 docs_url: https://github.com/richardtallent/vite-plugin-singlefile#readme
 install: '```bash
@@ -40,3 +41,10 @@ limitations:
   - item: 動的 import
     content: 動的 import で分けたチャンクは 1 枚に入らないため、画面のソースで動的 import によるコードの分割をしない（URL の `import()` は対象外）
 visibility: internal
+tags:
+  - name: tool:vite
+    main: true
+  - name: topic:html
+  - name: topic:書き出し
+  - name: topic:ビルド
+  - name: topic:ライブラリ

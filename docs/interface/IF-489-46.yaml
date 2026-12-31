@@ -17,6 +17,8 @@ flows:
         description: 一時フォルダの直下のワークスペース `talk/` に、既読の書き込みを持つスレッド TH-1（利用者の書き込みは取り込み済み）
         notes: クローズの TH-2 を持たせる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -28,6 +30,8 @@ flows:
         IF->>WS: 全ての書き込みの read を false にする
         IF-->>CC: 終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0 で、標準出力に何も書かない
       - TH-1・TH-2 の全ての書き込みの `read` が `false`
@@ -43,6 +47,8 @@ flows:
       - name: 空のフォルダ
         description: '`.mindstella/` を持たない一時フォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -51,6 +57,8 @@ flows:
         CC->>IF: SessionStart の入力（cwd）
         IF-->>CC: 終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0 で、一時フォルダにファイルが作られていない
     test: test_normal_when_no_workspace
@@ -62,6 +70,8 @@ flows:
       - name: make_workspace
         description: '`threads.yaml` の TH-1 から `posts` を削除したワークスペース `talk/`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -71,6 +81,8 @@ flows:
         IF->>IF: スキーマに合わない
         IF-->>CC: 終了コード 0、標準エラーに理由
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0 で、標準エラーに `threads.yaml` と理由の行がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -83,6 +95,8 @@ flows:
       - name: make_workspace
         description: 既読の書き込みを持つワークスペースを 2 つ作り、テストが両方のロックを持ち続ける
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -94,6 +108,8 @@ flows:
         IF->>IF: 残り時間が無いため、2 つ目を飛ばす
         IF-->>CC: 終了コード 0、標準エラーに理由
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0 で、標準エラーに、2 つのワークスペースを飛ばした理由と全体の上限の秒数がある
       - 2 つの `threads.yaml` の中身が呼ぶ前と同じ
@@ -106,6 +122,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -115,6 +133,8 @@ flows:
         IF->>IF: 設定が範囲外
         IF-->>CC: 終了コード 1、標準エラーに理由
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1 で、標準エラーに `unread.lock.timeout_sec` と範囲の行がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -129,6 +149,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -138,6 +160,8 @@ flows:
         IF->>IF: 既定値のファイルを読み込めない
         IF-->>CC: 終了コード 1、標準エラーに理由
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1 で、標準エラーに `defaults.yaml` の行がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'

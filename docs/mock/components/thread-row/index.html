@@ -22,7 +22,7 @@
 <body>
   <main class="catalog">
     <!-- パンくず -->
-    <nav class="crumbs" aria-label="パンくず"><a href="../index.md">components</a> / thread-row</nav>
+    <nav class="crumbs" aria-label="パンくず"><a href="../index.mark.md">components</a> / thread-row</nav>
     <h1>スレッドの行</h1>
 
     <!-- オープン・AI が返信した -->
@@ -39,14 +39,14 @@
       <div class="stage" id="s-pending-reply"></div>
     </section>
 
-    <!-- AI が立てたスレッド（利用者の返事待ち） -->
+    <!-- AI が作成したスレッド（利用者の返事待ち） -->
     <section class="cat-sec">
       <h2>AI が立てたスレッド（利用者の返事待ち）</h2>
       <p>最初の書き込みが AI の質問。最後の書き手は AI。</p>
       <div class="stage" id="s-asking"></div>
     </section>
 
-    <!-- 最後の書き手が利用者・要約がまだ無い -->
+    <!-- 最後の投稿者が利用者・要約がまだ無い -->
     <section class="cat-sec">
       <h2>最後の書き手が利用者・要約がまだ無い</h2>
       <p>最後の書き手は「あなた」とだけ出す。要約がまだ無い行は、最初の書き込みの先頭を太さを落として出す。</p>
@@ -88,14 +88,14 @@
       <div class="stage" id="s-hover"></div>
     </section>
 
-    <!-- 一覧の全体（絞り込みの帯・行・新規スレッドの入口） -->
+    <!-- 一覧の全体（絞り込みのバー・行・新規スレッドのボタン） -->
     <section class="cat-sec">
       <h2>一覧の全体（絞り込みの帯・行・新規スレッドの入口）</h2>
       <p>左がタグで絞っていないとき、右がタグ「画面」で絞ったとき（解除のチップと「残った件数 / 全体の件数」。タグで絞っている間は、まだ送信していない新規スレッドを出さない）。</p>
       <div class="stage" id="s-band"></div>
     </section>
 
-    <!-- 新規スレッドを書く -->
+    <!-- 新規スレッドを記載する -->
     <section class="cat-sec">
       <h2>新規スレッドを書く</h2>
       <p>「新規スレッド」を押すと、同じ場所に見出し・入力欄・「レビューに追加」を出す。× で畳む。</p>
@@ -117,7 +117,7 @@
     </section>
   </main>
 
-  <!-- 台ごとの見本: app.js の部品へ状態ごとの引数を渡して置く -->
+  <!-- 台ごとの見本: app.js の部品へ状態ごとの引数を指定して配置する -->
   <script>
     const T = Catalog.THREADS;
     const R = Catalog.REVIEW;

@@ -51,7 +51,7 @@ overview:
       label: 起動
     - from: BIN
       to: TMX
-      label: セッションを立てる
+      label: セッションの起動
     - from: TMX
       to: CC
       label: 起動
@@ -78,7 +78,7 @@ overview:
       label: MCP のツール（Streamable HTTP・127.0.0.1）・フックで落ちていれば起動
     - from: SRV
       to: WS
-      label: 読み書き
+      label: 入出力
     - from: SRV
       to: PRV
       label: 配信・配る書き出し
@@ -119,18 +119,18 @@ repository:
 subsystems:
   - name: プラグイン
     scope: plugin
-    role: マーケットプレイスとプラグインのマニフェスト・常駐サーバーへの接続の設定（`.mcp.json`）・フック。Claude Code にスキルを読み込ませ、常駐サーバーへつながせる入口
-    runtime: JSON（Claude Code が読む）
+    role: マーケットプレイスとプラグインのマニフェスト・常駐サーバーへの接続の設定（`.mcp.json`）・フック。Claude Code にスキルを読み込ませ、常駐サーバーへつながせる設定
+    runtime: JSON（Claude Code が読み込む）
     runs_on: 利用者の端末の Claude Code
   - name: スキル
     scope: skill
     role: 会話の進め方の手順（セットアップ `setup`・話し合いの進行 `session`・ワークスペースの移し替え `upgrade` の 3 つ）。ワークスペースへの記録はサーバーの MCP のツールで行い、リサーチはサブエージェントに任せる
-    runtime: Markdown（Claude Code が読む手順）
+    runtime: Markdown（Claude Code が読み込む手順）
     runs_on: 利用者の端末の Claude Code
     status: implemented
   - name: プレビュー
     scope: preview
-    role: サーバーが配るワークスペースの記録を読み返し、詳細パネルから項目ごとに回答・意見を送信する画面。配る書き出しは記録を中に持つ見るだけの 1 枚の HTML
+    role: サーバーが配るワークスペースの記録を再度参照し、詳細パネルから項目ごとに回答・意見を送信する画面。配る書き出しは、記録を中に持つ、参照のみの 1 枚の HTML
     runtime: TypeScript（React の画面は Vite と React Compiler でビルドした JavaScript をブラウザで動かす）
     runs_on: 利用者の端末のブラウザ（常駐サーバーのポートの `/w/{workspace}/` で開く。配る書き出しはファイルとして開く）
     status: implemented
@@ -163,27 +163,27 @@ external_systems:
     reason: |-
       事前確認: 要
 
-      - 起動スクリプトが、`PATH` に `claude` があることと、`claude plugin list --json` に mindstella があることを確かめ、無ければ Claude Code を立てずに止まる
-      - 常駐サーバーは、SessionStart のフックと起動スクリプトが `GET /_admin/status` で待ち受けているかを確かめ、落ちていれば起動する
+      - 起動スクリプトが、`PATH` に `claude` があることと、`claude plugin list --json` に mindstella があることを確認し、無ければ Claude Code を起動せずに止まる
+      - 常駐サーバーは、SessionStart のフックと起動スクリプトが `GET /_admin/status` で待ち受けているかを確認し、落ちていれば起動する
       - MindStella のセッションは、SessionStart のフックが状態に登録したことで準備ができたと判定し、上限まで待つ
   - name: jsDelivr
     purpose: プレビューの描画と差分の計算のライブラリの取得
     reason: |-
       プレビューの描画のライブラリ（mdmark・marked・mermaid・mdmark が読み込む色分けの highlight.js）と差分の計算のライブラリ（jsdiff）の取得。
-      サーバーが配るプレビューは開いたブラウザが読み、配る書き出し（`export`）は書き出すときに取って中に持つ。
+      サーバーが配るプレビューは開いたブラウザが読み込み、配る書き出し（`export`）は書き出す場合に取って中に持つ。
       事前確認: 要
 
-      - サーバーが配るプレビューは、開いた時点で、描画のライブラリが読み込めたかを確かめる
-      - 読み込めなかったときは、読み込めなかったライブラリの名前を画面に出す
-      - `export` は、書き出すときに、次の URL から配布ファイルとライセンスの本文を取る
+      - サーバーが配るプレビューは、開いた時点で、描画のライブラリが読み込めたかを確認する
+      - 読み込めなかった場合は、読み込めなかったライブラリの名前を画面に出す
+      - `export` は、書き出す場合に、次の URL から配布ファイルとライセンスの本文を取る
         - mdmark 以外: `https://cdn.jsdelivr.net/npm/{package}@{version}/{path}`
-        - mdmark: `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist/{path}`。`integrity` を付けずに読む
+        - mdmark: `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist/{path}`。`integrity` を付けずに読み込む
       - mdmark の `ref` は、『プレビューの配信』の制約「mdmark の ref の解決」で決める
         - 設定の `mdmark.version` が `v0.16.0` より後のタグ: タグから `v` を除いたバージョン
         - `latest` か無いか `v0.16.0` 以前のタグ: npm registry に問い合わせた `dist-tags.develop` の完全なバージョン
-      - 1 回の要求で接続と 1 回の読み取りをそれぞれ 30 秒まで待ち、取れなければ何も書かずにエラーで終える
-      - 配る書き出しを開くときは通信しない
-      - 配信は、npm registry に問い合わせたバージョンが保持しているバージョンと違うときに、そのバージョンの `dist/index.js` を jsDelivr が配るかを 1 回確認する。
+      - 1 回の要求で接続と 1 回の読み取りをそれぞれ 30 秒まで待ち、取れなければ何も書き込まずにエラーで終える
+      - 配る書き出しを開く場合は通信しない
+      - 配信は、npm registry に問い合わせたバージョンが保持しているバージョンと違う場合に、そのバージョンの `dist/index.js` を jsDelivr が配るかを 1 回確認する。
         配らなければ前のバージョンか `develop` を使用する（『プレビューの配信』の制約「mdmark の ref の解決」）
     direction: 受信のみ
     protocol: HTTPS
@@ -205,12 +205,12 @@ external_systems:
     direction: 受信のみ
     protocol: HTTPS
     detail: API-489-1#
-    reason: '事前確認: 不要（読めないときは端末の文字で描き、画面の操作は変わらない。配る書き出しは文字を読まず、常に端末の文字で描く）'
+    reason: '事前確認: 不要（読み込めない場合は端末の文字で描き、画面の操作は変わらない。配る書き出しは文字を読み込まず、常に端末の文字で描く）'
   - name: tmux
-    purpose: 起動スクリプトが立てるセッションの中で、Claude Code を動かす
+    purpose: 起動スクリプトが起動するセッションの中で、Claude Code を動かす
     reason: |-
       サーバーは、まとめて送信された送信を、そのワークスペースを指してツールを呼んだセッションのペインへ入力する。
-      事前確認: 要（起動スクリプトが、`PATH` に `tmux` があることを確かめ、無ければ Claude Code を立てずに止まる）
+      事前確認: 要（起動スクリプトが、`PATH` に `tmux` があることを確認し、無ければ Claude Code を起動せずに止まる）
     direction: 送信のみ
     protocol: |-
       tmux の次のコマンド。
@@ -220,26 +220,26 @@ external_systems:
       サーバーは、フックから受けたソケットを `-S` で指す
     detail: LIB-489-26#
   - name: 文字起こしのサービス（voice-paste）
-    purpose: コメント・返信の入力で録音した音声を文字に起こす。サーバーは文字起こしのインターフェース（抽象）経由で呼び、画面とサーバーのほかの処理はサービスに直接依存しない
+    purpose: コメント・返信の入力で録音した音声を文字に変換する。サーバーは抽象のインターフェース経由で呼び出し、ほかの処理はサービスに直接依存しない
     direction: 双方向
     protocol: HTTP（`MINDSTELLA_TRANSCRIBER_URL`。既定は `http://127.0.0.1:47823`。Origin を付けない）
     detail: API-489-2#
     reason: |-
       事前確認: 要
 
-      - 画面が開いたときと設定の画面を開いたときに、サーバーが『文字起こしの可否』で用語集のプリセットの一覧を尋ね、届かない・音声を受け付けるエンドポイントが無いときはマイクのボタンを押せなくして理由を出す
+      - 画面が開いた場合と設定の画面を開いた場合に、サーバーが『文字起こしの可否』で用語集のプリセットの一覧を尋ね、届かない・音声を受け付けるエンドポイントが無い場合はマイクのボタンを押せなくして理由を出す
       - サービスが無くても、マイクのボタンのほかの操作は変わらない
-      - voice-paste は Windows で動くため、WSL の常駐サーバーから `127.0.0.1` で届くには WSL のネットワークを mirrored にする（届かないときは `stopped` と同じに扱う）
+      - voice-paste は Windows で動くため、WSL の常駐サーバーから `127.0.0.1` で届くには WSL のネットワークを mirrored にする（届かない場合は `stopped` と同じに扱う）
   - name: claude-balancer
     purpose: MindStella のセッションと救助エージェントの Claude Code のアカウントを貸す
     reason: |-
-      セッションの管理が `claude-balancer exec` で借りる（D-292）。
-      事前確認: 要（セッションの管理が起動のたびに `PATH` に `claude-balancer` があるかを確かめ、無ければ利用者の既定のアカウントで起動する。空いたアカウントが無いときは 503 を返す）
+      セッションの管理が `claude-balancer exec` で借りる。
+      事前確認: 要（セッションの管理が起動のたびに `PATH` に `claude-balancer` があるかを確認し、無ければ利用者の既定のアカウントで起動する。空いたアカウントが無い場合は 503 を返却する）
     direction: 送信のみ
-    protocol: CLI（`claude-balancer exec --client mindstella [--account {設定のフォルダ}] -- claude …`。`--account` はアカウントを指定して起動するときだけ付ける）
+    protocol: CLI（`claude-balancer exec --client mindstella [--account {設定のフォルダ}] -- claude …`。`--account` はアカウントを指定して起動する場合のみ付ける）
     detail: LIB-531-1#
   - name: project-index
-    purpose: ワークスペースを配信元の行として登録・クローズする。グローバルの設定のファイルの場所と、許可するフォルダのキーを読む（D-300）
+    purpose: ワークスペースを配信元の行として登録・クローズする。グローバルの設定のファイルの場所と、許可するフォルダのキーを読み込む
     reason: |-
       常駐サーバーの起動時の配り始めと状態の取得は、project-index の応答を待たずに、グローバルの設定のファイルの配信元の行を直接参照する。
       ワークスペースの記録（種類ごとの YAML の項目と本文）は、ワークスペースの `.mindstella/project-index.yaml` で project-index の配信元として配る。
@@ -247,8 +247,8 @@ external_systems:
       常駐サーバーの変更の検知は、資料の用語集の表から登録する用語を、MCP の `write_docs` を `expected_version` 付きで呼んで `terms.yaml` に書き込む（『変更の検知』の「用語集の書き込み」）。
       事前確認: 要
 
-      - 『ワークスペースの作成』と『ワークスペースのクローズ』が呼ぶたびに確かめ、届かない・エラーのときは 502 を返して、作成ではこの依頼で作った記録を削除する
-      - 常駐サーバーの起動では確かめず、届かなくても待ち受けと配り始めを進め、行の書き込みは届くまで再試行する
+      - 『ワークスペースの作成』と『ワークスペースのクローズ』が呼ぶたびに確認し、届かない・エラーの場合は 502 を返却して、作成ではこの依頼で作った記録を削除する
+      - 常駐サーバーの起動では確認せず、届かなくても待ち受けと配り始めを進め、行の書き込みは届くまで再試行する
     direction: 双方向
     protocol: HTTP（`http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}` の `/settings/sources`）/ MCP（同じポートの `/mcp` の `write_docs`）
     detail: API-531-1#
@@ -257,34 +257,54 @@ external_systems:
     direction: 送信のみ
     protocol: CLI（`systemctl --user`）
     detail: LIB-531-2#
-    reason: '事前確認: 要（『常駐サーバーの起動の確認』が `systemctl --user show-environment` で使えるかを確かめ、使えない端末では起動せずに systemd --user が要ることを示す）'
+    reason: '事前確認: 要（『常駐サーバーの起動の確認』が `systemctl --user show-environment` で使用できるかを確認し、使用できない端末では起動せずに systemd --user が要ることを示す）'
   - name: Discord
     purpose: MindStella のセッションの作業が完了したことを、利用者のチャンネルへ Webhook で通知する
     direction: 送信のみ
     protocol: HTTPS（Webhook の URL へ `POST`。URL は `MINDSTELLA_DISCORD_WEBHOOK_FILE` が指すファイルの 1 行目）
     detail: API-568-1#
-    reason: '事前確認: 不要（送信できないときは常駐サーバーの標準エラーに 1 行記録し、他の処理は変わらない。設定が無ければ送信しない）'
+    reason: '事前確認: 不要（送信できない場合は常駐サーバーの標準エラーに 1 行記録し、他の処理は変わらない。設定が無ければ送信しない）'
   - name: npm registry
     purpose: mdmark のバージョンの問い合わせと、点検に使用する CLI の取得
     reason: |-
-      設定の mdmark のバージョンが `latest` のときに、サーバーと Storybook が、`dist-tags.develop` が指す完全なバージョンを問い合わせる。
+      設定の mdmark のバージョンが `latest` の場合に、サーバーと Storybook が、`dist-tags.develop` が指す完全なバージョンを問い合わせる。
       jsDelivr の npm のそのバージョンの URL で mdmark を読み込ませる。
       サーバーが、`commit` の本文の点検に使用する mdmark の CLI と依存を `npm install` で取得する。
       事前確認: 不要
 
-      - 届かないときは前に問い合わせたバージョンか `develop` の URL で読み込ませ、標準エラーに 1 行記録する
+      - 届かない場合は前に問い合わせたバージョンか `develop` の URL で読み込ませ、標準エラーに 1 行記録する
       - 問い合わせの結果は 150 秒保持する（『プレビューの配信』の制約「mdmark の ref の解決」）
       - CLI を取得できない場合は、取り込み先の点検のみで `commit` を続ける（『書き換えのまとまり』の制約「点検を実行できない場合」）
     direction: 受信のみ
     protocol: 'HTTPS（`GET /@shuhei_nishikawa/mdmark` を `Accept: application/vnd.npm.install-v1+json` で、認証なし）'
     detail: API-900-1#
-lead: mindstella のサブシステムと、Claude Code・tmux・ブラウザ・CDN との境界。
+  - name: GitHub Actions
+    purpose: 開発時に、単体・結合・非機能要件テストをランナーで実行する。利用者の端末では使用しない
+    direction: 双方向
+    protocol: '`gh workflow run` で workflow を起動し、`gh run view` で結果とログを取得する'
+    detail: LIB-1131-1#
+    cost: なし（公開リポジトリの標準のランナー）
+    reason: '事前確認: 不要（起動に失敗した場合は、手元の全件実行に切り替えるため）'
+lead: mindstella のサブシステム・外部システムとの連携・全体の制約を定め、機能の追加先や、外部との境界を確認する際に参照する。
 constraints: |-
-  - プラグインは、常駐サーバーへの接続をルートの `.mcp.json` に `type: http` で書く。
+  - プラグインは、常駐サーバーへの接続をルートの `.mcp.json` に `type: http` で記載する。
     `hooks/hooks.json` に SessionStart（未読へ戻す・常駐サーバーの起動の確認）と PreToolUse（セッションの値の注入）のフックを持つ。
-    `plugin.json` には MCP サーバーを書かない
+    `plugin.json` には MCP サーバーを記載しない
   - 他のスキル・外部の仕組みに依存しない
   - スキル・サーバー・プレビューの中で、特定の開発基盤の名前を出さない
-  - サーバーは Claude Code のセッションと別に常駐し、セッションを閉じても止まらない。止めるのは `server_stop` か SIGTERM・SIGINT。MCP と配信は `127.0.0.1` だけで待ち受ける
-  - ネットがある前提で、サーバーが配るプレビューは描画のライブラリを CDN から、文字を Google Fonts から読み、配る書き出し（`export`）は書き出すときに取った描画のライブラリを中に持つ
+  - サーバーは Claude Code のセッションと別に常駐し、セッションを閉じても止まらない。止めるのは `server_stop` か SIGTERM・SIGINT。MCP と配信は `127.0.0.1` のみで待ち受ける
+  - ネットがある前提で、サーバーが配るプレビューは描画のライブラリを CDN から、文字を Google Fonts から読み込み、配る書き出し（`export`）は書き出す場合に取った描画のライブラリを中に持つ
 visibility: internal
+decisions:
+  - D-292
+  - D-300
+tags:
+  - name: topic:アーキテクチャ
+    main: true
+  - name: topic:構成
+  - name: topic:サブシステム
+  - name: topic:連携
+  - name: topic:制約
+  - name: topic:リポジトリ
+  - name: topic:常駐サーバー
+  - name: topic:プレビュー

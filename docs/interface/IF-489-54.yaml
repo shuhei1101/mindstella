@@ -12,6 +12,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` が `display` を持たないワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -24,6 +26,8 @@ flows:
         IF->>WS: config.yaml を書く
         IF-->>クライアント: 200、display
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`display.visible_kinds` が `terms` を除いた 6 種類
       - '`config.yaml` の `display.visible_kinds` が `terms` を除いた 6 種類'
@@ -39,6 +43,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`visible_kinds` に `rainbow` を含めて送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -47,6 +53,8 @@ flows:
         クライアント->>IF: PUT（visible_kinds: [decisions, rainbow]）
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400
       - '`detail` に `visible_kinds` と選べる値がある'
@@ -61,6 +69,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -69,6 +79,8 @@ flows:
         クライアント->>IF: PUT（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`config.yaml` の中身が呼ぶ前と同じ'
@@ -81,6 +93,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、`preview_url` を呼んだ後にワークスペースのフォルダを読み取り専用（`0o500`）にしたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -91,6 +105,8 @@ flows:
         IF->>WS: 一時ファイルを書く（書けない）
         IF-->>クライアント: 500
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 500
       - '`detail` に書けなかったパスと理由がある'
@@ -105,6 +121,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`{"network_look": "glow", "visible_kinds": ["decisions"]}` を送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -113,6 +131,8 @@ flows:
         クライアント->>IF: PUT（network_look: glow、visible_kinds: [decisions]）
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400
       - '`detail` に `network_look` が知らないキーである旨がある'

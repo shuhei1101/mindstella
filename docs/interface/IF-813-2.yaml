@@ -101,6 +101,8 @@ flows:
       - name: make_workspaceの補足 2
         description: '`favorites.yaml` に A-1 を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -111,6 +113,8 @@ flows:
         IF->>WS: docs.yaml と favorites.yaml から A-1 を削除する
         IF-->>クライアント: id A-1・unfavorited true
       ```
+
+      <!-- /map -->
     expected:
       - '結果が `id: A-1`・`unfavorited: true`'
       - '`docs.yaml` の行が A-2 だけで、`favorites.yaml` に A-1 が無い'
@@ -124,6 +128,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -132,6 +138,8 @@ flows:
         クライアント->>IF: unregister_external_doc（A-2）
         IF-->>クライアント: ツールのエラー（NotExternalDocError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に A-2 と `delete_docs` がある
       - '`docs.yaml` と `favorites.yaml` が呼ぶ前と同じ'
@@ -144,6 +152,8 @@ flows:
       - name: make_workspace
         description: '正常系のワークスペースに、`related: [{to: A-1, type: see_also}]` を持つ検討事項 D-1 を追加したもの'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -152,6 +162,8 @@ flows:
         クライアント->>IF: unregister_external_doc（A-1）
         IF-->>クライアント: ツールのエラー（ItemReferencedError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に D-1 がある
       - '`docs.yaml` と `favorites.yaml` が呼ぶ前と同じ'
@@ -164,6 +176,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -172,6 +186,8 @@ flows:
         クライアント->>IF: unregister_external_doc（A-9）
         IF-->>クライアント: ツールのエラー（ItemNotFoundError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に A-9 がある
       - '`docs.yaml` と `favorites.yaml` が呼ぶ前と同じ'

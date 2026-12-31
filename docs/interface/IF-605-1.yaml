@@ -243,6 +243,8 @@ flows:
       - name: 状態の補足 2
         description: B の `session.json` は `running` でペインが無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -260,6 +262,8 @@ flows:
         IF->>IF: グローバルの設定のファイルから配信元の行を取得する
         IF->>IF: mindstella-agent-flows の config は今のプラグインと同じ
       ```
+
+      <!-- /map -->
     expected:
       - 待ち受けを始めたときには、B の `session.json` の `status` が `crashed`、A の `status` が `running` のまま
       - Webhook の Mock が、止まった理由が異常終了の B の要求を 1 件だけ受けている
@@ -279,6 +283,8 @@ flows:
       - name: 状態
         description: '`workspaces.yaml` が無い。B の `session.json` は `running` でペインが無い'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -293,6 +299,8 @@ flows:
         IF->>ST: B を crashed に書き換える
         IF-->>クライアント: 待ち受けを始める
       ```
+
+      <!-- /map -->
     expected:
       - '`workspaces.yaml` の `ids` が端末の設定の並び順の A・B・C で、ワークスペースでない行と `mindstella-agent-flows` を含まない'
       - B の `session.json` の `status` が `crashed`
@@ -313,6 +321,8 @@ flows:
       - name: 状態
         description: '`workspaces.yaml` の `ids` が A。`session.json` は無い'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -329,6 +339,8 @@ flows:
         IF->>PI: PATCH /settings/sources/mindstella-agent-flows（config）
         PI-->>IF: 200
       ```
+
+      <!-- /map -->
     expected:
       - |-
         project-index の Mock が受けた 2 件の `PATCH` の本文が、`expectedVersion` と `source.config` だけを持つ。
@@ -345,6 +357,8 @@ flows:
       - name: 状態
         description: '`workspaces.yaml` の `ids` が A'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -356,6 +370,8 @@ flows:
         IF->>IF: グローバルの設定のファイルから配信元の行を取得する
         IF->>IF: mindstella-agent-flows の行が無い
       ```
+
+      <!-- /map -->
     expected:
       - project-index の Mock が `POST`・`PATCH` を受けていない
     test: test_normal_when_agent_flows_missing
@@ -484,6 +500,8 @@ flows:
       - name: 状態
         description: '`workspaces.yaml` が YAML として読めない'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -497,6 +515,8 @@ flows:
         IF-->>クライアント: 待ち受けを始める
         IF->>IF: グローバルの設定のファイルから配信元の行を取得する
       ```
+
+      <!-- /map -->
     expected:
       - '`GET /_admin/status` が応答する'
       - '`workspaces.yaml` が起動の前と同じ'
@@ -547,6 +567,8 @@ flows:
       - name: 状態
         description: '`workspaces.yaml` が無い'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -559,6 +581,8 @@ flows:
         IF-->>クライアント: 待ち受けを始める
         IF->>IF: エージェントフローの配信元の確認と配り始めを飛ばしてログに記録する
       ```
+
+      <!-- /map -->
     expected:
       - '`workspaces.yaml` が作られていない'
       - '`GET /workspaces` が空を返却する'
@@ -579,6 +603,8 @@ flows:
       - name: 状態の補足 2
         description: '`session.json` は無い'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -590,6 +616,8 @@ flows:
         IF-->>クライアント: 待ち受けを始める
         IF->>IF: エージェントフローの配信元の確認と移し替えと配り始めを飛ばしてログに記録する
       ```
+
+      <!-- /map -->
     expected:
       - A・B を配っていない（常駐サーバーのポートで A・B のプレビューが返却されない）
       - A・B の `README.md`・`.mindstella/mindstella-version.ini` を含む全てのファイルの中身と更新日時が起動の前と同じ
@@ -613,6 +641,8 @@ flows:
       - name: make_workspace
         description: 一時フォルダの下に `.mindstella/config.yaml` を配置したフォルダ C
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -627,6 +657,8 @@ flows:
         クライアント->>IF: SIGTERM
         IF->>IF: 終了のフックを呼ばずにログに記録して終わる
       ```
+
+      <!-- /map -->
     expected:
       - '`preview_url` の `url` を GET すると 200 が返る'
       - フックが追記するファイルが無い
@@ -647,6 +679,8 @@ flows:
       - name: make_workspace
         description: 正常系（隔てた起動ではフックを呼ばない）と同じ。`preview_url` で C を配っておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant T as テスト
@@ -659,6 +693,8 @@ flows:
         IF->>IF: 起動元が止まったことをログに記録する
         IF->>IF: 終了のフックを呼ばずに待ち受けを止めて終わる
       ```
+
+      <!-- /map -->
     expected:
       - 起動元のプロセスを止めてから 5 秒以内に、常駐サーバーのプロセスが終わり、ポートで待ち受けていない
       - 常駐サーバーのログに `mindstella.startup.parent_exited` の行が 1 行あり、起動元のプロセスの ID を含む
@@ -672,6 +708,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系（隔てた起動）と同じ。ほかに `MINDSTELLA_PARENT_PID` を `abc` にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -681,6 +719,8 @@ flows:
         IF->>IF: 値が整数でないことをログに記録する
         IF-->>クライアント: 終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 常駐サーバーのプロセスが終了コード 1 で終わり、ポートで待ち受けていない
       - 常駐サーバーのログに `mindstella.startup.parent_pid_invalid` の行があり、`abc` を含む
@@ -698,6 +738,8 @@ flows:
       - name: make_workspace
         description: 正常系（隔てた起動ではフックを呼ばない）と同じ。`preview_url` で C を配っておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant T as テスト
@@ -711,6 +753,8 @@ flows:
         IF->>IF: 親プロセスが止まったことをログに記録する
         IF->>IF: 終了のフックを呼ばずに待ち受けを止めて終わる
       ```
+
+      <!-- /map -->
     expected:
       - 親プロセスを止めてから 5 秒以内に、常駐サーバーのプロセスが終わり、ポートで待ち受けていない
       - 常駐サーバーのログに `mindstella.startup.parent_exited` の行が 1 行あり、親プロセスの ID と起動元の決め方 `ppid` を含む
@@ -738,6 +782,8 @@ flows:
       - name: 状態の補足 3
         description: B はプラグインのバージョンで、2 行目がそのバージョンの手順の数。`session.json` は無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -753,6 +799,8 @@ flows:
         IF-->>WS: B のバージョンのファイルを参照する（適用する手順が無い）
         IF->>WS: B を配り始める
       ```
+
+      <!-- /map -->
     expected:
       - A の `.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョン、2 行目がそのバージョンの手順の数
       - 常駐サーバーのポートの `/w/{A の ID}/` と `/w/{B の ID}/` が 200 を返却する
@@ -821,6 +869,8 @@ flows:
       - name: 状態の補足 3
         description: B は正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の B と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -838,6 +888,8 @@ flows:
         IF->>DC: POST ?wait=true content
         IF->>WS: B を配り始める
       ```
+
+      <!-- /map -->
     expected:
       - 常駐サーバーが待ち受けている
       - A の全てのファイルの中身が起動の前と同じ
@@ -866,6 +918,8 @@ flows:
       - name: 状態
         description: 正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の A だけ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -880,6 +934,8 @@ flows:
         IF->>WS: A に手順を適用する（3 秒かかる）
         IF-->>クライアント: workspace の結果
       ```
+
+      <!-- /map -->
     expected:
       - '`workspace` がツールのエラーにならず、応答を受けた時点で A の `.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョン、2 行目がそのバージョンの手順の数'
       - '`workspace` を呼んでから応答を受けるまでが 2 秒以上'
@@ -897,6 +953,8 @@ flows:
         description: '`workspaces.yaml` の `ids` が A・B'
         notes: A・B は正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の A と同じ状態（どちらも残りの手順がある）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -912,6 +970,8 @@ flows:
         クライアント->>WS: 合図のファイルを配置する
         IF->>WS: A の残りの手順を適用して配り始める
       ```
+
+      <!-- /map -->
     expected:
       - 合図のファイルを配置する前に、常駐サーバーのポートの `/w/{B の ID}/` が 200 を返却し、`/w/{A の ID}/` が 200 を返却しない
       - 合図のファイルを配置した後に、`/w/{A の ID}/` が 200 を返却する
@@ -936,6 +996,8 @@ flows:
         description: '`workspaces.yaml` の `ids` が A・B。A・B はプラグインのバージョンの全ての手順を適用済み'
         notes: '`.mindstella/project-index.yaml` を持ち、`.mindstella/dev-docs.yaml` を持たない'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -950,6 +1012,8 @@ flows:
         IF->>WS: A・B を配り始める
         IF->>PI: PATCH /settings/sources/{A の ID}（config を project-index.yaml へ）
       ```
+
+      <!-- /map -->
     expected:
       - |-
         project-index の Mock が `PATCH /settings/sources/{A の ID}` を 1 件のみ受け、本文が `expectedVersion` と `source.config` のみを持つ。
@@ -969,6 +1033,8 @@ flows:
         description: テストごとの一時フォルダで `git init` した 1 つのリポジトリの下に A・B を配置し、どちらも ignore されたファイルを持たない
         notes: 正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の A と同じ状態。`workspaces.yaml` の `ids` が A・B
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -982,6 +1048,8 @@ flows:
         IF->>G: B のパスをコミットする（A のコミットの後）
         IF->>WS: A・B に手順を適用して配り始める
       ```
+
+      <!-- /map -->
     expected:
       - 常駐サーバーのログに A・B の `mindstella.startup.migrated` の行があり、`mindstella.startup.migration_failed` の行が無い
       - リポジトリの履歴に A のパスのみを持つコミットと B のパスのみを持つコミットが 1 件ずつあり、A・B の隣に複製のフォルダが無い
@@ -1012,6 +1080,8 @@ flows:
       - name: 状態の補足 7
         description: A〜E は `background_tasks` が 1 件の `response.json` を持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1026,6 +1096,8 @@ flows:
         IF->>DC: B の stop_failed・C・D・E の restart_failed
         IF-->>クライアント: 待ち受けを始める
       ```
+
+      <!-- /map -->
     expected:
       - 待ち受けを始めたときには、A の `status` が `running` で `close_pending` が真、B・C・D・E の `status` が `crashed`
       - C・D・E の `restart_reason` が `null` で、`claude_session_id` が起動の前と同じ

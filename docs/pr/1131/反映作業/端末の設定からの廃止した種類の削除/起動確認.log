@@ -1,0 +1,15 @@
+$ python3 docs/pr/1131/反映作業/端末の設定からの廃止した種類の削除/疎通確認.py
+配信元の設定のファイル: ok
+端末の設定のファイル: ok
+端末の設定の API: ok
+終了コード: 0
+
+$ python3 docs/pr/1131/反映作業/端末の設定からの廃止した種類の削除/確認.py
+端末の設定のAPIの write_api_kinds: failed（['architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'screen', 'component', 'er', 'config', 'api', 'library', 'test_procedure', 'index', 'files_guide', 'files_root', 'files_plugin', 'files_frontend', 'files_tests', 'rule_index']）
+端末の設定のファイルの write_api_kinds: failed（['architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'screen', 'component', 'er', 'config', 'api', 'library', 'test_procedure', 'index', 'files_guide', 'files_root', 'files_plugin', 'files_frontend', 'files_tests', 'rule_index']）
+check_project の違反: ok（なし）
+mindstella の状態: ok（serving）
+終了コード: 1
+
+$ python3 docs/pr/1131/反映作業/端末の設定からの廃止した種類の削除/切り戻し-import.py
+終了コード: 0

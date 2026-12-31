@@ -49,19 +49,19 @@ elements:
       - name: pendingBlocked
         value: 概要と同じ
       - name: voice
-        value: 画面で 1 つの音声入力の状態（プレビューを開く.音声の入力）。録音・文字起こし中だけ渡し、`label` は録音を始めた入力欄の名前。配る書き出しでは渡さない
+        value: 画面で 1 つの音声入力の状態（プレビューを開く.音声の入力）。録音・文字起こし中のみ指定し、`label` は録音を始めた入力欄の名前。配る書き出しでは指定しない
       - name: voiceNotice
         value: |-
-          録音を破棄した（行き先の項目・スレッドが記録から無くなった）か、入力欄が画面に無い間に文字起こし・送信・修正が失敗したときの理由。× か「入力欄を開く」で削除する。
-          開いたときに戻す対象の残っている録音があれば、次の値にし、扱うまで残す。
+          録音を破棄した（行き先の項目・スレッドが記録から無くなった）か、入力欄が画面に無い間に文字起こし・送信・修正が失敗した場合の理由。× か「入力欄を開く」で削除する。
+          開いた場合に戻す対象の残っている録音があれば、次の値にし、扱うまで残す。
           対象は、インターフェース定義『プレビューを開く』の制約「録音の端末への保存と戻し」に従う。
-          - 行き先があるとき: restorable
-          - 行き先が無いとき: orphan。文字起こし中は orphan-transcribing、失敗は orphan-failed、結果は orphan-result
+          - 行き先がある場合: restorable
+          - 行き先が無い場合: orphan。文字起こし中は orphan-transcribing、失敗は orphan-failed、結果は orphan-result
 
-          録音を端末に残せないときは not-saved にする。
-          録音中・一時停止中に動画・音声の再生を押したときは playback-blocked、録音が途切れたときは stalled にする。
+          録音を端末に残せない場合は not-saved にする。
+          録音中・一時停止中に動画・音声の再生を押した場合は playback-blocked、録音が途切れた場合は stalled にする。
           stalled は扱うまで残す（インターフェース定義『プレビューを開く』の制約「録音中の再生」「録音の途切れ」）
-    description: 全ての画面で共通の帯
+    description: 全ての画面で共通のバー
     visible_when: 常時
   - name: 画面の見出し
     kind: heading
@@ -89,26 +89,26 @@ elements:
         value: 差分の表示の間、選んだ時点で追加した・変えた項目（記録の取得.changes）
       - name: comments
         value: |-
-          サーバーにつながって開いたとき、項目の ID → その項目を指すレビュー中のコメントの件数。
+          サーバーにつながって開いた場合、項目の ID → その項目を指すレビュー中のコメントの件数。
           レビュー中のコメントの読み取り.items のうち、次のものを数える。部品『コメントのマーカー』の `count` と同じ数え方。
           - `target` がその項目のもの
           - `thread` のスレッドの `target` がその項目のもの
       - name: tagMatch
         value: プレビューを開く.tagmatch（無ければ all）
       - name: onSelectTag
-        value: そのタグを f.tags に加えて履歴に 1 つ積む（既にあれば何もしない。tx で絞っているときは『プレビューを開く』の制約「タグを押して絞り込む」のとおり tx に加える）
+        value: そのタグを f.tags に加えて履歴に 1 つ追加する（既にあれば何もしない。tx で絞っている場合は『プレビューを開く』の制約「タグを押して絞り込む」のとおり tx に加える）
       - name: tagExprText
-        value: プレビューを開く.tx があるとき、その式を文にしたもの
+        value: プレビューを開く.tx がある場合、その式を文にしたもの
       - name: onClearTagExpr
-        value: タグの条件を解除する（tx を外す）
+        value: タグの条件を解除する（tx を除外する）
       - name: lookup
         value: 記録の項目・スレッドから ID を検索する関数（記録に無い ID と、配る書き出しのスレッドの ID は `null`）
     description: その種類の表。表示形式の切り替えは出さない。列の末尾に作成日時（`created`）・更新日時（`updated`）を並べ、見出しで並べ替えられる
     action: |-
       行のタイトルを押して開くと、その履歴の行に一覧から開いたマーカーを持たせ、表の全てのページの並び（絞り込み・並べ替えを適用した順）を詳細の一覧の並びにする（『プレビューを開く』の制約「一覧の並び」）。
-      表の上に、値の条件と列の文字の条件（`{列}に「{文字}」を含む`）のチップを並べる。列の見出しには絞り込みのボタンを置かない。
-      取り下げた項目（`withdrawn` が真）の行は、差分の表示によらずタイトルの右に取り下げの札を置き、行の文字を薄くする（部品設計『表』の `rows`）。
-      詳細パネルで開いている項目の行は選択中の面で示し（部品設計『表』の `selectedId`）、詳細パネルの「一覧で場所を表示する」で移ったときはその行を画面に入る位置までスクロールし、フォーカスをその行のタイトルのボタンへ移す。
+      表の上に、値の条件と列の文字の条件（`{列}に「{文字}」を含む`）のチップを並べる。列の見出しには絞り込みのボタンを配置しない。
+      取り下げた項目（`withdrawn` が真）の行は、差分の表示によらずタイトルの右に取り下げの札を配置し、行の文字を薄くする（部品設計『表』の `rows`）。
+      詳細パネルで開いている項目の行は選択中の面で示し（部品設計『表』の `selectedId`）、詳細パネルの「一覧で場所を表示する」で移った場合はその行を画面に入る位置までスクロールし、フォーカスをその行のタイトルのボタンへ移す。
       開いている項目の行のタイトルのボタンにフォーカスがある間は、↑・↓ で前後の行の項目を開く（『プレビューを開く』の制約「一覧の並び」）
     table:
       default_sort: 連番の昇順。見出しを押すと昇順 → 降順 → 既定で巡回する
@@ -121,33 +121,33 @@ elements:
       - what: 絞り込み・並べ替えの条件
         store: url_query
         key: f.{列}・tx・sort
-        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
+        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で反映する
       - what: 絞り込みの条件
         store: session_storage
         key: mindmap-filters:{ワークスペース}
-        save_on: 条件を変えたとき
-        restore_on: タブを移って戻ったときと再読み込みしたとき
+        save_on: 条件を変えた場合
+        restore_on: タブを移って戻った場合と再読み込みした場合
       - what: 表示する列とピン留め
         store: local_storage
         key: mindmap-preview:{ワークスペース}
-        save_on: 列の表示・ピン留めを変えたとき
+        save_on: 列の表示・ピン留めを変えた場合
       - what: 縦・横のスクロール位置
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
-        save_on: スクロールが止まったとき
-        restore_on: タブを移って戻ったとき・再読み込みしたとき
-        reset_when: 絞り込み・並べ替え・ページを変えたとき
+        save_on: スクロールが止まった場合
+        restore_on: タブを移って戻った場合・再読み込みした場合
+        reset_when: 絞り込み・並べ替え・ページを変えた場合
       - what: 今のページ
         store: url_query
         key: page
-        precedence: URL の値を使用する。タブの帯・全体の検索の結果で移った場合のみ、sessionStorage の値を URL に付ける
-        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+        precedence: URL の値を使用する。タブのバー・全体の検索の結果で移った場合のみ、sessionStorage の値を URL に付ける
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えた場合
       - what: 画面を移る前のページ
         store: session_storage
         key: mindmap-list-page:{ワークスペース}
-        save_on: ページを切り替えたとき
-        restore_on: タブの帯・全体の検索の結果で戻ったとき
-        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+        save_on: ページを切り替えた場合
+        restore_on: タブのバー・全体の検索の結果で戻った場合
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えた場合
     visible_when: 常時
     count_limit:
       max_count: 50
@@ -165,27 +165,27 @@ elements:
       outside_click: close
       escape: close
     io: input
-    visible_when: トップバーの絞り込みのボタンを押したとき
+    visible_when: トップバーの絞り込みのボタンを押した場合
     initial_value: |-
-      どの値も選んでいない。サーバーの配信でその種類の残した条件があればその条件（今の記録に無い値は外す）。
-      URL の search params に `f.{列}` があるときはその条件で開き、残した条件をその条件に書き換える（『プレビューを開く』の制約「保存した絞り込みの条件」）
+      どの値も選んでいない。サーバーの配信でその種類の残した条件があればその条件（今の記録に無い値は除外する）。
+      URL の search params に `f.{列}` がある場合はその条件で開き、残した条件をその条件に書き換える（『プレビューを開く』の制約「保存した絞り込みの条件」）
     args:
       - name: groups
         value: |-
           どの種類も先頭に変更（changed。マーカーは change。値「未読の変更あり」の件数は、未読のまとまりで追加・変更されたその種類の項目の数） / 調査: タグ（tags） / 用語集・メモ・会話ログ: タグ（tags）。
           どれも種類（`kind`）と状態を持たないので、その条件を出さない
       - name: selected
-        value: 開いたときは「初期値」。以降はドロワーと表のチップで変えた条件
+        value: 開いた場合は「初期値」。以降はドロワーと表のチップで変えた条件
       - name: total
         value: 記録の取得.{research・terms・notes・logs} の件数
       - name: shown
         value: 条件に合う行の件数
       - name: narrow
-        value: 画面の幅が 900px 以下のとき true
+        value: 画面の幅が 900px 以下の場合 true
       - name: tagMatch
         value: プレビューを開く.tagmatch（無ければ all）
       - name: onTagMatchChange
-        value: 組み合わせ方を tagmatch に書き（all は外す）、表を再描画する
+        value: 組み合わせ方を tagmatch に設定し（all は除外する）、表を再描画する
       - name: presets
         value: 記録の取得.settings.presets を並び順で、この画面の項目のうち式に合う件数と、今のタグの条件と同じ式か（applied）を添えたもの
       - name: onApplyPreset
@@ -196,20 +196,20 @@ elements:
         value: タグの条件を式で置き換え（1 つの「含む」の条件に収まる式は f.tags・tagmatch、それ以外は tx。null なら解除）、表を再描画する
   - name: 画面の領域
     kind: pane
-    description: トップバーとタブの帯の下の、窓の高さに収めた領域。ページ全体は縦にも横にもスクロールさせず、トップバーとタブの帯は常に見えたままにする
+    description: トップバーとタブのバーの下の、窓の高さに収めた領域。ページ全体は縦にも横にもスクロールさせず、トップバーとタブのバーは常に見えたままにする
     retained_state:
       - what: 縦・横のスクロール位置
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
-        save_on: スクロールが止まったとき
-        restore_on: タブを移って戻ったとき・再読み込みしたとき
-        reset_when: 絞り込み・並べ替え・ページを変えたとき
+        save_on: スクロールが止まった場合
+        restore_on: タブを移って戻った場合・再読み込みした場合
+        reset_when: 絞り込み・並べ替え・ページを変えた場合
     visible_when: 常時
     action: |-
-      表の上でホイールを回すと、表の中のみが縦・横に動き、最後の行まで届く。トップバーとタブの帯は動かない。縦のスクロール位置によらず、表の下端（横のスクロールバーの位置）が画面の中にある。
+      表の上でホイールを回すと、表の中のみが縦・横に動き、最後の行まで届く。トップバーとタブのバーは動かない。縦のスクロール位置によらず、表の下端（横のスクロールバーの位置）が画面の中にある。
       表は、幅によらずこの領域の高さに収め、中で縦・横にスクロールする。横のスクロールバーは、縦のスクロール位置によらず画面の中に出す。
-      表の縦・横のスクロール位置は、種類ごとにそのタブの保存領域に残し、画面（タブ）の切り替えと戻る・進むで戻ったときに描画の後にその位置へ戻す（『プレビューを開く』の制約「スクロール位置の復元」）
-  - name: 削除した項目の帯
+      表の縦・横のスクロール位置は、種類ごとにそのタブの保存領域に残し、画面（タブ）の切り替えと戻る・進むで戻った場合に描画の後にその位置へ戻す（『プレビューを開く』の制約「スクロール位置の復元」）
+  - name: 削除した項目のバー
     kind: list
     component: CMP-489-44#
     args:
@@ -232,20 +232,20 @@ elements:
     overflow:
       type: wrap
       unbounded: true
-    visible_when: 差分の表示の間で、選んだ時点でその種類の項目を 1 件以上消したとき
+    visible_when: 差分の表示の間で、選んだ時点でその種類の項目を 1 件以上消した場合
     status: implemented
   - name: 項目を追加
     kind: button
-    position: 表の上の帯 > 列の表示の左
-    description: 開いているタブの種類（調査・用語集・メモ・会話ログ）の項目を追加する入力を、詳細パネルと同じ置き方で開く（開いていた詳細パネルは閉じる）
+    position: 表の上のバー > 列の表示の左
+    description: 開いているタブの種類（調査・用語集・メモ・会話ログ）の項目を追加する入力を、詳細パネルと同じ配置方法で開く（開いていた詳細パネルは閉じる）
     action: |-
-      タイトルを書いて入力欄を離れたときに `item-add` を 1 件溜め、残りのキーは、返った仮の ID で同じ `item-add` の `value` を書き換えて溜める（1 件のまま）。
-      ツールチップ「項目追加」付きの＋のアイコンだけのボタン（knowledge の部品『ボタン』のアイコンだけの形状）にし、文字を読み上げに残す。入力を閉じた後は、このボタンへフォーカスを戻す
+      タイトルを入力して入力欄を離れた場合に `item-add` を 1 件溜め、残りのキーは、返った仮の ID で同じ `item-add` の `value` を書き換えて溜める（1 件のまま）。
+      ツールチップ「項目追加」付きの＋のアイコンのみのボタン（knowledge の部品『ボタン』のアイコンのみの形状）にし、文字を読み上げに残す。入力を閉じた後は、このボタンへフォーカスを戻す
     confirm: none
     icon: plus
     label_display: icon_and_text
     label: 項目追加
-    visible_when: サーバーの配信で、差分の表示をしていないとき（配る書き出しでは出さない）
+    visible_when: サーバーの配信で、差分の表示をしていない場合（配る書き出しでは出さない）
     action_ref: SCR-489-32#elements[編集の表示]
     status: planned
   - name: 一覧の保存待ちのマーカー
@@ -257,7 +257,7 @@ elements:
       - name: compact
         value: 'false'
     position: 表の行のタイトルの後ろ（レビュー中のコメントのマーカーの左）
-    description: 保存待ちの編集がある項目にマーカーを付け、削除を溜めた項目はタイトルに取り消し線を引く。保存待ちが変わるたびに再設定する
+    description: 保存待ちの編集がある項目にマーカーを付け、削除を溜めた項目はタイトルに取り消し線を付ける。保存待ちが変わるたびに再設定する
     io: output
     visible_when: その項目に保存待ちの編集が 1 件以上あり、差分の表示をしていない
     source: 保存待ちの編集の読み取り.items（target がその項目のもの）
@@ -269,7 +269,9 @@ elements:
     kind: list
     position: 表の先頭
     description: 溜めた `item-add` の項目を、表の先頭の行に出す
-    action: ID は保存で決まるため出さず、ID の列に「—」を置き、タイトルが空なら「（タイトル未入力）」と出す。保存待ちのマーカー（直前の保存で書き込めなかったときは blocked、それ以外は pending）を付け、押すと追加する入力を再度開く
+    action: |-
+      ID は保存で決定するため出さず、ID の列に「—」を配置し、タイトルが空なら「（タイトル未入力）」と出す。
+      保存待ちのマーカー（直前の保存で書き込めなかった場合は blocked、それ以外は pending）を付け、押すと追加する入力を再度開く
     retained_state:
       - what: なし
         store: none
@@ -291,7 +293,7 @@ elements:
       - name: "on"
         value: 端末の保存領域の `favorites` にその行の ID があるか
     position: 表 > 一番左の列
-    description: 表の一番左に見出し「お気に入り」の列を配置し（`favoriteColumn`。列の表示で外せない）、行ごとに星を出す
+    description: 表の一番左に見出し「お気に入り」の列を配置し（`favoriteColumn`。列の表示で非表示にできない）、行ごとに星を出す
     action: 押すとその行の項目をお気に入りに登録・解除し、行の詳細は開かない。見出しを押すとほかの列と同じく昇順 → 降順 → 解除で並べ替え（`sort` の `favorite`）、昇順でお気に入りが先頭になる
     toggle_state: pressed
     confirm: none
@@ -318,7 +320,7 @@ elements:
     confirm: none
     label_display: text_only
     io: input
-    visible_when: 端末の保存領域の `favorites_only` が真のとき
+    visible_when: 端末の保存領域の `favorites_only` が真の場合
   - name: 一覧のページの切り替え
     kind: nav
     component: CMP-1076-1#
@@ -337,15 +339,28 @@ elements:
     history: push
     visible_when: その種類の項目が 51 件以上
     action: |-
-      今のページを変え、履歴に 1 つ積む（『プレビューを開く』の制約「一覧のページ」）。
+      今のページを変え、履歴に 1 つ追加する（『プレビューを開く』の制約「一覧のページ」）。
       画面の下の通知は、この要素がある間はその上に出す
-lead: 調査・用語集・メモ・会話ログを表だけで見る画面。種類ごとに同じ画面を使い回す。
+lead: 調査・用語集・メモ・会話ログを表で参照する共通の画面で、記録の表の列・絞り込みの仕様を確認する際に参照する。
 notes:
-  コメントのマーカーのモック: コメントのマーカーの見本は `docs/mock/pages/records/121/standard/index.html`
-  削除した項目と取り下げのモック: 削除した項目の帯と取り下げの札の見本は `docs/mock/pages/records/179/b-band/index.html`
+  モック: |-
+    - [コメントのマーカー](../mock/pages/records/121/standard/index.html)
+    - [削除した項目のバーと取り下げの札](../mock/pages/records/179/b-band/index.html)
 test_file: tests/integration/preview/test_spa_records_screen.py
 refs:
   - to: IF-489-70
     type: references
-    when: 『プレビューを開く』の仕様を確かめるとき
+    when: 『プレビューを開く』の仕様を確認する場合
 visibility: internal
+tags:
+  - name: topic:テーブル
+    main: true
+  - name: topic:記録
+  - name: topic:一覧
+  - name: topic:調査
+  - name: topic:用語集
+  - name: topic:メモ
+  - name: topic:会話ログ
+  - name: topic:絞り込み
+  - name: topic:画面
+  - name: action:並べ替え

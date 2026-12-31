@@ -15,6 +15,8 @@ flows:
       - name: 待ち受けのポート
         description: テストごとに選んだ空きポートを `MINDSTELLA_PORT` で渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -25,6 +27,8 @@ flows:
         クライアント->>IF: ツールの一覧
         IF-->>クライアント: 全てのツール
       ```
+
+      <!-- /map -->
     expected:
       - サーバーの名前が `mindstella`
       - ツールの一覧の名前が、レスポンスのツールの全てと一致する
@@ -38,6 +42,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -48,6 +54,8 @@ flows:
         クライアント->>IF: ツールの一覧
         IF-->>クライアント: 全てのツール
       ```
+
+      <!-- /map -->
     expected:
       - '`pending` の結果の `isError` が真で、本文が `エラー: ` で始まり、フォルダのパスを含み、トレースバックを含まない'
       - その後のツールの一覧が返る
@@ -58,6 +66,8 @@ flows:
       - name: Mock
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -66,6 +76,8 @@ flows:
         クライアント->>IF: pending（workspace なし）
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 結果の `isError` が真
       - 本文に `workspace` がある
@@ -79,6 +91,8 @@ flows:
         description: 一時フォルダ A の直下に検討事項 D-1 だけを持つワークスペース `talk/`
         notes: 一時フォルダ B の直下に D-2 だけを持つワークスペース `talk/` を作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant C1 as クライアント（A）
@@ -90,6 +104,8 @@ flows:
         C2->>IF: next_id（workspace は talk、kind は decisions、session.cwd は B）
         IF-->>C2: B/talk の次の ID
       ```
+
+      <!-- /map -->
     expected:
       - A のクライアントが受けた次の ID が D-2（A/talk の D-1 の次）
       - B のクライアントが受けた次の ID が D-3（B/talk の D-2 の次）
@@ -100,6 +116,8 @@ flows:
       - name: Mock
         description: 正常系と同じ。常駐サーバーの作業フォルダに、ワークスペース `talk/` を置く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -108,6 +126,8 @@ flows:
         クライアント->>IF: pending（workspace は talk、session なし）
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - '結果の `isError` が真で、本文が `エラー: 引数の誤り: workspace: ` で始まり、絶対パスで渡す案内がある'
       - 常駐サーバーの作業フォルダのワークスペースを読まない
@@ -121,6 +141,8 @@ flows:
         description: 案 A を持つ検討事項 D-1〜D-40 を持つ作成済みのワークスペース
         notes: 1 つ目のプロセスから D-1〜D-20、2 つ目から D-21〜D-40 へ、案 B を追加する `edit_option` を並べて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant A as MCP サーバー（1 つ目）
@@ -133,6 +155,8 @@ flows:
           B->>WS: ロックを取って edit_option
         end
       ```
+
+      <!-- /map -->
     expected:
       - どちらの `edit_option` もツールのエラーにならない
       - '`decisions.yaml` の D-1〜D-40 の全てが案 A・B を持つ'
@@ -148,6 +172,8 @@ flows:
         description: '環境の `MINDSTELLA_PREVIEW_STOP_HOOK` に、受け取った引数を記録するコマンドを渡す'
         notes: 引数は、テストの一時フォルダのファイルへ 1 行ずつ追記する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -163,6 +189,8 @@ flows:
         IF->>P: 止める
         IF-->>クライアント: プロセスが終わる
       ```
+
+      <!-- /map -->
     expected:
       - サーバーのプロセスが 5 秒以内に終わり、`MINDSTELLA_PORT` のポートで待ち受けていない
       - 返った URL へつなぐと、つながらない
@@ -176,6 +204,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -187,6 +217,8 @@ flows:
         IF-->>クライアント: URL
         クライアント->>IF: セッションを閉じる
       ```
+
+      <!-- /map -->
     expected:
       - 常駐サーバーのプロセスが動き続けている
       - 返った URL へ GET すると、200 で画面が返る
@@ -199,6 +231,8 @@ flows:
       - name: 使用中のポート
         description: テストが先に `127.0.0.1` で待ち受けたポートを `MINDSTELLA_PORT` で渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -207,6 +241,8 @@ flows:
         クライアント->>IF: 起動（使われているポート）
         IF-->>クライアント: 標準エラーにポート、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに、使われているポートの番号と、`MINDSTELLA_PORT` で別のポートを渡す案内がある
@@ -218,6 +254,8 @@ flows:
       - name: Mock
         description: 正常系と同じ。`MINDSTELLA_PORT` に `abc` を渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -226,6 +264,8 @@ flows:
         クライアント->>IF: 起動（MINDSTELLA_PORT=abc）
         IF-->>クライアント: 標準エラーに値、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `MINDSTELLA_PORT` と `abc` がある
@@ -238,6 +278,8 @@ flows:
       - name: 既定値のファイル
         description: コピーの `config/defaults.yaml` から `tmux.command.timeout_sec` を削除する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as クライアント
@@ -247,6 +289,8 @@ flows:
         IF->>IF: 既定値のファイルを読み込めない
         IF-->>CL: 標準エラーに理由、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `defaults.yaml` と `tmux.command.timeout_sec` がある
@@ -258,6 +302,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant テスト
@@ -266,6 +312,8 @@ flows:
         テスト->>MCP: tools/list
         MCP-->>テスト: ツールの一覧と入力のスキーマ
       ```
+
+      <!-- /map -->
     expected:
       - '`restart_session` の入力のスキーマが `resume`（真偽）を持ち、必須にしない'
       - '`create_workspace`・`update_workspace` の入力のスキーマが `system_prompt_files` を持ち、必須にしない'

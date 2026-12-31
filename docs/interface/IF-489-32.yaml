@@ -176,6 +176,8 @@ flows:
         description: 次の内容を持つワークスペースと MindStella のセッション
         notes: 前回参照した時点を記録した後に D-1 のタイトルを書き換え、要見直しの D-1・進行中の T-1・未決定の D-2・取り込み待ちのスレッド 1 件
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -188,6 +190,8 @@ flows:
         API-->>WS: 記録と changes.yaml を読む
         API-->>クライアント: 200 状況・until_seq
       ```
+
+      <!-- /map -->
     expected:
       - '`trigger` が `resume`、`awaiting_threads` が 1'
       - '`changed` が D-1 の 1 件で、`needs_review` が D-1、`in_progress` が T-1'
@@ -205,6 +209,8 @@ flows:
       - name: make_workspace
         description: 作成したばかりのワークスペースと MindStella のセッション（`read_point.json` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -215,6 +221,8 @@ flows:
         API-->>ST: read_point.json が無い
         API-->>クライアント: 200 状況（どれも 0 件）・until_seq
       ```
+
+      <!-- /map -->
     expected:
       - '`trigger` が `startup` で、`changed`・`removed` が空'
       - '`until_seq` が今の `last_seq` で、`read_point.json` が作られていない'
@@ -227,6 +235,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -235,6 +245,8 @@ flows:
         クライアント->>API: 状態に無い session
         API-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 404 で、状態のフォルダが変わっていない
     test: test_error_when_unknown_session
@@ -250,6 +262,8 @@ flows:
         description: 利用者の選択を持つ未決定の検討事項 D-1・D-2 と、利用者の選択を持たない D-3 を持つ
         notes: 取り込み待ちのスレッドを持たないワークスペースと MindStella のセッション
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -262,6 +276,8 @@ flows:
         API-->>WS: 記録と changes.yaml を参照する
         API-->>クライアント: 200 状況・until_seq
       ```
+
+      <!-- /map -->
     expected:
       - '`awaiting_threads` が 0、`user_choices` が 2'
       - '`context` が利用者が案を選んだ検討事項の件数 2 を持ち、検討事項の ID と選んだ案を持たない'
@@ -278,6 +294,8 @@ flows:
         description: '次の内容を持つワークスペースと MindStella のセッション'
         notes: '`config.yaml` の `compact_docs` が `[docs/M1.md, docs/M2.md]` で、両方のファイル'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -288,6 +306,8 @@ flows:
         API-->>WS: 記録・config.yaml・M1・M2 を参照する
         API-->>クライアント: 200 状況・context・compact_docs
       ```
+
+      <!-- /map -->
     expected:
       - '`trigger` が `compact`'
       - '`context` が契機 `圧縮`・参照し直す指示の行・`mindstella/startup` を持ち、その後ろに `docs/M1.md`・`docs/M2.md` の見出しと本文をこの順に持つ'
@@ -306,6 +326,8 @@ flows:
         description: '`compact_docs` が `[docs/L.md, docs/S.md]` のワークスペースと MindStella のセッション'
         notes: L は 9,000 文字、S は 100 文字の Markdown
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -317,6 +339,8 @@ flows:
         API->>API: L は収まらず参照の行にし、S は本文を入れる
         API-->>クライアント: 200 状況・context・compact_docs
       ```
+
+      <!-- /map -->
     expected:
       - '`compact_docs` が L（`referenced`）・S（`inlined`）の順'
       - '`context` が L のパスと Read で参照する指示を持ち、L の本文を持たない'
@@ -333,6 +357,8 @@ flows:
       - name: make_workspace
         description: 正常系（圧縮の後）と同じ。ただし `docs/M2.md` のファイルを削除しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -343,6 +369,8 @@ flows:
         API-->>WS: M1 を参照し、M2 は無い
         API-->>クライアント: 200 状況・context・compact_docs
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200
       - '`compact_docs` が M1（`inlined`）・M2（`unreadable`、`reason` あり）の順'
@@ -358,6 +386,8 @@ flows:
       - name: make_workspace
         description: 正常系（圧縮の後）と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -366,6 +396,8 @@ flows:
         クライアント->>API: source: resume
         API-->>クライアント: 200 状況・context
       ```
+
+      <!-- /map -->
     expected:
       - '`trigger` が `resume` で、`compact_docs` が空'
       - '`context` が M1・M2 の本文と参照し直す指示の行を持たない'

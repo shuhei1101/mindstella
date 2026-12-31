@@ -13,6 +13,8 @@ flows:
         description: 検討事項 D-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）・C-2 を持つワークスペース
         notes: '`PATCH /w/{workspace}/api/comments/C-1` に `{body: 案 A に決める}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -23,6 +25,8 @@ flows:
         IF->>WS: comments.yaml の C-1 を書き換える
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`body` が `案 A に決める`
       - '`comments.yaml` の C-1 の `body` だけが変わり、並びが C-1・C-2 のまま'
@@ -36,6 +40,8 @@ flows:
         description: 資料 A-1 と、A-1 の本文の 5 行目の文を選んだ箇所を持つレビュー中のコメント C-1 を持つワークスペース
         notes: '`{loc: null}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -46,6 +52,8 @@ flows:
         IF->>WS: C-1 の loc を削除する
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`loc` が `null`
       - '`comments.yaml` の C-1 が `loc` を持たず、`target: A-1` を持つ'
@@ -59,6 +67,8 @@ flows:
         description: レビュー中のコメント C-1 を持つワークスペース
         notes: '`{body: "  "}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -67,6 +77,8 @@ flows:
         クライアント->>IF: PATCH /w/{workspace}/api/comments/C-1 {body: 空白}
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400 で、`detail` に `body` がある
       - '`comments.yaml` の中身が呼ぶ前と同じ'
@@ -80,6 +92,8 @@ flows:
         description: レビュー中のコメント C-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -88,6 +102,8 @@ flows:
         クライアント->>IF: PATCH（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`comments.yaml` の中身が呼ぶ前と同じ'
@@ -101,6 +117,8 @@ flows:
         description: レビュー中のコメント C-1 だけを持つワークスペース
         notes: '`PATCH /w/{workspace}/api/comments/C-9`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -109,6 +127,8 @@ flows:
         クライアント->>IF: PATCH /w/{workspace}/api/comments/C-9
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`detail` に `C-9` がある
       - '`comments.yaml` の中身が呼ぶ前と同じ'
@@ -122,6 +142,8 @@ flows:
         description: 案 A・B を持つ未決定の検討事項 D-1 と、D-1 への案 A の選択 C-1 を持つワークスペース
         notes: '`PATCH /w/{workspace}/api/comments/C-1` に `{choice: {key: B}}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -132,6 +154,8 @@ flows:
         IF->>WS: comments.yaml の C-1 を書き換える
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`choice.key` が `B`
       - '`comments.yaml` の C-1 の `choice` だけが変わり、`target` が D-1 のまま'

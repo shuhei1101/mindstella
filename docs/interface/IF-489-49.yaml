@@ -15,6 +15,8 @@ flows:
       - name: make_workspaceの補足
         description: 'AI の書き込み TH-1-2 は `seen: false`・`read: true`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -25,6 +27,8 @@ flows:
         IF->>WS: TH-1-2 を利用者の既読に書く
         IF-->>クライアント: 200、JSON（seen [TH-1-2]）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`seen` が `["TH-1-2"]`
       - TH-1 の全ての書き込みの `seen` が `true`
@@ -38,6 +42,8 @@ flows:
       - name: make_workspace
         description: '全ての書き込みが `seen: true` のスレッド TH-1 を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -46,6 +52,8 @@ flows:
         クライアント->>IF: POST
         IF-->>クライアント: 200、JSON（seen は空）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`seen` が空
       - '`threads.yaml` の更新日時と中身が送信する前と同じ'
@@ -59,6 +67,8 @@ flows:
         description: AI が返信してからクローズにしたスレッド TH-1 を持つワークスペース
         notes: 'AI の返信 TH-1-2 が `seen: false`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -69,6 +79,8 @@ flows:
         IF->>WS: TH-1-2 を利用者の既読に書く
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`seen` が `["TH-1-2"]`
       - TH-1 の `status` が `closed` のままで、`events` が送信する前と同じ
@@ -82,6 +94,8 @@ flows:
         description: AI の未読の返信を持つスレッド TH-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -90,6 +104,8 @@ flows:
         クライアント->>IF: POST（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`threads.yaml` の中身が送信する前と同じ'
@@ -102,6 +118,8 @@ flows:
       - name: make_workspace
         description: スレッド TH-1 だけを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -110,6 +128,8 @@ flows:
         クライアント->>IF: POST
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`detail` に `TH-9` がある
       - '`threads.yaml` の中身が送信する前と同じ'
@@ -122,6 +142,8 @@ flows:
       - name: make_workspace
         description: '`threads.yaml` の TH-1 の書き込みから `seen` を削除したワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -130,6 +152,8 @@ flows:
         クライアント->>IF: POST
         IF-->>クライアント: 422
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 422 で、`detail` に `threads.yaml` がある
       - '`threads.yaml` の中身が送信する前と同じ'
@@ -143,6 +167,8 @@ flows:
         description: AI の未読の返信を持つスレッド TH-1 を持ち、ワークスペースのフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -153,6 +179,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: 500
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 500 で、`detail` が書けなかったパスを含み、トレースバックを含まない
       - '`threads.yaml` の中身が送信する前と同じ'

@@ -1,0 +1,7 @@
+develop の workflow: missing
+develop の依存のキャッシュ: missing
+前提確認: ok
+uv venv --quiet --clear --python 3.12 /home/shuhei2441/.local/state/mindstella/reflection/pr1131-venv
+uv pip sync --quiet --python /home/shuhei2441/.local/state/mindstella/reflection/pr1131-venv/bin/python requirements-dev.txt
+systemd-run --user --collect --same-dir --unit=mindstella-pr1131-workflow-e2e -E PATH=/home/shuhei2441/.local/state/mindstella/reflection/pr1131-venv/bin:$PATH -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=3600 -p StandardOutput=truncate:/home/shuhei2441/.local/state/mindstella/reflection/pr1131-workflow-e2e.log -p StandardError=append:/home/shuhei2441/.local/state/mindstella/reflection/pr1131-workflow-e2e.log /home/shuhei2441/.local/state/mindstella/reflection/pr1131-venv/bin/python -m pytest tests/e2e/workflow -n 4 -v --timeout 1800
+E2E テストの開始: changed

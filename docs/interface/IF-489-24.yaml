@@ -13,6 +13,8 @@ flows:
         description: 検討事項 D-1 と、D-1 への下書き「案 A に」を持ち、`comments.yaml` を持たないワークスペース
         notes: '`target` は D-1、`body` は `案 A にする`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -25,6 +27,8 @@ flows:
         IF->>WS: drafts.yaml から D-1 の下書きを削除する
         IF-->>クライアント: 201、JSON（id・created・count）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`id` が `C-1`、`count` が 1
       - '`comments.yaml` に `id: C-1`・`target: D-1`・`body: 案 A にする` の 1 件があり、`seq` が 1'
@@ -42,6 +46,8 @@ flows:
       - name: make_workspaceの補足
         description: '`loc` は `{kind: body, quote: 言い換えたい文, prefix: 前の文。, suffix: 後ろの文。}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -54,6 +60,8 @@ flows:
         IF->>WS: comments.yaml に追加する
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201
       - '`comments.yaml` のそのコメントが、渡した `loc` をそのまま持つ'
@@ -67,6 +75,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`body` だけを送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -77,6 +87,8 @@ flows:
         IF->>WS: comments.yaml に追加する
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201
       - '`comments.yaml` のそのコメントが `target` と `loc` を持たない'
@@ -90,6 +102,8 @@ flows:
         description: 検討事項 D-1 と、レビュー中のコメント C-1・C-3 を持ち、`seq` が 3 のワークスペース
         notes: C-2 を削除した後の形式。`id` は `C-2`、`created` は削除で返った日時
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -100,6 +114,8 @@ flows:
         IF->>WS: comments.yaml に C-2 を戻す
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`id` が `C-2`
       - '`comments.yaml` の並びが C-1・C-2・C-3 で、`seq` が 3 のまま'
@@ -113,6 +129,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: '`body` は `"  "`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -121,6 +139,8 @@ flows:
         クライアント->>IF: POST {target: D-1, body: 空白}
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400 で、`detail` に `body` がある
       - '`comments.yaml` が無い'
@@ -134,6 +154,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -142,6 +164,8 @@ flows:
         クライアント->>IF: POST（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`comments.yaml` が無い'
@@ -155,6 +179,8 @@ flows:
         description: 検討事項 D-1 だけを持つワークスペース
         notes: '`target` は `D-99`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -163,6 +189,8 @@ flows:
         クライアント->>IF: POST {target: D-99}
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`detail` に `D-99` がある
       - '`comments.yaml` が無い'
@@ -176,6 +204,8 @@ flows:
         description: 本文に 3 行の段落を持つ資料 A-1 を持つワークスペース
         notes: '`loc` は `{kind: body, quote: 本文に無い文, prefix: "", suffix: ""}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -187,6 +217,8 @@ flows:
         IF->>IF: 本文に選んだ文が無い
         IF-->>クライアント: 409
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 409 で、`detail` が空でない
       - '`comments.yaml` が無い'
@@ -200,6 +232,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: '`Content-Type: application/x-www-form-urlencoded` で `target=D-1&body=x` を送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -208,6 +242,8 @@ flows:
         クライアント->>IF: POST（application/x-www-form-urlencoded）
         IF-->>クライアント: 415
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 415
       - '`comments.yaml` が無い'
@@ -221,6 +257,8 @@ flows:
         description: 検討事項 D-1 とレビュー中のコメント C-1 を持ち、ワークスペースのフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -231,6 +269,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: 500
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 500 で、`detail` が書けなかったパスを含み、トレースバックを含まない
       - '`comments.yaml` の中身が溜める前と同じ'
@@ -245,6 +285,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: '`Host: preview.example.test` と `Origin: https://preview.example.test` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -253,6 +295,8 @@ flows:
         クライアント->>IF: POST（Host: preview.example.test、Origin: https://preview.example.test）
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201
       - '`Origin: https://other.example.test` で送信すると 403 で、コメントが増えない'
@@ -268,6 +312,8 @@ flows:
       - name: make_workspaceの補足
         description: '`loc` は `{kind: body, quote: 言い換えたい文, prefix: "", suffix: ""}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -280,6 +326,8 @@ flows:
         IF->>WS: comments.yaml に追加する
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201
       - '`comments.yaml` のそのコメントが、渡した `loc` をそのまま持つ'
@@ -294,6 +342,8 @@ flows:
         description: AI が立てたオープンのスレッド TH-1 と、TH-1 への返信の下書きを持つワークスペース
         notes: '本文は `{"thread": "TH-1", "body": "起票してよい"}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -305,6 +355,8 @@ flows:
         IF->>WS: comments.yaml に追加し、TH-1 への下書きを削除する
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201
       - '`comments.yaml` のそのコメントが `thread: TH-1` を持ち、`target`・`loc` を持たない'
@@ -320,6 +372,8 @@ flows:
         description: クローズのスレッド TH-1 を持つワークスペース
         notes: '本文は `{"thread": "TH-1", "body": "了解"}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -328,6 +382,8 @@ flows:
         クライアント->>IF: POST {thread: TH-1, body}
         IF-->>クライアント: 409
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 409 で、`detail` にクローズであることがある
       - '`comments.yaml` が無い'
@@ -341,6 +397,8 @@ flows:
         description: 案 A・B を持つ未決定の検討事項 D-1 を持ち、`comments.yaml` を持たないワークスペース
         notes: '`target` は D-1、`choice` は `{key: B}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -352,6 +410,8 @@ flows:
         IF->>WS: comments.yaml に追加する
         IF-->>クライアント: 201、JSON（id・created・count）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`id` が `C-1`、`count` が 1
       - '`comments.yaml` に `id: C-1`・`target: D-1`・`choice: {key: B}` の 1 件があり、`loc`・`thread`・`body` を持たない'
@@ -366,6 +426,8 @@ flows:
         description: 案 A・B を持つ未決定の検討事項 D-1 と、D-1 への案 A の選択 C-1 を持つワークスペース
         notes: '`target` は D-1、`choice` は `{key: B}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -374,6 +436,8 @@ flows:
         クライアント->>IF: POST {target: D-1, choice: {key: B}}
         IF-->>クライアント: 409
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 409 で、`detail` に `D-1` と `C-1` がある
       - '`comments.yaml` の中身が呼ぶ前と同じ'
@@ -387,6 +451,8 @@ flows:
         description: 案 A・B を持つ未決定の検討事項 D-1 を持ち、`comments.yaml` を持たないワークスペース
         notes: '`target` は D-1、`choice` は `{key: B}`、`body` は `費用を優先する`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -395,6 +461,8 @@ flows:
         クライアント->>IF: POST {target: D-1, choice: {key: B}, body: 費用を優先する}
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400 で、`detail` に `body` がある
       - '`comments.yaml` が無い'
@@ -416,6 +484,8 @@ flows:
       - name: make_workspaceの補足 4
         description: '1 件目の `loc` は、`target` のファイルの行の一部を選んだ `kind: body`、2 件目は `loc` を持たない'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -431,6 +501,8 @@ flows:
         IF->>WS: comments.yaml に追加する
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - どちらもステータスが 201 で、`count` が 1・2
       - '`comments.yaml` に、指定した `target` の 2 件があり、1 件目が渡した `loc` を持ち、2 件目が `loc` を持たない'
@@ -452,6 +524,8 @@ flows:
       - name: 入力
         description: 1 回目は `loc.quote` が「最初の台詞」、2 回目は ext の本文に無い「無い台詞」
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -464,6 +538,8 @@ flows:
         クライアント->>IF: target A-1・loc（無い台詞）
         IF-->>クライアント: 409
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目が 201 で、`comments.yaml` に A-1 へのコメントがある
       - 2 回目が 409 で、`comments.yaml` が 1 回目の後と同じ

@@ -17,6 +17,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -34,6 +36,8 @@ scenarios:
         U->>F: 「応答時間」に乗せ、スライダーを動かして今の値をコピーする
         F-->>U: G-1 のツールチップと、クリップボードに今の値の JSON
       ```
+
+      <!-- /map -->
     expected:
       - ダウンロードされるのは拡張子 `.html` の 1 つのファイルで、画面は移らず、メニューを閉じた後は書き出しの入口にフォーカスが戻る
       - 書き出した HTML を通信を止めて `file://` で開いても、A-1 の本文が共通のスタイルで描かれ、外への要求が 0 件
@@ -52,6 +56,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -64,6 +70,8 @@ scenarios:
         U->>P: 警告の「エクスポート」を押す
         P-->>U: Markdown のダウンロードと、メニューを閉じた詳細の全画面
       ```
+
+      <!-- /map -->
     expected:
       - 「Markdown でエクスポート」を押した時点ではダウンロードされず、埋め込んだ HTML が消えることと共通のスタイルが外れることの警告が出る
       - 警告の「エクスポート」で、拡張子 `.mark.md` の 1 つのファイルがダウンロードされ、中身は範囲の外の段落を持ち、範囲の HTML を持たない
@@ -81,6 +89,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -95,6 +105,8 @@ scenarios:
         U->>P: Esc を押す
         P-->>U: メニューを閉じた詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 「戻る」で形式を選ぶメニューに戻り、ファイルはダウンロードされない
       - Esc でメニューが閉じ、書き出しの入口にフォーカスが戻る
@@ -112,6 +124,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -122,6 +136,8 @@ scenarios:
         U->>P: 全画面表示にする
         P-->>U: A-1 の詳細の全画面
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルにも詳細の全画面にも、書き出しの入口が出ない
     test: test_normal_when_html_body

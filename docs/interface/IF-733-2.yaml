@@ -80,6 +80,8 @@ flows:
       - name: ワークスペース
         description: '`session.json` が `crashed` で `last_error` を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -91,6 +93,8 @@ flows:
         IF-->>画面: 202 status: restarting
         MGR->>MGR: 再起動する
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 202、`status` が `restarting`
       - その後の『画面の MindStella のセッションの状態』が `running` を返却し、`last_error` が `null`
@@ -105,6 +109,8 @@ flows:
       - name: ワークスペース
         description: '`session.json` が `restarting`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -113,6 +119,8 @@ flows:
         画面->>IF: POST
         IF-->>画面: 409 stage: restarting
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 409、`stage` が `restarting`
     test: test_error_when_restarting
@@ -124,6 +132,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -132,6 +142,8 @@ flows:
         クライアント->>IF: POST（Origin: https://evil.example.test）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403 で、再起動を依頼していない
     test: test_error_when_origin_rejected
@@ -145,6 +157,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションがアカウント A で起動中。アカウント B の設定のフォルダが端末にある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -155,6 +169,8 @@ flows:
         IF->>MGR: 再起動を依頼する（契機 api・account・resume）
         IF-->>画面: 202 status: restarting
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 202
       - その後の『画面の MindStella のセッションの状態』が `running` で、`account` と `specified_account` が B の設定のフォルダの絶対パス
@@ -169,6 +185,8 @@ flows:
       - name: ワークスペース
         description: '`session.json` が `running`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -177,6 +195,8 @@ flows:
         画面->>IF: POST account: {無いフォルダ}
         IF-->>画面: 422 stage: account
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 422、`stage` が `account`
       - '`session.json` の `status` が `running` のまま'

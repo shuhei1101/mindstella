@@ -12,6 +12,8 @@ flows:
       - name: make_workspace
         description: D-1（本文 `docs/D-1.mark.md` あり）と、D-1 に依存する D-2 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -22,6 +24,8 @@ flows:
         IF-->>WS: 全ての YAML と docs/ を読む
         IF-->>クライアント: JSON（ok: true）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`ok` が真で `problems` が空'
@@ -41,6 +45,8 @@ flows:
       - name: make_workspaceの補足 3
         description: 'スレッド TH-1: `target: D-8`（D-8 は無い）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -51,6 +57,8 @@ flows:
         IF-->>WS: 全ての YAML と docs/ を読む
         IF-->>クライアント: JSON（ok: false・problems）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`ok` が偽'
@@ -68,6 +76,8 @@ flows:
       - name: make_workspace
         description: 本文を持つ検討事項 D-1 の本文を修正して変更の検知が変更履歴を積んだ後、`docs/D-1.mark.md` の全ての行を手で書き換えたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -78,6 +88,8 @@ flows:
         IF-->>WS: 全ての YAML と docs/ を読む
         IF-->>クライアント: JSON（ok: false・problems）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`ok` が偽'
@@ -92,6 +104,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -102,6 +116,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -117,6 +133,8 @@ flows:
         description: 'ワークスペースの内容: 案を持たない未整理の D-4・対象外の D-5・取り下げの D-6'
         notes: decisions.yaml を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -128,6 +146,8 @@ flows:
         IF->>IF: 検討事項の案と状態を決まりと突き合わせる
         IF-->>クライアント: JSON（ok: false、decision_state 3 件）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`ok` が偽
       - '`kind` が `decision_state` の問題が 3 件で、`id` が D-1・D-2・D-3 の順'
@@ -148,6 +168,8 @@ flows:
         description: TH-1 の取り込みの後に N-1 を削除し、変更の検知が記録した後にもう一度 `commit` する
         notes: 1 つ目のまとまりの `added` と TH-1 の `target` が N-1 を指す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -159,6 +181,8 @@ flows:
         IF->>IF: 削除した項目の記録にある N-1 を参照切れから外す
         IF-->>クライアント: JSON（ok が真）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`ok` が真で、`problems` が空'
@@ -172,6 +196,8 @@ flows:
         description: 本文を HTML で持つ資料 A-1・A-2 を持ち、A-1 の本文のファイルを削除する
         notes: どの項目も指さない `docs/A-9.html` を置いたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -182,6 +208,8 @@ flows:
         IF-->>WS: 全ての YAML と docs/ を読む
         IF-->>クライアント: JSON（ok: false・problems）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`problems` が `missing_body`（A-1）と `orphan_body`（`docs/A-9.html`）の 2 件だけで、A-2 の問題が無い'
@@ -197,6 +225,8 @@ flows:
         description: 'ワークスペースの内容: `tags: [{name: 画面, main: true}]` の検討事項 D-2'
         notes: decisions.yaml を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -208,6 +238,8 @@ flows:
         IF->>IF: decisions.yaml の D-1 のタグがスキーマに合わない
         IF-->>クライアント: JSON（ok: false、schema 1 件）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`ok` が偽
       - '`problems` が `kind` が `schema` の 1 件だけで、`file` が `decisions.yaml`、`key` が `items[0].tags[0]`'
@@ -224,6 +256,8 @@ flows:
         description: ID がどちらも D-1 の検討事項 2 件を持つワークスペース
         notes: YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -234,6 +268,8 @@ flows:
         IF-->>WS: 全ての YAML を読む
         IF-->>クライアント: JSON（ok: false・problems）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`ok` が偽
       - '`problems` に `duplicate_id`（`D-1`）が 1 件ある'
@@ -256,6 +292,8 @@ flows:
       - name: 記録の補足 3
         description: 直下に配置するファイルは `files/clip.mp4` だけ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -266,6 +304,8 @@ flows:
         IF-->>WS: docs/ の本文と files/ の有無を読む
         IF-->>クライアント: JSON（ok: false・missing_file が 1 件）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`ok` が偽
       - '`missing_file` の問題が 1 件だけで、`file` が `docs/A-1.mark.md`、`id` が `A-1`、`key` が `null`、`detail` が `../files/missing.mp4`'
@@ -280,6 +320,8 @@ flows:
       - name: make_workspace
         description: '資料 A-1（タグ: 画面）と、設定の `presets` に「画面の設計」（画面を持つ）と「古い分類」（廃止したタグを持つ）を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -291,6 +333,8 @@ flows:
         IF->>IF: プリセットごとに該当する項目を数える
         IF-->>クライアント: JSON（ok: true、warnings に古い分類）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`ok` が真で `problems` が空'
@@ -309,6 +353,8 @@ flows:
         description: '未決定の D-3: 案 A・B を持ち、利用者の選択が案 B'
         notes: decisions.yaml を直接記載して作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -320,6 +366,8 @@ flows:
         IF->>IF: 検討事項の案と状態を決まりと突き合わせる
         IF-->>クライアント: JSON（ok: false、decision_state 2 件）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`ok` が偽
       - '`kind` が `decision_state` の問題が 2 件で、`id` が D-1・D-2 の順'
@@ -336,6 +384,8 @@ flows:
       - name: make_workspace
         description: 列 `スキル`・`効き方` の表を、意味の列に `説明` を指定した用語集の表のマーカーで囲んだ資料 A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -344,6 +394,8 @@ flows:
         クライアント->>MCP: check
         MCP-->>クライアント: ok false と glossary_table の問題
       ```
+
+      <!-- /map -->
     expected:
       - '`ok` が偽'
       - |-
@@ -363,6 +415,8 @@ flows:
         description: 次の内容を持つワークスペース。ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、ext・develop
         notes: '`content/scripts/none.mark.md` を指す資料 A-2'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -374,6 +428,8 @@ flows:
         PI-->>IF: A-2 は 404（missing: doc）
         IF-->>クライアント: ok false・problems
       ```
+
+      <!-- /map -->
     expected:
       - |-
         `ok` が偽で、`problems` に 1 件だけある。
@@ -388,6 +444,8 @@ flows:
       - name: make_workspace
         description: 配信元 ext の develop を指す資料 A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -396,6 +454,8 @@ flows:
         クライアント->>IF: check
         IF-->>クライアント: ok true・warnings
       ```
+
+      <!-- /map -->
     expected:
       - '`ok` が真で、`warnings` に `kind: external_unchecked`・`file: .mindstella/docs.yaml`・`key: items[0].external` が 1 件ある'
     test: test_normal_when_external_unchecked
@@ -421,6 +481,8 @@ flows:
         description: 次の内容を持つワークスペース。ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 と、ext・develop
         notes: '`content/prompts/broken.yaml` を指す資料 A-2'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -433,6 +495,8 @@ flows:
         IF->>PI: A-1 の write_docs（dry_run・commit・replace content）
         IF-->>クライアント: ok true・warnings
       ```
+
+      <!-- /map -->
     expected:
       - '`ok` が真で、`problems` が空'
       - |-

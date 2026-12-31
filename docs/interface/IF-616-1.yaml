@@ -88,6 +88,8 @@ flows:
       - name: 状態
         description: '`status: running`・`balancer_account: A` で、応答の途中でない MindStella のセッション'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WT as 見回りのスレッド
@@ -100,6 +102,8 @@ flows:
         CBA-->>WT: A は five_hour_over_threshold・B は null
         WT->>RS: 契機 usage_threshold で呼ぶ
       ```
+
+      <!-- /map -->
     expected:
       - Mock の常駐が `GET /accounts` を受けている
       - Mock の Claude Code が `/exit` を受け、Mock の CLI が `exec` を 2 回受けている
@@ -116,6 +120,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WT as 見回りのスレッド
@@ -125,6 +131,8 @@ flows:
         CBA-->>WT: A も B もしきい値以上
         WT->>WT: 再起動しない
       ```
+
+      <!-- /map -->
     expected:
       - Mock の Claude Code が `/exit` を受けていない
       - '`session.json` の `status` が `running` のまま'
@@ -139,6 +147,8 @@ flows:
       - name: 状態
         description: 正常系の `session.json` に `specified_account`（アカウント A の設定のフォルダ）を加えたもの
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WT as 見回りのスレッド
@@ -148,6 +158,8 @@ flows:
         CBA-->>WT: A はしきい値以上・B は貸せる
         WT->>WT: 指定の解除がオフなので再起動しない
       ```
+
+      <!-- /map -->
     expected:
       - Mock の Claude Code が `/exit` を受けていない
       - '`session.json` の `status` が `running` のまま'
@@ -160,6 +172,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WT as 見回りのスレッド
@@ -169,6 +183,8 @@ flows:
         CBA--xWT: つながらない
         WT->>WT: 標準エラーに 1 行記録し、次の間隔を待つ
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` の `status` が `running` のまま'
       - 常駐サーバーの標準エラーに、つながらないことの記録が、見回りが複数回回っても 1 行だけある

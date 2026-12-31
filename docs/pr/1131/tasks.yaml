@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 現状の棚卸しの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない。上限の手段と workflow の構成は、rule-inject で使用中
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 複数の操作の連鎖を変えない。図の変換はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作を変えない。記法の移行はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えない（判定フローチャート『モック要否』）。モックの説明文と改名はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: データ設計
+    status: skipped
+    reason: MindStella が保存するデータを変えない
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: テストの workflow のインターフェース定義の新設（TL-8 の実行場所の決定を含む）、IF-489-2 の文面、IF-489-68・IF-489-69 の説明文。図の変換はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:39.497626+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面を変えない
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを追加・変更しない（判定フローチャート『精度評価をするか』の q1 が NO）
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 部品の仕様を変えない
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: UI 項目と操作を変えない（判定フローチャート『画面設計要否』）。記法の移行はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: 関数・型の追加と、依存の向きの変更が無い。フォルダ構成の設計書は現状の記載で、ドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T21:00:25.780732+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 設計書の図の変換と記法の移行、モックの説明文と目次の改名、フォルダ構成の設計書の新設と観点での確認、テスト実行方法の実行場所と上限、README、配信の設定、AI Monitor v0.5.0 への追従
+    updated_by: planner
+    updated_at: '2026-12-30T23:00:37.464561+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T23:33:24.308991+00:00'
+    note: ランナーで失敗した workspace_settings_screen_when_transcription の修正のみ。README の書き出しは文面のみの変更で、結合テストの期待値で確認する
+  - process: 実装
+    status: done
+    note: readme.py の文面、workflow の新設、開発用の依存（pytest-timeout）の追加、vitest.config.ts の上限、反映作業のスクリプト
+    updated_by: planner
+    updated_at: '2026-12-30T23:33:24.308991+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: README の期待値（readme_helpers.py）の変更、ランナーで失敗したテストの修正、workflow の E2E テスト（tests/e2e/workflow/）の作成
+    updated_by: planner
+    updated_at: '2026-12-31T02:38:56.059322+00:00'

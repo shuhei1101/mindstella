@@ -14,6 +14,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバーと、そのプレビューの URL。A と B の端末の保存領域は空
     flow: |-
+      <!-- map -->
+
       ```mermaid
       flowchart TD
         A0([利用者 A]) -->|プレビューの URL を開く| A1[プレビューを開く:正常シナリオ]
@@ -26,6 +28,8 @@ scenarios:
         click B1 "id:SC-489-12#scenarios[正常シナリオ]"
         click A3 "id:SC-489-15#scenarios[正常シナリオ]"
       ```
+
+      <!-- /map -->
     expected:
       - B が開いた直後の画面は、トップバーに用語集のタブがある（A の上書きが効いていない）
       - 既定を保存した後の `config.yaml` の表示する種類の既定が用語集を除いた種類である

@@ -13,6 +13,8 @@ flows:
       - name: make_workspace
         description: 案 A を持つ検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -27,6 +29,8 @@ flows:
         IF->>WS: 書き換えのマーカーが変わった
         IF-->>クライアント: event: changed
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200、`Content-Type` が `text/event-stream`
       - '`edit_option` を呼んでから 1 秒以内に `event: changed` が届く'
@@ -40,6 +44,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -50,6 +56,8 @@ flows:
         クライアント->>T: edit_option workspace D-1（案 B を追加する）
         IF-->>クライアント: event: changed
       ```
+
+      <!-- /map -->
     expected:
       - '`edit_option` を呼んでから 1 秒以内に `event: changed` が届く'
     test: test_normal_when_other_process_writes
@@ -62,6 +70,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -70,6 +80,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/api/events
         IF->>IF: 書き換えのマーカーが変わらない
       ```
+
+      <!-- /map -->
     expected:
       - 'つないでから 2 秒の間に `event: changed` が届かない'
     test: test_normal_when_unchanged
@@ -83,6 +95,8 @@ flows:
         description: 本文を HTML（`docs/A-1.html`）で持つ資料 A-1 を持つワークスペース
         notes: 応答を受け取った直後に、待たずに `docs/A-1.html` の中身を直接書き換える（`docs.yaml` は書き換えない）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -93,6 +107,8 @@ flows:
         クライアント->>WS: docs/A-1.html を書き換える
         IF-->>クライアント: event: changed
       ```
+
+      <!-- /map -->
     expected:
       - '`docs/A-1.html` を書き換えてから 1 秒以内に `event: changed` が届く'
     test: test_normal_when_html_body_rewritten
@@ -106,6 +122,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: 応答を受け取った直後に、待たずに ID が D-1 の検討事項をもう 1 件 `decisions.yaml` へ直接書く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -117,6 +135,8 @@ flows:
         IF-->>クライアント: event: changed
         IF-->>クライアント: event: duplicate_ids
       ```
+
+      <!-- /map -->
     expected:
       - '書いてから 1 秒以内に `event: duplicate_ids` が届き、`data` が `["D-1"]`'
     test: test_normal_when_duplicate_ids
@@ -135,6 +155,8 @@ flows:
       - name: Mockの補足 4
         description: '書き換えるファイルの場合: `response.json` を削除する / `input-watch.json`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -145,6 +167,8 @@ flows:
         ST->>ST: session.json を書き換える
         IF-->>クライアント: event: session
       ```
+
+      <!-- /map -->
     expected:
       - 'ファイルを書き換えるか、作成・削除してから 1 秒以内に `event: session` が届く'
     test: test_normal_when_session_changed
@@ -164,6 +188,8 @@ flows:
       - name: make_workspaceの補足 3
         description: '`docs.yaml` と `docs/A-1.mark.md` は書き換えない'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -176,6 +202,8 @@ flows:
         クライアント->>WS: files/prompt.txt を書き換える
         IF-->>クライアント: event: changed
       ```
+
+      <!-- /map -->
     expected:
       - 'それぞれ書き換えてから 1 秒以内に `event: changed` が届く'
       - '両方を書き換えた後に `files/clip.mp4` を書き換えても、そこから 2 秒の間に `event: changed` が届かない'
@@ -238,6 +266,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を 1 件のみ持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -247,6 +277,8 @@ flows:
         IF-->>クライアント: event: duplicate_ids（空の配列）
         IF->>IF: 重なった ID の集まりが変わらないため通知しない
       ```
+
+      <!-- /map -->
     expected:
       - 'つないでから 2 秒の間に届いた `event: duplicate_ids` が 1 回のみで、`data` が `[]`'
     test: test_normal_when_no_duplicate_ids
@@ -262,6 +294,8 @@ flows:
       - name: make_workspace
         description: ID が D-1 の検討事項を 2 件持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -272,6 +306,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/api/events（2 本目）
         IF-->>クライアント: event: duplicate_ids（D-1）
       ```
+
+      <!-- /map -->
     expected:
       - 'どちらの接続でも、つないでから 2 秒の間に届いた `event: duplicate_ids` が 1 回のみで、`data` が `["D-1"]`'
     test: test_normal_when_already_duplicated

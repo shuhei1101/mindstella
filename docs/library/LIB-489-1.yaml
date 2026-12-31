@@ -2,29 +2,29 @@ id: LIB-489-1
 title: "PyYAML"
 kind: "ライブラリ"
 version:
-  current: 5.1 以上（確かめたのは 6.0.3）
+  current: 5.1 以上（確認したのは 6.0.3）
   latest: 6.0.3
   checked_on: '2026-10-02'
-  pinning: 下限だけを決める。`sort_keys` を受け取るのが 5.1 からのため。`check-env` が下限を確かめる
+  pinning: 下限のみを決める。`sort_keys` を受け取るのが 5.1 からのため。`check-env` が下限を確認する
 catalogs:
   - name: API
     version: 6.0.3
     entries:
       - name: yaml.safe_load
         kind: 関数
-        purpose: ワークスペースの YAML を読む（コードを動かす構造を読まない）
+        purpose: ワークスペースの YAML を読み込む（コードを動かす構造を読み込まない）
       - name: yaml.safe_dump
         kind: 関数
-        purpose: ワークスペースの YAML を書き戻す（`allow_unicode=True`・`sort_keys=False`）
+        purpose: ワークスペースの YAML を反映する（`allow_unicode=True`・`sort_keys=False`）
       - name: yaml.CSafeLoader
         kind: クラス
         purpose: libyaml の C 実装で、`safe_load` と同じ safe の範囲で読み込む
-        description: '`yaml.load(text, Loader=yaml.CSafeLoader)`。PyYAML が libyaml を持たずに入ったときは無い'
+        description: '`yaml.load(text, Loader=yaml.CSafeLoader)`。PyYAML が libyaml を持たずに入った場合は無い'
       - name: yaml.CSafeDumper
         kind: クラス
         purpose: libyaml の C 実装で、`safe_dump` と同じ safe の範囲で書き出す
-        description: '`yaml.dump(data, Dumper=yaml.CSafeDumper, ...)`。PyYAML が libyaml を持たずに入ったときは無い'
-lead: Python の YAML の読み書きのライブラリ。
+        description: '`yaml.dump(data, Dumper=yaml.CSafeDumper, ...)`。PyYAML が libyaml を持たずに入った場合は無い'
+lead: Python で YAML を入出力するライブラリ PyYAML の利用方法を定め、記録の読み込みと書き込みを変更する際に参照する。
 purl: pkg:pypi/PyYAML
 dependency_scope: 必須
 adoption: 採用
@@ -34,7 +34,7 @@ verification:
   date: '2026-11-11'
   detail: |-
     PoC（https://github.com/shuhei1101/mindmap/pull/12）で 6.0.3 を動かした。
-    `safe_dump(allow_unicode=True, sort_keys=False)` で日本語がそのまま残り、キーの並びも読んだときのままだった。行のコメント・行末のコメントは書き戻しで消える。
+    `safe_dump(allow_unicode=True, sort_keys=False)` で日本語がそのまま残り、キーの並びも読み込んだ場合のままだった。行のコメント・行末のコメントは反映で消える。
     2026-11-11 に、スキル専用の仮想環境の 6.0.3 で `CSafeLoader`・`CSafeDumper` を、資料 136 件・検討事項 392 件・スレッド 787 件のワークスペースの YAML 6 ファイルで動かした。
     読み込んだ値は `SafeLoader` と同じで、`CSafeDumper` の出力は再読み込みすると同じ値になった。
     `!!python/object/apply` のタグは `CSafeLoader` でも読み込まずに `yaml.YAMLError` になった。
@@ -46,12 +46,12 @@ install: |-
   ~/.mindmap/venv/bin/python -m pip install 'PyYAML>=5.1'
   ```
 
-  スキル専用の仮想環境へ入れる。コマンドは `check-env` の `install` が返す
+  スキル専用の仮想環境へ入れる。コマンドは `check-env` の `install` が返却する
 limitations:
   - item: コメント
-    content: '`safe_load` はコメントを捨てるため、書き戻すと行のコメント・行末のコメントは消える'
+    content: '`safe_load` はコメントを捨てるため、反映すると行のコメント・行末のコメントは消える'
   - item: 字下げ
-    content: '`safe_dump` は配列の要素を親のキーと同じ字下げで書くため、手で書いた字下げは書き戻しで揃い直る'
+    content: '`safe_dump` は配列の要素を親のキーと同じ字下げで記載するため、手で記載した字下げは反映で整形される'
   - item: C 実装の速さと折り返し
     content: |-
       資料 136 件・検討事項 392 件・スレッド 787 件のワークスペースの YAML（1.2〜1.6MB）で測定した。
@@ -60,11 +60,19 @@ limitations:
       - 書き出し: 約 1/5（`docs.yaml` で 0.47 秒が 0.08 秒）
 
       読み込んだ値は 2 つの実装で同じだった。
-      書き出しは、長い文字列を折り返す位置だけが異なり（`threads.yaml` の 41,865 行のうち 155 行）、どちらの出力も再読み込みすると同じ値になる。
-      YAML として読めないときの `str(error)` は、2 つの実装で文言が異なる。
+      書き出しは、長い文字列を折り返す位置のみが異なり（`threads.yaml` の 41,865 行のうち 155 行）、どちらの出力も再読み込みすると同じ値になる。
+      YAML として読み込めない場合の `str(error)` は、2 つの実装で文言が異なる。
       どちらも位置（`line`・`column`）を含む。C 実装はその行の抜き出しを含まない。
       閉じ忘れの `[`・タブの字下げ・`a: : b`・ずれた字下げの 4 通りで比べ、4 通りとも異なった。
       例: `mapping values are not allowed here` が `mapping values are not allowed in this context` になる。
       WSL2 の Ubuntu 24.04 のスキル専用の仮想環境（`~/.mindmap/venv`）に入った 6.0.3 は libyaml を持っていた（`yaml.__with_libyaml__` が真）。
-      macOS・Windows は確かめていない
+      macOS・Windows は確認していない
 visibility: internal
+tags:
+  - name: tool:pyyaml
+    main: true
+  - name: tool:yaml
+  - name: tool:python
+  - name: topic:ライブラリ
+  - name: topic:記録
+  - name: topic:入出力

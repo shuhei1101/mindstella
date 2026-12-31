@@ -7,7 +7,7 @@ version:
   checked_on: '2026-12-25'
   source: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{dist-tags.develop が指す完全なバージョン}/dist/index.js
   pinning: |-
-    ワークスペースの設定の `mdmark.version` で、jsDelivr の npm の URL を決めて読む。
+    ワークスペースの設定の `mdmark.version` で、jsDelivr の npm の URL を決めて読み込む。
     `mdmark.version` は、`latest` か `v0.16.0` より後のタグ。残っているそれ以前のタグは `latest` と同じく扱う。
     それ以前のタグを受け付けない理由は次のとおり。
     - `v0.15.0` 以前: `mount` の 1 つのオブジェクトの引数を受けない
@@ -18,18 +18,18 @@ version:
     - `latest`: 常駐サーバーが npm registry に問い合わせた `dist-tags.develop` の完全なバージョン
 
     `latest` のバージョンは、jsDelivr が配ることを確認できたものにする。
-    問い合わせられないとき・jsDelivr が配らないときは、前に確認できたバージョンか `develop` にする。
-    `integrity` は付けない（既定の `latest` は中身が変わるため。タグのときも付けない）。
-    CSS は `crossorigin="anonymous"` の link 要素、JavaScript は `import()` で読む。
+    問い合わせられない場合・jsDelivr が配らない場合は、前に確認できたバージョンか `develop` にする。
+    `integrity` は付けない（既定の `latest` は中身が変わるため。タグの場合も付けない）。
+    CSS は `crossorigin="anonymous"` の link 要素、JavaScript は `import()` で読み込む。
     配布物は mdmark が配布物のみを npm のパッケージ `@shuhei_nishikawa/mdmark` として公開したもの（shuhei1101/mdmark#950）。
-    jsDelivr の gh はリポジトリの大きさが 50 MB の上限を超えて 403 を返すため使用しない
+    jsDelivr の gh はリポジトリの大きさが 50 MB の上限を超えて 403 を返却するため使用しない
 catalogs:
   - name: API
     version: v0.8.0
     entries:
       - name: mount
         kind: 関数
-        purpose: 要素の中に Markdown を描き、再描画と片付けの関数を返す
+        purpose: 要素の中に Markdown を描き、再描画と片付けの関数を返却する
         params:
           - name: el
             type: HTMLElement
@@ -42,10 +42,10 @@ catalogs:
           - name: config.features
             type: Record<string, boolean>
             required: false
-            description: 機能ごとのオン・オフ。プレビューは、MindStella の画面と重なる機能だけを `false` にし、ほかは既定（オン）のままにする
+            description: 機能ごとのオン・オフ。プレビューは、MindStella の画面と重なる機能のみを `false` にし、ほかは既定（オン）のままにする
             constraints: |-
               `table` は表の機能を使用する描画（詳細・詳細の全画面・本文の差分）でオン、スレッドの書き込みでオフにする。
-              資料の 1 枚の HTML は `comments`・`print`・`views` を `false` にして用語のツールチップを mdmark で描く（文書の別名は `backlinks` がオンのときだけ照合する）。
+              資料の 1 枚の HTML は `comments`・`print`・`views` を `false` にして用語のツールチップを mdmark で描く（文書の別名は `backlinks` がオンの場合のみ照合する）。
               プレビューで `false` にする機能と、重なる MindStella の画面の機能。
 
               | 機能 | 重なる画面の機能 |
@@ -62,7 +62,7 @@ catalogs:
           - name: index
             type: '{docs: Array<{id, path, title, aliases?, description?}>, terms: Array<{id, term, meaning, aliases?}>}'
             required: false
-            description: 用語のツールチップと資料の参照に使う索引。資料の 1 枚の HTML だけが渡す
+            description: 用語のツールチップと資料の参照に使用する索引。資料の 1 枚の HTML のみが指定する
           - name: docId
             type: string
             required: false
@@ -70,7 +70,7 @@ catalogs:
           - name: diffSource
             type: DiffSource
             required: false
-            description: リビジョンの一覧と本文を返す取り出し元。プレビューは本文の差分の「原文の差分」でだけ渡す（「今」と「選んだ時点」の 2 つを新しい順に返す）
+            description: リビジョンの一覧と本文を返却する取り出し元。プレビューは本文の差分の「原文の差分」でのみ指定する（「今」と「選んだ時点」の 2 つを新しい順に返却する）
           - name: diffMode
             type: "'button' | 'open' | 'blocks' | 'side-by-side'"
             required: false
@@ -80,14 +80,14 @@ catalogs:
             type: boolean
             required: false
             default: 'true'
-            description: 「変更表示」のボタンと前と後のリビジョンを選ぶ欄を配置するか。`false` のときは配置せず、一番新しいリビジョンとその 1 つ前の差分を出す
+            description: 「変更表示」のボタンと前と後のリビジョンを選ぶ欄を配置するか。`false` の場合は配置せず、最新のリビジョンとその 1 つ前の差分を出す
             constraints: |-
-              プレビューは比べる時点を画面の差分の時点で選ぶため `false` を渡す。
-              shuhei1101/mdmark#784。mdmark#792 で develop に入った。`diffSource` を指定しないときと `diffMode` が `blocks` のときは使わない
+              プレビューは比べる時点を画面の差分の時点で選ぶため `false` を指定する。
+              shuhei1101/mdmark#784。mdmark#792 で develop に入った。`diffSource` を指定しない場合と `diffMode` が `blocks` の場合は使用しない
           - name: baseMarkdown
             type: string | null
             required: false
-            description: 比較元の Markdown。プレビューは本文の差分の「描いた結果」で渡す
+            description: 比較元の Markdown。プレビューは本文の差分の「描いた結果」で指定する
           - name: mediaAutoplay
             type: () => boolean
             required: false
@@ -116,7 +116,7 @@ catalogs:
               読み込むのは、本体 `core.min.js` と言語定義 `languages/{言語}.min.js`。
               URL は末尾が `/` で、`document.baseURI` で解決する。
               プレビューは、サーバーの配信では `preview/libraries.json` の highlight.js の行の URL、配る書き出しでは import map が割り当てる `./highlightjs/` を指定する。
-              言語名は mdmark の `SYNTAX_LANGUAGES`（`src/code-block/code-block.syntax.ts`）で決まる。
+              言語名は mdmark の `SYNTAX_LANGUAGES`（`src/code-block/code-block.syntax.ts`）で決定する。
               読み込めない言語のコードブロックは色分けせずに描き、`console.error` に URL を出す
           - name: config.media
             type: "{width?: string, 'max-height'?: string}"
@@ -182,15 +182,15 @@ catalogs:
           ```
       - name: version
         kind: 関数
-        purpose: 読み込んだ mdmark のバージョンを返す
+        purpose: 読み込んだ mdmark のバージョンを返却する
         returns:
           - name: '-'
             type: string
             description: バージョン（`v0.8.0`）
       - name: collectMatches
         kind: 関数
-        purpose: 文書ごとに、用語に一致した位置を返す
-        description: 一致の前に NFKC・英字の大文字小文字・前後の空白を正規化する。`meaning` が空の用語とインラインコードは照合しない。英字の語の直後が `-` でも一致し、正規化の後に同じになる別の語は先の用語だけを返す
+        purpose: 文書ごとに、用語に一致した位置を返却する
+        description: 一致の前に NFKC・英字の大文字小文字・前後の空白を正規化する。`meaning` が空の用語とインラインコードは照合しない。英字の単語の直後が `-` でも一致し、正規化の後に同じになる別の単語は先の用語のみを返却する
         params:
           - name: index
             type: '{docs: Array<{id, path, title}>, terms: Array<{id, term, meaning}>}'
@@ -228,8 +228,8 @@ catalogs:
           ```
         description: |-
           配る書き出しが、中に持つ `mindmap-mdmark-{部品}` の中身へ差し替えるのに使用する。
-          `name` が部品の名前でないときと `loader` が関数でないときは `TypeError` を同期で投げる。
-          `loader` が reject したときは投げず、`mount` が部品の名前と元のエラーを `console.error` に出してほかの描画を続ける。
+          `name` が部品の名前でない場合と `loader` が関数でない場合は `TypeError` を同期で投げる。
+          `loader` が reject した場合は投げず、`mount` が部品の名前と元のエラーを `console.error` に出してほかの描画を続ける。
           shuhei1101/mdmark#938 より前の commit と v0.15.0 のタグは `setPartModuleLoader(name, loader)` の 2 つの引数で受け、v0.14.0 までのタグはこの関数を持たない
       - name: render
         kind: 関数
@@ -259,7 +259,7 @@ catalogs:
         kind: コンポーネント
         purpose: 中に描いた本文で文字を選んだ箇所に、コメントのボタンと利用側のボタンを出すカスタム要素
         description: |-
-          文字を選ぶとコメントのボタンを出し、`externalForm` が真なら押したときに入力欄を開かず `mdmark-comment-quote` を送信する。`selectionActions` のボタンはコメントのボタンの右に
+          文字を選ぶとコメントのボタンを出し、`externalForm` が真なら押した場合に入力欄を開かず `mdmark-comment-quote` を送信する。`selectionActions` のボタンはコメントのボタンの右に
           4px 空けて並び、押すと `mdmark-selection-action` を 1 回送信してボタンを隠す（選択は解除しない）。`detail` の `quote` は前後の空白を除いた文字列で、途中の改行を残す
         params:
           - name: comments
@@ -279,7 +279,7 @@ catalogs:
             type: 'Array<{id: string, label: string, icon: string}>'
             required: false
             default: なし（コメントのボタンのみを出す）
-            description: コメントのボタンの直後に並べる、アイコンのみのボタン。`label` は読み上げの名前と `title`、`icon` はアイコンの名前
+            description: コメントのボタンの直後に並べる、アイコンのみのボタン。`label` はスクリーンリーダー向けの名前と `title`、`icon` はアイコンの名前
             constraints: |-
               `id`・`label`・`icon` は空でない文字列で、`id` は重ならない。
               shuhei1101/mdmark#888。v0.16.0 で入った
@@ -385,7 +385,7 @@ catalogs:
         kind: コマンド
         purpose: Markdown の文字列を描いた場合の記載の警告と図の定義のずれを出す
         description: |-
-          - `node {パッケージ}/dist/cli.js check --text - [--config {設定ファイル}]` に、標準入力で Markdown を渡す
+          - `node {パッケージ}/dist/cli.js check --text - [--config {設定ファイル}]` に、標準入力で Markdown を入力する
           - 標準出力は、警告ごとの `-:{1 始まりの行}: {種類}: {内容と修正方法}` の行と、最後の `ずれ {件数} 件`
           - 終了コードは、0 件なら 0、1 件以上なら 1。設定ファイルが無い場合も 1 で、`{行}: {種類}:` の形式の行を出さない
           - 設定ファイルの `features` でオフにした機能の記法は点検しない（`glossary` をオフにすると、終了のマーカーが無い用語集の表の警告が出ない）
@@ -414,7 +414,7 @@ catalogs:
           - 取り込み先の Markdown の中のマーカーもたどり、そのファイルのパスと行で出す
           - 設定ファイルのフォルダに配置したシンボリックリンクのフォルダもたどる
           - 終了のマーカーが無い表など、記法の警告の一部は出さない
-lead: Markdown を共通のスタイルで HTML に描き、描いた HTML を無害化する JavaScript のライブラリ（ES モジュール）と CSS。
+lead: Markdown の本文・表・図・コメントを描くライブラリ mdmark の利用方法を定め、本文の描画や mdmark のバージョンを変更する際に参照する。
 purl: pkg:npm/@shuhei_nishikawa/mdmark
 dependency_scope: 必須
 adoption: 採用
@@ -430,38 +430,43 @@ verification:
   state: 済
   date: '2026-12-25'
   detail: |-
-    PR #1063 で、`v0.17.2` と develop の配布物 `cfa77450`（`version()` は `v0.17.2+develop.36ebd61`）を Chromium（Playwright）で描いて比べた。
-    `mediaAutoplay` が `false` を返却するか例外を投げたときの、本文の `autoplay` の動画・音声の動作。
+    `v0.17.2` と develop の配布物 `cfa77450`（`version()` は `v0.17.2+develop.36ebd61`）を Chromium（Playwright）で描いて比べた。
+    出典: [PR #1063](https://github.com/shuhei1101/mindstella/pull/1063)
+    `mediaAutoplay` が `false` を返却するか例外を投げた場合の、本文の `autoplay` の動画・音声の動作。
     `cfa77450` では、画面に入っても `play` が 0 回で、読み込みは行う。`v0.17.2` は 1 回。
-    `false` で止めた動画は、戻り値を `true` に変えて画面に入り直しても `play` が 0 回で、`play()` で再生できる。`update` で描き直した動画は、画面に入ると `play` が 1 回発生する。
+    `false` で止めた動画は、戻り値を `true` に変えて画面に再度入っても `play` が 0 回で、`play()` で再生できる。`update` で再描画した動画は、画面に入ると `play` が 1 回発生する。
     指定なしと `true` では、どちらの配布物も `play` が 1 回発生する。コードと出力は `docs/pr/1063/計測/` にある。
-    以前の確認: PR #1059 で、`v0.17.1` と `v0.17.2` の配布物を Chromium（Playwright）で描いて比べた。
-    `v0.17.2` では、画面の外の動画が `preload="none"` のまま読み込まれず、近づくと読み込まれる。要素を同じ処理の中で包み直しても読み込みは続き、文書から取り除くと `src` が無くなり、戻すと再び読み込まれる。
+    以前の確認: `v0.17.1` と `v0.17.2` の配布物を Chromium（Playwright）で描いて比べた。
+    出典: [PR #1059](https://github.com/shuhei1101/mindstella/pull/1059)
+    `v0.17.2` では、画面の外部の動画が `preload="none"` のまま読み込まれず、近づくと読み込まれる。要素を同じ処理の中で再度包んでも読み込みは続き、文書から取り除くと `src` が無くなり、戻すと再び読み込まれる。
     `mediaAutoplay` が `false` を返却しても、本文の `autoplay` の動画は画面に入ると `play` が 1 回発生する。
-    読者が変えた map の図の高さが、同じ `documentKey` の描き直しの後に復元される（`v0.17.1` は復元しない）。
+    読者が変えた map の図の高さが、同じ `documentKey` の再描画の後に復元される（`v0.17.1` は復元しない）。
     `<mdmark-table>` は `features.rowpress` を受け付け、`fill` と `rowpress` を省いた表の行は `v0.17.1` と同じく押せる。
     `version()`・`mount` と `update`・`setPartModuleLoader`・表の列の幅の保存・画面が使用する CSS 変数 21 件の値・制限の表とボードの項目は `v0.17.1` と同じ結果になった。
     `docs/pr/`・`docs/mock/` を除く Markdown 43 件は、`v0.17.2` の `mdmark check` でずれが 0 件だった。コードと出力は `docs/pr/1059/計測/` にある。
-    以前の確認: PR #1046 で、`v0.16.0` と `v0.17.1` の配布物を Chromium（Playwright）で描いて比べた。
-    `v0.17.1` では、SVG の `data:` URL の画像が `img` として読み込まれ（`v0.16.0` は記法の文字のまま残る）、読者が変えた表の列の幅が同じ `documentKey` の描き直しの後に復元される。
+    以前の確認: `v0.16.0` と `v0.17.1` の配布物を Chromium（Playwright）で描いて比べた。
+    出典: [PR #1046](https://github.com/shuhei1101/mindstella/pull/1046)
+    `v0.17.1` では、SVG の `data:` URL の画像が `img` として読み込まれ（`v0.16.0` は記法の文字のまま残る）、読者が変えた表の列の幅が同じ `documentKey` の再描画の後に復元される。
     map の図の矢じりの無い線（`---`・`-.-`・`===`）に矢じりが付かない。
     `version()`・`mount` と `update`・`setPartModuleLoader` は `v0.16.0` と同じ結果で、画面が使用する CSS 変数 21 件の値と、長い列の既定の幅は変わらない。
     型の宣言の差分では、設定に `table.column_max_ratio`（表の 1 列の幅の上限の割合）が加わった。画面は指定せず、既定のまま使用する。コードと出力は `docs/pr/1046/計測/` にある。
-    以前の確認: PR #1017 で、`v0.17.0` と `v0.16.0` の配布物の `<mdmark-view>` を、高さ 600px の領域に `flex: 1`・`min-height: 0` で配置する。
+    以前の確認: `v0.17.0` と `v0.16.0` の配布物の `<mdmark-view>` を、高さ 600px の領域に `flex: 1`・`min-height: 0` で配置する。
+    出典: [PR #1017](https://github.com/shuhei1101/mindstella/pull/1017)
     幅 1000・768・600・390px の Chromium 151（Playwright）で描いた。
     `v0.17.0` で `fill` を `true` にすると、カード 100 件のボードが領域の高さに収まり、縦・横のスクロールで最後のカードが領域に入った。カード 3 件のボードも領域の高さまで広がった。
     `fill` を省いた場合と `v0.16.0` では、ボードが中身の高さまで伸び、縦にスクロールしなかった。コードと出力は `docs/pr/1017/計測/` にある。
-    以前の確認: PR #965 で、`v0.16.0` の配布物を `import` した。
+    以前の確認: [PR #965](https://github.com/shuhei1101/mindstella/pull/965) で、`v0.16.0` の配布物を `import` した。
     配布物は `npm/@shuhei_nishikawa/mdmark@0.16.0/dist/`。
     Chromium 159 と WebKit 27.2（Playwright）のどちらも、次の結果になることを確認した。
     `version()` は `v0.16.0` を返却し、`mount({ el, markdown })` で描けて `update({ markdown })` で再描画される。
     `setPartModuleLoader({ name, loader })` は例外を投げず、2 つの引数では `TypeError` を投げる。
     `<mdmark-view>` は文書に追加した後の描画でカードを描き、選択中のカードが `aria-current="true"` を持ち、↓ で同じ列の次のカードへフォーカスが移る。
-    `selected` のみの代入ではカードのフォーカスが残り、`items` を代入し直すと失われる。
+    `selected` のみの代入ではカードのフォーカスが残り、`items` を再代入すると失われる。
     画面が使用する CSS 変数 21 件のうち 20 件は `v0.15.0` と値が同じで、変わった `--mdmark-color-bg-opaque` は画面の CSS が上書きしている。
     `docs/pr/`・`docs/mock/` を除く Markdown 43 件は、`v0.16.0` の `mdmark check` でずれが 0 件だった。
     コードと出力は `docs/pr/965/計測/mdmark v0.16.0 の配布物.log` にある。
-    以前の確認: PR #949 で、develop の配布物 `0.16.0-develop.gadb8f4c` を Chromium（Playwright。画面の高さ 1000px）で `import` した。
+    以前の確認: develop の配布物 `0.16.0-develop.gadb8f4c` を Chromium（Playwright。画面の高さ 1000px）で `import` した。
+    出典: [PR #949](https://github.com/shuhei1101/mindstella/pull/949)
     縦長の画像の高さは次のとおりになることを確認した。
     - `config.media` を省く: 800px
     - `max-height` が `40%`: 400px
@@ -480,14 +485,16 @@ verification:
     - 見出し 200 件と表 200 件の本文（約 76,000 字）を 253ms で処理する
 
     `features.sections` が偽の `mount` では、マーカーが描いた HTML に残らないことも確認した。動画の高さと `details` 以外の状態の復元は未確認で、実装の工程の結合テストで確認する。
-    以前の確認: PR #855 で、develop `2ba33daa` の `dist/index.js` を Chromium（Playwright）で `import` した。
+    以前の確認: develop `2ba33daa` の `dist/index.js` を Chromium（Playwright）で `import` した。
+    出典: [PR #855](https://github.com/shuhei1101/mindstella/pull/855)
     `version()` は `v0.15.0+develop.af115b2`。次のことを確認した。
     - `mount({ el, markdown })` で描けて、`update({ markdown })` で再描画される
     - `setPartModuleLoader({ name, loader })` が投げない
     - 2 つの引数の `setPartModuleLoader("map", loader)` は `TypeError` を投げる
 
     同じコードを v0.15.0 のタグで動かすと、`mount` が 1 つのオブジェクトを受けず `TypeError`（`Cannot destructure property 'diffSource'`）になる。
-    以前の確認: PR #827 で、develop `307b7049` の `dist/index.js` を Chromium（Playwright）で `import` した。
+    以前の確認: develop `307b7049` の `dist/index.js` を Chromium（Playwright）で `import` した。
+    出典: [PR #827](https://github.com/shuhei1101/mindstella/pull/827)
     `mount` の `includes` に取り込み先を指定して、次のことを確認した。
     - 文書の全体が描かれる
     - 入れ子が描かれる（部品の中の `../../files/prompt.txt` を同じ表の `../files/prompt.txt` で解く）
@@ -495,39 +502,43 @@ verification:
     - 表に無い取り込み先は「記載の警告」が出て、本文のほかの部分は描かれる
 
     「記載の警告」の文は「…の取り込み先 ../files/missing.txt が見つかりません。パスを修正してください。」。
-    PR #550 の PoC（PoC PR #551）で、jsDelivr の `@develop`（develop 95238122。`dist/` は 2026-11-14 の 73ca2603）を `integrity` なしで読む。
-    `mount`・`collectMatches`・`version` が残ること、map の図、`config.map` の有無で種類の札とアイコンが変わること、`upgrade` の v0.11.0・v0.13.0 の変換を確かめた。
+    jsDelivr の `@develop`（develop 95238122。`dist/` は 2026-11-14 の 73ca2603）を `integrity` なしで読み込む。
+    出典: [PR #550](https://github.com/shuhei1101/mindstella/pull/550)・[PoC PR #551](https://github.com/shuhei1101/mindstella/pull/551)
+    `mount`・`collectMatches`・`version` が残ること、map の図、`config.map` の有無で種類の札とアイコンが変わること、`upgrade` の v0.11.0・v0.13.0 の変換を確認した。
     配る書き出しの部品（`map.js`）の読み込みは shuhei1101/mdmark#624 を待つ。
-    以前の確認: PR #348 の PoC（PoC PR #349）で、v0.8.0 のタグの commit `580fae8a` と `src` が同じ `a8c3d80` を読む。
-    Chromium で埋め込んだ HTML の範囲・チャートの拡大と移動・操作できる部品と今の値のコピー・`collectMatches` の一致と正規化・`mount` の `index` の用語のツールチップを確かめた。
-    JavaScript を `text/plain` で持たせ Blob の URL から `import()` した 1 枚の HTML が、通信を止めた `file://` で動くこと（`syntax` を止めたとき）も確かめた
+    以前の確認: v0.8.0 のタグの commit `580fae8a` と `src` が同じ `a8c3d80` を読み込む。
+    出典: [PR #348](https://github.com/shuhei1101/mindstella/pull/348)・[PoC PR #349](https://github.com/shuhei1101/mindstella/pull/349)
+    Chromium で埋め込んだ HTML の範囲・チャートの拡大と移動・操作できる部品と今の値のコピー・`collectMatches` の一致と正規化・`mount` の `index` の用語のツールチップを確認した。
+    JavaScript を `text/plain` で持たせ Blob の URL から `import()` した 1 枚の HTML が、通信を止めた `file://` で動くこと（`syntax` を止めた場合）も確認した
 license: |-
   MIT（develop のリポジトリの直下に LICENSE がある）。
   v0.8.0 のリポジトリには、LICENSE と `package.json` の `license` が無い。
   [shuhei1101/mdmark#140](https://github.com/shuhei1101/mdmark/issues/140) で追加する。
-  追加されるまでは、MIT の本文を `plugins/mindstella/skills/mindmap/preview/licenses/mdmark-LICENSE.txt` に置く。
+  追加されるまでは、MIT の本文を `plugins/mindstella/skills/mindmap/preview/licenses/mdmark-LICENSE.txt` に配置する。
   バージョンを上げたら見直す。
   同梱する依存（markdown-it・sanitize-html ほか）のライセンスは `dist/THIRD_PARTY_LICENSES.txt` に並ぶ。
-  配る書き出しに入れるときは、名前・バージョン・著作権の表示・ライセンスの本文と、`THIRD_PARTY_LICENSES.txt` の本文を残す
+  配る書き出しに入れる場合は、名前・バージョン・著作権の表示・ライセンスの本文と、`THIRD_PARTY_LICENSES.txt` の本文を残す
 official_url: https://github.com/shuhei1101/mdmark
 selection:
-  decision: 'Issue #339 で、プレビューの描画を mdmark に置き換えると決まっている。重なる機能（用語のツールチップ・コメント・差分・印刷ほか）は設定で止める（PR #342 の要件の案 A）'
+  decision: |-
+    プレビューの描画を mdmark に置き換えることが決定済み。重なる機能（用語のツールチップ・コメント・差分・印刷ほか）は設定で止める
+    出典: [Issue #339](https://github.com/shuhei1101/mindstella/issues/339)・[PR #342](https://github.com/shuhei1101/mindstella/pull/342)
 install: |-
   ```html
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.css" crossorigin="anonymous">
   <script type="application/json" id="mindmap-mdmark-config">{"js": "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js", "map": {}}</script>
   ```
 
-  配信が `latest` を解決した完全なバージョン（例は 2026-12-18 の develop の配布物のバージョン）を URL に入れる。プレビューの画面が `import()` で `dist/index.js` を読む。
+  配信が `latest` を解決した完全なバージョン（例は 2026-12-18 の develop の配布物のバージョン）を URL に入れる。プレビューの画面が `import()` で `dist/index.js` を読み込む。
   グローバルには入らない
 limitations:
   - item: 図
     content: |-
-      埋め込んだ HTML の範囲の外の mermaid のコードブロックは描かないため、mermaid で描く。
-      mermaid で描くのは、mermaid のコードブロックから作った図の入れ物（`div.mermaid[data-source]`）だけ。
+      埋め込んだ HTML の範囲外の mermaid のコードブロックは描かないため、mermaid で描く。
+      mermaid で描くのは、mermaid のコードブロックから作った図の入れ物（`div.mermaid[data-source]`）のみ。
       mdmark が描いたファイルツリーなど、`data-source` を持つほかの要素には触れない
   - item: 行の範囲
-    content: '`data-source-line` はブロックの開始行だけを持ち、0 始まり。フェンスのコードは開始行がフェンスの行になる'
+    content: '`data-source-line` はブロックの開始行のみを持ち、0 始まり。フェンスのコードは開始行がフェンスの行になる'
   - item: 埋め込んだ HTML の行
     content: '`div.mdmark-html` とその中の要素は `data-source-line` を持たない。mindstella は範囲のマーカーの行を `embeddedHtmlRanges` で求めて付ける'
   - item: 今の値のコピーの文言
@@ -537,17 +548,17 @@ limitations:
       mindstella はこの設定を使用せず、描いた後に `relabelParamCopy` で「今の値をコピー」に替える
   - item: コードの色付け
     content: |-
-      `syntax` はコードブロックを描くときに highlight.js を jsDelivr から integrity なしで読む。
+      `syntax` はコードブロックを描く場合に highlight.js を jsDelivr から integrity なしで読み込む。
       mdmark の本体も `integrity` なしで読み込むため、mindstella は `syntax` を止めない
   - item: 表の見出し行の固定
     content: |-
       2026-11-19 に、develop `05a79a26` の `mount`（`features.table` をオン）で描いた 40 行の表で、`thead th` の上端を測った。
       `data-mdmark-sticky` は、Chromium が `timeline`、Firefox が `script`。
-      `mount` で描くと属性が `.mdmark-content` に付き、CSS の `.mdmark[data-mdmark-sticky]` の規則が当たらない。
+      `mount` で描くと属性が `.mdmark-content` に付き、CSS の `.mdmark[data-mdmark-sticky]` の規則が適用されない。
       このため、ページでも区画でも、表の上端から 400px スクロールすると見出し行が表と一緒に動いた。
       属性を `.mdmark` に付けると、ページのスクロールでは両方とも画面の上端に留まる。
       `overflow: auto` の区画（上端 48px）の中では Chromium が区画の上端（48）、Firefox が画面の上端（0）に留まった。
-      `--mdmark-sticky-top: 48px` を指定すると Firefox は 48、Chromium は 96 になり、1 つの値で両方を区画の上端に揃えられない（shuhei1101/mdmark#683）。
+      `--mdmark-sticky-top: 48px` を指定すると Firefox は 48、Chromium は 96 になり、1 つの値で両方を区画の上端に合わせられない（shuhei1101/mdmark#683）。
       2026-12-25 に `v0.17.1` と `v0.17.2` を Chromium で描いた 40 行の表は、`overflow: auto` の区画の中で 400px スクロールしても、見出し行が区画の上端に留まった。
       Firefox では確認していない。mindstella は、Chromium で見出し行が区画の上端に留まることを結合テストで確認する。留まらないブラウザでも、表の中の見出しへ移れる（見出し行の高さの余白が残るのみ）
   - item: 表の列の幅のつまみの ARIA の値
@@ -555,7 +566,7 @@ limitations:
       表の列の幅のつまみ（`span.mdmark-col-resize`、`role="separator"`）は、axe-core の `aria-valid-attr-value`（critical）に該当する。
       `features.table` をオンにして、document に取り付ける前の要素へ `mount` で描いた場合に起きる。
       取り付けた後も `aria-valuemin="NaN"`・`aria-valuenow="0"`・`aria-valuemax="0"` のまま残る。
-      つまみにフォーカス・ホバーした列だけが正しい値になる（2026-11-28 に develop `a40a8fed` で確認。shuhei1101/mdmark#827）。
+      つまみにフォーカス・ホバーした列のみが正しい値になる（2026-11-28 に develop `a40a8fed` で確認。shuhei1101/mdmark#827）。
       mindstella は本文を document の外部の要素に描いてから配置するため全ての表で該当する。
       2026-12-25 に `v0.16.0`・`v0.17.1`・`v0.17.2` を Chromium で確認した結果、同じ描き方でも全てのつまみが数値を持ち、再現しなかった。
       mindstella は mdmark の部品を上書きせず、`v0.16.0` より前のバージョンでの検出を mdmark 由来として残す
@@ -585,8 +596,8 @@ limitations:
       `v0.17.2` は、本文に `autoplay` を記載した動画・音声の再生を、描いた時ではなく、初めて画面に入った時に `play()` で始める。
       `mount` の `mediaAutoplay` は参照しないため、利用側は止められない。
       `v0.17.2` より後のバージョン（develop の `36ebd611` 以降）は、初めて画面に入った時に `mediaAutoplay` を動画・音声ごとに 1 回呼ぶ。
-      止めたものは、後で戻り値が `true` に変わっても、画面に入り直しても、自動では再生を始めず、`play()` か再生バーで再生できる。
-      `update` か 2 回目の `mount` で描き直したものは、別の動画・音声としてもう一度呼ぶ。
+      止めたものは、後で戻り値が `true` に変わっても、画面に再度入っても、自動では再生を始めず、`play()` か再生バーで再生できる。
+      `update` か 2 回目の `mount` で再描画したものは、別の動画・音声としてもう一度呼ぶ。
       根拠は、mdmark の `docs/guide/API.mark.md`・`src/media/media-load.interact.ts`
   - item: 表のピン止めのボタンを出す条件
     content: '`v0.17.2` 以降は、ピン止めのボタンの幅を除けば本文の幅に収まる表を、ボタンを出さずに収める。`v0.17.1` は、同じ表をはみ出させてボタンを出す（2026-12-25 に幅 720px の 8 列の表で確認）'
@@ -608,5 +619,17 @@ limitations:
     content: |-
       `<mdmark-view>` の `boardColumns`（列の値ごとの `count`・`footer`）は、`v0.17.2` より後のバージョン（develop の `b2f3a367` 以降）が持つ。
       `v0.17.2` までのタグは持たないため、mindstella はボードの列をページに分けずに全ての項目を描く。
-      2026-12-27 に `0.17.2-develop.gb2f3a36` で、件数・末尾の要素・描き直した後のフォーカスを確認した
+      2026-12-27 に `0.17.2-develop.gb2f3a36` で、件数・末尾の要素・再描画した後のフォーカスを確認した
 visibility: internal
+tags:
+  - name: tool:mdmark
+    main: true
+  - name: topic:markdown
+  - name: topic:本文
+  - name: topic:図
+  - name: topic:テーブル
+  - name: topic:コメント
+  - name: topic:目次
+  - name: topic:ライブラリ
+  - name: topic:バージョン
+  - name: action:描画

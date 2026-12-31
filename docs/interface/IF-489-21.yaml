@@ -12,6 +12,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 と、レビュー中のコメント C-1・C-2（D-1・「案 B も見たい」）を持ち、`seq` が 2 のワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -22,6 +24,8 @@ flows:
         IF->>WS: comments.yaml から C-2 を削除する
         IF-->>クライアント: 200、削除した中身
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`body` が `案 B も見たい`、`count` が 1
       - '`comments.yaml` に C-1 だけが残り、`seq` が 2 のまま'
@@ -35,6 +39,8 @@ flows:
         description: レビュー中のコメント C-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -43,6 +49,8 @@ flows:
         クライアント->>IF: DELETE（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`comments.yaml` の中身が呼ぶ前と同じ'
@@ -56,6 +64,8 @@ flows:
         description: レビュー中のコメント C-1 だけを持つワークスペース
         notes: '`DELETE /w/{workspace}/api/comments/C-9`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -64,6 +74,8 @@ flows:
         クライアント->>IF: DELETE /w/{workspace}/api/comments/C-9
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`detail` に `C-9` がある
       - '`comments.yaml` の中身が呼ぶ前と同じ'

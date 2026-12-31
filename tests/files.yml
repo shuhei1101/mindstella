@@ -14,6 +14,9 @@ files:
   - tool:pytest
   - topic:テスト
   - topic:フィクスチャ
+  related:
+  - to: LIB-489-17
+    type: references
 - path: external_access_helpers.py
   name: プレビューを外から見る設定のテストの補助
   description: プレビューを外から見る設定の結合テストの共通の部品。テストの準備や共有の操作を追加・変更するときに読む。
@@ -106,6 +109,9 @@ files:
   - tool:pytest
   - topic:ヘルパー
   - topic:結合テスト
+  related:
+  - to: LIB-489-2
+    type: references
 - path: integration/preview/preview_body_layout_helpers.py
   name: 本文の差分の結合テストの補助
   description: 本文の差分の結合テストが共有する、ワークスペースの作り方と値。テストの準備や共有の操作を追加・変更するときに読む。
@@ -312,6 +318,9 @@ files:
   - topic:ワークスペースルール
   - topic:ローカルルール
   - topic:結合テスト
+  related:
+  - to: SCR-797-1
+    type: tests
 - path: integration/preview/test_spa_claude_md_screen.py
   name: CLAUDE.md の一覧の画面の結合テスト
   description: 画面設計『CLAUDE.md の一覧』（「CLAUDE.md」タブ）の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
@@ -320,6 +329,9 @@ files:
   - topic:ワークスペースルール
   - topic:ローカルルール
   - topic:結合テスト
+  related:
+  - to: SCR-1082-1
+    type: tests
 - path: integration/preview/test_spa_open.py
   name: インターフェース定義『プレビューを開く』の結合テスト
   description: インターフェース定義『プレビューを開く』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -336,6 +348,9 @@ files:
   - topic:プレビュー
   - topic:概要
   - topic:結合テスト
+  related:
+  - to: SCR-489-22
+    type: tests
 - path: integration/server/conftest.py
   name: サーバーの結合テストの共通の fixture
   description: サーバーの結合テストの共通 fixture（ワークスペースと MCP サーバーの起動は tests/workspace_fixtures.py）。テストの準備や共有の操作を追加・変更するときに読む。
@@ -1895,6 +1910,9 @@ files:
   tags:
   - tool:playwright
   - topic:結合テスト
+  related:
+  - to: SCR-489-20
+    type: tests
 - path: integration/preview/test_spa_detail_fullscreen_screen.py
   name: 画面設計『詳細の全画面.tsx』の結合テスト
   description: 画面設計『詳細の全画面.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1902,6 +1920,9 @@ files:
   - tool:playwright
   - topic:結合テスト
   - topic:詳細
+  related:
+  - to: SCR-489-30
+    type: tests
 - path: integration/preview/test_spa_detail_panel_screen.py
   name: 画面設計『詳細パネル.tsx』の結合テスト
   description: 画面設計『詳細パネル.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1909,24 +1930,38 @@ files:
   - tool:playwright
   - topic:結合テスト
   - topic:詳細
+  related:
+  - to: SCR-489-32
+    type: tests
 - path: integration/preview/test_spa_diagram_viewer_screen.py
   name: 画面設計『図の拡大.tsx』の結合テスト
   description: 画面設計『図の拡大.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:playwright
   - topic:結合テスト
+  related:
+  - to: SCR-489-14
+    type: tests
 - path: integration/preview/test_spa_docs_screen.py
   name: 画面設計『資料.tsx』の結合テスト
   description: 画面設計『資料.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:playwright
   - topic:結合テスト
+  related:
+  - to: SCR-489-34
+    type: tests
+  - to: SCR-869-1
+    type: tests
 - path: integration/preview/test_spa_history_screen.py
   name: 画面設計『変更履歴.tsx』の結合テスト
   description: 画面設計『変更履歴.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:playwright
   - topic:結合テスト
+  related:
+  - to: SCR-489-16
+    type: tests
 - path: integration/preview/test_browser_audio.py
   name: 結合テストの Chromium の音声の出力の確認
   description: 応答しない音声のサーバーの代わりを指定した Chromium で、AudioContext の作成が画面を止めないことの結合テスト。ブラウザの起動の引数を変更するときに参照する。
@@ -1944,24 +1979,36 @@ files:
   tags:
   - tool:playwright
   - topic:結合テスト
+  related:
+  - to: SCR-489-11
+    type: tests
 - path: integration/preview/test_spa_records_screen.py
   name: 画面設計『記録の表.tsx』の結合テスト
   description: 画面設計『記録の表.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:playwright
   - topic:結合テスト
+  related:
+  - to: SCR-489-26
+    type: tests
 - path: integration/preview/test_spa_tasks_screen.py
   name: 画面設計『タスク.tsx』の結合テスト
   description: 画面設計『タスク.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:playwright
   - topic:結合テスト
+  related:
+  - to: SCR-489-6
+    type: tests
 - path: integration/preview/test_spa_workspace_settings_screen.py
   name: 画面設計『設定の画面.tsx』の結合テスト
   description: 画面設計『設定の画面.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:playwright
   - topic:結合テスト
+  related:
+  - to: SCR-489-28
+    type: tests
 - path: integration/storybook_react/test_body_diff_view_switch_stories.py
   name: 部品設計『本文の差分の見せ方の切り替え.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『本文の差分の見せ方の切り替え.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2969,6 +3016,9 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:設定
+  related:
+  - to: CFG-489-1
+    type: tests
 - path: unit/scripts/test_wait_limits.py
   name: 待ちの上限の単体テスト
   description: wait_limits.py（待ちの上限の検証・入れ子の計算・時間切れの文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2976,6 +3026,9 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:タイムアウト
+  related:
+  - to: CFG-489-1
+    type: tests
 - path: unit/scripts/wait_helpers.py
   name: 待ちの上限を差し替えるテストの補助
   description: 待ちの上限の設定値と環境変数の既定値をテストの間のみ差し替える関数を、サーバーの単体テストに提供する。待ちの上限を短くするテストを追加・変更する際に参照する。
@@ -2990,6 +3043,9 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
+  related:
+  - to: CFG-489-1
+    type: tests
 - path: unit/scripts/test_markdown_bodies_to_mark_md.py
   name: migrations/v0.14.0/scripts/mの単体テスト
   description: migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py（本文の Markdown を .mark.md へ改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -3444,6 +3500,36 @@ files:
   related:
   - to: NFR-489-1
     type: tests
+- path: e2e/workflow/conftest.py
+  name: テストの全件実行の workflow の E2E テストの fixture
+  description: 検証用のブランチの push・workflow の起動と待機・結果とキャッシュの取得・後始末の fixture。workflow の E2E テストの操作や待ちの上限を変更するときに参照する。
+  tags:
+  - tool:github-actions
+  - tool:pytest
+  - topic:e2e
+  - topic:フィクスチャ
+  - topic:ワークフロー
+  related:
+  - to: IF-1131-1
+    type: see_also
+- path: e2e/workflow/test_test_yml.py
+  name: テストの全件実行の workflow の E2E テスト
+  description: インターフェース定義『テストの全件実行』の、キャッシュの復元と作成・入力の検証・失敗・取り消しのフローを、本物の GitHub Actions で確認する。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:github-actions
+  - tool:pytest
+  - topic:e2e
+  - topic:ワークフロー
+  related:
+  - to: IF-1131-1
+    type: tests
+- path: e2e/workflow/workflow_run_types.py
+  name: テストの全件実行の workflow の E2E テストの型
+  description: workflow の E2E テストの fixture が返却する関数と、実行・ジョブ・step の結果の型。fixture の引数や戻り値を変更するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:e2e
+  - topic:ワークフロー
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

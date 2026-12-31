@@ -7,7 +7,7 @@ elements:
   - name: 画面の見出し
     kind: heading
     position: 見出し
-    description: 「設定」。開いたときにフォーカスを移す
+    description: 「設定」。開いた場合にフォーカスを移す
     label: 設定
     io: output
     status: planned
@@ -33,12 +33,12 @@ elements:
       - 「会話の圧縮」: 圧縮の後に注入する文書
       - 「コメント」: 指摘の登録漏れの確認
 
-      入力欄を離れたとき（選ぶ・行の追加と削除は操作したとき）にそのキーの `setting` を 1 件溜め、溜めたキーは名前の右に保存待ちのマーカー（compact）を付ける。元の値に戻すと保存待ちから外れる。
-      入力は保存待ちの編集を当てた値で描く
+      入力欄を離れた場合（選ぶ・行の追加と削除は操作した場合）にそのキーの `setting` を 1 件溜め、溜めたキーは名前の右に保存待ちのマーカー（compact）を付ける。元の値に戻すと保存待ちから除外される。
+      入力は保存待ちの編集を適用した値で描く
     retained_state:
       - what: なし
         store: none
-        reason: 入力した値は入力欄を離れたときに保存待ちの編集に溜め、保存待ちの編集を当てた値を出す
+        reason: 入力した値は入力欄を離れた場合に保存待ちの編集に溜め、保存待ちの編集を適用した値を出す
     io: input
     source: 記録の取得.settings
     target: 保存待ちの編集の追加（target が settings、op が setting、key が設定のキー）
@@ -51,8 +51,8 @@ elements:
     retained_state:
       - what: 入力した値
         store: server
-        save_on: 入力欄を離れたとき（保存待ちの編集に溜める）
-        restore_on: 画面を開き直したとき（保存待ちの編集を当てた値を出す）
+        save_on: 入力欄を離れた場合（保存待ちの編集に溜める）
+        restore_on: 画面を再度開いた場合（保存待ちの編集を適用した値を出す）
     label: 題名
     io: input
     type: 文字列
@@ -67,8 +67,10 @@ elements:
     action: |-
       表示名・URL の列は最小 7em、操作の列は削除のボタンとセルの左右の余白が収まる幅を最小にして折り返さず、画面の幅 1280px・768px・390px のどれでもボタンとアイコンをセルの中に収める。
       どの列も並べ替えず（`sortable: false`）、表のメニュー（絞り込み・ピン止め・列の表示・行の追加）を出さない。
-      表示名・URL のセルは `columns[].render` で入力欄（URL は `type="url"`。読み上げ名は「{n} 行目の表示名」「{n} 行目のURL」）を描き、入力欄を離れたときに値が変わっていれば配列全体を溜める。
-      操作のセルはゴミ箱のアイコンだけのボタン「{n} 行目を削除」（読み上げの名前とツールチップ）。表の下に「関連する場所を追加」を配置し、押すと空の行を末尾に追加する。狭い幅は表の中で横にスクロールする（画面は横にスクロールしない）
+      表示名・URL のセルは `columns[].render` で入力欄（URL は `type="url"`。
+      スクリーンリーダー向けの名前は「{n} 行目の表示名」「{n} 行目のURL」）を描き、入力欄を離れた場合に値が変わっていれば配列全体を溜める。
+      操作のセルはゴミ箱のアイコンのみのボタン「{n} 行目を削除」（スクリーンリーダー向けの名前とツールチップ）。表の下に「関連する場所を追加」を配置し、押すと空の行を末尾に追加する。
+      狭い幅は表の中で横にスクロールする（画面は横にスクロールしない）
     table:
       default_sort: 入力した順。並べ替えない
       sticky_header: false
@@ -76,8 +78,8 @@ elements:
     retained_state:
       - what: 入力した値
         store: server
-        save_on: 入力欄を離れたときと行を追加・削除したとき（保存待ちの編集に溜める）
-        restore_on: 画面を開き直したとき
+        save_on: 入力欄を離れた場合と行を追加・削除した場合（保存待ちの編集に溜める）
+        restore_on: 画面を再度開いた場合
     label: 関連する場所
     io: input
     type: オブジェクトの配列
@@ -90,8 +92,8 @@ elements:
     retained_state:
       - what: 入力した値
         store: server
-        save_on: 入力欄を離れたとき（保存待ちの編集に溜める）
-        restore_on: 画面を開き直したとき
+        save_on: 入力欄を離れた場合（保存待ちの編集に溜める）
+        restore_on: 画面を再度開いた場合
     label: 保持する回数
     io: input
     type: 整数
@@ -107,12 +109,12 @@ elements:
   - name: 説明
     kind: textarea
     position: 設定のまとまり > 題名の下
-    description: 話し合いの説明を何行も書く欄。空にして離れると、説明を削除する編集（`value` が `null`）を溜める
+    description: 話し合いの説明を複数行で入力する欄。空にして離れると、説明を削除する編集（`value` が `null`）を溜める
     retained_state:
       - what: 入力した値
         store: server
-        save_on: 入力欄を離れたとき（保存待ちの編集に溜める）
-        restore_on: 画面を開き直したとき
+        save_on: 入力欄を離れた場合（保存待ちの編集に溜める）
+        restore_on: 画面を再度開いた場合
     label: 説明
     io: input
     type: 文字列
@@ -121,10 +123,10 @@ elements:
   - name: 用語集のプリセット
     kind: select
     position: 設定のまとまり > 音声入力
-    description: 文字起こしのサービスへ渡す用語集のプリセットを選ぶ。候補は画面を開いたときに読んだ『文字起こしの可否』の `presets`
+    description: 文字起こしのサービスへ指定する用語集のプリセットを選ぶ。候補は画面を開いた場合に参照した『文字起こしの可否』の `presets`
     action: |-
-      選んだときに `transcription` の `setting` を 1 件溜める。下にヒント「文字起こしの補正に使用する用語集です。候補は文字起こしのサービスから取得します。」を出す。
-      サービスが使えない（`available` が false）ときは、今の値だけを並べて押せなくし、ヒントの代わりに `reason` ごとの文をマーカーつきで出す。
+      選んだ場合に `transcription` の `setting` を 1 件溜める。下にヒント「文字起こしの補正に使用する用語集です。候補は文字起こしのサービスから取得します。」を出す。
+      サービスが使用できない（`available` が false）場合は、今の値のみを並べて押せなくし、ヒントの代わりに `reason` ごとの文をマーカーつきで出す。
       `stopped`:
       「文字起こしのサービスが起動していないため、候補を取得できません。サービスを起動してから設定の画面を再度開いてください。」
       `unsupported`:
@@ -132,8 +134,8 @@ elements:
     retained_state:
       - what: 選んだ値
         store: server
-        save_on: 選んだとき（保存待ちの編集に溜める）
-        restore_on: 画面を開き直したとき
+        save_on: 選んだ場合（保存待ちの編集に溜める）
+        restore_on: 画面を再度開いた場合
     label: 用語集のプリセット
     io: input
     options: サービスの既定（null。既定）・文字起こしの可否.presets
@@ -145,11 +147,11 @@ elements:
     kind: pane
     position: 本文 > 設定のまとまりの下
     description: '「MindStella のセッション」の見出しの区画。設定のまとまりと違い、ここでの操作は保存待ちに溜めずにすぐ再起動を依頼する'
-    action: '画面を開いたときと、『書き換えの通知』の `event: session` を受けたときと、『書き換えの通知』に接続した時点・再接続した時点（`open`）に『画面の MindStella のセッションの状態』を取得し直す'
+    action: '画面を開いた場合と、『書き換えの通知』の `event: session` を受けた場合と、『書き換えの通知』に接続した時点・再接続した時点（`open`）に『画面の MindStella のセッションの状態』を再取得する'
     retained_state:
       - what: 切り替えのフォームの開閉
         store: memory
-        reset_when: 再起動を受け付けたときとキャンセルしたとき
+        reset_when: 再起動を受け付けた場合とキャンセルした場合
     source: 画面の MindStella のセッションの状態
     action_ref: IF-733-1#
   - name: 使用中のアカウント
@@ -158,7 +160,7 @@ elements:
     description: 使用中のアカウントの設定のフォルダと、指定したアカウントかの別を出す
     action: |-
       「使用中のアカウント」の下に設定のフォルダの絶対パスを等幅で出し、右に `specified_account` があれば「指定したアカウント」、無ければ「claude-balancer が選んだアカウント」を添える。
-      `account` が `null` なら「なし」を出し、添え書きを出さない。長いパスは区画の幅で折り返す
+      `account` が `null` なら「なし」を出し、補足の文を出さない。長いパスは区画の幅で折り返す
     label: 使用中のアカウント
     io: output
     source: 画面の MindStella のセッションの状態.account・specified_account
@@ -169,8 +171,8 @@ elements:
     kind: button
     position: MindStella のセッション > 使用中のアカウントの下
     description: 上下の矢印のアイコンと文字のボタン。切り替えのフォームを区画の中に開く
-    action: 再起動を依頼してから起動中に戻るまでは（新規の会話で再起動で依頼したときを除く）、アイコンを回転するスピナーにして文言を「再起動中」にする
-    disabled_reason: '`account` が `null` のときは使用中のアカウントの「なし」で、再起動している間はアイコンのスピナーと文言「再起動中」で示す'
+    action: 再起動を依頼してから起動中に戻るまでは（新規の会話で再起動で依頼した場合を除く）、アイコンを回転するスピナーにして文言を「再起動中」にする
+    disabled_reason: '`account` が `null` の場合は使用中のアカウントの「なし」で、再起動している間はアイコンのスピナーと文言「再起動中」で示す'
     confirm: none
     icon: updown
     label_display: icon_and_text
@@ -181,11 +183,11 @@ elements:
     kind: input
     position: MindStella のセッション > 切り替えのフォーム
     description: Claude Code の設定のフォルダを 1 行で入力する。フォームを開いたらフォーカスを移す
-    action: 再起動が断られたときは、欄の下に応答の `detail` をマーカーつきで出し、入力を変えると削除する。欄の幅より長い値は欄の中で横にスクロールする
+    action: 再起動が断られた場合は、欄の下に応答の `detail` をマーカーつきで出し、入力を変えると非表示にする。欄の幅より長い値は欄の中で横にスクロールする
     retained_state:
       - what: 入力した値
         store: memory
-        reset_when: キャンセルしたときと再起動を受け付けたとき
+        reset_when: キャンセルした場合と再起動を受け付けた場合
     label: 切り替え先のアカウント
     io: input
     type: 文字列
@@ -202,7 +204,7 @@ elements:
     retained_state:
       - what: 選んだ値
         store: memory
-        reset_when: フォームを閉じたとき
+        reset_when: フォームを閉じた場合
     label: 会話
     io: input
     options: 新規の会話で始める（false。既定）・前の会話を引き継ぐ（true）
@@ -210,14 +212,14 @@ elements:
   - name: 再起動
     kind: button
     position: MindStella のセッション > 切り替えのフォーム > 下
-    description: 入力したアカウントと選んだ会話で再起動を依頼する。受け付けられたらフォームを閉じる。4xx のときはフォームを開いたまま、切り替え先のアカウントの下に理由を出す
+    description: 入力したアカウントと選んだ会話で再起動を依頼する。受け付けられたらフォームを閉じる。4xx の場合はフォームを開いたまま、切り替え先のアカウントの下に理由を出す
     disabled_reason: |-
-      切り替え先のアカウントが空白だけのときは、`disabled` ではなく `aria-disabled` にしてフォーカスを受け、`title` に「切り替え先のアカウントを入力してください」を出す。
+      切り替え先のアカウントが空白のみの場合は、`disabled` ではなく `aria-disabled` にしてフォーカスを受け、`title` に「切り替え先のアカウントを入力してください」を出す。
       再起動している間はアカウント切り替えの「再起動中」で示す
     confirm: none
     label_display: text_only
     label: 再起動
-    enabled_when: 切り替え先のアカウントが空白だけでなく、`status` が `restarting` でない
+    enabled_when: 切り替え先のアカウントが空白のみでなく、`status` が `restarting` でない
     target: 画面からの MindStella のセッションの再起動
     action_ref: IF-733-2#
   - name: キャンセル
@@ -241,9 +243,9 @@ elements:
   - name: 新規の会話で再起動
     kind: button
     position: MindStella のセッション > アカウント切り替えの右
-    description: アカウントを変えずに、前の会話を引き継がない再起動を依頼する。押すと「新規の会話で再起動の確認」を開き、「新規の会話で再起動」を選んだときだけ依頼する
+    description: アカウントを変えずに、前の会話を引き継がない再起動を依頼する。押すと「新規の会話で再起動の確認」を開き、「新規の会話で再起動」を選んだ場合のみ依頼する
     action: |-
-      押したときに「再起動の断り」を削除する。このボタンで依頼してから起動中に戻るまでは、ボタンの幅を変えないよう文言はそのままでアイコンを回転するスピナーにし、`aria-busy` を `true` にする。
+      押した場合に「再起動の断り」を非表示にする。このボタンで依頼してから起動中に戻るまでは、ボタンの幅を変えないよう文言はそのままでアイコンを回転するスピナーにし、`aria-busy` を `true` にする。
       起動中に戻った後の再起動（状態のバーからの依頼を含む）はアカウント切り替えの「再起動中」で示す
     disabled_reason: アカウント切り替えと同じ
     confirm: dialog
@@ -268,7 +270,7 @@ elements:
   - name: 新規の会話で再起動の確認の実行
     kind: button
     position: 新規の会話で再起動の確認 > 下 > 右端
-    description: ダイアログを閉じ、新規の会話で再起動を依頼する。断られたときは「再起動の断り」に理由を出す
+    description: ダイアログを閉じ、新規の会話で再起動を依頼する。断られた場合は「再起動の断り」に理由を出す
     confirm: none
     label_display: text_only
     label: 新規の会話で再起動
@@ -277,14 +279,14 @@ elements:
   - name: 新規の会話で再起動の確認のキャンセル
     kind: button
     position: 新規の会話で再起動の確認 > 下 > 実行の左
-    description: ダイアログを閉じ、再起動を依頼しない。ダイアログを開いたときにフォーカスを移す。Esc とダイアログの周りの押下も同じ
+    description: ダイアログを閉じ、再起動を依頼しない。ダイアログを開いた場合にフォーカスを移す。Esc とダイアログの周りの押下も同じ
     confirm: none
     label_display: text_only
     label: キャンセル
   - name: 再起動の断り
     kind: alert
     position: MindStella のセッション > アカウント切り替えと新規の会話で再起動の下
-    description: 新規の会話で再起動の依頼が断られたときに、応答の `detail` をマーカーつきで出す。アカウント切り替えと新規の会話で再起動を押したときに削除する
+    description: 新規の会話で再起動の依頼が断られた場合に、応答の `detail` をマーカーつきで出す。アカウント切り替えと新規の会話で再起動を押した場合に非表示にする
     action: 理由は長さを制限せず、区画の幅で折り返す
     io: output
     source: 画面からの MindStella のセッションの再起動の応答.detail
@@ -300,9 +302,9 @@ elements:
     action: |-
       操作の列は 3 つのボタン・ボタンの間隔・セルの左右の余白が収まる幅を最小にして折り返さず、画面の幅 1280px・768px・390px のどれでもボタンとアイコンをセルの中に収める。
       並びの順に注入するためどの列も並べ替えず（`sortable: false`）、表のメニューを出さない。
-      パスのセルは `columns[].render` で入力欄（プレースホルダー `docs/M1.md`。読み上げ名は「{n} 行目のパス」）を描く。
+      パスのセルは `columns[].render` で入力欄（プレースホルダー `docs/M1.md`。スクリーンリーダー向けの名前は「{n} 行目のパス」）を描く。
       入力欄を離れた際に値が変わっていれば並び全体を溜める（前後の空白を除き、空のパスは含めない）。
-      操作のセルは上向き・下向きの矢印とゴミ箱のアイコンのみのボタン「{n} 行目を上へ移動」「{n} 行目を下へ移動」「{n} 行目を削除」（読み上げの名前とツールチップ）で、先頭の行の上へ移動と末尾の行の下へ移動は押せない。
+      操作のセルは上向き・下向きの矢印とゴミ箱のアイコンのみのボタン「{n} 行目を上へ移動」「{n} 行目を下へ移動」「{n} 行目を削除」（スクリーンリーダー向けの名前とツールチップ）で、先頭の行の上へ移動と末尾の行の下へ移動は押せない。
       表の下に「文書を追加」を配置し、押すと空の行を末尾に追加する。追加した行はパスを入れて離れた際に並びの末尾へ溜め、空のままの行は溜めずに画面にのみ残す（移動は押せず、削除で消える）。
       その下に「会話を圧縮した後に、Claude Code へ読み込ませる Markdown の文書です。ワークスペースの直下からのパスで記載し、上から順に注入します。」を出す。狭い幅は表の中で横にスクロールする（画面は横にスクロールしない）
     io: input
@@ -312,7 +314,7 @@ elements:
       - what: 入力した値
         store: server
         save_on: 入力欄を離れた際と行を移動・削除した際（保存待ちの編集に溜める）
-        restore_on: 画面を開き直した際
+        restore_on: 画面を再度開いた際
     table:
       default_sort: 注入する順。見出しで並べ替えない
       selection: none
@@ -347,14 +349,14 @@ elements:
     position: 設定のまとまり > 関連する場所
     description: 関連する場所の表の代わりに出す
     io: output
-    visible_when: mdmark を読み込めなかったとき（待ちの上限を超えたときを含む）
+    visible_when: mdmark を読み込めなかった場合（待ちの上限を超えた場合を含む）
   - name: 圧縮の後に注入する文書を表示できない旨
     kind: label
     label: mdmark を読み込めないため、圧縮の後に注入する文書を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。
     position: 設定のまとまり > 会話の圧縮
     description: 圧縮の後に注入する文書の表の代わりに出す
     io: output
-    visible_when: mdmark を読み込めなかったとき（待ちの上限を超えたときを含む）
+    visible_when: mdmark を読み込めなかった場合（待ちの上限を超えた場合を含む）
   - name: 指摘の登録漏れの確認
     kind: checkbox
     position: 設定のまとまり > コメント
@@ -365,17 +367,17 @@ elements:
     io: input_output
     type: 真偽値
     initial_value: オフ（設定が無い場合）
-    source: 記録の取得.settings.feedback_check.enabled（保存待ちの編集を当てた値）
+    source: 記録の取得.settings.feedback_check.enabled（保存待ちの編集を適用した値）
     target: 保存待ちの編集の追加.value（key が feedback_check）
     action_ref: IF-489-30#
     retained_state:
       - what: 選んだ値
         store: server
-        save_on: 切り替えたとき（保存待ちの編集に溜める）
-        restore_on: 画面を開き直したとき
+        save_on: 切り替えた場合（保存待ちの編集に溜める）
+        restore_on: 画面を再度開いた場合
   - name: 画面の領域
     kind: pane
-    description: トップバーとタブの帯の下の、窓の高さに収めた領域。設定のまとまりと MindStella のセッションは、この領域の中で縦にスクロールする
+    description: トップバーとタブのバーの下の、窓の高さに収めた領域。設定のまとまりと MindStella のセッションは、この領域の中で縦にスクロールする
     retained_state:
       - what: スクロール位置
         store: session_storage
@@ -385,23 +387,36 @@ elements:
         reset_when: 「設定を編集する」か保存待ちのパネルから開いた場合（先頭から表示する）
     visible_when: 常時
     action: |-
-      領域の上でホイールを回すと、領域の中のみが縦に動き、最後の設定まで届く。トップバーとタブの帯は動かない。
+      領域の上でホイールを回すと、領域の中のみが縦に動き、最後の設定まで届く。トップバーとタブのバーは動かない。
       画面に入らない設定に保存待ちのマーカーが付いても、ページ全体の高さは画面の高さを超えず、ページ全体は縦にスクロールしない
-lead: ワークスペースの設定（題名・説明・関連する場所・保持する回数・音声入力・圧縮の後に注入する文書）を書き換える別の画面。表示の設定のパネルの「設定を編集する」で開き、本文の区画を置き換える
+lead: ワークスペースの設定を書き換える画面で、題名・関連する場所・音声入力・注入する文書などの設定の仕様を確認する際に参照する。
 test_file: tests/integration/preview/test_spa_workspace_settings_screen.py
 refs:
   - to: IF-489-70
     type: references
-    when: 『プレビューを開く』の仕様を確かめるとき
+    when: 『プレビューを開く』の仕様を確認する場合
 visibility: internal
 notes:
-  概要の補足: 書き換えは設定のキーごとの編集として保存待ちに溜め、保存待ちのパネルでまとめて保存する。差分の表示中と配る書き出しでは開かない
-  読み込みの途中の確認: |
+  概要の補足: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 項目 | 内容 |
+    | --- | --- |
+    | 開き方 | 表示の設定のパネルの「設定を編集する」で開き、本文の区画を置き換える |
+    | 保存 | 設定のキーごとの編集として保存待ちに溜め、保存待ちのパネルでまとめて保存する |
+    | 開かない場合 | 差分の表示中と配る書き出し |
+
+    <!-- /table -->
+  読み込みの途中の確認: |-
+    <!-- table: {"kind": "data"} -->
+
     | 要素 | 確認すること | 結合テスト |
     | --- | --- | --- |
     | 2 つの表の読み込み中の表示 | mdmark の応答を止めて設定の画面を開くと、1 秒未満は文言が無く、1 秒以上で「関連する場所を読み込んでいます」「注入する文書を読み込んでいます」、10 秒以上で時間がかかっている旨の文言が出る。応答を再開すると消え、2 つの表が描かれる | `test_table_loading_visible_when_library_late` |
     | 2 つの表の読み込み中の表示 | 2 つの表がどちらも 2 行の場合に、応答を再開した前後で、表の下の設定の位置の差が 2px 以内になる | `test_table_loading_height` |
     | 2 つの表を表示できない旨 | mdmark が待ちの上限を超えると、読み込み中の表示がこの旨に替わる。その後に応答が届いても変わらない | `test_table_unavailable_visible_when_timed_out` |
+
+    <!-- /table -->
 tags:
   - name: topic:設定
     main: true

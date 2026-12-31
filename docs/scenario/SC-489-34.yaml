@@ -13,6 +13,8 @@ scenarios:
         description: タイトル・状態・質問の説明・影響度・案
         notes: 状態 `未決定`、影響度 `大`、案 A・B（推奨のマーカーは A）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -32,6 +34,8 @@ scenarios:
         PI->>WS: decisions.yaml に書く
         CD->>WS: 書き換わった decisions.yaml を見つけ、更新日を変えて修正する前の値を変更履歴に積む
       ```
+
+      <!-- /map -->
     expected:
       - '`next_id` が返した ID が `D-` で始まる'
       - '`.mindstella/decisions.yaml` にその ID の項目が 1 件あり、追加したタイトル・質問の説明・影響度を持つ'
@@ -51,6 +55,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant C1 as Claude Code（1 つ目）
@@ -63,6 +69,8 @@ scenarios:
         MS-->>C1: D-2
         MS-->>C2: D-3
       ```
+
+      <!-- /map -->
     expected:
       - 2 つの呼び出しが、重ならない ID（`D-2` と `D-3`）を返す
       - どちらの ID の項目もまだ書き込んでいなくても、続けて取った ID が `D-4` になる
@@ -76,6 +84,8 @@ scenarios:
         description: 状態に、決めた状態の名前に無い値を入れた検討事項
         notes: 状態 `完了`（タスクの状態で、検討事項には無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -86,6 +96,8 @@ scenarios:
         PI->>PI: スキーマと突き合わせて合わない
         PI-->>CC: 合わない箇所を示す違反
       ```
+
+      <!-- /map -->
     expected:
       - '`write_docs` が違反を返し、書き込まない'
       - 違反に、合わないキー `status` と、その値 `完了` がある
@@ -98,6 +110,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、検討事項を 1 件追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -108,6 +122,8 @@ scenarios:
         PI->>WS: ID を探して見つからない
         PI-->>CC: 文書が無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - '`write_docs` がエラーを返す'
       - エラーの本文に、渡した ID がある
@@ -122,6 +138,8 @@ scenarios:
       - name: MindStella のセッション
         description: 状態に登録した、応答の途中の MindStella のセッションの `session_id` で呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -141,6 +159,8 @@ scenarios:
         CC->>MS: pending
         MS-->>CC: 空
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の `pending` が D-1（変えたキー `answer`）と T-1（追加した）を返す
       - '`commit` の後、まとまりが 1 つ増え、日時と説明「D-1 を決め、T-1 を積む」を持つ'
@@ -162,6 +182,8 @@ scenarios:
         description: '操作 3: D-1 の回答と状態を修正する'
         notes: D-2・T-1 の ID は先に `next_id` で取る。T-1 の `related` は種類 `for` で D-2 を指す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -179,6 +201,8 @@ scenarios:
         CC->>PI: D-1 を検索する
         PI-->>CC: 修正した後の D-1
       ```
+
+      <!-- /map -->
     expected:
       - '`write_docs` が 3 つの操作の結果を渡した順に返す'
       - 'T-1 が `related: [{to: D-2, type: for}]` を持つ'
@@ -197,6 +221,8 @@ scenarios:
         description: 正しい検討事項を追加する → D-1 の状態を、決めた状態の名前に無い値に変更する、の 2 つを 1 回の `write_docs` で渡す
         notes: 状態 `完了`（タスクの状態で、検討事項には無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -207,6 +233,8 @@ scenarios:
         PI->>PI: 全てを当てた後に検査して 2 つ目が合わない
         PI-->>CC: 合わない操作と箇所を示す違反
       ```
+
+      <!-- /map -->
     expected:
       - '`write_docs` が違反を返し、書き込まない'
       - 違反に、合わないのが 2 つ目の操作であることと、キー `status` と値 `完了` がある
@@ -223,6 +251,8 @@ scenarios:
         description: タスク T-1・用語 G-1・メモ N-1 にそれぞれ渡す 2 行の本文の Markdown と、N-1 の 2 行目を書き換える `text_edits`
         notes: 'T-1 の本文 `経緯: 会話で持ち越した\n終わり方: 検証の結果を残す`。N-1 は 2 行目を `補足: 書き直した` に変更する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -240,6 +270,8 @@ scenarios:
         CC->>PI: T-1・G-1・N-1 を検索する
         PI-->>CC: 中身と本文
       ```
+
+      <!-- /map -->
     expected:
       - 追加した T-1・G-1・N-1 が、それぞれ `body` に `../docs/{ID}.mark.md` を持ち、`docs/` にその Markdown がある
       - 検索した本文が、T-1・G-1 は渡した本文、N-1 は 2 行目を書き換えた後の本文である
@@ -255,6 +287,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませた、項目を持たないワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -267,6 +301,8 @@ scenarios:
         CC->>PI: D-1 を、案を持たないまま取り下げにする
         PI->>WS: decisions.yaml に書く
       ```
+
+      <!-- /map -->
     expected:
       - D-1 が追加され、案を持たない
       - D-1 が取り下げで、案を持たない
@@ -279,6 +315,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませた、項目を持たないワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -288,6 +326,8 @@ scenarios:
         PI->>PI: スキーマと突き合わせて、案が無い
         PI-->>CC: 案が要ることを示す違反
       ```
+
+      <!-- /map -->
     expected:
       - '`write_docs` が違反を返し、書き込まない'
       - 違反に、合わないキー `options` がある
@@ -303,6 +343,8 @@ scenarios:
         description: D-1 を採用した案を持たないまま決定済みに変更する更新と、案 A を採用にしたまま未決定で追加する追加
         notes: 2 回に分けて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -315,6 +357,8 @@ scenarios:
         PI->>PI: スキーマと突き合わせて、採用した案を持つのに未決定である
         PI-->>CC: 違反
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の `write_docs` が違反を返し、違反に D-1 とキー `options` がある
       - 2 回目の `write_docs` が違反を返し、違反にキー `status` がある
@@ -338,6 +382,8 @@ scenarios:
       - name: 本文の補足 4
         description: 書き換えは 2 行目を `<p>絞り込みの画面</p>` にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -355,6 +401,8 @@ scenarios:
         CC->>PI: body を ../docs/A-1.mark.md にし、Markdown の本文を渡して A-1 を修正する
         CD->>WS: どの項目も指さなくなった A-1.html を削除する
       ```
+
+      <!-- /map -->
     expected:
       - HTML に替えた後、A-1 の `body` が `../docs/A-1.html` で、`docs/` に渡した HTML の本文があり、`A-1.mark.md` が残らない
       - 書き換えた後の HTML の本文の 2 行目が `<p>絞り込みの画面</p>` で、ほかの行は変わらない
@@ -371,6 +419,8 @@ scenarios:
       - name: 本文
         description: タスクを追加するときと T-1 を修正するときに渡す HTML の本文（`body` が `../docs/{ID}.html`）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -381,6 +431,8 @@ scenarios:
         CC->>PI: HTML の本文を渡して T-1 を修正する
         PI-->>CC: 違反（タスクの body は .mark.md だけ）
       ```
+
+      <!-- /map -->
     expected:
       - どちらの `write_docs` も違反を返し、違反にキー `body` がある
       - tasks.yaml と `docs/` が呼ぶ前と同じである
@@ -399,6 +451,8 @@ scenarios:
       - name: 資料・調査の中身の補足 2
         description: 'R-1 は `aliases: [特殊効果の描画]`、`description` を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -412,6 +466,8 @@ scenarios:
         PI->>WS: docs.yaml に書く
         CD->>WS: 更新日を変え、修正する前のエイリアスを変更履歴に積む
       ```
+
+      <!-- /map -->
     expected:
       - A-1 と R-1 が、渡したエイリアスと説明を持つ
       - 修正した後、A-1 のエイリアスが `特殊効果`・`エフェクト` で、説明は追加したときのままである
@@ -428,6 +484,8 @@ scenarios:
         description: 既に使われているタグと、まだどの項目も持たないタグを持つ検討事項
         notes: タグ `通知`・`通知機能`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -441,6 +499,8 @@ scenarios:
         CC->>PI: 使われているタグを件数つきで集計する
         PI-->>CC: 通知（2 件）・通知機能（1 件）
       ```
+
+      <!-- /map -->
     expected:
       - '`write_docs` が違反にせず、検討事項を書き込む'
       - '`.mindstella/decisions.yaml` の追加した検討事項が、タグ `通知`・`通知機能` を持つ'
@@ -457,6 +517,8 @@ scenarios:
         description: 主題のタグと、主題でないタグを持つ検討事項
         notes: タグ `データ`（主題）・`画面`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -470,6 +532,8 @@ scenarios:
         CC->>PI: `画面` を主題にし、`データ` の主題を外したタグの並びを書き込む
         PI->>WS: decisions.yaml に書く
       ```
+
+      <!-- /map -->
     expected:
       - 書き込みの後、`.mindstella/decisions.yaml` の検討事項のタグが、`データ`（主題）・`画面`（主題でない）である
       - 検索した結果のタグが、名前と主題かを持つ
@@ -487,6 +551,8 @@ scenarios:
         description: タグを、名前と主題かの組でなく文字列で持つ検討事項
         notes: タグ `データ`（文字列）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -496,6 +562,8 @@ scenarios:
         PI->>PI: スキーマと突き合わせて合わない
         PI-->>CC: 合わない箇所を示す違反
       ```
+
+      <!-- /map -->
     expected:
       - '`write_docs` が違反を返し、書き込まない'
       - 違反に、合わない箇所 `tags[{番号}]` と、オブジェクトで渡すことが要るという理由がある
@@ -513,6 +581,8 @@ scenarios:
         description: 列 `スキル`・`効き方` の 2 行の表を、用語集の表のマーカーで囲んだ Markdown
         notes: マーカーの用語の列 `スキル`・意味の列 `効き方`・タグ `スキル`。行は `眠気のスキル`・`会社員のスキル`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -535,6 +605,8 @@ scenarios:
         PI->>WS: A-1 の本文を書く
         CD->>WS: 書き換わった表を見つけ、「眠気のスキル」の用語の意味を表の値に戻す
       ```
+
+      <!-- /map -->
     expected:
       - 表を書き込んだ後、用語集に `眠気のスキル`・`会社員のスキル` の 2 件の用語があり、意味がそれぞれの行の `効き方` の値で、タグ `スキル` を持つ
       - 追加した用語は `G-` で始まる ID を持ち、`updated_by` が `ai` である
@@ -555,6 +627,8 @@ scenarios:
         description: 列 `スキル`・`効き方` の表を、意味の列に表に無い列名を指定した用語集の表のマーカーで囲んだ Markdown
         notes: 意味の列 `説明`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -569,6 +643,8 @@ scenarios:
         CC->>MS: check を呼ぶ
         MS-->>CC: A-1 の用語集の表に指定した列 `説明` が無いずれ
       ```
+
+      <!-- /map -->
     expected:
       - 資料 A-1 は書き込まれる
       - 用語集に用語が追加されない

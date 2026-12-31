@@ -12,6 +12,8 @@ scenarios:
         description: 題名・話し合いの概要を置き換える
         notes: 表示の既定と文字起こしの設定は渡さない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -24,6 +26,8 @@ scenarios:
         SV->>WS: config.yaml を書く
         SV-->>CC: 書き換えた後の設定
       ```
+
+      <!-- /map -->
     expected:
       - '`config.yaml` の `summary`・話し合いの概要が渡した値である'
       - '`config.yaml` が `playbooks`・`goal`・`phases`・`targets`・`target_label`・`categories` を持たない'
@@ -40,6 +44,8 @@ scenarios:
         description: 削除したキー `phases` を渡す
         notes: '`phases: [目的]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -50,6 +56,8 @@ scenarios:
         SV->>SV: スキーマと突き合わせて合わない
         SV-->>CC: 合わない箇所を示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 設定を書き換えるツールがエラーを返す
       - エラーの本文に、合わないキー `phases` がある
@@ -64,6 +72,8 @@ scenarios:
       - name: 書き換える設定
         description: 表示する種類の既定から会話ログを外す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -76,6 +86,8 @@ scenarios:
         SV->>WS: config.yaml を書く
         SV-->>CC: 書き換えた後の設定
       ```
+
+      <!-- /map -->
     expected:
       - '`config.yaml` の表示する種類の既定が会話ログを除いた種類である'
       - '`summary`・`history_limit` が呼ぶ前と同じである'
@@ -90,6 +102,8 @@ scenarios:
       - name: 書き換える設定
         description: 関連する場所を 1 件（`title`・`url`）にし、保持する回数を 3 にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -102,6 +116,8 @@ scenarios:
         SV->>WS: config.yaml を書く
         SV-->>CC: 書き換えた後の設定
       ```
+
+      <!-- /map -->
     expected:
       - '`config.yaml` の `links` が渡した 1 件で、`history_limit` が 3 である'
       - 題名・概要が呼ぶ前と同じである
@@ -116,6 +132,8 @@ scenarios:
       - name: 書き換える設定
         description: 用語集のプリセットを `開発` にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -128,6 +146,8 @@ scenarios:
         SV->>WS: config.yaml を書く
         SV-->>CC: 書き換えた後の設定
       ```
+
+      <!-- /map -->
     expected:
       - '`config.yaml` の用語集のプリセットが `開発` である'
       - '`summary`・`display` が呼ぶ前と同じである'
@@ -143,6 +163,8 @@ scenarios:
         description: 設定から削除した文字起こし後の挙動を渡す
         notes: '`insert`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -152,6 +174,8 @@ scenarios:
         SV->>SV: スキーマと突き合わせて合わない
         SV-->>CC: 合わない箇所を示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 設定を書き換えるツールがエラーを返す
       - エラーの本文に、合わない文字起こし後の挙動のキーがある
@@ -166,6 +190,8 @@ scenarios:
       - name: 書き換える設定
         description: 画面が読み込む mdmark のバージョンを、タグ `v0.17.0` にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -178,6 +204,8 @@ scenarios:
         SV->>WS: config.yaml を書く
         SV-->>CC: 書き換えた後の設定
       ```
+
+      <!-- /map -->
     expected:
       - '`config.yaml` の mdmark のバージョンが `v0.17.0` である'
       - '`summary`・`display`・`transcription` が呼ぶ前と同じである'
@@ -193,6 +221,8 @@ scenarios:
         description: 画面が読み込む mdmark のバージョンを、`latest` でもタグ（`v{数字}.{数字}.{数字}`）でもない値にして渡す
         notes: '`develop`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -202,6 +232,8 @@ scenarios:
         SV->>SV: スキーマと突き合わせて合わない
         SV-->>CC: 合わない箇所を示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 設定を書き換えるツールがエラーを返す
       - エラーの本文に、合わない mdmark のバージョンのキーがある
@@ -220,6 +252,8 @@ scenarios:
         description: '`kinds` は `llm`・`start`・`question`・`action`・`result`、`lines` は 1 つを持つ'
         notes: 各種類は mdmark の設定のスキーマの `map` に合う値にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -232,6 +266,8 @@ scenarios:
         SV->>WS: config.yaml を書く
         SV-->>CC: 書き換えた後の設定
       ```
+
+      <!-- /map -->
     expected:
       - '`config.yaml` の図の種類が渡した `kinds`・`lines` である'
       - '`config.yaml` の mdmark のバージョンが `v0.17.0` のままである'
@@ -248,6 +284,8 @@ scenarios:
         description: 図の種類を、ノードの種類の 1 つの `shape` が mdmark の設定のスキーマに無い値の図の種類にして渡す
         notes: '`kinds: {question: {shape: 木}}`（`shape` は `rounded`・`rect`・`pill`・`double` のどれか）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -257,6 +295,8 @@ scenarios:
         SV->>SV: mdmark の設定のスキーマと突き合わせて合わない
         SV-->>CC: 合わない箇所を示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 設定を書き換えるツールがエラーを返す
       - エラーの本文に、合わない図の種類のキーがある

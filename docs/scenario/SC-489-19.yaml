@@ -12,6 +12,8 @@ scenarios:
         description: D-1 のタイトルを修正し、続けて D-1 のタイトルと本文を修正し、タスク T-1 を追加する
         notes: D-1 のタイトルは読んだ時点の `問い A` → `問い B` → `問い C` と 2 回変える。本文は 3 行のうち 2 行目だけを変える
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -26,6 +28,8 @@ scenarios:
         CC->>SV: 前回読んだ時点からの変更をもう一度読む
         SV-->>CC: 追加した項目・変えた項目が空
       ```
+
+      <!-- /map -->
     expected:
       - 追加した項目が T-1 の 1 件である
       - 変えた項目が D-1 の 1 件で、変わったキーが `title` と本文である
@@ -44,6 +48,8 @@ scenarios:
         description: 作成を済ませ、検討事項 D-1 を追加して回答を修正したワークスペース。前回読んだ時点からの変更を一度も読んでおらず、AI が最後に読んだ時点を持たない
         notes: この機能を入れる前のバージョンで作ったワークスペースと同じ構造
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -57,6 +63,8 @@ scenarios:
         CC->>SV: 前回読んだ時点からの変更をもう一度読む
         SV-->>CC: 追加した項目・変えた項目が空
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の結果が、記録が無かったことを示し、追加した項目・変えた項目を 0 件で返す
       - 1 回目の後、AI が最後に読んだ時点が `changes.yaml` の `last_seq` と同じである
@@ -71,6 +79,8 @@ scenarios:
       - name: 読んだ後の書き換え
         description: D-1 の回答を修正し、タスク T-1 を追加する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -83,6 +93,8 @@ scenarios:
         SV->>WS: AI が最後に読んだ時点を、最後に振った連番に書く
         SV-->>CC: 追加した項目と変えた項目の ID
       ```
+
+      <!-- /map -->
     expected:
       - 追加した項目が T-1、変えた項目が D-1 である
       - D-1 が変わったキーと前の値を持たず、ID だけで返る
@@ -98,6 +110,8 @@ scenarios:
         description: N-2 を削除し、メモ N-3 を追加してから削除する
         notes: N-3 は読んだ時点より後に追加して削除した項目
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -110,6 +124,8 @@ scenarios:
         SV->>WS: AI が最後に読んだ時点を、最後に振った連番に書く
         SV-->>CC: 削除した項目（ID・種類・削除したときのタイトル）
       ```
+
+      <!-- /map -->
     expected:
       - 削除した項目が N-2 の 1 件で、種類 `notes` と削除したときのタイトルを持つ
       - 追加した項目・変えた項目・削除した項目のどれにも N-3 が無い
@@ -126,6 +142,8 @@ scenarios:
         description: D-1 の回答を修正する編集・タスクを追加する編集・N-1 を削除する編集を保存待ちに溜め、まとめて保存する
         notes: 追加したタスクには T-1 が振られる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -138,6 +156,8 @@ scenarios:
         SV->>WS: AI が最後に読んだ時点を、最後に振った連番に書く
         SV-->>CC: 追加した項目・変えた項目・削除した項目（書き換えた人つき）
       ```
+
+      <!-- /map -->
     expected:
       - 追加した項目が T-1 の 1 件で、最後に編集した人が `user` である
       - 変えた項目が D-1 の 1 件で、変わったキーが回答、書き換えた人が `user` だけで、最後に編集した人が `user` である
@@ -153,6 +173,8 @@ scenarios:
       - name: 読んだ後の書き換え
         description: 状態に登録していない通常のセッションが、project-index の `write_docs` で D-1 の回答を修正する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant OS as Claude Code（通常のセッション）
@@ -166,6 +188,8 @@ scenarios:
         CC->>SV: 前回読んだ時点からの変更を読む
         SV-->>CC: 変えた項目（D-1、書き換えた人は external）
       ```
+
+      <!-- /map -->
     expected:
       - 変えた項目が D-1 の 1 件で、変わったキーが回答、前の値が修正する前の回答である
       - D-1 の書き換えた人が、`external`である

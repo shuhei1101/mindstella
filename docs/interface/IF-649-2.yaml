@@ -116,6 +116,8 @@ flows:
       - name: make_workspace
         description: '資料 A-1（タグ: 画面）・A-2（タグ: 画面・廃止）を持ち、`presets` に「画面の設計」（画面を持つ）・「通知」を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -126,6 +128,8 @@ flows:
         IF->>WS: config.yaml の presets を書き換える
         IF-->>クライアント: preset、position: 1、count: 1
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`count` が 2 から 1（A-1）になり、`position` が 1
       - 「画面の設計」の説明と「通知」は呼ぶ前と同じ
@@ -138,6 +142,8 @@ flows:
       - name: make_workspace
         description: '`presets` に「画面の設計」・「通知」を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -148,6 +154,8 @@ flows:
         IF->>WS: config.yaml の presets を書き換える
         IF-->>クライアント: preset、position: 1
       ```
+
+      <!-- /map -->
     expected:
       - '`presets` の並びが「通知の設計」・「画面の設計」'
       - 「通知の設計」の式は呼ぶ前の「通知」と同じ
@@ -160,6 +168,8 @@ flows:
       - name: make_workspace
         description: '`presets` に「画面の設計」を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -168,6 +178,8 @@ flows:
         クライアント->>IF: update_preset（画面の設計、今と同じ式）
         IF-->>クライアント: preset、files: []
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`files` が空
       - '`config.yaml` の更新時刻が呼ぶ前と同じ'
@@ -180,6 +192,8 @@ flows:
       - name: make_workspace
         description: '`presets` に「画面の設計」を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -188,6 +202,8 @@ flows:
         クライアント->>IF: update_preset（通知）
         IF-->>クライアント: ツールのエラー（PresetNotFoundError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に「通知」と今ある「画面の設計」がある
       - '`config.yaml` が呼ぶ前と同じ'
@@ -200,6 +216,8 @@ flows:
       - name: make_workspace
         description: '`presets` に「画面の設計」・「通知」を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -208,6 +226,8 @@ flows:
         クライアント->>IF: update_preset（通知、new_name: 画面の設計）
         IF-->>クライアント: ツールのエラー（PresetNameTakenError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に重なった名前「画面の設計」がある
       - '`config.yaml` が呼ぶ前と同じ'
@@ -220,6 +240,8 @@ flows:
       - name: make_workspace
         description: '`presets` に「画面の設計」を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -228,6 +250,8 @@ flows:
         クライアント->>IF: update_preset（画面の設計、filter: {or: []}）
         IF-->>クライアント: ツールのエラー（SchemaMismatchError）
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーで、本文に `filter.or: 空の束` がある'
       - '`config.yaml` が呼ぶ前と同じ'
@@ -240,6 +264,8 @@ flows:
       - name: make_workspace
         description: '`presets` に「画面の設計」を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -248,6 +274,8 @@ flows:
         クライアント->>IF: update_preset（画面の設計だけ）
         IF-->>クライアント: ツールのエラー（引数の誤り）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、書き換える値が無い旨がある
       - '`config.yaml` が呼ぶ前と同じ'

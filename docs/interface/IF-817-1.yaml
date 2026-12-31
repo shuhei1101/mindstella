@@ -81,6 +81,8 @@ flows:
       - name: ファイル
         description: '`docs/parts/overview.mark.md`（日本語と取り込みのマーカーを持つ）と `files/prompt.txt`（日本語の 5 行）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -91,6 +93,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/text/files/prompt.txt
         IF-->>クライアント: 200、本文
       ```
+
+      <!-- /map -->
     expected:
       - |-
         どちらもステータスが 200 で、応答のヘッダーが次のとおり。
@@ -122,6 +126,8 @@ flows:
       - name: 範囲の外を指すパスの補足 6
         description: 'GET するパス: フォルダそのものの `/w/{workspace}/text/docs/`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -130,6 +136,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/text/docs/../.mindstella/decisions.yaml
         IF-->>クライアント: 404、problem+json
       ```
+
+      <!-- /map -->
     expected:
       - どの要求もステータスが 404 で、`Content-Type` が `application/problem+json`
       - 本文に `decisions.yaml`・`README.md`・ワークスペースの外部のファイルの中身が無く、フォルダの中の一覧も無い
@@ -144,6 +152,8 @@ flows:
       - name: ファイル
         description: '`files/shot.png`（png の中身）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -152,6 +162,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/text/files/shot.png
         IF-->>クライアント: 404、problem+json
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`Content-Type` が `application/problem+json`、`type` がファイルが無いときと別の値で、本文に png の中身が無い
     test: test_error_when_not_text
@@ -165,6 +177,8 @@ flows:
       - name: ファイル
         description: 大きさの上限より 1 バイト大きい `files/large.txt`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -173,6 +187,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/text/files/large.txt
         IF-->>クライアント: 413、problem+json
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 413 で、`Content-Type` が `application/problem+json`、本文にファイルの中身が無い
     test: test_error_when_too_large
@@ -187,6 +203,8 @@ flows:
         description: '`files/prompt.txt`'
         notes: '`Host: attacker.example:{ポート}` を付けて GET する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -195,6 +213,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/text/files/prompt.txt（Host: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403 で、本文にファイルの中身が無い
     test: test_error_when_host_mismatch

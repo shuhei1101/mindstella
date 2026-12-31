@@ -149,6 +149,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションが起動している。スレッドに `seen` が偽の AI の書き込みが 2 件、取り込み待ちの利用者の書き込みが 1 件ある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -158,6 +160,8 @@ flows:
         API->>API: ID の一覧・グローバルの設定のファイル・記録・状態を読む
         API-->>クライアント: 200 status: active
       ```
+
+      <!-- /map -->
     expected:
       - '`status` が `active`、`closed` が偽、`unseen_ai_posts` が 2、`awaiting_user_posts` が 1、`updated` が日時、`url` が画面の URL'
       - '`sessions[0].status` が `running`、`responding` が真、`close_pending` が偽、`launch_options_recorded` が真、`warnings` が空'
@@ -173,6 +177,8 @@ flows:
       - name: ワークスペース
         description: '`session.json` が `stopped` で、クローズ待ち'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -181,6 +187,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 200 status: stopped
       ```
+
+      <!-- /map -->
     expected:
       - '`status` が `stopped`、`sessions[0].status` が `stopped`、`close_pending` が真'
     test: test_normal_when_stopped
@@ -194,6 +202,8 @@ flows:
       - name: ワークスペース
         description: 'グローバルの設定のファイルの配信元の行が `outside_read: false`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -202,6 +212,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 200 status: closed
       ```
+
+      <!-- /map -->
     expected:
       - '`status` が `closed`、`closed` が真、未読の 2 つの数と `updated` が `None` でない'
     test: test_normal_when_closed
@@ -215,6 +227,8 @@ flows:
       - name: ワークスペース
         description: '`session.json` が `running` で、`pane` のペインが無い'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -224,6 +238,8 @@ flows:
         API->>API: ペインとプロセスを確かめる（書き換えない）
         API-->>クライアント: 200 sessions[0].status: crashed
       ```
+
+      <!-- /map -->
     expected:
       - '`status` が `active`、`sessions[0].status` が `crashed`'
       - '`session.json` の `status` が `running` のまま'
@@ -239,6 +255,8 @@ flows:
       - name: ワークスペース
         description: 状態のフォルダに `launch.json` が無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -247,6 +265,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 200 launch_options_recorded: false
       ```
+
+      <!-- /map -->
     expected:
       - '`launch_options_recorded` が偽'
       - 応答に `mcp_config`・`plugin_dirs` のキーが無い
@@ -262,6 +282,8 @@ flows:
       - name: 依頼
         description: 状態のフォルダの ID の一覧に無い ID
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -270,6 +292,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 404 stage: workspace
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`stage` が `workspace`
     test: test_error_when_unknown
@@ -283,6 +307,8 @@ flows:
       - name: ワークスペース
         description: 配信元の行と ID の一覧はあるが、`.mindstella/` が無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -291,6 +317,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 200 warnings: records
       ```
+
+      <!-- /map -->
     expected:
       - '`warnings` に `stage` が `records` で `detail` にフォルダのパスを含む要素がある'
       - 未読の 2 つの数と `updated` が `None`、`sessions` は返っている
@@ -306,6 +334,8 @@ flows:
       - name: ワークスペース
         description: ID の一覧にあり、グローバルの設定のファイルが YAML として読めない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -314,6 +344,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 200 warnings: settings
       ```
+
+      <!-- /map -->
     expected:
       - '`warnings` に `stage` が `settings` の要素がある'
       - '`status`・`closed`・未読の 2 つの数・`updated` が `None`、`sessions` は返っている'
@@ -329,6 +361,8 @@ flows:
         description: 'スレッドに `seen` が偽の公開した AI の書き込みが 1 件'
         notes: 'それより新しい `seen` が偽の `published: false` の AI の書き込みが 1 件ある'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -338,6 +372,8 @@ flows:
         API->>API: 公開した書き込みだけを数える
         API-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - '`unseen_ai_posts` が 1'
       - '`updated` が公開した AI の書き込みの `created`'

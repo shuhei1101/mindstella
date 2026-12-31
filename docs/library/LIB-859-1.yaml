@@ -1,6 +1,6 @@
 title: import-linter
 kind: CLI
-lead: Python のパッケージの import の向きを、設定に記載した契約（層・禁止）で検査する CLI。import の解析は依存先の grimp が担う。
+lead: Python の import の向きを検査する import-linter の利用方法を定め、モジュールの依存の契約を変更する際に参照する。
 purl: pkg:pypi/import-linter
 supplier: David Seddon
 dependency_scope: 開発のみ
@@ -11,7 +11,7 @@ used_in:
   - tools/lint_imports.py
   - docs/test-procedure/TP-489-1.yaml
 upstream: seddonym/import-linter
-license: BSD-2-Clause（商用利用可。開発用だけで配る物に入らない）
+license: BSD-2-Clause（商用利用可。開発用のみで配る物に入らない）
 official_url: https://github.com/seddonym/import-linter
 docs_url: https://import-linter.readthedocs.io/
 version:
@@ -65,8 +65,8 @@ limitations:
     content: forbidden 契約は既定で間接の経路も違反にする（`allow_indirect_imports` で変える）
 selection:
   candidates: import-linter・ruff の `flake8-tidy-imports`（`banned-api`）・pytestarch を比べた
-  decision: 層の契約を設定だけで記載でき、関数の中の import も検査し、規約『スタイル』の依存の向きの検査ツールと一致する
-  consequences: 層の並びは `pyproject.toml` に 1 か所だけ記載し、モジュールを追加したら `root_packages` と層に追加する
+  decision: 層の契約を設定のみで記載でき、関数の中の import も検査し、規約『スタイル』の依存の向きの検査ツールと一致する
+  consequences: 層の並びは `pyproject.toml` に 1 か所のみ記載し、モジュールを追加したら `root_packages` と層に追加する
 verification:
   state: 済
   date: '2026-12-11'
@@ -81,3 +81,11 @@ verification:
     所要は 0.12 秒
 visibility: internal
 id: LIB-859-1
+tags:
+  - name: tool:import-linter
+    main: true
+  - name: tool:python
+  - name: topic:依存
+  - name: topic:lint
+  - name: topic:ライブラリ
+  - name: action:検査

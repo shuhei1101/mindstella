@@ -1,0 +1,18 @@
+$ python3 docs/pr/1131/反映作業/ランナーでの全件実行の確認/疎通確認.py
+GitHub の API: ok
+workflow の登録: missing（マージで満たされる）
+起動の権限: ok
+終了コード: 0
+
+$ python3 docs/pr/1131/反映作業/ランナーでの全件実行の確認/確認.py
+unit_back: failed
+unit_front: failed
+integration_back: failed
+integration_front: failed
+nfr: failed
+起動の記録がありません
+起動の記録がありません
+起動の記録がありません
+起動の記録がありません
+起動の記録がありません
+終了コード: 1

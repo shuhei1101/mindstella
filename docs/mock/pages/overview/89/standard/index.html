@@ -7,20 +7,20 @@
   <!-- color-scheme: 既定は端末の明暗。切り替えは app.js が data-theme に持つ -->
   <meta name="color-scheme" content="light dark">
   <title>概要 | mindmap プレビューのモック</title>
-  <!-- 文字: 英数字は Inter、日本語は Noto Sans JP、ID は JetBrains Mono を読む（デザイン方針） -->
+  <!-- 文字: 英数字は Inter、日本語は Noto Sans JP、ID は JetBrains Mono を読み込む（デザイン方針） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
   <!-- トークン: 採用したデザインスタイル（dev-swiss-cards）の値 -->
   <link rel="stylesheet" href="../../../../../../plugins/mindstella/skills/mindmap/preview/tokens.css">
   <link rel="stylesheet" href="../../../../refs/65/assets/style.css">
-  <!-- 回答・意見の送信と、サーバーにつながらないときの表示で追加するスタイル -->
+  <!-- 回答・意見の送信と、サーバーにつながらない場合の表示で追加するスタイル -->
   <link rel="stylesheet" href="../../../../refs/71/assets/style.css">
   <!-- 項目の ID のボタンの押せる的を縦横 24px 以上にするスタイル -->
   <link rel="stylesheet" href="../../../../refs/63/assets/style.css">
   <!-- 絞り込みのボタン・件数のバッジ・ドロワーで追加するスタイル -->
   <link rel="stylesheet" href="../../../../refs/89/assets/style.css">
-  <!-- Markdown の描画と無害化、マップの配置の計算: バージョンを固定し、integrity でファイルの中身を確かめる -->
+  <!-- Markdown の描画と無害化、マップの配置の計算: バージョンを固定し、integrity でファイルの中身を確認する -->
   <script src="https://cdn.jsdelivr.net/npm/marked@18.0.14/lib/marked.umd.js" integrity="sha384-2vpGtuKqJvFlwJqYnf/wUMuzUfhUnYBt9oay0e2yaFcq0Dh6/aEbQ8YAOeKGzlYo" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.16/dist/purify.min.js" integrity="sha384-a7SzOxErzJ3ZpQz0zJ32d67dSitNzPcbfybc/ykU9KJhMgZkwqfSxlhhdJRS+XGL" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/elkjs@0.12.0/lib/elk.bundled.js" integrity="sha384-ww57TDqx4cGknIavPm0QKO+aygLUR1BLSn2Vhbnt1XdYKWcwLyWTFKX7aZMaKIi2" crossorigin="anonymous" defer></script>
@@ -30,9 +30,9 @@
   <!-- 71 のスクリプトの絞り込みを、1 つの絞り込みのボタンとドロワーにしたもの -->
   <script src="../../../../refs/89/assets/app.js" defer></script>
 </head>
-<!-- data-screen: 描く画面。data-pages: pages/ への相対パス。data-initial: ハッシュが無いときに開く状態 -->
+<!-- data-screen: 描く画面。data-pages: pages/ への相対パス。data-initial: ハッシュが無い際に開く状態 -->
 <body data-screen="overview" data-pages="../../../" data-initial="">
-  <!-- モック専用の操作列: 件数のバッジの案・帯の案と、配る書き出し・描画のライブラリが読めない状態に切り替える -->
+  <!-- モック専用の操作列: 件数のバッジの案・バーの案と、配る書き出し・描画のライブラリが読み込めない状態に切り替える -->
   <div class="mockbar" role="group" aria-label="モックの状態">
     <span>モック</span>
     <span id="mock-states"></span>
@@ -46,7 +46,7 @@
     </a>
     <span class="brand-sub" id="brand-sub"></span>
     <span class="spacer"></span>
-    <!-- 接続の状態: サーバーにつながらないときだけ app.js が中身を描いて出す -->
+    <!-- 接続の状態: サーバーにつながらない場合のみ app.js が中身を描いて出す -->
     <span class="conn" id="conn" role="status" hidden></span>
     <button class="search-trigger" type="button" data-act="search" aria-label="すべての項目を検索"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="label">すべての項目を検索</span><kbd>/</kbd></button>
     <!-- 絞り込みのボタンとコメントのボタン（#78）: どちらも左から重ねるパネルを開閉する。中身は app.js が描く（概要には絞り込みのボタンを出さない） -->
@@ -59,7 +59,7 @@
   <nav class="tabbar" id="tabs" aria-label="項目の種類"></nav>
 
   <!-- パンくず -->
-  <nav class="crumbs crumbs-bar" aria-label="パンくず"><a href="../../../index.md">pages</a> / <a href="../../index.md">overview</a> / <a href="../index.md">89</a> / standard</nav>
+  <nav class="crumbs crumbs-bar" aria-label="パンくず"><a href="../../../index.mark.md">pages</a> / <a href="../../index.mark.md">overview</a> / <a href="../index.md">89</a> / standard</nav>
 
   <!-- コメントの一覧（#78 の左から重ねるパネル）: コメントのボタンで開閉し、絞り込みのドロワーと同時に開かない -->
   <aside class="cdrawer" id="cdrawer" aria-label="コメントの一覧"></aside>
@@ -80,7 +80,7 @@
     <div class="panel-body"></div>
   </aside>
 
-  <!-- 詳細の全画面: 周りに余白を空けたモーダル。外側の押下と Esc で元の大きさに戻す（図を拡大しているときは Esc で本文へ戻る） -->
+  <!-- 詳細の全画面: 周りに余白を空けたモーダル。外側の押下と Esc で元の大きさに戻す（図を拡大している場合は Esc で本文へ戻る） -->
   <dialog class="full" id="full" aria-label="詳細の全画面">
     <div class="panel-head">
       <span class="panel-kind"></span>
@@ -115,7 +115,7 @@
   </dialog>
 
 
-  <!-- 絞り込みのドロワー: 絞り込みのボタンで開く、タブの帯の下から左に重ねる非モーダルのパネル（コメントの一覧と同じ出し方）。閉じるボタン・Esc・絞り込みのボタンで閉じ、閉じたら絞り込みのボタンへフォーカスを戻す。中身は app.js が描く -->
+  <!-- 絞り込みのドロワー: 絞り込みのボタンで開く、タブのバーの下から左に重ねる非モーダルのパネル（コメントの一覧と同じ出し方）。閉じるボタン・Esc・絞り込みのボタンで閉じ、閉じたら絞り込みのボタンへフォーカスを戻す。中身は app.js が描く -->
   <dialog class="drawer" id="drawer" closedby="none" aria-labelledby="drawer-title">
     <div class="fd-top">
       <p class="fd-title" id="drawer-title">絞り込み</p>

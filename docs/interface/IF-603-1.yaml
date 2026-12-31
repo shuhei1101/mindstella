@@ -78,6 +78,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションを止めてクローズした
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -90,6 +92,8 @@ flows:
         IF-->>画面: 200 reopened: true
         IF-->>画面: event: session
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200、`reopened` が真、`closed` が偽
       - 'project-index が `outside_read: true` の PATCH を 1 件受けている'
@@ -105,6 +109,8 @@ flows:
       - name: ワークスペース
         description: クローズした後に、外部のアプリが『ワークスペースの再オープン』で開き直した
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -115,6 +121,8 @@ flows:
         IF->>PI: GET /settings/sources
         IF-->>画面: 200 reopened: false
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200、`reopened` が偽
       - project-index が PATCH を受けていない
@@ -129,6 +137,8 @@ flows:
       - name: ワークスペース
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -140,6 +150,8 @@ flows:
         PI-->>IF: 500
         IF-->>画面: 502 stage: source
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 502、`stage` が `source`、`detail` が日本語
       - 状態の `close_pending` が呼ぶ前と同じ
@@ -152,6 +164,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -160,6 +174,8 @@ flows:
         クライアント->>IF: POST（Origin: https://evil.example.test）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403 で、project-index へ依頼していない
     test: test_error_when_origin_rejected

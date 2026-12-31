@@ -58,7 +58,7 @@ DEVELOP = "develop"
 FEATURE = "feature"
 
 # 外部の配信元のコミットの作成者
-GIT_AUTHOR = ("-c", "user.name=ext-test", "-c", "user.email=ext-test@example.invalid")
+GIT_AUTHOR = (("user.name", "ext-test"), ("user.email", "ext-test@example.invalid"))
 
 # 管理用の YAML のスキーマ（files[] の path・name・description）
 FILES_SCHEMA = {
@@ -169,7 +169,7 @@ EXT_FILES = {
 def _git(cwd: Path, *args: str) -> str:
     """git を呼び、標準出力を返却する。失敗すればテストを止める。"""
     completed = subprocess.run(
-        ["git", *GIT_AUTHOR, *args], cwd=cwd, capture_output=True, text=True, check=False
+        ["git", *args], cwd=cwd, capture_output=True, text=True, check=False
     )
     assert completed.returncode == 0, completed.stderr
     return completed.stdout.strip()
@@ -217,6 +217,9 @@ def create_external_source(base: Path, *, converter_fails: bool = False, convert
     _git(base, "init", "-q", "--bare", "-b", "main", "origin.git")
     _git(base, "clone", "-q", "origin.git", "repo")
     repo = base / "repo"
+    # project-index の直コミットも同じ作者を使用できるように、配信元の設定に登録する
+    for key, value in GIT_AUTHOR:
+        _git(repo, "config", key, value)
     _git(repo, "checkout", "-q", "-b", "main")
     (repo / "schemas").mkdir()
     (repo / "schemas" / "files.schema.json").write_text(yaml.safe_dump(FILES_SCHEMA), encoding="utf-8")

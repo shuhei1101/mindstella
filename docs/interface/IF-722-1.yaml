@@ -78,6 +78,8 @@ flows:
       - name: make_workspaceの補足 2
         description: 'ワークスペースの内容: D-3 への送信前の案の選択（`comments.yaml` の `choice`）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -88,6 +90,8 @@ flows:
         IF-->>WS: decisions.yaml を参照する
         IF-->>クライアント: JSON（items: D-2・D-1）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`items` が D-2・D-1 の順の 2 件で、D-3 を含まない'
@@ -102,6 +106,8 @@ flows:
       - name: make_workspace
         description: 未決定の検討事項 D-1（`user_choice` なし）だけを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -112,6 +118,8 @@ flows:
         IF-->>WS: decisions.yaml を参照する
         IF-->>クライアント: JSON（items: 空）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`items` が空の配列'
@@ -124,6 +132,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -134,6 +144,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -146,6 +158,8 @@ flows:
       - name: make_workspace
         description: '`user_choice.key` を案に無い `Z` に直接書き換えた検討事項 D-1 を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -157,6 +171,8 @@ flows:
         IF->>IF: 案と状態の決まりに合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `decisions.yaml: items[0].user_choice:` で始まる行がある'

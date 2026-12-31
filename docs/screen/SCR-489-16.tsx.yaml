@@ -9,10 +9,10 @@ elements:
     component: CMP-489-26#
     args:
       - name: onMarkAllRead
-        value: サーバーの配信でだけ指定する（配る書き出しでは指定せず、件数とボタンの行を出さない）
+        value: サーバーの配信でのみ指定する（配る書き出しでは指定せず、件数とボタンの行を出さない）
     description: 一覧の上に「未読 {件数} 件」（0 件は「未読はありません」）と「すべて既読にする」を出す
     action: 押すと記録の全てのまとまりを既読にし（『プレビューを開く』の制約「既読のまとまり」）、一覧の未読のマーカーとトップバーの未読の件数を削除する。モーダルは閉じず、選んだ時点も変えない
-    disabled_reason: 未読が無いときは、ボタンの左の「未読はありません」で示す
+    disabled_reason: 未読が無い場合は、ボタンの左の「未読はありません」で示す
     confirm: none
     label_display: text_only
     io: input
@@ -24,7 +24,7 @@ elements:
     component: CMP-489-26#
     args:
       - name: points
-        value: 「最新」・「今回の差分」（常に出す）・「まだまとめていない変更」（記録の取得.changes.pending の added・changed・removed のどれかが空でないとき）・記録の取得.changes.sets の並び（新しい順）
+        value: 「最新」・「今回の差分」（常に出す）・「まだまとめていない変更」（記録の取得.changes.pending の added・changed・removed のどれかが空でない場合）・記録の取得.changes.sets の並び（新しい順）
       - name: points[].sel
         value: 空文字列・turn・pending・sets[].id
       - name: points[].name
@@ -63,7 +63,7 @@ elements:
       - what: 既読のまとまり
         store: local_storage
         key: mindmap-read-changes:{ワークスペース}
-        save_on: まとまりの行を押したときと「すべて既読にする」を押したとき
+        save_on: まとまりの行を押した場合と「すべて既読にする」を押した場合
     io: input
     source: 記録の取得.changes、端末の保存領域の既読のまとまり
     visible_when: 常時
@@ -86,13 +86,23 @@ elements:
     close:
       outside_click: close
       escape: close
-    visible_when: トップバーの「変更履歴」を押したとき
-lead: 差分の表示で比べる時点を選ぶモーダル。トップバーの「変更履歴」で開く。
+    visible_when: トップバーの「変更履歴」を押した場合
+lead: 差分の表示で比較する時点を選ぶモーダルで、トップバーの「変更履歴」で開く変更履歴の仕様を確認する際に参照する。
 notes:
-  削除した項目を含む件数のモック: 削除した項目を含む時点の件数の見本は `docs/mock/pages/decisions/179/b-band/index.html` の変更履歴のモーダル
+  モック: |-
+    - [削除した項目を含む時点の件数](../mock/pages/decisions/179/b-band/index.html)
 test_file: tests/integration/preview/test_spa_history_screen.py
 refs:
   - to: IF-489-70
     type: references
-    when: 『プレビューを開く』の仕様を確かめるとき
+    when: 『プレビューを開く』の仕様を確認する場合
 visibility: internal
+tags:
+  - name: topic:変更履歴
+    main: true
+  - name: topic:履歴
+  - name: topic:モーダル
+  - name: topic:差分
+  - name: topic:書き換えのまとまり
+  - name: topic:画面
+  - name: action:選択

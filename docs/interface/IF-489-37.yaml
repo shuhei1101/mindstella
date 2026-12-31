@@ -12,6 +12,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませたワークスペースのフォルダ A と B。どちらも `preview_url` を呼んで配信を立てておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -20,6 +22,8 @@ flows:
         クライアント->>IF: server_status
         IF-->>クライアント: name・version・port・pid・previews
       ```
+
+      <!-- /map -->
     expected:
       - '`name` が `mindstella`、`version` がプラグインの `version.ini` のバージョン、`port` が `MINDSTELLA_PORT`、`pid` が常駐サーバーのプロセスの PID'
       - '`previews` に、フォルダ A と B の絶対パスと、`preview_url` が返した URL（どちらも `MINDSTELLA_PORT` のポート）が 1 行ずつある'
@@ -32,6 +36,8 @@ flows:
       - name: Mock
         description: 正常系と同じ。`preview_url` を呼ばない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -40,6 +46,8 @@ flows:
         クライアント->>IF: server_status
         IF-->>クライアント: previews は空
       ```
+
+      <!-- /map -->
     expected:
       - '`previews` が空の配列'
     test: test_normal_when_no_previews

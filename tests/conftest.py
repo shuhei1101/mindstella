@@ -20,6 +20,7 @@ from launch_fixtures import ready_venv, resident_port, sandbox, serve_fake_statu
 
 # mdmark の取得元（npm registry と jsDelivr の npm）の偽のサーバーの fixture
 from mdmark_cdn_fixtures import fake_mdmark_cdn, route_mdmark_to_fake
+from port_helpers import LISTEN_HOST
 
 # 要求を数えて待たせる project-index の代役の fixture
 from project_index_fixtures import start_slow_project_index
@@ -44,6 +45,7 @@ from workspace_fixtures import (
     mcp_server,
     snapshot_tree,
     start_server,
+    unreachable_port,
     valid_settings,
     write_comments,
     write_drafts,
@@ -118,15 +120,20 @@ ISOLATED_ENV_NAMES = (
 # 常駐サーバーが参照するグローバルの設定のファイル（project-index の端末の設定）の場所を指定する環境変数
 SETTINGS_FILE_ENV = "PROJECT_INDEX_CONFIG"
 
+# 常駐サーバーが呼ぶ文字起こしのサービスの URL を指定する環境変数
+TRANSCRIBER_URL_ENV = "MINDSTELLA_TRANSCRIBER_URL"
+
 
 @pytest.fixture(scope="session", autouse=True)
 def isolate_preview_env(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
-    """テスト全体の始まる前に手元のフック・許可するホスト名・隔てた起動・通知の Webhook・待ちの上限の環境変数を削除し、グローバルの設定のファイルを無い場所へ向け、終わったら戻す。"""
-    with pytest.MonkeyPatch.context() as patch:
+    """テスト全体の始まる前に手元のフック・許可するホスト名・隔てた起動・通知の Webhook・待ちの上限の環境変数を削除し、グローバルの設定のファイルを無い場所へ、文字起こしのサービスを接続が拒否されるポートへ向け、終わったら戻す。"""
+    with pytest.MonkeyPatch.context() as patch, unreachable_port() as transcriber_port:
         for name in ISOLATED_ENV_NAMES:
             patch.delenv(name, raising=False)
         # 利用者のグローバルの設定のファイルを参照して、利用者のワークスペースを配り始めないようにする
         patch.setenv(SETTINGS_FILE_ENV, str(tmp_path_factory.mktemp("global-settings") / "settings.yaml"))
+        # 既定の URL の待ち受けが無いと、WSL の mirrored モードでは接続が拒否されずに待たされ、常駐サーバーのスレッドを使い切る
+        patch.setenv(TRANSCRIBER_URL_ENV, f"http://{LISTEN_HOST}:{transcriber_port}")
         yield
 
 

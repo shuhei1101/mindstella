@@ -2,16 +2,16 @@ id: LIB-531-2
 title: systemd
 kind: サービス
 version:
-  current: 255（確かめたバージョン）
+  current: 255（確認したバージョン）
   checked_on: '2026-11-15'
-  pinning: バージョンは固定しない。`systemctl --user show-environment` が終了コード 0 の端末でだけ使う
+  pinning: バージョンは固定しない。`systemctl --user show-environment` が終了コード 0 の端末でのみ使用する
 catalogs:
   - name: コマンド
     version: '255'
     entries:
       - name: systemctl --user show-environment
         kind: コマンド
-        purpose: systemd --user が使える端末かを確かめる
+        purpose: systemd --user が使用できる端末かを確認する
       - name: systemctl --user daemon-reload
         kind: コマンド
         purpose: 書き換えたユニットのファイルを再読み込みする
@@ -20,10 +20,10 @@ catalogs:
         purpose: 常駐サーバーを起動する・止める・再起動する
       - name: systemctl --user status mindstella.service
         kind: コマンド
-        purpose: 起動を待つ上限を過ぎたときに、利用者が状態を確かめる
+        purpose: 起動を待つ上限を過ぎた場合に、利用者が状態を確認する
       - name: journalctl --user -u mindstella.service
         kind: コマンド
-        purpose: ユニットの起動と終了の記録を読む
+        purpose: ユニットの起動と終了の記録を読み込む
       - name: systemctl --user is-active mindstella.service
         kind: コマンド
         purpose: 起動を待つ間に、常駐サーバーのプロセスが終わった（`failed`・`activating`）かを見分ける
@@ -42,8 +42,8 @@ catalogs:
           - `Restart=on-failure`・`RestartSec`・`StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`
           - `[X-MindStella]` の `PluginDir=`
 
-          『常駐サーバーの起動の確認』が起動と再起動のたびに書く
-lead: Linux のサービスの管理。利用者ごとの systemd --user で、ログインの間に常駐するプロセスを動かす。
+          『常駐サーバーの起動の確認』が起動と再起動のたびに記載する
+lead: 利用者ごとの常駐を管理する systemd の利用方法を定め、常駐サーバーのユニットと再起動を変更する際に参照する。
 supplier: systemd プロジェクト
 dependency_scope: 必須
 adoption: 採用
@@ -55,7 +55,7 @@ verification:
   state: 済
   date: '2026-11-15'
   detail: |-
-    この端末（WSL2 の Ubuntu 24.04・systemd 255）で、次のサービスが systemd --user で常駐していることを確かめた。
+    この端末（WSL2 の Ubuntu 24.04・systemd 255）で、次のサービスが systemd --user で常駐していることを確認した。
     dev-docs.service・rule-inject.service。
     確認には `systemctl --user list-units` を使用した
 official_url: https://systemd.io/
@@ -63,19 +63,29 @@ docs_url: https://www.freedesktop.org/software/systemd/man/latest/systemd.servic
 limitations:
   - item: 出力先の truncate
     content: |-
-      `truncate:` は、ユニットを起動するたびにファイルを空にしてから書く（systemd 248 以降）。`StandardError=inherit` は標準出力と同じファイルへ書く。
-      systemd 255 の一時のユニットを 2 回起動し、2 回目の標準出力と標準エラーだけが残ることを確かめた（2026-12-22）
+      `truncate:` は、ユニットを起動するたびにファイルを空にしてから書き込む（systemd 248 以降）。`StandardError=inherit` は標準出力と同じファイルへ書き込む。
+      systemd 255 の一時のユニットを 2 回起動し、2 回目の標準出力と標準エラーのみが残ることを確認した（2026-12-22）
   - item: 出力と終了コード
-    content: ユニットとして起動したプロセスの出力と終了コードは、`systemctl --user start` を呼んだ側に返らない（`Type=simple`・`exec` は起動した時点で成功を返す）。ポートが使われているかは起動の前に判定する
+    content: |-
+      ユニットとして起動したプロセスの出力と終了コードは、`systemctl --user start` を呼んだ側に返らない（`Type=simple`・`exec` は起動した時点で成功を返却する）。
+      ポートが使用されているかは起動の前に判定する
   - item: 無い端末
-    content: macOS と systemd を有効にしていない WSL では使えない。『常駐サーバーの起動の確認』は起動せず、systemd --user が要ることを示す（動作環境の外）
+    content: macOS と systemd を有効にしていない WSL では使用できない。『常駐サーバーの起動の確認』は起動せず、systemd --user が要ることを示す（動作環境の外）
   - item: X- で始まるセクション
     content: |-
       `X-` で始まるセクションとキーは、systemd が無視し、アプリの値の記録に使用できる（`systemd.unit(5)`）。
-      systemd 255 の `systemd-analyze --user verify` で、`[X-MindStella]` を持つユニットに警告が出ないことを確かめた（2026-12-22）
+      systemd 255 の `systemd-analyze --user verify` で、`[X-MindStella]` を持つユニットに警告が出ないことを確認した（2026-12-22）
   - item: 起動の回数の制限
     content: |-
-      `StartLimitIntervalSec` の間の起動は、自動の再起動だけでなく、`start`・`restart` による手動の起動も数える。
+      `StartLimitIntervalSec` の間の起動は、自動の再起動のみでなく、`start`・`restart` による手動の起動も数える。
       `StartLimitBurst` を超えると起動を拒む（`systemd.unit(5)`）。
       `reset-failed` は、このカウンターを 0 に戻す（`systemctl(1)`）
 visibility: internal
+tags:
+  - name: tool:systemd
+    main: true
+  - name: topic:常駐
+  - name: topic:常駐サーバー
+  - name: topic:ユニット
+  - name: topic:cli
+  - name: action:再起動

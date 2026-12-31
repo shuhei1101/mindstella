@@ -1,7 +1,7 @@
 id: LIB-892-3
 title: stylelint
 kind: ライブラリ
-lead: CSS を規則で検査する linter（既定の規則の `stylelint-config-standard` を含む）。
+lead: CSS を検査する Stylelint の利用方法を定め、検査する規則や除外を変更する際に参照する。
 version:
   current: 18.2.0
   latest: 18.2.0
@@ -33,7 +33,8 @@ upstream: stylelint/stylelint
 verification:
   state: 済
   detail: |-
-    PR #892 の PoC（#894）で、次のことを確認した。
+    次のことを確認した。
+    出典: [PR #892](https://github.com/shuhei1101/mindstella/pull/892)・[mindstella#894](https://github.com/shuhei1101/mindstella/pull/894)
     - `postcss-preset-mantine` の構文（`@mixin`・`rem()`・`light-dark()`）を違反にしない
     - 色の直書き・px・書体の直書き・無い `--mantine-*` の参照を違反にする
 
@@ -48,3 +49,11 @@ install: |-
   npm install --save-dev --save-exact stylelint@18.2.0 stylelint-config-standard@41.1.0
   ```
 visibility: internal
+tags:
+  - name: tool:stylelint
+    main: true
+  - name: tool:css
+  - name: topic:lint
+  - name: topic:スタイル
+  - name: topic:ライブラリ
+  - name: action:検査

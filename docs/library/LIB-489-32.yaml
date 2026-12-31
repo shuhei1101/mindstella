@@ -8,7 +8,7 @@ version:
   source: package.json
   pinning: 5.0.16 に固定する（`^` を付けない）
 catalogs:
-  - name: 使うもの
+  - name: 使用するもの
     version: 5.0.16
     entries:
       - name: create
@@ -20,7 +20,7 @@ catalogs:
       - name: createJSONStorage
         kind: 関数
         purpose: 既読のまとまりの保存先（例外を出さない localStorage の包み）を persist に指定する
-lead: フックで読む小さなクライアントの状態のストア。
+lead: クライアントの状態を持つストア Zustand の利用方法を定め、画面をまたぐ状態の追加や変更をする際に参照する。
 purl: pkg:npm/zustand
 dependency_scope: 必須
 adoption: 採用
@@ -31,8 +31,8 @@ verification:
   state: 済
   date: '2026-11-27'
   detail: |-
-    Vitest で setConnection・setTheme の書き換えと、端末の保存領域の theme だけが書き換わることを確かめた。
-    persist・createJSONStorage は、既読の store の単体テストで次のことを確かめた。
+    Vitest で setConnection・setTheme の書き換えと、端末の保存領域の theme のみが書き換わることを確認した。
+    persist・createJSONStorage は、既読の store の単体テストで次のことを確認した。
     - localStorage の mindmap-read-changes に既読を保存する
     - setItem が例外を出しても例外にならず、タブの中で既読を持つ
 license: MIT
@@ -44,3 +44,10 @@ install: '```bash
 
   ```'
 visibility: internal
+tags:
+  - name: tool:zustand
+    main: true
+  - name: tool:react
+  - name: topic:ストア
+  - name: topic:状態
+  - name: topic:ライブラリ

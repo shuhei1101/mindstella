@@ -13,6 +13,8 @@ flows:
         description: 検討事項 D-1 を持ち、`drafts.yaml` を持たないワークスペース
         notes: D-1 へ `案 B` を送信した後、同じ D-1 へ `案 B も見たい` を送信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -25,6 +27,8 @@ flows:
         IF->>WS: 同じ向けた先を上書きする
         IF-->>クライアント: 204
       ```
+
+      <!-- /map -->
     expected:
       - どちらのステータスも 204
       - '`drafts.yaml` に D-1 への下書きが 1 件だけあり、本文が `案 B も見たい`'
@@ -39,6 +43,8 @@ flows:
         description: 検討事項 D-1 と、D-1 への下書きを持つワークスペース
         notes: '`{target: D-1, body: ""}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -49,6 +55,8 @@ flows:
         IF->>WS: drafts.yaml から削除する
         IF-->>クライアント: 204
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 204
       - '`drafts.yaml` に D-1 への下書きが無い'
@@ -62,6 +70,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -70,6 +80,8 @@ flows:
         クライアント->>IF: PUT（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`drafts.yaml` が無い'
@@ -83,6 +95,8 @@ flows:
         description: 検討事項 D-1 だけを持つワークスペース
         notes: '`{target: D-99, body: x}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -91,6 +105,8 @@ flows:
         クライアント->>IF: PUT {target: D-99}
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`detail` に `D-99` がある
       - '`drafts.yaml` が無い'
@@ -104,6 +120,8 @@ flows:
         description: オープンのスレッド TH-1・TH-2 を持つワークスペース
         notes: TH-1 へ `案 B も`、TH-2 へ `後で読む` を順に保つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -116,6 +134,8 @@ flows:
         IF->>WS: drafts.yaml に書く
         IF-->>クライアント: 204
       ```
+
+      <!-- /map -->
     expected:
       - どちらもステータスが 204
       - '`drafts.yaml` に `thread: TH-1` と `thread: TH-2` の 2 件があり、どちらも `target`・`loc` を持たない'

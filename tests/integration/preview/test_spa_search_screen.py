@@ -10,6 +10,7 @@ from preview_a11y_checks import axe_rule_results
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 
+from integration.layout_settle_helpers import wait_layout_settled
 from json_values import as_float, as_str
 from record_write_helpers import write_tool
 
@@ -549,8 +550,11 @@ def test_result_kind_label_when_long_title(write_preview: WritePreview, make_ite
     )
     # 実行
     open_spa(page, url, "?search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88")
-    # 検証
     options = _dialog(page).get_by_role("option")
+    expect(options.filter(has_text="T-2")).to_be_visible()
+    # 書体を読み込むと札の幅が変わるため、配置が決まるまで待つ
+    wait_layout_settled(page)
+    # 検証
     short = options.filter(has_text="T-1").get_by_text("タスク", exact=True).bounding_box()
     long = options.filter(has_text="T-2").get_by_text("タスク", exact=True).bounding_box()
     assert short is not None

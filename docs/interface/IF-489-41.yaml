@@ -21,7 +21,24 @@ flows:
         description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: '`config.yaml` の `transcription` が `{preset: 開発}` のワークスペース'
-    flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as GET /w/{workspace}/api/transcription\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  participant WS as ワークスペース\n  \n  クライアント->>IF: GET\n  IF-->>WS: config.yaml の transcription を読む\n  IF->>TR: 用語集のプリセットの一覧を読む\n  TR-->>IF: presets\n  IF-->>クライアント: 200、JSON（available・reason・presets・preset）\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/transcription
+        participant TR as 文字起こしのサービス（偽のサーバー）
+        participant WS as ワークスペース
+
+        クライアント->>IF: GET
+        IF-->>WS: config.yaml の transcription を読む
+        IF->>TR: 用語集のプリセットの一覧を読む
+        TR-->>IF: presets
+        IF-->>クライアント: 200、JSON（available・reason・presets・preset）
+      ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`available` が `true`、`reason` が `null`
       - '`presets` が `["一般", "開発"]`'
@@ -44,7 +61,19 @@ flows:
         description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: '`config.yaml` が `transcription` を持たないワークスペース'
-    flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as GET /w/{workspace}/api/transcription\n  \n  クライアント->>IF: GET\n  IF-->>クライアント: 200、preset=null\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/transcription
+
+        クライアント->>IF: GET
+        IF-->>クライアント: 200、preset=null
+      ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`preset` が `null`
     test: test_normal_when_not_configured
@@ -56,7 +85,22 @@ flows:
         notes: '`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
       - name: make_workspace
         description: 作成を済ませたワークスペース
-    flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as GET /w/{workspace}/api/transcription\n  participant TR as 文字起こしのサービス（止まっている）\n  \n  クライアント->>IF: GET\n  IF->>TR: 用語集のプリセットの一覧を読む\n  TR--xIF: つながらない\n  IF-->>クライアント: 200、available=false・reason=stopped・presets=[]\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/transcription
+        participant TR as 文字起こしのサービス（止まっている）
+
+        クライアント->>IF: GET
+        IF->>TR: 用語集のプリセットの一覧を読む
+        TR--xIF: つながらない
+        IF-->>クライアント: 200、available=false・reason=stopped・presets=[]
+      ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`available` が `false`、`reason` が `stopped`、`presets` が空
       - '`detail` が「文字起こしのサービスが起動していないため、音声で入力できません。」で、`voice-paste` を含まない'
@@ -72,7 +116,22 @@ flows:
         description: '`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
       - name: make_workspace
         description: 作成を済ませたワークスペース
-    flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as GET /w/{workspace}/api/transcription\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  \n  クライアント->>IF: GET\n  IF->>TR: 用語集のプリセットの一覧を読む\n  TR-->>IF: 音声を受け付けるエンドポイントが無い\n  IF-->>クライアント: 200、available=false・reason=unsupported\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/transcription
+        participant TR as 文字起こしのサービス（偽のサーバー）
+
+        クライアント->>IF: GET
+        IF->>TR: 用語集のプリセットの一覧を読む
+        TR-->>IF: 音声を受け付けるエンドポイントが無い
+        IF-->>クライアント: 200、available=false・reason=unsupported
+      ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`available` が `false`、`reason` が `unsupported`、`presets` が空
       - '`detail` が「文字起こしのサービスが音声の受け付けに対応していないため、音声で入力できません。」'

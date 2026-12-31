@@ -15,6 +15,21 @@ files:
   - topic:設定
   - tool:git
   visibility: internal
+- path: .github/workflows/test.yml
+  name: テストの全件実行の workflow
+  description: テスト実行方法の実行場所がランナーの層を GitHub Actions で実行し、依存のキャッシュを作成する workflow を受け持ち、ランナーで実行するテストの範囲・依存・上限を変更する際に参照する。
+  tags:
+  - topic:テスト
+  - topic:ci
+  - topic:ランナー
+  - topic:キャッシュ
+  - tool:github-actions
+  visibility: internal
+  related:
+  - to: IF-1131-1
+    type: implements
+  - to: TP-489-1
+    type: references
 - path: .storybook-react/main.ts
   name: Storybook の設定
   description: React の部品のストーリーを読み込む Storybook の起動の設定を受け持ち、ストーリーの置き場所やアドオンを変えるときに参照する。
@@ -23,6 +38,9 @@ files:
   - topic:ストーリー
   - tool:storybook
   visibility: internal
+  related:
+  - to: LIB-489-21
+    type: references
 - path: .storybook-react/mdmark-ref.d.ts
   name: Storybook が参照する mdmark のバージョン決定の型
   description: mdmark のバージョンを決定する処理の定数と関数の型を宣言し、Storybook の設定が参照する値を追加・変更する際に参照する。
@@ -43,6 +61,11 @@ files:
   - tool:storybook
   - tool:mdmark
   visibility: internal
+  related:
+  - to: LIB-489-13
+    type: references
+  - to: API-900-1
+    type: references
 - path: .storybook-react/preview.tsx
   name: Storybook のストーリーの共通の描画
   description: 全てのストーリーに当てる共通のスタイル・デコレーター・API のモックを受け持ち、ストーリーの共通の前提を変えるときに参照する。
@@ -51,6 +74,11 @@ files:
   - tool:storybook
   - tool:msw
   visibility: internal
+  related:
+  - to: LIB-489-15
+    type: references
+  - to: LIB-489-21
+    type: references
 - path: CLAUDE.md
   name: Claude Code へのリポジトリの案内
   description: Claude Code のセッションに参照させるリポジトリの概要とドキュメントの場所を受け持ち、エージェントへの案内を修正するときに参照する。
@@ -60,7 +88,7 @@ files:
   visibility: internal
 - path: README.md
   name: リポジトリの README
-  description: mindstella の概要・入れ方・ドキュメントへの入口を受け持ち、リポジトリの紹介や入口のリンクを変えるときに参照する。
+  description: mindstella の概要・主な機能・仕組み・導入・ドキュメントへのリンクを受け持ち、リポジトリの紹介を変更する際に参照する。
   tags:
   - topic:readme
   - topic:概要
@@ -109,6 +137,9 @@ files:
   - topic:設定
   - tool:eslint
   visibility: internal
+  related:
+  - to: LIB-489-6
+    type: references
 - path: postcss.config.js
   name: PostCSS の設定
   description: CSS Modules を postcss-preset-mantine と画面幅の区切りの変数で変換する設定を受け持ち、CSS の変換を変えるときに参照する。
@@ -118,6 +149,9 @@ files:
   - tool:postcss
   - tool:mantine
   visibility: internal
+  related:
+  - to: LIB-892-2
+    type: references
 - path: stylelint.config.js
   name: Stylelint の設定
   description: CSS Modules の色・px・フォントの直書きとテーマに無い CSS 変数の参照を検査する規則を受け持ち、CSS の lint の規則を追加・変更するときに参照する。
@@ -126,6 +160,9 @@ files:
   - topic:lint
   - tool:stylelint
   visibility: internal
+  related:
+  - to: LIB-892-3
+    type: references
 - path: tools/export-theme-css.mjs
   name: テーマの CSS 変数の書き出し
   description: Mantine のテーマが作る CSS 変数を Stylelint が参照する CSS へ書き出す。CSS の lint が参照する変数の出し方を変えるときに参照する。
@@ -142,6 +179,9 @@ files:
   - topic:フック
   - tool:lefthook
   visibility: internal
+  related:
+  - to: LIB-489-10
+    type: references
 - path: orval.config.ts
   name: API のクライアントの生成の設定
   description: OpenAPI の定義から query・スキーマ・MSW のモックを生成する orval の設定を受け持ち、生成する API のクライアントの出力先や形式を変えるときに参照する。
@@ -150,6 +190,9 @@ files:
   - topic:api
   - tool:orval
   visibility: internal
+  related:
+  - to: LIB-489-16
+    type: references
 - path: package.json
   name: フロントエンドの依存とスクリプト
   description: フロントエンドの依存のパッケージと、ビルド・テスト・lint のスクリプトを受け持ち、依存を追加・更新するときや開発のコマンドを変えるときに参照する。
@@ -174,6 +217,13 @@ files:
   - tool:basedpyright
   - tool:import-linter
   visibility: internal
+  related:
+  - to: LIB-489-19
+    type: references
+  - to: LIB-848-1
+    type: references
+  - to: LIB-859-1
+    type: references
 - path: pytest.ini
   name: pytest の設定
   description: Python のテストの探し方とマーカーを受け持ち、テストの探し方やマーカーを追加・変更するときに参照する。
@@ -181,6 +231,9 @@ files:
   - topic:設定
   - tool:pytest
   visibility: internal
+  related:
+  - to: TP-489-1
+    type: references
 - path: requirements-dev.in
   name: Python の開発の直接の依存
   description: Python のテスト・lint に使用する直接の依存とバージョンを受け持ち、開発の依存を追加・更新する際に参照する。
@@ -188,6 +241,9 @@ files:
   - topic:依存
   - tool:python
   visibility: internal
+  related:
+  - to: TP-489-1
+    type: references
 - path: requirements-dev.txt
   name: Python の開発の依存
   description: requirements-dev.in から生成した、推移的な依存も固定した一覧を受け持ち、テスト・lint の仮想環境を作成する際に参照する。
@@ -211,6 +267,9 @@ files:
   - tool:css
   - tool:vite
   visibility: internal
+  related:
+  - to: LIB-489-29
+    type: references
 - path: .basedpyright/baseline.json
   name: basedpyright のベースライン
   description: Python の型検査で、変更できない移し替えの手順の違反の記録を受け持ち、手順を追加・変更して記録を更新する際に参照する。
@@ -226,6 +285,9 @@ files:
   - topic:lint
   - tool:import-linter
   visibility: internal
+  related:
+  - to: LIB-859-1
+    type: references
 - path: version.ini
   name: リポジトリの版
   description: mindstella のリリースの版を受け持ち、リリースで版を上げるときに参照する。
@@ -240,6 +302,9 @@ files:
   - topic:ビルド
   - tool:vite
   visibility: internal
+  related:
+  - to: LIB-489-29
+    type: references
 - path: vite.export.config.ts
   name: 書き出し用のビルドの設定
   description: 配る書き出しの 1 枚の HTML を作るビルドの設定を受け持ち、配る書き出しのビルドを変えるときに参照する。
@@ -248,6 +313,11 @@ files:
   - topic:書き出し
   - tool:vite
   visibility: internal
+  related:
+  - to: LIB-489-29
+    type: references
+  - to: LIB-644-1
+    type: references
 - path: vitest.config.ts
   name: Vitest の設定
   description: フロントエンドの単体テストの環境と対象を受け持ち、フロントエンドのテストの環境を変えるときに参照する。
@@ -256,6 +326,13 @@ files:
   - topic:単体テスト
   - tool:vitest
   visibility: internal
+  related:
+  - to: LIB-489-30
+    type: references
+  - to: LIB-489-33
+    type: references
+  - to: TP-489-1
+    type: references
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

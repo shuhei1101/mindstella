@@ -16,6 +16,8 @@ flows:
         description: 数秒の mp4・png
         notes: '`files/clip.mp4` と `files/img/shot.png` に配置する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -26,6 +28,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/files/img/shot.png
         IF-->>クライアント: 200、png の中身
       ```
+
+      <!-- /map -->
     expected:
       - |-
         mp4 はステータスが 200 で、本文がファイルと同じ。応答のヘッダーは次のとおり。
@@ -46,6 +50,8 @@ flows:
         description: 1000 バイトのファイル `files/clip.mp4`
         notes: '`Range: bytes=100-199`・`Range: bytes=900-`・`Range: bytes=-50` を付けて GET する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -54,6 +60,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/files/clip.mp4（Range: bytes=100-199）
         IF-->>クライアント: 206、100〜199 バイト目
       ```
+
+      <!-- /map -->
     expected:
       - '`bytes=100-199` はステータスが 206 で、`Content-Range` が `bytes 100-199/1000`、`Content-Length` が `100`、本文がファイルの 100〜199 バイト目'
       - '`bytes=900-` は `Content-Range` が `bytes 900-999/1000` で、本文が末尾の 100 バイト'
@@ -70,6 +78,8 @@ flows:
         description: 1000 バイトのファイル `files/clip.mp4`
         notes: '`Range: bytes=1000-` を付けて GET する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -78,6 +88,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/files/clip.mp4（Range: bytes=1000-）
         IF-->>クライアント: 416
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 416 で、`Content-Range` が `bytes */1000`
     test: test_error_when_range_not_satisfiable
@@ -98,6 +110,8 @@ flows:
       - name: フォルダの外を指すパスの補足 3
         description: 'GET するパス: `/w/{workspace}/files/outside`・フォルダそのものの `/w/{workspace}/files/`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -106,6 +120,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/files/../.mindstella/decisions.yaml
         IF-->>クライアント: 404、problem+json
       ```
+
+      <!-- /map -->
     expected:
       - どの要求もステータスが 404 で、`Content-Type` が `application/problem+json`
       - 本文に `decisions.yaml` とワークスペースの外のファイルの中身が無く、フォルダの中の一覧も無い
@@ -121,6 +137,8 @@ flows:
         description: '`files/clip.mp4`'
         notes: '`Host: attacker.example:{ポート}` を付けて GET する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -129,6 +147,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/files/clip.mp4（Host: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403 で、本文にファイルの中身が無い
     test: test_error_when_host_mismatch
@@ -147,6 +167,8 @@ flows:
       - name: ファイルの補足 2
         description: 最後に、`files/clip.mp4` を中身と大きさの違うファイルで上書きする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -161,6 +183,8 @@ flows:
         クライアント->>IF: 上書きした後に GET（If-None-Match: 前の ETag）
         IF-->>クライアント: 200、別の ETag と上書きした後の中身
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目はステータスが 200 で、`ETag` と `Last-Modified` を持つ
       - '`If-None-Match` が今の `ETag` と合う要求はステータスが 304 で、本文が空、`ETag` が 1 回目と同じ'
@@ -181,6 +205,8 @@ flows:
       - name: ファイルの補足
         description: '`If-Range` の値は、今の `ETag`・今の `Last-Modified`・違う `ETag` のどれか'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -191,6 +217,8 @@ flows:
         クライアント->>IF: GET（Range: bytes=100-199、If-Range: 違う ETag）
         IF-->>クライアント: 200、全体
       ```
+
+      <!-- /map -->
     expected:
       - '`If-Range` が今の `ETag` か今の `Last-Modified` の要求はステータスが 206 で、`Content-Range` が `bytes 100-199/1000`'
       - '`If-Range` が今のファイルと合わない要求はステータスが 200 で、本文がファイルの全体'
@@ -206,6 +234,8 @@ flows:
         description: 1000 バイトのファイル `files/clip.mp4`
         notes: '`HEAD` で取得した `ETag` をパーセントエンコードして `?v=` に付ける。合わないバージョンとして `?v=%22old%22` も要求する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -220,6 +250,8 @@ flows:
         クライアント->>IF: GET clip.mp4?v="old"
         IF-->>クライアント: 200、no-cache
       ```
+
+      <!-- /map -->
     expected:
       - '`HEAD` はステータスが 200 で、`ETag`・`Last-Modified`・`Content-Length`（ファイルの大きさ）を持ち、本文が空'
       - '`?v=` が今の `ETag` と合う `GET` は `Cache-Control` が `public, max-age=31536000, immutable`'

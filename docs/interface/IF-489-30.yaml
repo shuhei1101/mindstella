@@ -13,6 +13,8 @@ flows:
         description: '`answer` が空の検討事項 D-1 を持ち、`edits.yaml` を持たないワークスペース'
         notes: '本文は `{op: set, target: D-1, key: answer, value: ゴールはフェーズごとに 1 つ持つ}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -25,6 +27,8 @@ flows:
         IF->>WS: edits.yaml に追加する
         IF-->>クライアント: 201、JSON（id・target・count）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`id` が `E-1`、`count` が 1
       - '`edits.yaml` の E-1 が `before` に空の `answer`、`base` に D-1 の `updated` を持ち、`seq` が 1'
@@ -39,6 +43,8 @@ flows:
         description: 検討事項 D-1 と、保存待ちの編集 E-1（D-1 の `answer` を「案 A」）を持つワークスペース
         notes: '本文は `{op: set, target: D-1, key: answer, value: 案 B}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -49,6 +55,8 @@ flows:
         IF->>WS: E-1 の value を書き換える
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`id` が `E-1`、`count` が 1
       - '`edits.yaml` の E-1 の `value` が「案 B」で、`created`・`before`・`base` は書き換える前のまま'
@@ -62,6 +70,8 @@ flows:
         description: 状態が `未着手` のタスク T-1 と、保存待ちの編集 E-1（T-1 の `status` を `中止`）を持つワークスペース
         notes: '本文は `{op: set, target: T-1, key: status, value: 未着手}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -73,6 +83,8 @@ flows:
         IF->>WS: edits.yaml から E-1 を外す
         IF-->>クライアント: 200、id は null
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`id` が `null`、`count` が 0
       - '`edits.yaml` の編集が 0 件'
@@ -90,6 +102,8 @@ flows:
       - name: make_workspaceの補足 2
         description: '2 回目の `value` は `{title: 画面を作る, status: 進行中}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -103,6 +117,8 @@ flows:
         IF->>WS: new-1 の value を書き換える
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目が 201 で `target` が `new-1`、2 回目が 200 で `count` が 1 のまま
       - '`edits.yaml` の編集が `new-1` の `item-add` の 1 件だけで、`value` の `status` が `進行中`、`new_seq` が 1'
@@ -117,6 +133,8 @@ flows:
         description: メモ N-1 と、保存待ちの編集 E-1（N-1 の `title`）を持つワークスペース
         notes: '本文は `{op: item-remove, target: N-1}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -127,6 +145,8 @@ flows:
         IF->>WS: 削除の編集を追加する（E-1 は残す）
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`id` が `E-2`、`count` が 2
       - '`edits.yaml` に E-1 と E-2 があり、`notes.yaml` に N-1 が残っている（削除するのは保存のとき）'
@@ -141,6 +161,8 @@ flows:
         description: 題名が「話し合い」のワークスペース
         notes: '本文は `{op: setting, target: settings, key: summary, value: 画面の編集}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -151,6 +173,8 @@ flows:
         IF->>WS: edits.yaml に追加する
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201
       - '`edits.yaml` の編集が `before` に「話し合い」を持ち、`base` を持たない'
@@ -165,6 +189,8 @@ flows:
         description: 直下の CLAUDE.local.md に決まり R1 の 1 行の表を持ち、`edits.yaml` を持たないワークスペース
         notes: '本文は `{op: set, target: local-rule, key: body, value: R1・R2 の 2 行の表を持つ Markdown}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -176,6 +202,8 @@ flows:
         IF->>WS: edits.yaml に追加する
         IF-->>クライアント: 201、JSON（id・target・count）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`target` が `local-rule`、`count` が 1
       - '`edits.yaml` の編集が `before` に CLAUDE.local.md の今の本文（R1 の表）、`file.real_path` に CLAUDE.local.md の実体の絶対パスを持ち、`base` を持たない'
@@ -230,6 +258,8 @@ flows:
       - name: make_workspaceの補足
         description: 'D-1 への編集 `{op: set, target: D-1, key: title, value: " "}` を送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -240,6 +270,8 @@ flows:
         クライアント->>IF: POST {key: title, value: 空白}
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - どちらもステータスが 400 で、`detail` にそれぞれ `updated_by`・`title` がある
       - '`edits.yaml` が無い'
@@ -253,6 +285,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -261,6 +295,8 @@ flows:
         クライアント->>IF: POST（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`edits.yaml` が無い'
@@ -274,6 +310,8 @@ flows:
         description: 検討事項 D-1 だけを持つワークスペース
         notes: '`target` は `D-99`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -282,6 +320,8 @@ flows:
         クライアント->>IF: POST {op: set, target: D-99}
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`detail` に `D-99` がある
       - '`edits.yaml` が無い'
@@ -295,6 +335,8 @@ flows:
         description: メモ N-1 と、保存待ちの編集 E-1（N-1 の削除）を持つワークスペース
         notes: '本文は `{op: set, target: N-1, key: title, value: 画面の形}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -303,6 +345,8 @@ flows:
         クライアント->>IF: POST {op: set, target: N-1, key: title}
         IF-->>クライアント: 409
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 409 で、`detail` に削除を溜めていることがある
       - '`edits.yaml` が E-1 だけのまま'
@@ -316,6 +360,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: '`Content-Type: application/x-www-form-urlencoded` で送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -324,6 +370,8 @@ flows:
         クライアント->>IF: POST（application/x-www-form-urlencoded）
         IF-->>クライアント: 415
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 415
       - '`edits.yaml` が無い'
@@ -339,6 +387,8 @@ flows:
       - name: make_workspaceの補足
         description: '2 回目は `{op: adopt, target: D-1, key: C, value: C}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -353,6 +403,8 @@ flows:
         IF->>WS: edits.yaml に追加する
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - どちらもステータスが 201 で、2 回目の `count` が 2
       - '`edits.yaml` に案 C の追加（E-1）と、採用する案を C にする切り替え（E-2）がある'
@@ -373,6 +425,8 @@ flows:
       - name: make_workspaceの補足 3
         description: '2 回目の `options` は、案 A（項目ごと）と、`adopted: true` の案 B（まとめて）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -387,6 +441,8 @@ flows:
         IF->>WS: new-1 の value を書き換える
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目が 201 で `target` が `new-1`、2 回目が 200 で `count` が 1 のまま
       - '`edits.yaml` の編集が `new-1` の `item-add` の 1 件だけで、`value` の `options` が案 A・B（B だけが採用）で、`value` が案の記号（`A`・`B`）をキーに持たない'
@@ -401,6 +457,8 @@ flows:
         description: 検討事項 D-1 を持ち、`edits.yaml` を持たないワークスペース
         notes: '`decisions` への `item-add`。タイトルは「保存の単位」。`options` は、どちらも `key: A` の「項目ごと」と「まとめて」'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -411,6 +469,8 @@ flows:
         IF->>IF: 案の記号 A が重なる
         IF-->>クライアント: 400、detail に options と重なる記号
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400 で、`detail` が `options` と重なる記号 `A` を含む
       - '`edits.yaml` が無いまま'
@@ -430,6 +490,8 @@ flows:
       - name: make_workspaceの補足 3
         description: '2 回目の `value` は `[{name: 画面}, {name: 画面, main: true}]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -443,6 +505,8 @@ flows:
         IF->>IF: 同じ名前のタグが重なる
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - |-
         1 回目のステータスが 201。`edits.yaml` の E-1 が次の値を持つ。
@@ -462,6 +526,8 @@ flows:
         description: '1 回目は `{target: A-1, op: set, key: body, value: 書き換えた本文}`'
         notes: '2 回目は `{target: A-1, op: set, key: title, value: 別のタイトル}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -472,6 +538,8 @@ flows:
         クライアント->>IF: target A-1・set title
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - 2 回とも 400 で、`detail` に A-1 が外部の資料であることがある
       - '`edits.yaml` が呼ぶ前と同じ'

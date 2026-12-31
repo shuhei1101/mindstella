@@ -11,15 +11,15 @@ version:
     - integrity: `sha384-EbBpjO7rlR6eqZEcG7GaPpyk9H9WrMyPWX4d3KvPYltgt8Z8l0z6R56B1qP40pR4`
     - `crossorigin="anonymous"`
 
-    上げるときは integrity も書き換える
+    上げる場合は integrity も書き換える
 catalogs:
   - name: API
     version: 12.1.0
     entries:
       - name: mermaid.initialize
         kind: 関数
-        purpose: 'mermaid の初期設定（自動で描かない・`strict`・デザイン方針の配色）を渡す'
-        description: '`startOnLoad: false`・`securityLevel: strict` と、デザイン方針のトークンから決めた `themeVariables` を渡す'
+        purpose: 'mermaid の初期設定（自動で描かない・`strict`・デザイン方針の配色）を指定する'
+        description: '`startOnLoad: false`・`securityLevel: strict` と、デザイン方針のトークンから決めた `themeVariables` を指定する'
       - name: mermaid.render
         kind: 関数
         purpose: 本文の mermaid のコードブロックを SVG に描く
@@ -27,7 +27,7 @@ catalogs:
         kind: 関数
         purpose: 図の差分で、flowchart の前後の記法を描かずに解析し、`db.getVertices()`・`db.getEdges()` でノードと辺を取る
         description: 12.1.0 の型定義では `@internal` のため、例外を投げたら前のバージョンを `mermaid.render` で描く突き合わせへ戻す
-lead: テキストで書いた図（フローチャート・シーケンス図ほか）を SVG に描く JavaScript のライブラリ。
+lead: テキストの図を SVG に描くライブラリ mermaid の利用方法を定め、図の描画やテーマを変更する際に参照する。
 purl: pkg:npm/mermaid
 dependency_scope: 必須
 adoption: 採用
@@ -40,14 +40,15 @@ verification:
   state: 済
   date: '2026-10-06'
   detail: |-
-    file:// で開いた HTML から、jsDelivr の `dist/mermaid.min.js` を下の integrity と `crossorigin="anonymous"` 付きで読む。
-    Chromium で、`mermaid.initialize`（`securityLevel: strict`・`theme: base`）の後に `mermaid.render` が次の図を SVG に描くことを確かめた。
+    file:// で開いた HTML から、jsDelivr の `dist/mermaid.min.js` を下の integrity と `crossorigin="anonymous"` 付きで読み込む。
+    Chromium で、`mermaid.initialize`（`securityLevel: strict`・`theme: base`）の後に `mermaid.render` が次の図を SVG に描くことを確認した。
     フローチャート・シーケンス図・ELK の配置（`layout: elk`）の図。
-    2026-10-06（PoC #115）: MCP サーバーの `preview_url` が配るプレビューを Chromium 153 で開いた。
-    プレビューは、同じ min.js を integrity 付きで読む。`window.mermaid` で次のことを確かめた。
+    2026-10-06: MCP サーバーの `preview_url` が配るプレビューを Chromium 153 で開いた。
+    出典: [PoC #115](https://github.com/shuhei1101/mindstella/pull/115)
+    プレビューは、同じ min.js を integrity 付きで読み込む。`window.mermaid` で次のことを確認した。
     - `mermaidAPI.getDiagramFromText` が、flowchart・graph の記法を描かずに解析する
-    - `db.getVertices()` が、ノードの id とラベル（`text`）の Map を返す
-    - `db.getEdges()` が、辺の `start`・`end`・`text` を返す
+    - `db.getVertices()` が、ノードの id とラベル（`text`）の Map を返却する
+    - `db.getEdges()` が、辺の `start`・`end`・`text` を返却する
 
     ノード 50 の flowchart で、前後 2 回の解析と突き合わせが 26〜32 ms だった。
     ラベルは記法のまま（`<br>`・Markdown の記号を含む）で返る。解析した図の `type` は flowchart・graph とも `flowchart-v2`。
@@ -56,27 +57,35 @@ verification:
     根拠は、`chunks/mermaid.core/chunk-EU5HNXII.mjs` の `createFlowDiagram`
 license: |-
   MIT（商用利用可）。
-  配る書き出しに入れるときは、バージョン・著作権の表示（Copyright (c) 2014 - 2022 Knut Sveidqvist）・MIT の本文・ソースの入手先を残す。
+  配る書き出しに入れる場合は、バージョン・著作権の表示（Copyright (c) 2014 - 2022 Knut Sveidqvist）・MIT の本文・ソースの入手先を残す。
   参照: https://github.com/mermaid-js/mermaid の `mermaid@{バージョン}` のタグ。
-  配布ファイルが中に束ねた依存（d3・cytoscape・katex など）の名前・バージョン・ライセンスの本文も配る書き出しに含める。
-  束ねた依存は `plugins/mindstella/skills/mindmap/preview/licenses/mermaid-bundled.txt` に集め、バージョンを上げたら再収集する
+  配布ファイルが中に含む依存（d3・cytoscape・katex など）の名前・バージョン・ライセンスの本文も配る書き出しに含める。
+  含む依存は `plugins/mindstella/skills/mindmap/preview/licenses/mermaid-bundled.txt` に集め、バージョンを上げたら再収集する
 official_url: https://mermaid.js.org/
 selection:
   candidates: |-
     配信元として jsDelivr・unpkg・raw.esm.sh・cdnjs を比べた。
     参照: [選定の案](https://github.com/shuhei1101/mindmap/pull/21#discussion_r4165328069)。
-    ライブラリそのものは Issue #5 で決まっている
+    ライブラリそのものは [mindstella#5](https://github.com/shuhei1101/mindstella/issues/5) の決定に従う
   decision: |-
-    jsDelivr から 12.1.0 の UMD を読む。12.1.0 は依存の lodash-es@4.17.23 の勧告 2 件（GHSA-r5fr-rjxr-66jc・GHSA-f23m-r3pf-42rh）が外れる。
-    ESM は 208 個のチャンクを後から読み integrity が入口にしか効かないため、1 本で完結する UMD にした
-  consequences: 12.1.0 から ELK の配置で `elk.orientFeedbackEdges` が既定で有効になり、本文の図が ELK の配置を指定したときだけ描画が変わる
+    jsDelivr から 12.1.0 の UMD を読み込む。12.1.0 は依存の lodash-es@4.17.23 の勧告 2 件（GHSA-r5fr-rjxr-66jc・GHSA-f23m-r3pf-42rh）の対象から外れる。
+    ESM は 208 個のチャンクを後から読み込み、integrity が最初に読み込むファイルにのみ有効なため、1 本で完結する UMD にした
+  consequences: 12.1.0 から ELK の配置で `elk.orientFeedbackEdges` が既定で有効になり、本文の図が ELK の配置を指定した場合のみ描画が変わる
 install: |-
   ```html
   <script src="https://cdn.jsdelivr.net/npm/mermaid@12.1.0/dist/mermaid.min.js" integrity="sha384-EbBpjO7rlR6eqZEcG7GaPpyk9H9WrMyPWX4d3KvPYltgt8Z8l0z6R56B1qP40pR4" crossorigin="anonymous"></script>
   ```
 
-  プレビューの雛形が読む。グローバルの `mermaid` に入る
+  プレビューの雛形が読み込む。グローバルの `mermaid` に入る
 limitations:
   - item: 大きさ
-    content: '`mermaid.min.js` は約 5.5MB あり、プレビューを開くたびに読む（2 回目以降はブラウザのキャッシュから読む）'
+    content: '`mermaid.min.js` は約 5.5MB あり、プレビューを開くたびに読み込む（2 回目以降はブラウザのキャッシュから読み込む）'
 visibility: internal
+tags:
+  - name: tool:mermaid
+    main: true
+  - name: tool:svg
+  - name: topic:図
+  - name: topic:ライブラリ
+  - name: topic:テーマ
+  - name: action:描画

@@ -33,6 +33,8 @@ scenarios:
       - name: 落ちている常駐サーバー
         description: テストごとに選んだ空きポートを `MINDSTELLA_PORT` で渡し、そのポートで待ち受けているプロセスが無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -55,6 +57,8 @@ scenarios:
         LS-->>U: 画面の URL と起動したアカウントを示す
         LS->>TM: MindStella のセッションのペインへつなぐ
       ```
+
+      <!-- /map -->
     expected:
       - Mock の `systemctl --user` が mindstella のユニットの `start` を受け、常駐サーバーが `MINDSTELLA_PORT` のポートで待ち受けている
       - ワークスペースのフォルダにワークスペースの記録があり、状態のフォルダのワークスペースの ID の一覧にある
@@ -76,6 +80,8 @@ scenarios:
       - name: ワークスペースのフォルダ
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -88,6 +94,8 @@ scenarios:
         LS->>SV: MindStella のセッションの作成を依頼する（POST /workspaces/{id}/sessions）
         SV->>CC: 追加の MCP（--mcp-config）・プラグイン（--plugin-dir）・進め方の文書の場所の環境変数を指定して起動する
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースの設定に進め方の文書が、状態のフォルダに追加の MCP・プラグインが記録されている
       - Mock の MindStella のセッションが、`--mcp-config`・`--plugin-dir` と、進め方の文書の場所の環境変数を受け取っている
@@ -100,6 +108,8 @@ scenarios:
       - name: 起動しているワークスペース
         description: 正常シナリオで作ったワークスペースで、MindStella のセッションが起動している
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -114,6 +124,8 @@ scenarios:
         SV-->>LS: 既にあるエラーと、起動中の MindStella のセッションの ID・tmux のペイン
         LS->>TM: 起動中の MindStella のセッションのペインへつなぐ
       ```
+
+      <!-- /map -->
     expected:
       - MindStella のセッションは 1 つのままで、Mock の claude-balancer が 2 回目の `exec` を受けていない
       - 起動のコマンドが、起動中の MindStella のセッションのペインへつないでいる
@@ -127,6 +139,8 @@ scenarios:
         description: 'インストールしたプラグインと別のフォルダ（コミットの SHA の名前が違う）のサーバーが `MINDSTELLA_PORT` のポートで待ち受ける'
         notes: 別のワークスペースのプレビューを配信している。`version.ini` のバージョンは同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -140,6 +154,8 @@ scenarios:
         LS->>SV: ワークスペースの作成を依頼する（POST /workspaces）
         LS->>SV: MindStella のセッションの作成を依頼する（POST /workspaces/{id}/sessions）
       ```
+
+      <!-- /map -->
     expected:
       - 出力に、常駐サーバーが読み込んだプラグインのフォルダの名前とインストールしたフォルダの名前、起動のコマンドで再起動する手順がある
       - 常駐サーバーは再起動されず、別のワークスペースのプレビューの配信が止まっていない
@@ -152,6 +168,8 @@ scenarios:
       - name: 依存が足りない環境
         description: PyYAML・jsonschema・MCP の SDK を入れていない Python の仮想環境
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -161,6 +179,8 @@ scenarios:
         LS->>LS: 依存を確かめる
         LS-->>U: 足りないライブラリと、そろえるコマンドを示して止まる
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドが 0 以外の終了コードで終わる
       - 出力に、足りないライブラリの名前と、そろえるコマンドがある
@@ -175,6 +195,8 @@ scenarios:
       - name: 使用中のポート
         description: テストが先に `127.0.0.1` で待ち受けたポートを `MINDSTELLA_PORT` で渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -186,6 +208,8 @@ scenarios:
         LS->>LS: ポートは開いているが mindstella の応答が無いので、ユニットを起動しない
         LS-->>U: 使われているポートと、MINDSTELLA_PORT で変える手順を示して止まる
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドが 0 以外の終了コードで終わる
       - 出力に、使われているポートと `MINDSTELLA_PORT` がある
@@ -200,6 +224,8 @@ scenarios:
       - name: tmux の無い PATH
         description: tmux を含まない PATH で起動のコマンドを叩く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -209,6 +235,8 @@ scenarios:
         LS->>LS: tmux を探して見つからない
         LS-->>U: tmux を入れるよう示して止まる
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドが 0 以外の終了コードで終わり、出力に tmux が無い旨がある
       - ワークスペースと MindStella のセッションが作られていない
@@ -222,6 +250,8 @@ scenarios:
       - name: 許可するフォルダの外
         description: グローバルの設定のファイルの許可するフォルダ（`mindstella.allowed_dirs`）が指す一時フォルダの外のフォルダを渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -233,6 +263,8 @@ scenarios:
         SV-->>LS: 許可するフォルダの外のエラー
         LS-->>U: エラーの理由を示して止まる
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドが 0 以外の終了コードで終わり、出力に許可するフォルダの外である旨がある
       - MindStella のセッションの作成を依頼しておらず、tmux にペインが立っていない
@@ -245,6 +277,8 @@ scenarios:
       - name: ワークスペースのフォルダ
         description: 正常シナリオと同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -257,6 +291,8 @@ scenarios:
         SV-->>LS: 空いたアカウントが無いエラー
         LS-->>U: エラーの理由と画面の URL を示して止まる
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドが 0 以外の終了コードで終わり、出力に空いたアカウントが無い旨と画面の URL がある
       - ワークスペースは開いたままで、tmux にペインが残っていない
@@ -272,6 +308,8 @@ scenarios:
         description: 起動のコマンドを `CLAUDE_CONFIG_DIR` 付きで叩く
         notes: Mock の claude-balancer の設定にあるアカウントの設定のフォルダ（『起動スクリプトの登録』のアカウントごとの alias が渡す値）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -287,6 +325,8 @@ scenarios:
         LS-->>U: 画面の URL と起動したアカウントを示す
         LS->>TM: MindStella のセッションのペインへつなぐ
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が、`CLAUDE_CONFIG_DIR` の値をアカウントの指定として付けた `exec` を受けている
       - 出力に、起動したアカウントとして `CLAUDE_CONFIG_DIR` の設定のフォルダがある
@@ -302,6 +342,8 @@ scenarios:
       - name: アカウントの指定
         description: 起動のコマンドを `CLAUDE_CONFIG_DIR` 付きで叩く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -314,6 +356,8 @@ scenarios:
         SV-->>LS: アカウントを借りられないエラーと claude-balancer が出した理由
         LS-->>U: エラーの理由と画面の URL を示して止まる
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドが 0 以外の終了コードで終わり、出力に claude-balancer が出した理由と画面の URL がある
       - ほかのアカウントで MindStella のセッションが起動しておらず、tmux にペインが残っていない
@@ -327,6 +371,8 @@ scenarios:
         description: 正常シナリオで立ち上げた後、利用者が MindStella のセッションを `/exit` で止める
         notes: 状態に停止済みと Claude Code の `session_id` が残っている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -344,6 +390,8 @@ scenarios:
         SV-->>LS: MindStella のセッションの ID・tmux のペイン・画面の URL
         LS->>TM: MindStella のセッションのペインへつなぐ
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer が受けた引数に `--resume` と前の Claude Code の `session_id` がある
       - 起動のコマンドが MindStella のセッションのペインへつないでいる

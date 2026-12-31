@@ -17,6 +17,8 @@ flows:
       - name: マーケットプレイスの登録
         description: リポジトリの直下をマーケットプレイス mindstella として登録しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
@@ -25,6 +27,8 @@ flows:
         C-->>IF: マニフェストとフォルダを取り込む
         C->>C: プラグイン mindstella を有効にする
       ```
+
+      <!-- /map -->
     expected:
       - '`claude plugin list` で `mindstella@mindstella` が有効である'
       - |-
@@ -93,7 +97,7 @@ request:
   - name: config/defaults.yaml
     type: ファイル
     required: true
-    description: '設定の固定の既定値。キーは『設定: サーバー』'
+    description: '設定の固定の既定値。キーは設定『サーバー』'
   - name: agent-flows/
     type: フォルダ
     required: true
@@ -110,7 +114,7 @@ request_example: |-
   ```json
   {
     "name": "mindstella",
-    "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のスキル",
+    "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のプラグイン",
     "author": { "name": "shuhei1101", "url": "https://github.com/shuhei1101" },
     "license": "MIT",
     "homepage": "https://github.com/shuhei1101/mindstella",

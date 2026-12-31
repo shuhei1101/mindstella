@@ -83,6 +83,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションを止めたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -94,6 +96,8 @@ flows:
         API->>PI: PATCH /settings/sources/{id}（outside_read: false）
         API-->>クライアント: 200 closed
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200
       - 'project-index の Mock が `outside_read: false` の変更を受けている'
@@ -116,6 +120,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションが起動している
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -124,6 +130,8 @@ flows:
         クライアント->>API: POST
         API-->>クライアント: 409 stage: session
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 409
       - project-index の Mock が変更を受けていない
@@ -145,6 +153,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションを止めたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -154,6 +164,8 @@ flows:
         API-->>クライアント: close は 200
         API-->>クライアント: sessions は 409 stage: closed
       ```
+
+      <!-- /map -->
     expected:
       - クローズが 200、作成が 409 で `stage` が `closed`
       - tmux のセッションが立っていない
@@ -170,6 +182,8 @@ flows:
         description: MindStella のセッションが起動し、応答の途中でない
         notes: クローズの依頼は、SessionEnd の記録の後と、`status` が `stopped` になった後の 2 回送信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -183,6 +197,8 @@ flows:
         クライアント->>API: POST
         API-->>クライアント: 200 closed
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の応答が 409 で `stage` が `session`、2 回目の応答が 200
       - 1 回目の応答の時点で、project-index の Mock が変更を受けていない
@@ -199,6 +215,8 @@ flows:
         description: MindStella のセッションが起動し、応答の途中でない
         notes: クローズの依頼は、2 回目の起動の後、SessionStart の前に送信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -210,6 +228,8 @@ flows:
         API-->>クライアント: 409 stage: session
         RS->>RS: running を記録する
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 409 で `stage` が `session`
       - project-index の Mock が変更を受けていない

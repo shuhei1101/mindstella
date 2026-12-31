@@ -71,7 +71,7 @@ URL は起動のたびに変わります。
 
 **接続:**
 
-起動中の MindStella のセッションにつなぎ直します。
+起動中の MindStella のセッションに再接続します。
 
 ```bash
 tmux attach-session -t ={session}

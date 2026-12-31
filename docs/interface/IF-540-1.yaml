@@ -80,6 +80,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1・D-2 を持ち、`changes.yaml` の `pending.removed` に D-3 があるワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -91,6 +93,8 @@ flows:
         IF->>IF: 最大 3 の次を予約する
         IF-->>クライアント: JSON（ids: [D-4]）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`ids` が `[D-4]`'
@@ -104,6 +108,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant C1 as クライアント（1 つ目）
@@ -118,6 +124,8 @@ flows:
         C1->>IF: next_id kind decisions
         IF-->>C1: D-5
       ```
+
+      <!-- /map -->
     expected:
       - 2 つの呼び出しが返した ID が、`D-2`・`D-3`・`D-4` を重ならずに分け合う
       - どの ID の項目も書き込んでいなくても、続けて取った ID が `D-5`
@@ -130,6 +138,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -140,6 +150,8 @@ flows:
         クライアント->>IF: next_id kind decisions
         IF-->>クライアント: JSON（ids: [D-2]）
       ```
+
+      <!-- /map -->
     expected:
       - '1 回目がツールのエラーになり、本文が `エラー: 引数の誤り: kind:` で始まる'
       - 2 回目の `ids` が `[D-2]`（1 回目で予約を進めていない）
@@ -152,6 +164,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -162,6 +176,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある

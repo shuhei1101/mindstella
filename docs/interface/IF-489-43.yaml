@@ -17,6 +17,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -29,6 +31,8 @@ flows:
         IF->>WS: changes.yaml を書く
         IF-->>クライアント: JSON（id: V-2・added・changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`id` が `V-2`、`added` が `[T-1]`、`changed` が `[D-1]`、`summary` が渡した説明'
@@ -44,6 +48,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を追加して `commit` したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -54,6 +60,8 @@ flows:
         IF-->>WS: changes.yaml を読む
         IF-->>クライアント: JSON（id: null）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`id`・`at`・`summary` が `null`、`added`・`changed` が空'
@@ -67,6 +75,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を追加し、まだ `commit` していないワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -75,6 +85,8 @@ flows:
         クライアント->>IF: commit workspace summary（空白だけ）
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文が `エラー: 引数の誤り: summary:` で始まる'
@@ -88,6 +100,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -98,6 +112,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -110,6 +126,8 @@ flows:
       - name: make_workspace
         description: '`changes.yaml` の `pending` から `added` を削除したワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -121,6 +139,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `changes.yaml: pending` で始まる行がある'
@@ -135,6 +155,8 @@ flows:
         description: 検討事項 D-1 を追加し、ワークスペースのフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -146,6 +168,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文が `エラー: ` で始まり、トレースバックを含まない'
@@ -166,6 +190,8 @@ flows:
         description: 一言の説明
         notes: '`重複した N-2 を消す`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -177,6 +203,8 @@ flows:
         IF->>WS: sets の先頭に removed を持つまとまりを追加し、pending を空にする
         IF-->>クライアント: JSON（id・at・summary・added・changed・removed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - 結果の `id` が空でなく、`removed` が N-2 の 1 件
@@ -193,6 +221,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -204,6 +234,8 @@ flows:
         IF->>WS: 外部の変更をまとまりにする
         IF-->>クライアント: JSON（id: null）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`id` が `null`
       - '`changes.yaml` の `sets` の先頭が `by: external`・説明「ほかのセッションの書き込み」・`changed: [D-1]` で、`pending` が空'
@@ -220,6 +252,8 @@ flows:
       - name: 呼ぶ値
         description: '`session.claude_session_id` に、状態の MindStella のセッションと違う値を入れる'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -228,6 +262,8 @@ flows:
         クライアント->>IF: commit（違う claude_session_id）
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文が `エラー: MindStella のセッションだけが呼べます: commit`'
       - '`changes.yaml` の中身が呼ぶ前と同じ'
@@ -243,6 +279,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -256,6 +294,8 @@ flows:
         IF->>NT: 呼ぶ
         NT->>DC: POST ?wait=true content
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`id` が `null`
       - エンドポイントが 1 件の要求を受けている
@@ -271,6 +311,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -280,6 +322,8 @@ flows:
         IF->>IF: pending をまとまりにする
         IF-->>クライアント: JSON（id: V-2）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`id` が空でない
       - エンドポイントが要求を受けていない
@@ -294,6 +338,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -305,6 +351,8 @@ flows:
         IF->>IF: 未着手の T-1・進行中の T-2 が残っている
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文の 1 行目が `エラー: 未着手・進行中のタスクが残っています` で始まる'
       - '本文に `T-1: 未着手` と `T-2: 進行中` で始まる行があり、T-3・T-4 の行が無い'
@@ -437,6 +485,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -448,6 +498,8 @@ flows:
         IF->>WS: changes.yaml を書く
         IF-->>クライアント: JSON（id: V-2）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`id` が空でなく、`added` が `[T-1]`
       - T-1 の状態が未着手のままである
@@ -462,6 +514,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -473,6 +527,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `tasks.yaml: ` で始まる行がある'
@@ -489,6 +545,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -501,6 +559,8 @@ flows:
         IF-->>クライアント: JSON（id: V-2）
         IF->>NT: 呼ぶ
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`id` が空でなく、`added` が `[D-1]`
       - エンドポイントが 1 件の要求を受けている
@@ -520,6 +580,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -532,6 +594,8 @@ flows:
         IF->>WS: threads.yaml の TH-1 の書き込みと状態の記録を公開する
         IF-->>クライアント: JSON（id: V-2・published: [TH-1]）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`id` が `V-2`、`changed` が `[D-1]`、`published` が `[TH-1]`'
@@ -553,6 +617,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -564,6 +630,8 @@ flows:
         IF->>WS: threads.yaml の TH-1・TH-2 を公開する
         IF-->>クライアント: JSON（id: null・published: [TH-1, TH-2]）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`id` が `null`、`published` が `[TH-1, TH-2]`
       - TH-1 が `published_values` を持たず、TH-2 が `published` のキーを持たない
@@ -587,6 +655,8 @@ flows:
       - name: make_workspaceの補足 2
         description: 直コミットには project-index の `write_docs` を使用する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -599,6 +669,8 @@ flows:
         WT-->>EV: event: changed
         IF-->>クライアント: 結果
       ```
+
+      <!-- /map -->
     expected:
       - '`commit` の結果が返る前に `event: changed` が届く'
       - 続けて呼んだ『記録の取得』の `external_docs` の A-1 の `body` が直コミットした後の本文
@@ -620,6 +692,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -634,6 +708,8 @@ flows:
         IF->>ST: D-3・D-5 に置き換える
         IF-->>クライアント: JSON（completed_docs: [A-1]）
       ```
+
+      <!-- /map -->
     expected:
       - '`completed_docs` が `[A-1]` で、`changed` に D-1・D-2・A-1 がある'
       - 'A-1 の `status` が `完成` で、変更履歴の先頭が `by: ai` と `before.status: 確認中` を持つ'
@@ -652,6 +728,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -668,6 +746,8 @@ flows:
         IF->>WS: A-1 を完成にして、まとまりを追加する
         IF-->>クライアント: JSON（completed_docs: [A-1]）
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の結果の `completed_docs` が空で、A-1 が `確認中` のまま
       - 1 回目の後も `open_decisions.json` が D-1 を持つ
@@ -687,6 +767,8 @@ flows:
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -699,6 +781,8 @@ flows:
         IF->>WS: D-1 をまとめ、TH-1 を公開する
         IF-->>クライアント: JSON（completed_docs: []）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`published` が `[TH-1]`、`completed_docs` が空
       - '`open_decisions.json` が D-1 を持ったまま'

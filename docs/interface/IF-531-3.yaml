@@ -94,6 +94,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションが起動している
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -102,6 +104,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 200 sessions[0].status: running
       ```
+
+      <!-- /map -->
     expected:
       - 応答の `sessions` が 1 件で、`status` が `running`、`responding` が偽、`close_pending` が偽、`account` が起動したアカウントの設定のフォルダの絶対パス
     test: test_normal
@@ -119,6 +123,8 @@ flows:
       - name: ワークスペースの補足
         description: 無いペインを指した `display-message` が、終了コード 0 で空の出力を返却する条件に該当する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -128,6 +134,8 @@ flows:
         API->>API: ペインとプロセスを確かめる（書き換えない）
         API-->>クライアント: 200 status: crashed
       ```
+
+      <!-- /map -->
     expected:
       - 応答の `status` が `crashed`
       - '`session.json` の `status` が `running` のまま'
@@ -143,6 +151,8 @@ flows:
       - name: ワークスペース
         description: 作成だけを済ませたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -151,6 +161,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 200 sessions: []
       ```
+
+      <!-- /map -->
     expected:
       - 応答の `sessions` が空の並び
     test: test_normal_when_never_created

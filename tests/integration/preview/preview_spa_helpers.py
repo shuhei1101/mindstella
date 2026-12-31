@@ -19,8 +19,9 @@ if TYPE_CHECKING:
 # 本文の区画の中身（タイルか、記録を読み込めなかった表示）
 SPA_CONTENT_SELECTOR = "main#main > div > *"
 
-# SPA が描き終わるまで待つ上限ミリ秒
-SPA_RENDER_TIMEOUT_MS = 15_000
+# 画面を開いてから SPA が描き終わるまで待つ上限ミリ秒。Google Fonts の CSS の応答まで画面の処理が始まらないため、
+# 外部のネットワークの応答を待つ下限値にする
+SPA_RENDER_TIMEOUT_MS = 60_000
 
 # npm ci で入る axe-core の配布ファイル（リポジトリの直下からの位置）
 AXE_SCRIPT = Path(__file__).resolve().parents[3] / "node_modules" / "axe-core" / "axe.min.js"
@@ -69,7 +70,7 @@ def watch_console(page: Page) -> ConsoleErrors:
 
 def open_spa(page: Page, preview_url: str, search: str = "") -> Page:
     """SPA を開き、本文の区画に中身が入るのを待つ。"""
-    page.goto(spa_url(preview_url, search))
+    page.goto(spa_url(preview_url, search), timeout=SPA_RENDER_TIMEOUT_MS)
     page.wait_for_selector(SPA_CONTENT_SELECTOR, state="attached", timeout=SPA_RENDER_TIMEOUT_MS)
     return page
 

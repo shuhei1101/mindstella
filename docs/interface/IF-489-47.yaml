@@ -16,6 +16,8 @@ flows:
       - name: 引数
         description: '`action: add`、`key: B`、`option` に `content`・`pros`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -28,6 +30,8 @@ flows:
         IF->>WS: decisions.yaml と changes.yaml を書く
         IF-->>クライアント: JSON（id・file・options・changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - D-1 の `options` が A・B の順で、B が渡した `content`・`pros` を持ち `adopted` を持たない
@@ -45,6 +49,8 @@ flows:
       - name: 引数
         description: '`action: update`、`key: A`、`option` に `pros` と `cons: null`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -57,6 +63,8 @@ flows:
         IF->>WS: decisions.yaml と changes.yaml を書く
         IF-->>クライアント: JSON（options・changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - 案 A の `pros` が渡した値で `cons` のキーが無く、`content` が呼ぶ前と同じ
@@ -73,6 +81,8 @@ flows:
       - name: 引数
         description: '`action: remove`、`key: B`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -85,6 +95,8 @@ flows:
         IF->>WS: decisions.yaml と changes.yaml を書く
         IF-->>クライアント: JSON（options・changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - D-1 の `options` が A・C の順で、A が採用されたまま
@@ -98,6 +110,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -108,6 +122,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -120,6 +136,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 だけを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -130,6 +148,8 @@ flows:
         IF-->>WS: D-9 が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文に `D-9` がある
@@ -143,6 +163,8 @@ flows:
       - name: make_workspace
         description: 案 A・B を持つ検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -153,6 +175,8 @@ flows:
         IF-->>WS: 記号 B の案が既にある
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文に `D-1` と `B` がある
@@ -166,6 +190,8 @@ flows:
       - name: make_workspace
         description: 案 A だけを持つ検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -176,6 +202,8 @@ flows:
         IF-->>WS: 記号 Z の案が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文に `D-1` と `Z` がある
@@ -189,6 +217,8 @@ flows:
       - name: make_workspace
         description: 案 A・B を持ち A を採用した検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -199,6 +229,8 @@ flows:
         IF-->>WS: 案 A が採用されている
         IF-->>クライアント: ツールのエラー（採用を先に移す案内）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文に `D-1`、`A`、`adopt` がある
@@ -215,6 +247,8 @@ flows:
         description: '`action: add`、`key: B`、`option` の `content` に数値'
         notes: '`{"content": 1}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -224,6 +258,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文に `decisions.yaml` で始まり `content` を含む行がある
@@ -238,6 +274,8 @@ flows:
         description: 案 A を持つ検討事項 D-1 を持ち、ワークスペースのフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -249,6 +287,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文が `エラー: ` で始まり、トレースバックを含まない'
@@ -264,6 +304,8 @@ flows:
       - name: 引数
         description: '`action: update`、`key: B`、`option` に `adopted: true`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -273,6 +315,8 @@ flows:
         IF->>IF: option が adopted を持つ
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文が `エラー: 引数の誤り: option:` で始まり、`adopted` を含む'
@@ -288,6 +332,8 @@ flows:
       - name: 引数
         description: '`action: update`、`key: B`、`option` に `recommended: true`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -300,6 +346,8 @@ flows:
         IF->>WS: decisions.yaml と changes.yaml を書く
         IF-->>クライアント: JSON（options・changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - 案 B の `recommended` が真で、案 A が `recommended` のキーを持たない
@@ -317,6 +365,8 @@ flows:
       - name: 引数
         description: '`action: remove`、`key: A`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -327,6 +377,8 @@ flows:
         IF-->>WS: 案 A が未決定の D-1 の最後の案である
         IF-->>クライアント: ツールのエラー（案を 1 つ以上残す旨）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文に `D-1`、`A`、案を 1 つ以上残す旨がある
@@ -342,6 +394,8 @@ flows:
       - name: 引数
         description: '`action: remove`、`key: B`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -354,6 +408,8 @@ flows:
         IF->>WS: decisions.yaml と changes.yaml を記載する
         IF-->>クライアント: JSON（options・changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - D-1 の `options` が A・C の順で、D-1 が `user_choice` を持たない
