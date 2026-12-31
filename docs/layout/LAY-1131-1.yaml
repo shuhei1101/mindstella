@@ -589,6 +589,8 @@ entries:
             contents: Discord への通知
             content_types:
             - code
+          naming:
+          - __init__.py
         - type: folder
           name: features
           contents: 機能ごとのモジュール
@@ -714,6 +716,8 @@ entries:
             contents: ワークスペースの作成・クローズ・配信元の行
             content_types:
             - code
+          naming:
+          - __init__.py
         - type: folder
           name: server
           contents: 常駐サーバーの待ち受け・API の経路・起動時の処理・ログ
@@ -783,6 +787,73 @@ entries:
       - '{subject}_helpers.py'
       - '{subject}_fixtures.py'
       - '{subject}_types.py'
+      children:
+      - type: folder
+        name: features
+        contents: 機能ごとのモジュールの単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+        children:
+        - type: folder
+          name: '{feature}'
+          contents: 機能 1 つの単体テスト
+          content_types:
+          - test
+          naming:
+          - test_{module}.py
+      - type: folder
+        name: integrations
+        contents: 外部のサービスとの連携の単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+        children:
+        - type: folder
+          name: '{integration}'
+          contents: 連携先 1 つの単体テスト
+          content_types:
+          - test
+          naming:
+          - test_{module}.py
+      - type: folder
+        name: launch
+        contents: 起動の処理の単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+      - type: folder
+        name: migrations
+        contents: 移し替えの変換のスクリプトの単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{conversion}.py
+        - conftest.py
+      - type: folder
+        name: reflection
+        contents: 反映作業の共通処理の単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+      - type: folder
+        name: server
+        contents: 常駐サーバーの待ち受けと経路の単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+      - type: folder
+        name: shared
+        contents: 共通のモジュールの単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
     - type: folder
       name: tools
       contents: tools/ のスクリプトの単体テスト
