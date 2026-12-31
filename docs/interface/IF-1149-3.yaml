@@ -220,6 +220,34 @@ flows:
       - '`responding` が偽、`last_end.type` が `stop`、`current_work` が `null` のままである'
       - '`activity` が `idle` のままである'
     test: test_normal_when_response_ended_after_capture
+  - name: 正常系（想定する最大の件数）
+    summary: 想定する最大の件数のセッションが同時に止まっても、見回る間隔に収まる
+    setup:
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は設定せず、既定の間隔にする'
+      - name: ペイン
+        description: 質問の選択の画面を描く 13 件のペイン。テストごとの専用のソケットの tmux に作成する
+      - name: ワークスペース
+        description: 応答の途中で、大きさが 1 MiB の会話の記録を持つ 13 件のセッション
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant TM as 13 件のペイン
+        participant IF as GET /w/{workspace}/api/session
+
+        TM->>TM: 選択を求める画面を描く
+        WT->>TM: 順に画面を参照する
+        IF-->>IF: activity: idle
+      ```
+
+      <!-- /map -->
+    expected:
+      - 画面が出てから、見回る間隔の 2 回分（10 秒）以内に、13 件全ての `activity` が `idle` になる
+    test: test_normal_when_max_sessions
   - name: 異常系（1 つのワークスペースで失敗する・なし）
     summary: 失敗したワークスペースを飛ばして、見回りを続ける
     setup:
