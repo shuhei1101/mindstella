@@ -87,7 +87,7 @@ constraints:
       | `unit_front` | TL-2 | `npx vitest run` |
       | `integration_back` | TL-3 | `tests/integration/server`・`tests/integration/plugin` を並列で実行する |
       | `integration_front` | TL-4 | `tests/integration/preview`・`tests/integration/storybook_react` を並列で実行した後、マーカー `serial_integration` のテストを直列で実行する |
-      | `nfr` | TL-8 | `pytest tests/nfr` |
+      | `nfr` | TL-8 | `pytest tests/nfr` のうち、マーカー `local_only` の無いテスト |
 
       <!-- /table -->
 
@@ -122,11 +122,15 @@ constraints:
 
       - `PATH`: 先頭に `.venv/bin` と `~/claude-code/node_modules/.bin` を加える
       - `MINDSTELLA_TEST_PROJECT_INDEX_CLONE`: `~/project-index`
-  - item: 手元に限定しないテスト
+  - item: 手元に限定するテスト
     constraint: |-
+      マーカー `local_only` のテストは、`-m "not local_only"` で除外し、手元の全件実行で実行する。
+      対象は、上限を基準の端末（8 コアの WSL2）で決めた処理時間を確認する `tests/nfr/test_list_render_time.py` のみ。
+      ランナーでは処理時間が基準の端末の約 2 倍になり、上限の 200 ミリ秒の前後で結果が変わる。
+
       実際の `claude` を呼ぶテストは、空の設定のフォルダで `claude plugin`・`claude mcp` のみを実行し、認証とモデルの呼び出しを使用しない。
       エージェントフローのテストは、公開リポジトリの project-index のクローンで実行できる。
-      どちらもランナーで用意できるため、除外するマーカーは設けない
+      どちらもランナーで用意できるため、除外しない
   - item: 依存のキャッシュ
     constraint: |-
       - step「依存のキャッシュを復元する」（`id: deps-cache`）で、制約「依存」の 5 つと、uv が管理する Python のフォルダを保存・復元する
