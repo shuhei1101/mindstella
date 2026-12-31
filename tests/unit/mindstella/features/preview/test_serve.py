@@ -3786,7 +3786,7 @@ def test_session_signature_when_mark(tmp_path: Path, marks: list[str], *, change
         status=lambda workspace_id, folder: {},
         restart=lambda workspace_id, account, resume: (202, {}),
         reopen=lambda workspace_id: {},
-        mark=lambda workspace_id, folder: next(left),
+        mark=lambda current, folder: next(left),
     )
     context = serve.ServeContext(
         root=tmp_path / "ws",
@@ -3803,6 +3803,59 @@ def test_session_signature_when_mark(tmp_path: Path, marks: list[str], *, change
     before, after = signature(), signature()
     # 検証
     assert (before != after) is changed
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        pytest.param('{"session": "S-1", "future_key": 1}', id="unknown_key"),
+        pytest.param('{"session": ', id="invalid_json"),
+        pytest.param("[]", id="not_object"),
+        pytest.param("{}", id="missing_key"),
+    ],
+)
+def test_session_signature_when_unreadable(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, broken: str
+) -> None:
+    """セッションの記録を読み込めなくても、前回の記録で続け、警告は変わった場合のみ記録する（異常系）。"""
+    # 準備
+    root = tmp_path / "state"
+    session = state.SessionState(session="S-1", status="running", started_at="2026-12-31T05:00:00+00:00")
+    state.update_session(root, "W-1", lambda _current: session)
+    seen: list[state.SessionState | None] = []
+
+    def _mark(current: state.SessionState | None, _folder: Path) -> str:
+        """指定された記録を控える。"""
+        seen.append(current)
+        return "mark"
+
+    access = serve.SessionAccess(
+        status=lambda workspace_id, folder: {},
+        restart=lambda workspace_id, account, resume: (202, {}),
+        reopen=lambda workspace_id: {},
+        mark=_mark,
+    )
+    context = serve.ServeContext(
+        root=tmp_path / "ws",
+        port=PORT,
+        write_lock=threading.Lock(),
+        settings=serve.SettingsHolder({}),
+        workspace_id="W-1",
+        sessions=access,
+        state_root=root,
+    )
+    signature = serve._session_signature(context)
+    assert signature is not None
+    before = signature()
+    (state.workspace_dir(root, "W-1") / state.SESSION_FILE).write_text(broken, encoding="utf-8")
+    # 実行
+    after, again = signature(), signature()
+    # 検証
+    assert before != after
+    assert after == again
+    assert seen == [session, session, session]
+    warnings = [record for record in caplog.records if "session_unreadable" in record.getMessage()]
+    assert len(warnings) == 1
 
 
 def test_session_restart_response(tmp_path: Path) -> None:

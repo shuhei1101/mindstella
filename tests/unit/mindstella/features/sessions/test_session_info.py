@@ -364,3 +364,18 @@ def test_info_mark_when_no_session(tmp_path: Path) -> None:
     assert session_info.info_mark(None, tmp_path, _tracker()) == session_info.info_mark(
         None, tmp_path, _tracker()
     )
+
+
+def test_info_mark_when_transcript_unreadable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """会話の記録の場所を参照できなくても、例外を送出せずに返却する（異常系）。"""
+
+    # 準備
+    def _refuse(*_args: object) -> Path | None:
+        """参照を拒否する。"""
+        raise PermissionError
+
+    monkeypatch.setattr(claude_input, "main_transcript", _refuse)
+    # 実行
+    result = session_info.info_mark(_current(tmp_path, responding=False), tmp_path, _tracker())
+    # 検証
+    assert result == "0|0|-"
