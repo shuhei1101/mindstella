@@ -27,6 +27,7 @@ import { pendingMarkOf, type BlockedEdit, type PendingMarkKind } from "@/shared/
 import { BODY_VIEW_DEFAULT, type BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
 import { KIND_SPECS, kindOfId, statusesWith, type Kind } from "@/shared/core/kinds";
 import { bodyTextOf, tagNames, type Item, type RecordIndex, refsOf, relatedItems, type Tag } from "@/shared/core/records";
+import { watchFonts } from "@/shared/core/font-load";
 import { applyHighlight } from "@/shared/core/term-tips";
 import { AppError } from "@/shared/core/app-error";
 import { choiceOf, pendingCommentCounts, type ReviewItem, type Thread } from "@/shared/core/comments";
@@ -284,7 +285,11 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
       setTitleOut(titleElement.getBoundingClientRect().bottom <= scroller.getBoundingClientRect().top);
     };
     scroller.addEventListener("scroll", update, { passive: true });
-    return () => { scroller.removeEventListener("scroll", update); };
+    const stopWatchingFonts = watchFonts(update);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      stopWatchingFonts();
+    };
   }, [titleElement]);
   // コメントの一覧から開いたとき、描いた本文の中の書き込みの箇所を示す（描き終えるのを本文の要素の変化で待ち、本文を描き直したら示し直す）
   const loc = useLocationHighlight(id);

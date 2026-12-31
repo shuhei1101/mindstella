@@ -9,6 +9,7 @@ import { SessionStatusBanner, type SessionStatus } from "@/shared/components/ses
 import { Icon, type IconName } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
 import type { PendingMarkKind } from "@/shared/core/edits";
+import { watchFonts } from "@/shared/core/font-load";
 import type { MovableTab } from "@/shared/core/tab-order";
 import { formatElapsed } from "@/shared/core/voice";
 import type { Connection } from "@/shared/stores/connection-store";
@@ -515,10 +516,8 @@ const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: Top
       else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth;
     };
     align();
-    // Web フォントを読み終えるとタブの幅が変わるため、読み終えた後に合わせ直す
-    let active = true;
-    void (document as { fonts?: FontFaceSet }).fonts?.ready.then(() => { if (active) align(); });
-    return () => { active = false; };
+    // Web フォントが適用されるとタブの幅が変わるため、合わせ直す
+    return watchFonts(align);
   }, [current, tabs]);
   return (
     <nav ref={barRef} aria-label="項目の種類" className={classes.tabBar}>
