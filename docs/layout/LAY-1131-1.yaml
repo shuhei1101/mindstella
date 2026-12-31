@@ -38,7 +38,7 @@ content_types:
   summary: 利用者とエージェント向けの案内
 - name: mock
   group: role
-  summary: 画面のモック
+  summary: デザインスタイルの見本
 - name: record
   group: role
   summary: 作業の記録

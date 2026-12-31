@@ -315,7 +315,7 @@ documents:
       path: schemas/pr-tasks.schema.yaml
       ref: 35f31504bee41fd940b50014314c205b091d910d
   - id: files_mock
-    title: 画面のモックの目次
+    title: デザインスタイルの見本の目次
     paths: ["docs/mock/files.yml"]
     exclude: ["*.html", "*.css", "*.js", "*.png"]
     schema:
