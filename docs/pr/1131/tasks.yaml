@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T23:33:24.308991+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: README の期待値（readme_helpers.py）の変更、ランナーで失敗したテストの修正、workflow の E2E テスト（tests/e2e/workflow/）の作成
+    updated_by: planner
+    updated_at: '2026-12-31T02:38:56.059322+00:00'
