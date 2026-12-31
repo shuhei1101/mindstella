@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 type RunEnsure = Callable[..., subprocess.CompletedProcess[str]]
 
 # 常駐サーバーの起動の確認のスクリプト
-ENSURE_SCRIPT = PLUGIN_DIR / "skills" / "mindmap" / "scripts" / "ensure_server.py"
+ENSURE_SCRIPT = PLUGIN_DIR / "entrypoints" / "ensure_server.py"
 
 # 起動の確認 1 回を待つ上限秒数
 COMMAND_TIMEOUT_SEC = 600
@@ -149,7 +149,7 @@ def _make_commits(folder: Path) -> tuple[str, str]:
 def _plugin_named(tmp_path: Path, name: str) -> Path:
     """末尾のフォルダ名が name のプラグインのフォルダを複製し、その起動の確認のスクリプトを返却する。"""
     plugin = copy_plugin(tmp_path / "plugins" / name)
-    return plugin / "skills" / "mindmap" / "scripts" / "ensure_server.py"
+    return plugin / "entrypoints" / "ensure_server.py"
 
 
 def _running_status(folder_name: str) -> dict[str, str]:
@@ -196,7 +196,7 @@ def test_normal(
     assert os.path.exists(f"/proc/{status['pid']}")
     assert (
         _exec_start(home)
-        == f"{ready_venv}/bin/python {PLUGIN_DIR}/skills/mindmap/scripts/server.py"
+        == f"{ready_venv}/bin/python {PLUGIN_DIR}/entrypoints/server.py"
     )
     assert _changes(fake_systemctl) == [
         ["show-environment"],
@@ -276,7 +276,7 @@ def test_normal_when_restarted(
     """--restart では、このスクリプトのプラグインのフォルダでユニットを書き直して再起動する（正常系）。"""
     # 準備
     old_plugin = copy_plugin(tmp_path / "old-plugin")
-    old_script = old_plugin / "skills" / "mindmap" / "scripts" / "ensure_server.py"
+    old_script = old_plugin / "entrypoints" / "ensure_server.py"
     first = run_ensure(ready_venv, hook=False, script=old_script)
     assert first.returncode == 0, first.stderr
     assert str(old_plugin) in _exec_start(home)
@@ -286,7 +286,7 @@ def test_normal_when_restarted(
     assert completed.returncode == 0, completed.stderr
     assert (
         _exec_start(home)
-        == f"{ready_venv}/bin/python {PLUGIN_DIR}/skills/mindmap/scripts/server.py"
+        == f"{ready_venv}/bin/python {PLUGIN_DIR}/entrypoints/server.py"
     )
     assert _changes(fake_systemctl)[-2:] == [["daemon-reload"], ["restart", "mindstella.service"]]
     status = read_server_status(resident_port)
@@ -924,6 +924,97 @@ def test_normal_when_recorded_plugin_dir_missing(
     assert "PluginDir" not in _unit(home).read_text(encoding="utf-8")
 
 
+# 前のバージョンのフォルダ構成の、常駐サーバーの起点（プラグインのフォルダからのパス）
+PREVIOUS_ENTRY = "skills/mindmap/scripts/server.py"
+
+# 前のバージョンの起点の代わり。同じフォルダのソースコードで常駐サーバーを起動する
+PREVIOUS_SERVER_SCRIPT = """\
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+
+from mindstella.server.server import main
+
+sys.exit(main())
+"""
+
+
+def _previous_layout_plugin(folder: Path) -> Path:
+    """起点を `skills/mindmap/scripts/server.py` に持ち、`entrypoints/` を持たない、前のバージョンのプラグインのフォルダを作る。"""
+    plugin = copy_plugin(folder)
+    shutil.rmtree(plugin / "entrypoints")
+    entry = plugin / PREVIOUS_ENTRY
+    entry.parent.mkdir(parents=True)
+    entry.write_text(PREVIOUS_SERVER_SCRIPT, encoding="utf-8")
+    return plugin
+
+
+def _start_previous_unit(home: Path, venv: Path, plugin: Path, port: int, fake_systemctl: FakeSystemctl) -> None:
+    """前のバージョンの起点を持つユニットを書き込んで起動し、待ち受けるまで待つ。"""
+    log_dir = home / ".mindmap"
+    rows = [
+        "[Service]",
+        "Type=exec",
+        f"ExecStart={venv}/bin/python {plugin}/{PREVIOUS_ENTRY}",
+        f"Environment={PORT_ENV}={port}",
+        f"Environment={ALLOWED_HOSTS_ENV}={ALLOWED_HOST}",
+        f"Environment=MINDSTELLA_LOG_FILE={log_dir / 'server.log'}",
+        f"StandardOutput=truncate:{log_dir / 'server-start.log'}",
+        "",
+    ]
+    _unit(home).parent.mkdir(parents=True)
+    _unit(home).write_text("\n".join(rows), encoding="utf-8")
+    subprocess.run(
+        [str(fake_systemctl.bin_dir / "systemctl"), "--user", "start", "mindstella.service"],
+        env={"HOME": str(home), "PATH": "/usr/bin:/bin"},
+        check=True,
+    )
+    wait_until(lambda: read_server_status(port))
+
+
+def test_normal_when_previous_layout(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """フォルダ構成の異なる前のバージョンから更新し、前のバージョンのフォルダへ切り戻す（正常系）。"""
+    # 準備
+    previous = _previous_layout_plugin(tmp_path / "previous-plugin")
+    _start_previous_unit(home, ready_venv, previous, resident_port, fake_systemctl)
+    assert _plugin_root(resident_port) == str(previous)
+    hosts = {ALLOWED_HOSTS_ENV: ALLOWED_HOST}
+    # 実行・検証（判定）
+    checked = run_ensure(ready_venv, hook=False, args=("--check",), extra_env=hosts)
+    assert checked.returncode == 1
+    assert f"動いている {previous.name} / インストールした {PLUGIN_DIR.name}" in checked.stdout
+    assert RESTART_COMMAND in checked.stdout
+    # 実行・検証（更新）
+    updated = run_ensure(ready_venv, hook=False, args=RESTART_ONCE, extra_env=hosts)
+    assert updated.returncode == 0, updated.stderr
+    assert _plugin_root(resident_port) == str(PLUGIN_DIR)
+    assert _exec_start(home).endswith(f"{PLUGIN_DIR}/entrypoints/server.py")
+    assert _unit_env(home)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
+    # 実行・検証（切り戻し）
+    restored = run_ensure(
+        ready_venv, hook=False, args=(*RESTART_ONCE, "--plugin-dir", str(previous)), extra_env=hosts
+    )
+    assert restored.returncode == 0, restored.stderr
+    assert _plugin_root(resident_port) == str(previous)
+    assert _exec_start(home).endswith(f"{previous}/{PREVIOUS_ENTRY}")
+    assert _unit_env(home)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
+    # 実行・検証（停止した後のフック）
+    _stop_server(fake_systemctl, resident_port)
+    hooked = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
+    assert hooked.returncode == 0, hooked.stdout
+    assert _plugin_root(resident_port) == str(previous)
+    assert _exec_start(home).endswith(f"{previous}/{PREVIOUS_ENTRY}")
+    assert _unit_env(home)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
+
+
 def test_error_when_plugin_dir_invalid(
     tmp_path: Path,
     home: Path,
@@ -991,7 +1082,7 @@ def _old_hook_unit(home: Path, venv: Path, plugin: Path, port: int) -> str:
         [
             "[Service]",
             "Type=exec",
-            f"ExecStart={venv}/bin/python {plugin}/skills/mindmap/scripts/server.py",
+            f"ExecStart={venv}/bin/python {plugin}/entrypoints/server.py",
             f"Environment={PORT_ENV}={port}",
             f"Environment=MINDSTELLA_LOG_FILE={log_dir / 'server.log'}",
             f"StandardOutput=truncate:{log_dir / 'server-start.log'}",
@@ -1023,7 +1114,7 @@ def test_normal_when_unit_overwritten_while_stopped(
     assert REPAIRED_WITH_RESTART in completed.stderr
     assert _plugin_root(resident_port) == str(PLUGIN_DIR)
     assert _server_env(fake_systemctl)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
-    assert _exec_start(home) == f"{ready_venv}/bin/python {PLUGIN_DIR}/skills/mindmap/scripts/server.py"
+    assert _exec_start(home) == f"{ready_venv}/bin/python {PLUGIN_DIR}/entrypoints/server.py"
     assert _unit_env(home)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
     assert _changes(fake_systemctl)[-4:] == [
         ["restart", "mindstella.service"],
@@ -1085,7 +1176,7 @@ def test_normal_when_unit_overwritten_during_start(
     assert REPAIRED_WITH_RESTART in completed.stdout
     assert "/mcp で mindstella につなぎ直してください" in completed.stdout
     assert _plugin_root(resident_port) == str(PLUGIN_DIR)
-    assert _exec_start(home) == f"{ready_venv}/bin/python {PLUGIN_DIR}/skills/mindmap/scripts/server.py"
+    assert _exec_start(home) == f"{ready_venv}/bin/python {PLUGIN_DIR}/entrypoints/server.py"
 
 
 def test_error_when_unit_keeps_overwritten(

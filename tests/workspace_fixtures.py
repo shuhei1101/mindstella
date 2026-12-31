@@ -48,9 +48,7 @@ REPO_ROOT_PARENT_DEPTH = 1
 REPO_ROOT = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
 
 # MCP サーバーの起点（起動スクリプトが MCP の設定に書き込むスクリプト）
-SERVER_SCRIPT = (
-    REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts" / "server.py"
-)
+SERVER_SCRIPT = REPO_ROOT / "plugins" / "mindstella" / "entrypoints" / "server.py"
 
 # 子プロセス 1 回を待つ上限秒数
 COMMAND_TIMEOUT_SEC = 600
@@ -1025,7 +1023,7 @@ def _version_key(version: str) -> tuple[int, ...]:
 
 def step_versions_after(version: str | None) -> set[str]:
     """`version` より新しく、プラグインのバージョン以下の移し替えの手順のバージョンの集まりを返却する。`None` は全てのバージョン。"""
-    migrations = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "migrations"
+    migrations = REPO_ROOT / "plugins" / "mindstella" / "migrations"
     plugin = _version_key(plugin_version())
     return {
         folder.name

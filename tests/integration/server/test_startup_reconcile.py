@@ -56,7 +56,7 @@ WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
 
 # エージェントフローの配信元の ID と、起動した常駐サーバーのプラグインの配信の設定
 AGENT_FLOWS_SOURCE = "mindstella-agent-flows"
-CURRENT_AGENT_FLOWS_CONFIG = str(REPO_ROOT / "plugins" / "mindstella" / "agent-flows" / "project-index.yaml")
+CURRENT_AGENT_FLOWS_CONFIG = str(REPO_ROOT / "plugins" / "mindstella" / "content" / "agent-flows" / "project-index.yaml")
 
 # 更新の前のプラグインの配信の設定
 OLD_AGENT_FLOWS_CONFIG = "/old/plugin/agent-flows/dev-docs.yaml"
@@ -779,7 +779,7 @@ _DELAY_SEC = {delay_sec!r}
 
 class _SlowStepFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, name, path, target=None):
-        if name != "migrator":
+        if name != "mindstella.features.migration.migrator":
             return None
         spec = importlib.machinery.PathFinder.find_spec(name, path)
         if spec is None or spec.loader is None:
@@ -852,7 +852,7 @@ _SETTINGS = json.loads({settings!r})
 
 class _SlowMigrationFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, name, path, target=None):
-        if name != "migrator":
+        if name != "mindstella.features.migration.migrator":
             return None
         spec = importlib.machinery.PathFinder.find_spec(name, path)
         if spec is None or spec.loader is None:

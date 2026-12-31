@@ -4,7 +4,7 @@ entry:
   kind: trigger
   value: |-
     Claude Code の `PreToolUse` のフック。mindstella のツールを呼ぶたびに動く。
-    プラグインの `hooks/hooks.json` から `python3 {プラグインのフォルダ}/skills/mindmap/scripts/inject_session.py` を呼ぶ
+    プラグインの `hooks/hooks.json` から `python3 {プラグインのフォルダ}/entrypoints/inject_session.py` を呼ぶ
 flows:
   - name: 正常系
     summary: tmux の中のセッションの値を `session` に入れた入力を返す
@@ -172,7 +172,7 @@ constraints:
   - item: 契機
     constraint: プラグインの `hooks/hooks.json` の `PreToolUse`。`matcher` は `mcp__plugin_mindstella_mindstella__.*`
   - item: 起動するコマンド
-    constraint: '`python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/inject_session.py"`。システムの `python3` で動き、標準ライブラリだけを使う'
+    constraint: '`python3 "${CLAUDE_PLUGIN_ROOT}/entrypoints/inject_session.py"`。システムの `python3` で動き、標準ライブラリだけを使う'
   - item: Claude Code のプロセスの探し方
     constraint: |-
       フックのプロセスの親から `ps -o ppid=,comm= -p {PID}` でたどり、最初に `comm` が `claude` のプロセスを Claude Code とする。
@@ -207,3 +207,10 @@ callers:
   - SC-489-3#
 test_file: tests/integration/server/test_inject_session.py
 visibility: internal
+tags:
+  - name: topic:フック
+    main: true
+  - name: topic:セッション
+  - name: topic:ツール
+  - name: tool:mcp
+  - name: tool:claude-code

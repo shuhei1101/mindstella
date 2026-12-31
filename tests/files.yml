@@ -734,7 +734,7 @@ files:
   - topic:配信
   - topic:結合テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+  - to: plugins/mindstella/src/mindstella/shared/text_serve.py
     type: tests
   - to: IF-817-1
     type: see_also
@@ -1089,7 +1089,53 @@ files:
   - topic:サーバー
   - topic:ヘルパー
   - action:停止
-- path: unit/scripts/conftest.py
+- path: unit/mindstella/test_entrypoints.py
+  name: 起動専用のスクリプトの単体テスト
+  description: entrypoints/ のスクリプトが、外部ライブラリの無い Python と別のフォルダからの起動で読み込めることを確認する。フックか起動スクリプトが起動するスクリプトを変更するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:起動
+  - topic:スクリプト
+  related:
+  - to: plugins/mindstella/entrypoints/server.py
+    type: tests
+  - to: plugins/mindstella/entrypoints/ensure_server.py
+    type: tests
+  - to: plugins/mindstella/entrypoints/session_hook.py
+    type: tests
+  - to: plugins/mindstella/entrypoints/inject_session.py
+    type: tests
+  - to: plugins/mindstella/entrypoints/check_env.py
+    type: tests
+  - to: plugins/mindstella/entrypoints/register.py
+    type: tests
+  - to: plugins/mindstella/entrypoints/resume_fallback.py
+    type: tests
+  - to: plugins/mindstella/entrypoints/reset_unread.py
+    type: tests
+  - to: plugins/mindstella/entrypoints/launch.py
+    type: tests
+- path: unit/mindstella/shared/test_plugin_paths.py
+  name: プラグインのフォルダのパスの単体テスト
+  description: plugin_paths.py（プラグインのフォルダと、その直下のフォルダのパス）の単体テスト。プラグインのフォルダ構成を変更するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:プラグイン
+  - topic:パス
+  related:
+  - to: plugins/mindstella/src/mindstella/shared/plugin_paths.py
+    type: tests
+- path: unit/mindstella/migrations/conftest.py
+  name: 変換のスクリプトの単体テストの共通の設定
+  description: 変換のスクリプトが移動前の名前で import するモジュールを解決できるようにする fixture を持つ。変換のスクリプトの単体テストを追加するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:移行
+  - topic:フィクスチャ
+- path: unit/mindstella/conftest.py
   name: サーバーのスクリプトの単体テストの共通の fixture
   description: scripts の単体テストの共通 fixture（ワークスペースの fixture は tests/workspace_fixtures.py）。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
@@ -1097,7 +1143,7 @@ files:
   - topic:フィクスチャ
   - topic:ワークスペース
   - topic:単体テスト
-- path: unit/scripts/context_fixtures.py
+- path: unit/mindstella/context_fixtures.py
   name: 常駐サーバーの文脈の偽
   description: scripts の単体テストが引き渡す常駐サーバーの文脈の偽と、使用しない配信・tmux・プロセスの確認の偽。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
@@ -1105,7 +1151,7 @@ files:
   - topic:ヘルパー
   - topic:単体テスト
   - topic:常駐
-- path: unit/scripts/export_helpers.py
+- path: unit/mindstella/export_helpers.py
 
   name: 配る書き出しの単体テストの補助
   description: 配る書き出しの単体テストが共有する、書き出し用のビルドのフォルダ・取る中身・ライブラリの組み立て。テストの準備や共有の操作を追加・変更するときに読む。
@@ -1113,14 +1159,14 @@ files:
   - tool:pytest
   - topic:ヘルパー
   - topic:単体テスト
-- path: unit/scripts/fixture_types.py
+- path: unit/mindstella/fixture_types.py
   name: サーバーのスクリプトの単体テストの fixture の型
   description: 共有の型は tests/workspace_fixtures.py から取る。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:pytest
   - topic:ヘルパー
   - topic:単体テスト
-- path: unit/scripts/migration_helpers.py
+- path: unit/mindstella/migration_helpers.py
   name: 移し替えの単体テストの補助
   description: 移し替えの単体テストが共有する、手順・git・更新日時の補助。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
@@ -1128,32 +1174,32 @@ files:
   - topic:ヘルパー
   - topic:単体テスト
   - topic:移行
-- path: unit/scripts/record_helpers.py
+- path: unit/mindstella/record_helpers.py
   name: 記録の単体テストの補助
   description: 記録の単体テストが共有する、ワークスペースの記録・履歴の書き方と読み取りの関数。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   - topic:ヘルパー
-- path: unit/scripts/test_answer_to_adopted_option.py
+- path: unit/mindstella/migrations/test_answer_to_adopted_option.py
   name: 決定済みの回答から採用した案を作る変換の単体テスト
   description: migrations/v0.7.0/scripts/answer_to_adopted_option.py（決定済みの回答から採用した案を作る変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.7.0/scripts/answer_to_adopted_option.py
+  - to: plugins/mindstella/migrations/v0.7.0/scripts/answer_to_adopted_option.py
     type: tests
-- path: unit/scripts/test_backup.py
+- path: unit/mindstella/features/migration/test_backup.py
   name: コピーの取り方と戻し方の単体テスト
   description: git は一時フォルダの作業ツリーで実際に呼ぶ。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/backup.py
+  - to: plugins/mindstella/src/mindstella/features/migration/backup.py
     type: tests
-- path: unit/scripts/test_body_to_docs_path.py
+- path: unit/mindstella/migrations/test_body_to_docs_path.py
   name: 資料の本文をパスにする移し替えの単体テスト
   description: migrations/v0.13.0/scripts/body_to_docs_path.py（資料の本文をパスにする移し替え）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1161,9 +1207,9 @@ files:
   - topic:単体テスト
   - topic:移行
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/body_to_docs_path.py
+  - to: plugins/mindstella/migrations/v0.13.0/scripts/body_to_docs_path.py
     type: tests
-- path: unit/scripts/test_builder.py
+- path: unit/mindstella/features/preview/test_builder.py
   name: プレビューのデータの収集・埋め込み・書き出しの単体テスト
   description: builder.py（プレビューのデータの収集・埋め込み・書き出し）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1171,9 +1217,9 @@ files:
   - topic:プレビュー
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/builder.py
+  - to: plugins/mindstella/src/mindstella/features/preview/builder.py
     type: tests
-- path: unit/scripts/test_change_detection.py
+- path: unit/mindstella/features/change_detection/test_change_detection.py
   name: 変更の検知の単体テスト
   description: change_detection.py（変更の検知）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1181,18 +1227,18 @@ files:
   - topic:単体テスト
   - topic:履歴
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/change_detection.py
+  - to: plugins/mindstella/src/mindstella/features/change_detection/change_detection.py
     type: tests
-- path: unit/scripts/test_check_env.py
+- path: unit/mindstella/launch/test_check_env.py
   name: 依存の確認の単体テスト
   description: check_env.py（依存の確認）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/check_env.py
+  - to: plugins/mindstella/src/mindstella/launch/check_env.py
     type: tests
-- path: unit/scripts/test_body_check.py
+- path: unit/mindstella/features/checks/test_body_check.py
   name: commit の本文の点検の単体テスト
   description: body_check.py（点検待ちの本文の点検・警告の選別・結果の確定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1201,9 +1247,9 @@ files:
   - topic:本文
   - topic:点検
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/body_check.py
+  - to: plugins/mindstella/src/mindstella/features/checks/body_check.py
     type: tests
-- path: unit/scripts/test_checker.py
+- path: unit/mindstella/features/checks/test_checker.py
   name: スキーマ違反・ID の重複・参照切れ・本文のずれの点検の単体テスト
   description: checker.py（スキーマ違反・ID の重複・参照切れ・本文のずれの点検）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1212,9 +1258,9 @@ files:
   - topic:本文
   - topic:点検
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/checker.py
+  - to: plugins/mindstella/src/mindstella/features/checks/checker.py
     type: tests
-- path: unit/scripts/test_claude_input.py
+- path: unit/mindstella/features/claude_input/test_claude_input.py
   name: Claude Code のペインへの入力の単体テスト
   description: claude_input.py（まとめて送信した後の Claude Code への入力：送信先・tmux への貼り付け・会話の記録での確かめ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1222,9 +1268,9 @@ files:
   - topic:単体テスト
   - topic:入力
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+  - to: plugins/mindstella/src/mindstella/features/claude_input/claude_input.py
     type: tests
-- path: unit/scripts/test_claude_screen.py
+- path: unit/mindstella/features/claude_input/test_claude_screen.py
   name: Claude Code の画面の判別の単体テスト
   description: claude_screen.py（ペインの描画からの Claude Code の画面の判別）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1232,18 +1278,18 @@ files:
   - topic:単体テスト
   - topic:入力
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+  - to: plugins/mindstella/src/mindstella/features/claude_input/claude_screen.py
     type: tests
-- path: unit/scripts/test_commands.py
+- path: unit/mindstella/features/tools/test_commands.py
   name: ツールごとの処理の単体テスト
   description: commands.py（ツールごとの処理）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/commands.py
+  - to: plugins/mindstella/src/mindstella/features/tools/commands.py
     type: tests
-- path: unit/scripts/test_comments.py
+- path: unit/mindstella/features/comments/test_comments.py
   name: レビュー中のコメントと下書きの読み書き・まとめて送信の単体テスト
   description: comments.py（レビュー中のコメントと下書きの読み書き・まとめて送信する）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1251,18 +1297,18 @@ files:
   - topic:コメント
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/comments.py
+  - to: plugins/mindstella/src/mindstella/features/comments/comments.py
     type: tests
-- path: unit/scripts/test_doc_completion.py
+- path: unit/mindstella/features/records/test_doc_completion.py
   name: 資料の自動の完成の単体テスト
   description: doc_completion.py（資料の自動の完成）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+  - to: plugins/mindstella/src/mindstella/features/records/doc_completion.py
     type: tests
-- path: unit/scripts/test_edits.py
+- path: unit/mindstella/features/test_edits.py
   name: 保存待ちの編集の読み書き・取り消し・まとめて保存の単体テスト
   description: edits.py（保存待ちの編集の読み書き・取り消し・まとめて保存）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1270,9 +1316,9 @@ files:
   - topic:単体テスト
   - topic:編集
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/edits.py
+  - to: plugins/mindstella/src/mindstella/features/edits.py
     type: tests
-- path: unit/scripts/test_ensure_server.py
+- path: unit/mindstella/launch/test_ensure_server.py
   name: 常駐サーバーの起動の確認：状態を読む・起動する・待ち受けるまで待つの単体テスト
   description: ensure_server.py（常駐サーバーの起動の確認：状態を読む・起動する・待ち受けるまで待つ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1280,9 +1326,9 @@ files:
   - topic:単体テスト
   - topic:起動
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+  - to: plugins/mindstella/src/mindstella/launch/ensure_server.py
     type: tests
-- path: unit/scripts/test_field_to_playbooks.py
+- path: unit/mindstella/migrations/test_field_to_playbooks.py
   name: 設定の field をプレイブックの配列へ移す変換の単体テスト
   description: migrations/v0.5.0/scripts/field_to_playbooks.py（設定の field をプレイブックの配列へ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1290,9 +1336,9 @@ files:
   - topic:単体テスト
   - topic:設定
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.5.0/scripts/field_to_playbooks.py
+  - to: plugins/mindstella/migrations/v0.5.0/scripts/field_to_playbooks.py
     type: tests
-- path: unit/scripts/test_files_serve.py
+- path: unit/mindstella/shared/test_files_serve.py
   name: ワークスペースのファイルの配信の単体テスト
   description: files_serve.py（ファイルのフォルダのパスの解決・Range の解釈・返却する範囲の決定・分けた書き出し）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1300,9 +1346,9 @@ files:
   - topic:プレビュー
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/files_serve.py
+  - to: plugins/mindstella/src/mindstella/shared/files_serve.py
     type: tests
-- path: unit/scripts/test_text_serve.py
+- path: unit/mindstella/shared/test_text_serve.py
   name: ワークスペースのテキストの配信の単体テスト
   description: text_serve.py（テキストのパスの解決・大きさと UTF-8 の確認・本文の読み込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1311,18 +1357,18 @@ files:
   - topic:単体テスト
   - action:取り込み
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+  - to: plugins/mindstella/src/mindstella/shared/text_serve.py
     type: tests
-- path: unit/scripts/test_graph.py
+- path: unit/mindstella/features/records/test_graph.py
   name: 逆向きの参照・影響・後続の件数・次の候補・再開時の状況の単体テスト
   description: graph.py（逆向きの参照・影響・後続の件数・次の候補・再開時の状況）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/graph.py
+  - to: plugins/mindstella/src/mindstella/features/records/graph.py
     type: tests
-- path: unit/scripts/test_history.py
+- path: unit/mindstella/features/history/test_history.py
   name: 変更履歴・書き換えのまとまり・前回開いた日時の単体テスト
   description: history.py（変更履歴・書き換えのまとまり・前回開いた日時）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1330,9 +1376,9 @@ files:
   - topic:単体テスト
   - topic:履歴
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/history.py
+  - to: plugins/mindstella/src/mindstella/features/history/history.py
     type: tests
-- path: unit/scripts/test_html_body.py
+- path: unit/mindstella/shared/test_html_body.py
   name: HTML の本文の行のマーカーと、行の範囲の描いた文の単体テスト
   description: html_body.py（HTML の本文の行のマーカーと、行の範囲の描いた文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1342,9 +1388,9 @@ files:
   - topic:本文
   - topic:マーカー
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/html_body.py
+  - to: plugins/mindstella/src/mindstella/shared/html_body.py
     type: tests
-- path: unit/scripts/test_ids.py
+- path: unit/mindstella/features/records/test_ids.py
   name: ID の採番の単体テスト
   description: ids.py（ID の採番）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1352,9 +1398,9 @@ files:
   - topic:単体テスト
   - topic:ID
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/ids.py
+  - to: plugins/mindstella/src/mindstella/features/records/ids.py
     type: tests
-- path: unit/scripts/test_first_message_records.py
+- path: unit/mindstella/features/claude_input/test_first_message_records.py
   name: 起動メッセージの状況の記録の単体テスト
   description: first_message_records.py（起動メッセージの状況の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1364,9 +1410,9 @@ files:
   - topic:起動
   - topic:状態
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/first_message_records.py
+  - to: plugins/mindstella/src/mindstella/features/claude_input/first_message_records.py
     type: tests
-- path: unit/scripts/test_input_records.py
+- path: unit/mindstella/features/claude_input/test_input_records.py
   name: 入力の状況の記録の単体テスト
   description: input_records.py（取り込んでいない送信と、入力の状況の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1374,9 +1420,9 @@ files:
   - topic:単体テスト
   - topic:入力
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/input_records.py
+  - to: plugins/mindstella/src/mindstella/features/claude_input/input_records.py
     type: tests
-- path: unit/scripts/test_input_watch.py
+- path: unit/mindstella/features/sessions/test_input_watch.py
   name: 動いていないセッションの見回りの単体テスト
   description: input_watch.py（動いていないセッションの見回り）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1385,9 +1431,9 @@ files:
   - topic:入力
   - topic:セッション
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/input_watch.py
+  - to: plugins/mindstella/src/mindstella/features/sessions/input_watch.py
     type: tests
-- path: unit/scripts/test_dialog_screen.py
+- path: unit/mindstella/features/dialogs/test_dialog_screen.py
   name: 許可の確認画面の解析の単体テスト
   description: dialog_screen.py（許可の確認画面の解析）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1395,9 +1441,9 @@ files:
   - topic:単体テスト
   - topic:確認画面
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/dialog_screen.py
+  - to: plugins/mindstella/src/mindstella/features/dialogs/dialog_screen.py
     type: tests
-- path: unit/scripts/test_tool_calls.py
+- path: unit/mindstella/features/dialogs/test_tool_calls.py
   name: 確認画面と一致するツールの呼び出しの特定の単体テスト
   description: tool_calls.py（確認画面と一致するツールの呼び出しの特定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1405,9 +1451,9 @@ files:
   - topic:単体テスト
   - topic:確認画面
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/tool_calls.py
+  - to: plugins/mindstella/src/mindstella/features/dialogs/tool_calls.py
     type: tests
-- path: unit/scripts/test_ask_rules.py
+- path: unit/mindstella/features/dialogs/test_ask_rules.py
   name: 編集を確認の対象にする設定の判定の単体テスト
   description: ask_rules.py（編集を確認の対象にする設定の判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1415,9 +1461,9 @@ files:
   - topic:単体テスト
   - topic:確認画面
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/ask_rules.py
+  - to: plugins/mindstella/src/mindstella/features/dialogs/ask_rules.py
     type: tests
-- path: unit/scripts/test_dialog_guard.py
+- path: unit/mindstella/features/dialogs/test_dialog_guard.py
   name: 確認画面の操作の判定の単体テスト
   description: dialog_guard.py（確認画面の操作の判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1425,9 +1471,9 @@ files:
   - topic:単体テスト
   - topic:確認画面
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/dialog_guard.py
+  - to: plugins/mindstella/src/mindstella/features/dialogs/dialog_guard.py
     type: tests
-- path: unit/scripts/test_dialog_records.py
+- path: unit/mindstella/features/dialogs/test_dialog_records.py
   name: 許可の確認画面の記録の単体テスト
   description: dialog_records.py（許可の確認画面の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1435,9 +1481,9 @@ files:
   - topic:単体テスト
   - topic:確認画面
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+  - to: plugins/mindstella/src/mindstella/features/dialogs/dialog_records.py
     type: tests
-- path: unit/scripts/test_dialog_judge.py
+- path: unit/mindstella/features/dialogs/test_dialog_judge.py
   name: 救助エージェントの起動と結果の検査の単体テスト
   description: dialog_judge.py（救助エージェントの起動と結果の検査）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1445,9 +1491,9 @@ files:
   - topic:単体テスト
   - topic:確認画面
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+  - to: plugins/mindstella/src/mindstella/features/dialogs/dialog_judge.py
     type: tests
-- path: unit/scripts/test_dialog_run.py
+- path: unit/mindstella/features/dialogs/test_dialog_run.py
   name: 確認画面についての判断・選択・通知の単体テスト
   description: dialog_run.py（確認画面についての判断・選択・通知）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1455,9 +1501,9 @@ files:
   - topic:単体テスト
   - topic:確認画面
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+  - to: plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py
     type: tests
-- path: unit/scripts/test_dialog_rescue.py
+- path: unit/mindstella/features/dialogs/test_dialog_rescue.py
   name: 確認画面への対応の決定の単体テスト
   description: dialog_rescue.py（確認画面への対応の決定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1465,9 +1511,9 @@ files:
   - topic:単体テスト
   - topic:確認画面
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/dialog_rescue.py
+  - to: plugins/mindstella/src/mindstella/features/dialogs/dialog_rescue.py
     type: tests
-- path: unit/scripts/dialog_helpers.py
+- path: unit/mindstella/dialog_helpers.py
   name: 確認画面への対応のテストの見本
   description: 許可の確認画面への対応の単体テストが使用する、画面と会話の記録の見本。画面の構造や記録の行の見本を追加・変更する際に参照する。
   tags:
@@ -1475,7 +1521,7 @@ files:
   - topic:テスト
   - topic:ヘルパー
   - topic:確認画面
-- path: unit/scripts/test_response_records.py
+- path: unit/mindstella/features/claude_input/test_response_records.py
   name: 応答の終わりと待っている作業の記録の単体テスト
   description: response_records.py（応答の終わりと待っている作業の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1483,9 +1529,9 @@ files:
   - topic:単体テスト
   - topic:セッション
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/response_records.py
+  - to: plugins/mindstella/src/mindstella/features/claude_input/response_records.py
     type: tests
-- path: unit/scripts/test_stop_guard.py
+- path: unit/mindstella/features/sessions/test_stop_guard.py
   name: 応答の終了を止める判定の単体テスト
   description: stop_guard.py（応答の終了を止める判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1493,9 +1539,9 @@ files:
   - topic:単体テスト
   - topic:セッション
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/stop_guard.py
+  - to: plugins/mindstella/src/mindstella/features/sessions/stop_guard.py
     type: tests
-- path: unit/scripts/test_response_state.py
+- path: unit/mindstella/features/claude_input/test_response_state.py
   name: 応答の途中の判定の単体テスト
   description: response_state.py（応答の途中の判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1504,9 +1550,9 @@ files:
   - topic:入力
   - topic:セッション
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/response_state.py
+  - to: plugins/mindstella/src/mindstella/features/claude_input/response_state.py
     type: tests
-- path: unit/scripts/test_inject_session.py
+- path: unit/mindstella/shared/test_inject_session.py
   name: セッションの値の注入の単体テスト
   description: inject_session.py（PreToolUse のフックでツールの引数 session にセッションの値を入れる）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1514,18 +1560,18 @@ files:
   - topic:フック
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/inject_session.py
+  - to: plugins/mindstella/src/mindstella/shared/inject_session.py
     type: tests
-- path: unit/scripts/test_kinds.py
+- path: unit/mindstella/shared/test_kinds.py
   name: 種類の定義の単体テスト
   description: kinds.py（種類の定義）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/kinds.py
+  - to: plugins/mindstella/src/mindstella/shared/kinds.py
     type: tests
-- path: unit/scripts/test_launch.py
+- path: unit/mindstella/launch/test_launch.py
   name: 起動の手助け：プラグインのフォルダ・セッションの名前の単体テスト
   description: launch.py（起動の手助け：プラグインのフォルダ・セッションの名前）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1533,9 +1579,9 @@ files:
   - topic:単体テスト
   - topic:起動
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/launch.py
+  - to: plugins/mindstella/src/mindstella/launch/launch.py
     type: tests
-- path: unit/scripts/test_workspace_rule.py
+- path: unit/mindstella/shared/test_workspace_rule.py
   name: ルールの参照とリンクの配置の単体テスト
   description: workspace_rule.py（ワークスペースの直下の 2 つのルールの参照・取り込みの行の追加・リンクの配置）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1544,9 +1590,9 @@ files:
   - topic:ワークスペースルール
   - topic:ローカルルール
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+  - to: plugins/mindstella/src/mindstella/shared/workspace_rule.py
     type: tests
-- path: unit/scripts/test_claude_md.py
+- path: unit/mindstella/features/claude_md/test_claude_md.py
   name: 適用されている CLAUDE.md の検索の単体テスト
   description: claude_md.py（適用されている CLAUDE.md の検索・Git の管理の判定・書き換えの検知）の単体テストで、テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1555,9 +1601,9 @@ files:
   - topic:ワークスペースルール
   - topic:ローカルルール
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+  - to: plugins/mindstella/src/mindstella/features/claude_md/claude_md.py
     type: tests
-- path: unit/scripts/test_claude_md_imports.py
+- path: unit/mindstella/features/claude_md/test_claude_md_imports.py
   name: CLAUDE.md の取り込みの記載の取得の単体テスト
   description: claude_md_imports.py（CLAUDE.md の取り込みの記載の取得）の単体テストで、テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1566,9 +1612,9 @@ files:
   - topic:ワークスペースルール
   - topic:ローカルルール
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/claude_md_imports.py
+  - to: plugins/mindstella/src/mindstella/features/claude_md/claude_md_imports.py
     type: tests
-- path: unit/scripts/test_markdown_code.py
+- path: unit/mindstella/shared/test_markdown_code.py
   name: 本文からコードを除いた行の取得の単体テスト
   description: markdown_code.py（本文からコードを除いた行の取得）の単体テストで、テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1577,9 +1623,9 @@ files:
   - topic:markdown
   - topic:コード
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/markdown_code.py
+  - to: plugins/mindstella/src/mindstella/shared/markdown_code.py
     type: tests
-- path: unit/scripts/claude_md_helpers.py
+- path: unit/mindstella/claude_md_helpers.py
   name: 適用されている CLAUDE.md の一覧を作るテストの補助
   description: 検索をせずに CLAUDE.md の一覧を作る関数と、検索の代わりで、CLAUDE.md を向け先にするテストの準備を変更する際に参照する。
   tags:
@@ -1587,7 +1633,7 @@ files:
   - topic:単体テスト
   - topic:ワークスペースルール
   - topic:ローカルルール
-- path: unit/scripts/test_locations.py
+- path: unit/mindstella/features/comments/test_locations.py
   name: コメントが指す箇所の構造の確かめ・今の項目に合うかの確かめの単体テスト
   description: locations.py（コメントが指す箇所の構造の確かめ・今の項目に合うかの確かめ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1596,9 +1642,9 @@ files:
   - topic:単体テスト
   - topic:項目
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/locations.py
+  - to: plugins/mindstella/src/mindstella/features/comments/locations.py
     type: tests
-- path: unit/scripts/test_loc_to_quote.py
+- path: unit/mindstella/migrations/test_loc_to_quote.py
   name: コメントの箇所を書き換える変換の単体テスト
   description: コメントの箇所を前後の文字の形式へ書き換える変換の結果を確認し、期待値や準備を修正する際に参照する。
   tags:
@@ -1607,9 +1653,9 @@ files:
   - topic:移行
   - topic:コメント
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
+  - to: plugins/mindstella/migrations/v0.14.0/scripts/loc_to_quote.py
     type: tests
-- path: unit/scripts/test_meta_to_history_yaml.py
+- path: unit/mindstella/migrations/test_meta_to_history_yaml.py
   name: 項目の履歴を history.yaml へ移す移し替えの単体テスト
   description: migrations/v0.13.0/scripts/meta_to_history_yaml.py（項目の履歴を history.yaml へ移す移し替え）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1618,9 +1664,9 @@ files:
   - topic:移行
   - topic:項目
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/meta_to_history_yaml.py
+  - to: plugins/mindstella/migrations/v0.13.0/scripts/meta_to_history_yaml.py
     type: tests
-- path: unit/scripts/test_migration_coverage.py
+- path: unit/mindstella/features/migration/test_migration_coverage.py
   name: スキーマの変更と移し替えの手順の対応の点検
   description: 開発側の点検：ワークスペースの構造（スキーマ）を変えた PR（任意のキーを追加するだけの変更を除く）が、バージョンを上げて移し替えの手順を追加しているか。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1629,7 +1675,7 @@ files:
   - topic:単体テスト
   - topic:点検
   - topic:移行
-- path: unit/scripts/test_mcp_reconnect.py
+- path: unit/mindstella/features/claude_input/test_mcp_reconnect.py
   name: MCP の再接続の単体テスト
   description: mcp_reconnect.py（MindStella のセッションの MCP の再接続）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1638,34 +1684,34 @@ files:
   - topic:入力
   - tool:mcp
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+  - to: plugins/mindstella/src/mindstella/features/claude_input/mcp_reconnect.py
     type: tests
-- path: unit/scripts/test_migration_gate.py
+- path: unit/mindstella/features/migration/test_migration_gate.py
   name: 移し替え待ちの単体テスト
   description: migration_gate.py（起動時の移し替えが済むまで呼び出しを待たせる移し替え待ち）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   - topic:移行
-- path: unit/scripts/test_migration_ops.py
+- path: unit/mindstella/features/migration/test_migration_ops.py
   name: 操作ごとの当て方と、手順の 1 行の説明の単体テスト
   description: migration_ops.py（操作ごとの当て方と、手順の 1 行の説明）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/migration_ops.py
+  - to: plugins/mindstella/src/mindstella/features/migration/migration_ops.py
     type: tests
-- path: unit/scripts/test_migrator.py
+- path: unit/mindstella/features/migration/test_migrator.py
   name: 手順の読み込みと、並べる・当てる・値を入れる・バージョンを書く処理の単体テスト
   description: migrator.py（手順の読み込みと、並べる・当てる・値を入れる・バージョンを書く処理）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/migrator.py
+  - to: plugins/mindstella/src/mindstella/features/migration/migrator.py
     type: tests
-- path: unit/scripts/test_place_source_config.py
+- path: unit/mindstella/migrations/test_place_source_config.py
   name: 配信元の設定を置く移し替えの単体テスト
   description: migrations/v0.13.0/scripts/place_source_config.py（配信元の設定を置く移し替え）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1673,9 +1719,9 @@ files:
   - topic:単体テスト
   - topic:移行
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/place_source_config.py
+  - to: plugins/mindstella/migrations/v0.13.0/scripts/place_source_config.py
     type: tests
-- path: unit/scripts/test_readme.py
+- path: unit/mindstella/shared/test_readme.py
   name: 直下の README.md の組み立て・書くかの判定・書き込みの単体テスト
   description: readme.py（直下の README.md の組み立て・書くかの判定・書き込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1683,9 +1729,9 @@ files:
   - topic:readme
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/readme.py
+  - to: plugins/mindstella/src/mindstella/shared/readme.py
     type: tests
-- path: unit/scripts/test_refs_to_related.py
+- path: unit/mindstella/migrations/test_refs_to_related.py
   name: 参照を種類つきの related にする移し替えの単体テスト
   description: migrations/v0.13.0/scripts/refs_to_related.py（参照を種類つきの related にする移し替え）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1693,9 +1739,9 @@ files:
   - topic:単体テスト
   - topic:移行
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/refs_to_related.py
+  - to: plugins/mindstella/migrations/v0.13.0/scripts/refs_to_related.py
     type: tests
-- path: unit/scripts/test_register.py
+- path: unit/mindstella/launch/test_register.py
   name: 起動スクリプトの alias と環境変数の登録の単体テスト
   description: register.py（起動スクリプトの alias と環境変数の登録）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1703,9 +1749,9 @@ files:
   - topic:単体テスト
   - topic:起動
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/register.py
+  - to: plugins/mindstella/src/mindstella/launch/register.py
     type: tests
-- path: unit/scripts/test_remove_tag_vocabulary.py
+- path: unit/mindstella/migrations/test_remove_tag_vocabulary.py
   name: 設定からタグの語彙を削除する変換の単体テスト
   description: migrations/v0.11.0/scripts/remove_tag_vocabulary.py（設定からタグの語彙を削除する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1714,9 +1760,9 @@ files:
   - topic:単体テスト
   - topic:設定
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.11.0/scripts/remove_tag_vocabulary.py
+  - to: plugins/mindstella/migrations/v0.11.0/scripts/remove_tag_vocabulary.py
     type: tests
-- path: unit/scripts/test_remove_network_look.py
+- path: unit/mindstella/migrations/test_remove_network_look.py
   name: 設定からネットワークの見た目の既定を削除する変換の単体テスト
   description: migrations/v0.14.0/scripts/remove_network_look.py（設定からネットワークの見た目の既定を削除する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1725,9 +1771,9 @@ files:
   - topic:設定
   - topic:移行
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_network_look.py
+  - to: plugins/mindstella/migrations/v0.14.0/scripts/remove_network_look.py
     type: tests
-- path: unit/scripts/test_remove_transcription_action.py
+- path: unit/mindstella/migrations/test_remove_transcription_action.py
   name: 設定と保存待ちの編集から文字起こし後の挙動を削除する変換の単体テスト
   description: migrations/v0.14.0/scripts/remove_transcription_action.py（設定と保存待ちの編集から文字起こし後の挙動を削除する変換）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -1737,9 +1783,9 @@ files:
   - topic:移行
   - topic:文字起こし
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
+  - to: plugins/mindstella/migrations/v0.14.0/scripts/remove_transcription_action.py
     type: tests
-- path: unit/scripts/test_reset_unread.py
+- path: unit/mindstella/features/threads/test_reset_unread.py
   name: スレッドを未読へ戻すスクリプトの単体テスト
   description: reset_unread.py（SessionStart のフックが呼ぶ、スレッドの書き込みを未読へ戻すスクリプト）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1748,9 +1794,9 @@ files:
   - topic:フック
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/reset_unread.py
+  - to: plugins/mindstella/src/mindstella/features/threads/reset_unread.py
     type: tests
-- path: unit/scripts/test_preview_hooks.py
+- path: unit/mindstella/features/preview/test_preview_hooks.py
   name: 配信のフックと外の入口の登録の単体テスト
   description: preview_hooks.py（配信のフックの呼び出しと、外の入口の登録の確認・呼び直し・見回り）の単体テストで、テストの期待値や準備を確認・修正するときに参照する。
   tags:
@@ -1760,9 +1806,9 @@ files:
   - topic:プレビュー
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+  - to: plugins/mindstella/src/mindstella/features/preview/preview_hooks.py
     type: tests
-- path: unit/scripts/test_serve.py
+- path: unit/mindstella/features/preview/test_serve.py
   name: プレビューの配信の単体テスト
   description: serve.py（プレビューの配信の台帳・待ち受け・応答・書き換えの知らせ・コメントの受け付け）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1771,18 +1817,18 @@ files:
   - topic:プレビュー
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/serve.py
+  - to: plugins/mindstella/src/mindstella/features/preview/serve.py
     type: tests
-- path: unit/scripts/test_server.py
+- path: unit/mindstella/server/test_server.py
   name: MCP サーバーの組み立て・ツールの登録・結果とエラーの単体テスト
   description: server.py（MCP サーバーの組み立て・ツールの登録・結果とエラー）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/server.py
+  - to: plugins/mindstella/src/mindstella/server/server.py
     type: tests
-- path: unit/scripts/test_settings_update.py
+- path: unit/mindstella/features/records/test_settings_update.py
   name: 設定の更新の単体テスト
   description: settings_update.py（設定の更新の引数の確かめ・設定の置き換え・フェーズの付け替え・まとめた書き込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1790,27 +1836,27 @@ files:
   - topic:単体テスト
   - topic:設定
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/settings_update.py
+  - to: plugins/mindstella/src/mindstella/features/records/settings_update.py
     type: tests
-- path: unit/scripts/test_stop_after_response.py
+- path: unit/mindstella/server/test_stop_after_response.py
   name: 応答の後に終了を始めるミドルウェアの単体テスト
   description: stop_after_response.py（応答を送信し終えてから終了を始めるミドルウェアと、要求ごとの停止の記録）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/stop_after_response.py
+  - to: plugins/mindstella/src/mindstella/server/stop_after_response.py
     type: tests
-- path: unit/scripts/test_store.py
+- path: unit/mindstella/shared/test_store.py
   name: 読み込み・検証・採番・書き込みの単体テスト
   description: store.py（読み込み・検証・採番・書き込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/store.py
+  - to: plugins/mindstella/src/mindstella/shared/store.py
     type: tests
-- path: unit/scripts/test_submissions_to_threads.py
+- path: unit/mindstella/migrations/test_submissions_to_threads.py
   name: 送信をスレッドにする変換の単体テスト
   description: migrations/v0.8.0/scripts/submissions_to_threads.py（送信をスレッドにする変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1818,9 +1864,9 @@ files:
   - topic:スレッド
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.8.0/scripts/submissions_to_threads.py
+  - to: plugins/mindstella/migrations/v0.8.0/scripts/submissions_to_threads.py
     type: tests
-- path: unit/scripts/test_tag_text.py
+- path: unit/mindstella/shared/test_tag_text.py
   name: タグの表記の正規化・近いタグの候補の単体テスト
   description: tag_text.py（タグの表記の正規化・近いタグの候補）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1828,9 +1874,9 @@ files:
   - topic:タグ
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/tag_text.py
+  - to: plugins/mindstella/src/mindstella/shared/tag_text.py
     type: tests
-- path: unit/scripts/test_tags_to_objects.py
+- path: unit/mindstella/migrations/test_tags_to_objects.py
   name: 項目のタグをオブジェクトにする変換の単体テスト
   description: migrations/v0.12.0/scripts/tags_to_objects.py（項目のタグをオブジェクトにする変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1839,9 +1885,9 @@ files:
   - topic:単体テスト
   - topic:項目
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.12.0/scripts/tags_to_objects.py
+  - to: plugins/mindstella/migrations/v0.12.0/scripts/tags_to_objects.py
     type: tests
-- path: unit/scripts/test_tags_to_vocabulary.py
+- path: unit/mindstella/migrations/test_tags_to_vocabulary.py
   name: 使っているタグを語彙へ登録する変換の単体テスト
   description: migrations/v0.10.0/scripts/tags_to_vocabulary.py（使っているタグを語彙へ登録する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1849,9 +1895,9 @@ files:
   - topic:タグ
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.10.0/scripts/tags_to_vocabulary.py
+  - to: plugins/mindstella/migrations/v0.10.0/scripts/tags_to_vocabulary.py
     type: tests
-- path: unit/scripts/test_threads.py
+- path: unit/mindstella/features/threads/test_threads.py
   name: スレッドの読み書きの単体テスト
   description: threads.py（スレッドの読み書き）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -1859,16 +1905,16 @@ files:
   - topic:スレッド
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/threads.py
+  - to: plugins/mindstella/src/mindstella/features/threads/threads.py
     type: tests
-- path: unit/scripts/test_versions.py
+- path: unit/mindstella/shared/test_versions.py
   name: バージョンの解釈・比較・読み書きの単体テスト
   description: versions.py（バージョンの解釈・比較・読み書き）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/versions.py
+  - to: plugins/mindstella/src/mindstella/shared/versions.py
     type: tests
 - path: unit/test_isolated_environment.py
   name: テストの環境変数の隔離の単体テスト
@@ -1893,7 +1939,7 @@ files:
   - topic:点検
   - topic:スキーマ
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/record_types.py
+  - to: plugins/mindstella/src/mindstella/shared/record_types.py
     type: tests
 - path: workspace_fixtures.py
   name: ワークスペースと MCP サーバーの起動の fixture
@@ -2236,7 +2282,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
-- path: unit/scripts/test_favorites.py
+- path: unit/mindstella/features/test_favorites.py
   name: お気に入りの単体テスト
   description: favorites.py（ワークスペースのお気に入りの読み取りと登録・解除）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
@@ -2244,9 +2290,9 @@ files:
   - topic:お気に入り
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/favorites.py
+  - to: plugins/mindstella/src/mindstella/features/favorites.py
     type: tests
-- path: unit/scripts/test_external_docs.py
+- path: unit/mindstella/features/test_external_docs.py
   name: 外部の資料の単体テスト
   description: external_docs.py（外部の資料の登録・登録の解除・取得・取得の結果の保持・見回り）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
@@ -2255,9 +2301,9 @@ files:
   - topic:資料
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+  - to: plugins/mindstella/src/mindstella/features/external_docs.py
     type: tests
-- path: unit/scripts/test_presets.py
+- path: unit/mindstella/features/records/test_presets.py
   name: 絞り込みのプリセットの単体テスト
   description: presets.py（タグの式の検証・当てはめ・件数と、プリセットの作成・更新・削除）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
@@ -2266,7 +2312,7 @@ files:
   - topic:単体テスト
   - topic:絞り込み
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/presets.py
+  - to: plugins/mindstella/src/mindstella/features/records/presets.py
     type: tests
 - path: integration/server/preset_helpers.py
   name: プリセットのツールの結合テストの補助
@@ -3003,13 +3049,13 @@ files:
   description: MindStella の API の結合テストの共通の fixture（project-index の Mock・偽の claude と claude-balancer・専用の tmux・常駐サーバー）。MindStella の API の結合テストの共通の を変更するときに読む。
   tags:
   - tool:pytest
-- path: unit/scripts/test_api.py
+- path: unit/mindstella/server/test_api.py
   name: MindStella の APIの単体テスト
   description: api.py（MindStella の API の経路）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_config_defaults.py
+- path: unit/mindstella/shared/test_config_defaults.py
   name: 設定の既定値の単体テスト
   description: 既定値のファイルの読み込みと検証、配布するファイルと設定の設計書のキー・スクリプトの定数との一致を確認する。設定の既定値を追加・変更する際に参照する。
   tags:
@@ -3019,7 +3065,7 @@ files:
   related:
   - to: CFG-489-1
     type: tests
-- path: unit/scripts/test_wait_limits.py
+- path: unit/mindstella/shared/test_wait_limits.py
   name: 待ちの上限の単体テスト
   description: wait_limits.py（待ちの上限の検証・入れ子の計算・時間切れの文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -3029,7 +3075,7 @@ files:
   related:
   - to: CFG-489-1
     type: tests
-- path: unit/scripts/wait_helpers.py
+- path: unit/mindstella/wait_helpers.py
   name: 待ちの上限を差し替えるテストの補助
   description: 待ちの上限の設定値と環境変数の既定値をテストの間のみ差し替える関数を、サーバーの単体テストに提供する。待ちの上限を短くするテストを追加・変更する際に参照する。
   tags:
@@ -3037,7 +3083,7 @@ files:
   - topic:ヘルパー
   - topic:単体テスト
   - topic:タイムアウト
-- path: unit/scripts/test_home_settings.py
+- path: unit/mindstella/shared/test_home_settings.py
   name: mindstella のホームの設定の単体テスト
   description: home_settings.py（mindstella のホームの設定の読み込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -3046,19 +3092,19 @@ files:
   related:
   - to: CFG-489-1
     type: tests
-- path: unit/scripts/test_markdown_bodies_to_mark_md.py
+- path: unit/mindstella/migrations/test_markdown_bodies_to_mark_md.py
   name: migrations/v0.14.0/scripts/mの単体テスト
   description: migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py（本文の Markdown を .mark.md へ改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_mdmark_documents.py
+- path: unit/mindstella/migrations/test_mdmark_documents.py
   name: 資料の Markdown を mdmark の今の書き方へ移す手順の単体テスト
   description: migrations/v0.13.0/scripts/mdmark_documents.py（資料を mdmark の今の書き方へ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_mdmark_cli.py
+- path: unit/mindstella/integrations/mdmark/test_mdmark_cli.py
   name: mdmark の CLI の取得と実行の単体テスト
   description: mdmark_cli.py（Node.js の確認・mdmark の CLI の取得と削除・check の実行）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
   tags:
@@ -3067,88 +3113,88 @@ files:
   - tool:mdmark
   - topic:点検
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
+  - to: plugins/mindstella/src/mindstella/integrations/mdmark/mdmark_cli.py
     type: tests
-- path: unit/scripts/test_mdmark_ref.py
+- path: unit/mindstella/integrations/mdmark/test_mdmark_ref.py
   name: mdmark の ref の解決の単体テスト
   description: mdmark_ref.py（mdmark のバージョンの ref への解決と GitHub・jsDelivr への問い合わせ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_move_bodies_to_root.py
+- path: unit/mindstella/migrations/test_move_bodies_to_root.py
   name: migrations/v0.14.0/scripts/mの単体テスト
   description: migrations/v0.14.0/scripts/move_bodies_to_root.py（本文と埋め込むファイルを直下へ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_notify.py
+- path: unit/mindstella/integrations/test_notify.py
   name: Discord への通知の単体テスト
   description: notify.py（作業の完了の通知と停止の通知）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_project_index.py
+- path: unit/mindstella/integrations/project_index/test_project_index.py
   name: project-index の API の呼び出しの単体テスト
   description: project_index.py（project-index の端末の設定の API と読み取り API の呼び出し）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_read_point.py
+- path: unit/mindstella/features/history/test_read_point.py
   name: read_point.pyの単体テスト
   description: read_point.py（前回参照した時点と移し替えの報告の読み書き）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_remove_confirmed.py
+- path: unit/mindstella/migrations/test_remove_confirmed.py
   name: 確認済みの記録を削除する手順の単体テスト
   description: migrations/v0.14.0/scripts/remove_confirmed.py（確認済みを削除する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_rename_type_keys.py
+- path: unit/mindstella/migrations/test_rename_type_keys.py
   name: タスク・資料の種類のキーを改名する手順の単体テスト
   description: migrations/v0.14.0/scripts/rename_type_keys.py（タスク・資料の種類のキーを改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_removed_kinds_to_plural.py
+- path: unit/mindstella/migrations/test_removed_kinds_to_plural.py
   name: 削除した項目の種類を複数形にする手順の単体テスト
   description: migrations/v0.14.0/scripts/removed_kinds_to_plural.py（削除した項目の種類を複数形にする変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   - topic:項目
-- path: unit/scripts/test_reset_unsupported_mdmark_version.py
+- path: unit/mindstella/migrations/test_reset_unsupported_mdmark_version.py
   name: 受け付けない mdmark のタグを latest へ戻す手順の単体テスト
   description: migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py（受け付けない mdmark のタグを latest へ戻す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_raise_mdmark_version_with_fill.py
+- path: unit/mindstella/migrations/test_raise_mdmark_version_with_fill.py
   name: fill を持たない mdmark のタグを v0.17.0 へ書き換える手順の単体テスト
   description: migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py（fill を持たない mdmark のタグを書き換える変換）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_rename_source_config.py
+- path: unit/mindstella/migrations/test_rename_source_config.py
   name: 配信の設定を改名する手順の単体テスト
   description: migrations/v0.14.0/scripts/rename_source_config.py（配信の設定を改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_choice_notes_to_threads.py
+- path: unit/mindstella/migrations/test_choice_notes_to_threads.py
   name: 案の選択の一言をスレッドへ移す手順の単体テスト
   description: migrations/v0.14.0/scripts/choice_notes_to_threads.py（案の選択の一言をスレッドへ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_resume_fallback.py
+- path: unit/mindstella/features/sessions/test_resume_fallback.py
   name: 再開の状況を取得できない場合の注入文の単体テスト
   description: resume_fallback.py（再開の状況を取得できない場合の注入文を作る子プロセス）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_prompt_files.py
+- path: unit/mindstella/shared/test_prompt_files.py
   name: セッションプロンプトとターンプロンプトの読み込みの単体テスト
   description: prompt_files.py（セッションプロンプトとターンプロンプトの読み込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -3157,9 +3203,9 @@ files:
   - topic:プロンプト
   - topic:セッション
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/prompt_files.py
+  - to: plugins/mindstella/src/mindstella/shared/prompt_files.py
     type: tests
-- path: unit/scripts/test_move_workspace_rule_to_local.py
+- path: unit/mindstella/migrations/test_move_workspace_rule_to_local.py
   name: 直下の決まりのファイルをローカルルールへ改名する変換の単体テスト
   description: migrations/v0.14.0/scripts/move_workspace_rule_to_local.py（直下の決まりのファイルを CLAUDE.local.md へ改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -3169,9 +3215,9 @@ files:
   - topic:決まり
   - topic:ローカルルール
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+  - to: plugins/mindstella/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
     type: tests
-- path: unit/scripts/test_report_old_rules.py
+- path: unit/mindstella/migrations/test_report_old_rules.py
   name: 残っている前のバージョンの決まりを報告する変換の単体テスト
   description: migrations/v0.14.0/scripts/report_old_rules.py（残っている前のバージョンの決まりを報告する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -3180,129 +3226,129 @@ files:
   - topic:移行
   - topic:決まり
   related:
-  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py
+  - to: plugins/mindstella/migrations/v0.14.0/scripts/report_old_rules.py
     type: tests
-- path: unit/scripts/test_remove_discussion_keys.py
+- path: unit/mindstella/migrations/test_remove_discussion_keys.py
   name: migrations/v0.14.0/scripts/rの単体テスト
   description: migrations/v0.14.0/scripts/remove_discussion_keys.py（議論のキーを消す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_remove_preview_port.py
+- path: unit/mindstella/migrations/test_remove_preview_port.py
   name: プレビューの配信の設定を削除する手順の単体テスト
   description: migrations/v0.14.0/scripts/remove_preview_port.py（プレビューの配信の設定を削除する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_resume.py
+- path: unit/mindstella/features/sessions/test_resume.py
   name: resume.pyの単体テスト
   description: resume.py（MindStella のセッションの再開の状況と注入文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_session_hook.py
+- path: unit/mindstella/launch/test_session_hook.py
   name: MindStella のセッションのフックの単体テスト
   description: session_hook.py（MindStella のセッションのフック）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_server_log.py
+- path: unit/mindstella/server/test_server_log.py
   name: 常駐サーバーのログの設定の単体テスト
   description: server_log.py（常駐サーバーのログの設定）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/server_log.py
+  - to: plugins/mindstella/src/mindstella/server/server_log.py
     type: tests
-- path: unit/scripts/test_sessions.py
+- path: unit/mindstella/features/sessions/test_sessions.py
   name: MindStella のセッションの管理の単体テスト
   description: sessions.py（MindStella のセッションの作成・一覧・停止と出来事の記録）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_startup.py
+- path: unit/mindstella/server/test_startup.py
   name: 常駐サーバーの起動時の処理の単体テスト
   description: startup.py（常駐サーバーの起動時の照合）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_state.py
+- path: unit/mindstella/shared/test_state.py
   name: 常駐サーバーの状態のフォルダの単体テスト
   description: state.py（常駐サーバーの状態のフォルダの読み書き）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_temp_server.py
+- path: unit/mindstella/reflection/test_temp_server.py
   name: 一時の常駐サーバーの単体テスト
   description: temp_server.py（反映作業から起動する一時の常駐サーバー）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_reflection_restart.py
+- path: unit/mindstella/reflection/test_reflection_restart.py
   name: 反映作業の常駐サーバーの再起動の共通処理の単体テスト
   description: reflection_restart.py（プラグインの更新から常駐サーバーの再起動までの共通処理）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_transcriber.py
+- path: unit/mindstella/integrations/transcription/test_transcriber.py
   name: 文字起こしのインターフェースの単体テスト
   description: transcriber.py（文字起こしのインターフェース・失敗の種類・使えるかの確かめ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_transcriber_registry.py
+- path: unit/mindstella/integrations/transcription/test_transcriber_registry.py
   name: 文字起こしの実装の選択の単体テスト
   description: transcriber_registry.py（環境変数で文字起こしの実装を選ぶ引き当て）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_usage_watch.py
+- path: unit/mindstella/features/sessions/test_usage_watch.py
   name: 利用枠の見回りの単体テスト
   description: usage_watch.py（利用枠の見回り）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_voice_paste.py
+- path: unit/mindstella/integrations/transcription/test_voice_paste.py
   name: voice-paste の文字起こしの単体テスト
   description: voice_paste.py（文字起こしのインターフェースの voice-paste の実装）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_workspaces.py
+- path: unit/mindstella/features/test_workspaces.py
   name: ワークスペースの管理の単体テスト
   description: workspaces.py（ワークスペースの作成とクローズ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-- path: unit/scripts/test_build_gate.py
+- path: unit/mindstella/features/change_detection/test_build_gate.py
   name: 組み立てと変更の検知の排他の単体テスト
   description: build_gate.py（組み立てと変更の検知の排他）の動作を検証し、テストの期待値や準備を確認・修正する際に参照する。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/build_gate.py
+  - to: plugins/mindstella/src/mindstella/features/change_detection/build_gate.py
     type: tests
-- path: unit/scripts/test_yaml_cache.py
+- path: unit/mindstella/shared/test_yaml_cache.py
   name: 読み込んだ YAML の保持の単体テスト
   description: yaml_cache.py（読み込んだ YAML の保持）の動作を検証し、テストの期待値や準備を確認・修正する際に参照する。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/yaml_cache.py
+  - to: plugins/mindstella/src/mindstella/shared/yaml_cache.py
     type: tests
-- path: unit/scripts/test_single_flight.py
+- path: unit/mindstella/shared/test_single_flight.py
   name: 重なった処理の 1 回化の単体テスト
   description: single_flight.py（重なった処理の 1 回化）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/single_flight.py
+  - to: plugins/mindstella/src/mindstella/shared/single_flight.py
     type: tests
-- path: unit/scripts/test_staging.py
+- path: unit/mindstella/features/records/test_staging.py
   name: 項目の書き換えの組み立ての単体テスト
   description: staging.py（書き込む前の項目の追加・更新・案の書き換えと変更履歴の積み上げ）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
@@ -3310,18 +3356,18 @@ files:
   - topic:単体テスト
   - topic:項目
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/staging.py
+  - to: plugins/mindstella/src/mindstella/features/records/staging.py
     type: tests
-- path: unit/scripts/test_workspace_id.py
+- path: unit/mindstella/shared/test_workspace_id.py
   name: ワークスペースの ID の単体テスト
   description: workspace_id.py（ワークスペースの ID の作成と記録の設定の ID の参照）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/workspace_id.py
+  - to: plugins/mindstella/src/mindstella/shared/workspace_id.py
     type: tests
-- path: unit/scripts/test_glossary_tables.py
+- path: unit/mindstella/integrations/project_index/test_glossary_tables.py
   name: 用語集の表の単体テスト
   description: glossary_tables.py（資料の用語集の表の取り出しと用語集との照合）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
@@ -3329,23 +3375,7 @@ files:
   - topic:単体テスト
   - topic:用語集
   related:
-  - to: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
-    type: tests
-- path: unit/tools/conftest.py
-  name: 開発の検査のスクリプトの単体テストの共通の設定
-  description: tools の単体テストが `tools` のスクリプトを名前で読み込めるようにする共通の設定。テストの準備を追加・変更するときに参照する。
-  tags:
-  - tool:pytest
-  - topic:単体テスト
-- path: unit/tools/test_lint_imports.py
-  name: 依存の向きの検査の単体テスト
-  description: lint_imports.py（import-linter で scripts の依存の向きを検査する）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
-  tags:
-  - tool:pytest
-  - topic:単体テスト
-  - tool:import-linter
-  related:
-  - to: tools/lint_imports.py
+  - to: plugins/mindstella/src/mindstella/integrations/project_index/glossary_tables.py
     type: tests
 - path: unit/tools/generate-css-types.test.mjs
   name: CSS Modules の型宣言の生成の単体テスト
@@ -3396,7 +3426,7 @@ files:
   - tool:mdmark
   - topic:フィクスチャ
   - topic:結合テスト
-- path: unit/scripts/payload_helpers.py
+- path: unit/mindstella/payload_helpers.py
   name: コマンドの応答を型つきで取り出す補助
   description: 単体テストが共有する、コマンドの応答から辞書や配列を型つきで取り出す関数を持ち、応答の取り出し方を変更する際に参照する。
   tags:

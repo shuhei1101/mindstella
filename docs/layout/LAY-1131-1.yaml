@@ -402,15 +402,6 @@ entries:
         content_types:
         - config
     - type: folder
-      name: agent-flows
-      contents: 記録のエージェントフローと、それを配る project-index の設定
-      content_types:
-      - agent_flow
-      naming:
-      - '{flow}.yaml'
-      - agent-flow.schema.json
-      - project-index.yaml
-    - type: folder
       name: bin
       contents: 起動スクリプト
       content_types:
@@ -441,6 +432,20 @@ entries:
         contents: 全てのワークスペースに適用する決まりの原本
         content_types:
         - prompt
+      - type: file
+        name: kinds.json
+        contents: 記録の種類の定義。サーバーとプレビューが参照する
+        content_types:
+        - schema
+      - type: folder
+        name: agent-flows
+        contents: 記録のエージェントフローと、それを配る project-index の設定
+        content_types:
+        - agent_flow
+        naming:
+        - '{flow}.yaml'
+        - agent-flow.schema.json
+        - project-index.yaml
       - type: folder
         name: prompts
         contents: セッションと救助エージェントに注入するプロンプト
@@ -460,96 +465,285 @@ entries:
         content_types:
         - config
     - type: folder
-      name: skills
-      contents: 常駐サーバーの実体を配置するフォルダ
+      name: entrypoints
+      contents: フック・起動スクリプト・ユニットが、ファイルのパスで起動するスクリプト
+      content_types:
+      - code
+      naming:
+      - '{entrypoint}.py'
+    - type: folder
+      name: migrations
+      contents: ワークスペースをバージョンごとに移し替える手順
       children:
+      - type: file
+        name: no-steps.yaml
+        contents: 移し替えの手順が不要なスキーマの変更の一覧
+        content_types:
+        - migration
       - type: folder
-        name: mindmap
-        contents: 常駐サーバー・プレビュー・スキーマ・移し替えの手順
+        name: '{version}'
+        contents: バージョン 1 つの移し替えの手順
+        content_types:
+        - migration
         children:
         - type: file
-          name: README.md
-          contents: このフォルダの案内
+          name: steps.yaml
+          contents: 移し替えの操作の並び
           content_types:
-          - guide
-        - type: file
-          name: kinds.json
-          contents: 記録の種類の定義。サーバーとプレビューが参照する
-          content_types:
-          - schema
-        - type: folder
-          name: migrations
-          contents: ワークスペースをバージョンごとに移し替える手順
-          children:
-          - type: file
-            name: no-steps.yaml
-            contents: 移し替えの手順が不要なスキーマの変更の一覧
-            content_types:
-            - migration
-          - type: folder
-            name: '{version}'
-            contents: バージョン 1 つの移し替えの手順
-            content_types:
-            - migration
-            children:
-            - type: file
-              name: steps.yaml
-              contents: 移し替えの操作の並び
-              content_types:
-              - migration
-            - type: folder
-              name: scripts
-              contents: 移し替えの変換のスクリプト
-              content_types:
-              - migration
-              naming:
-              - '{conversion}.py'
-        - type: folder
-          name: preview
-          contents: 常駐サーバーが配るプレビューのビルドの出力
-          content_types:
-          - config
-          children:
-          - type: file
-            name: libraries.json
-            contents: プレビューが読み込む描画のライブラリの一覧
-            content_types:
-            - config
-          - type: folder
-            name: licenses
-            contents: 描画のライブラリのライセンスの本文
-            content_types:
-            - license
-          - type: folder
-            name: spa
-            contents: プレビューの画面のビルドの出力
-            generated_from:
-              path: frontend/
-              command: TP-489-1#layers[lint]
-              tracked: プラグインの導入では、このフォルダのファイルのみが利用者の端末へ配られ、ビルドを実行しないため
-          - type: folder
-            name: export
-            contents: 配る書き出しのビルドの出力
-            generated_from:
-              path: frontend/
-              command: TP-489-1#layers[lint]
-              tracked: プラグインの導入では、このフォルダのファイルのみが利用者の端末へ配られ、ビルドを実行しないため
-        - type: folder
-          name: schemas
-          contents: 記録・設定・移し替えの手順の JSON Schema
-          content_types:
-          - schema
-          naming:
-          - '{kind}.schema.json'
+          - migration
         - type: folder
           name: scripts
-          contents: 常駐サーバー・MCP のツール・フック・起動・移し替えの Python
+          contents: 移し替えの変換のスクリプト
+          content_types:
+          - migration
+          naming:
+          - '{conversion}.py'
+    - type: folder
+      name: preview
+      contents: 常駐サーバーが配るプレビューのビルドの出力
+      content_types:
+      - config
+      children:
+      - type: file
+        name: libraries.json
+        contents: プレビューが読み込む描画のライブラリの一覧
+        content_types:
+        - config
+      - type: folder
+        name: licenses
+        contents: 描画のライブラリのライセンスの本文
+        content_types:
+        - license
+      - type: folder
+        name: spa
+        contents: プレビューの画面のビルドの出力
+        generated_from:
+          path: frontend/
+          command: TP-489-1#layers[lint]
+          tracked: プラグインの導入では、このフォルダのファイルのみが利用者の端末へ配られ、ビルドを実行しないため
+      - type: folder
+        name: export
+        contents: 配る書き出しのビルドの出力
+        generated_from:
+          path: frontend/
+          command: TP-489-1#layers[lint]
+          tracked: プラグインの導入では、このフォルダのファイルのみが利用者の端末へ配られ、ビルドを実行しないため
+    - type: folder
+      name: schemas
+      contents: 記録・設定・移し替えの手順の JSON Schema
+      content_types:
+      - schema
+      naming:
+      - '{kind}.schema.json'
+    - type: folder
+      name: src
+      contents: Python のソースコード
+      children:
+      - type: folder
+        name: mindstella
+        contents: 常駐サーバー・フック・起動の処理のパッケージ
+        used_by:
+        - ARCH-489-1#subsystems[server]
+        children:
+        - type: file
+          name: __init__.py
+          contents: パッケージの説明
+          content_types:
+          - code
+        - type: folder
+          name: shared
+          contents: 全ての機能が参照する設定・パス・型・記録と状態の読み書き
           content_types:
           - code
           naming:
           - '{module}.py'
-          used_by:
-          - ARCH-489-1#subsystems[server]
+        - type: folder
+          name: integrations
+          contents: 外部のサービスとの連携
+          content_types:
+          - code
+          children:
+          - type: folder
+            name: project_index
+            contents: project-index の API の呼び出しと、用語集の表の変換
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: mdmark
+            contents: mdmark のバージョンの解決と、CLI の取得・実行
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: transcription
+            contents: 文字起こしのインターフェースと、voice-paste の実装
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: file
+            name: notify.py
+            contents: Discord への通知
+            content_types:
+            - code
+          naming:
+          - __init__.py
+        - type: folder
+          name: features
+          contents: 機能ごとのモジュール
+          content_types:
+          - code
+          children:
+          - type: folder
+            name: claude_md
+            contents: 適用されている CLAUDE.md の検索と、取り込みの記載の取得
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: history
+            contents: 変更履歴と、前回参照した時点
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: migration
+            contents: ワークスペースの移し替え・コピー・移し替え待ち
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+            children:
+            - type: folder
+              name: legacy_imports
+              contents: 適用済みの変換のスクリプトが、モジュール名のみで import する名前の再公開
+              content_types:
+              - code
+              naming:
+              - '{module}.py'
+          - type: folder
+            name: threads
+            contents: スレッドの読み書きと、未読へ戻す処理
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: records
+            contents: 項目の書き換え・ID の採番・依存・設定・プリセット・資料の完成
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: claude_input
+            contents: Claude Code のペインへの入力・画面の判別・応答と入力の記録・MCP の再接続
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: change_detection
+            contents: 記録の変更の検知と、組み立てとの排他
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: comments
+            contents: レビュー中のコメントと下書き・コメントが指す箇所
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: checks
+            contents: ワークスペースの点検と、commit の本文の点検
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: preview
+            contents: プレビューの組み立て・配信・配信のフック
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: tools
+            contents: MCP のツールごとの処理と、引数の型
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: sessions
+            contents: MindStella のセッションの管理・再開の状況・見回り
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: dialogs
+            contents: 許可の確認画面の解析・判断・救助エージェント・記録
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: file
+            name: favorites.py
+            contents: ワークスペースのお気に入り
+            content_types:
+            - code
+          - type: file
+            name: external_docs.py
+            contents: 外部の資料の登録と取得
+            content_types:
+            - code
+          - type: file
+            name: edits.py
+            contents: 保存待ちの編集
+            content_types:
+            - code
+          - type: file
+            name: workspaces.py
+            contents: ワークスペースの作成・クローズ・配信元の行
+            content_types:
+            - code
+          naming:
+          - __init__.py
+        - type: folder
+          name: server
+          contents: 常駐サーバーの待ち受け・API の経路・起動時の処理・ログ
+          content_types:
+          - code
+          naming:
+          - '{module}.py'
+        - type: folder
+          name: launch
+          contents: 起動の確認・依存の確認・起動スクリプトの登録・フックの送信
+          content_types:
+          - code
+          naming:
+          - '{module}.py'
+        - type: folder
+          name: reflection
+          contents: 反映作業のスクリプトが使用する、再起動の共通処理と一時の常駐サーバー
+          content_types:
+          - code
+          naming:
+          - '{module}.py'
+    - type: file
+      name: README.md
+      contents: プラグインの案内
+      content_types:
+      - guide
     - type: file
       name: .mcp.json
       contents: 常駐サーバーへの接続の設定
@@ -583,8 +777,8 @@ entries:
     - test
     children:
     - type: folder
-      name: scripts
-      contents: 常駐サーバーの Python の単体テスト
+      name: mindstella
+      contents: src/mindstella/ の単体テスト。パッケージと同じフォルダに分け、変換のスクリプトは migrations/ に配置する
       content_types:
       - test
       naming:
@@ -593,6 +787,73 @@ entries:
       - '{subject}_helpers.py'
       - '{subject}_fixtures.py'
       - '{subject}_types.py'
+      children:
+      - type: folder
+        name: features
+        contents: 機能ごとのモジュールの単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+        children:
+        - type: folder
+          name: '{feature}'
+          contents: 機能 1 つの単体テスト
+          content_types:
+          - test
+          naming:
+          - test_{module}.py
+      - type: folder
+        name: integrations
+        contents: 外部のサービスとの連携の単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+        children:
+        - type: folder
+          name: '{integration}'
+          contents: 連携先 1 つの単体テスト
+          content_types:
+          - test
+          naming:
+          - test_{module}.py
+      - type: folder
+        name: launch
+        contents: 起動の処理の単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+      - type: folder
+        name: migrations
+        contents: 移し替えの変換のスクリプトの単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{conversion}.py
+        - conftest.py
+      - type: folder
+        name: reflection
+        contents: 反映作業の共通処理の単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+      - type: folder
+        name: server
+        contents: 常駐サーバーの待ち受けと経路の単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
+      - type: folder
+        name: shared
+        contents: 共通のモジュールの単体テスト
+        content_types:
+        - test
+        naming:
+        - test_{module}.py
     - type: folder
       name: tools
       contents: tools/ のスクリプトの単体テスト
@@ -720,11 +981,6 @@ entries:
   - type: file
     name: generate-css-types.mjs
     contents: CSS Modules の型宣言の生成
-    content_types:
-    - code
-  - type: file
-    name: lint_imports.py
-    contents: Python の依存の向きの検査
     content_types:
     - code
 - type: file

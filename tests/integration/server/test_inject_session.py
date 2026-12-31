@@ -20,7 +20,7 @@ type RunHook = Callable[[str, dict[str, str]], dict[str, object]]
 
 # PreToolUse のフックが呼ぶスクリプト
 INJECT_SCRIPT = (
-    REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts" / "inject_session.py"
+    REPO_ROOT / "plugins" / "mindstella" / "entrypoints" / "inject_session.py"
 )
 
 # フックが受け継ぐ tmux のサーバーとペインの値

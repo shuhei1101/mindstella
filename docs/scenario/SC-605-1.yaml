@@ -52,7 +52,9 @@ scenarios:
         description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` は、エンドポイントの URL を記載した一時ファイル'
       - name: project-index
         description: テストごとに起動した project-index。グローバルの設定のファイル（一時ファイル）に、ワークスペース A・B の行
-        notes: 今のプラグインの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行がある
+      - name: project-index の補足
+        description: 今のプラグインの `content/agent-flows/project-index.yaml` を指す配信元の行がある
+        notes: 行の ID は `mindstella-agent-flows`
       - name: 状態
         description: ID の一覧に A・B がある。A の MindStella のセッションは `running` で、ペインと Claude Code のプロセスがある
       - name: 状態の補足
@@ -137,7 +139,7 @@ scenarios:
         description: 正常シナリオと同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
       - name: project-index
         description: 正常シナリオと同じ。ただし `mindstella-agent-flows` の行のみ変更する
-        notes: 行の `config` は、更新の前のプラグインのフォルダの `agent-flows/dev-docs.yaml` を指す
+        notes: 行の `config` は、更新の前のプラグインのフォルダの `agent-flows/project-index.yaml` を指す
       - name: 状態
         description: ID の一覧に A がある
     flow: |-
@@ -154,14 +156,14 @@ scenarios:
         SV->>SV: 待ち受ける
         SV->>CF: 配信元の行を参照する
         CF-->>SV: mindstella-agent-flows の行は前のプラグインを指している
-        SV->>PI: 行の config を今のプラグインの agent-flows/project-index.yaml へ変える
+        SV->>PI: 行の config を今のプラグインの content/agent-flows/project-index.yaml へ変える
         U->>PI: search_docs source=mindstella-agent-flows id=mindstella/startup
         PI-->>U: 今のプラグインのエージェントフロー
       ```
 
       <!-- /map -->
     expected:
-      - グローバルの設定のファイルの `mindstella-agent-flows` の行の `config` が、今のプラグインのフォルダの `agent-flows/project-index.yaml` を指している
+      - グローバルの設定のファイルの `mindstella-agent-flows` の行の `config` が、今のプラグインのフォルダの `content/agent-flows/project-index.yaml` を指している
       - '`mindstella-agent-flows` の行の `scope`・`outside_read` と、ほかの行が起動の前と同じ'
       - '`search_docs` で `mindstella/startup` を参照できる'
     test: test_normal_when_plugin_updated
@@ -253,7 +255,7 @@ scenarios:
         notes: 反映作業・検証のスクリプトが、一時の状態のフォルダで本物の project-index につないで起動する場合に該当する
       - name: project-index
         description: 正常シナリオと同じ。ただし `mindstella-agent-flows` の行の `config` は、起動する常駐サーバー
-        notes: 別のプラグインのフォルダの `agent-flows/project-index.yaml` を指す
+        notes: 別のプラグインのフォルダの `content/agent-flows/project-index.yaml` を指す
       - name: 状態
         description: 状態のフォルダに `workspaces.yaml` が無い
     flow: |-
@@ -470,7 +472,7 @@ scenarios:
     expected:
       - project-index が起動する前に、A・B のプレビューの URL が画面を返却している
       - フックが追記するファイルに、A と B の行が 1 行ずつある
-      - グローバルの設定のファイルの `mindstella-agent-flows` の行の `config` が、今のプラグインのフォルダの `agent-flows/project-index.yaml` を指している
+      - グローバルの設定のファイルの `mindstella-agent-flows` の行の `config` が、今のプラグインのフォルダの `content/agent-flows/project-index.yaml` を指している
       - 常駐サーバーのログに、再試行を始めたことと通ったことが 1 行ずつ記録されている
     test: test_normal_when_project_index_responds_later
 refs:
@@ -521,3 +523,10 @@ notes:
     使われ方は、単一ユースケース『起動と再開』の補足「セッションプロンプト」と『コメントを選んで送信する』の補足「ターンプロンプト」
 id: SC-605-1
 visibility: internal
+tags:
+  - name: topic:常駐サーバー
+    main: true
+  - name: topic:配信元
+  - name: topic:セッション
+  - name: tool:project-index
+  - name: action:起動

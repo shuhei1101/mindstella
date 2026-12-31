@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 # フックが起動するスクリプト
 RESET_SCRIPT = (
-    REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts" / "reset_unread.py"
+    REPO_ROOT / "plugins" / "mindstella" / "entrypoints" / "reset_unread.py"
 )
 
 # 子プロセス 1 回を待つ上限秒数
@@ -177,7 +177,7 @@ def test_normal_when_total_limit_exceeded(
         fcntl.flock(held_a, fcntl.LOCK_EX)
         fcntl.flock(held_b, fcntl.LOCK_EX)
         # 実行
-        result = _run_hook(cwd, override_env(tmp_path, {"wait_limits": {"HOOK_TOTAL_SEC": 1.0}}))
+        result = _run_hook(cwd, override_env(tmp_path, {"mindstella.shared.wait_limits": {"HOOK_TOTAL_SEC": 1.0}}))
     # 検証
     assert result.returncode == 0
     assert result.stdout == ""
@@ -228,7 +228,7 @@ def test_error_when_defaults_invalid(
     plugin = copy_plugin(tmp_path / "plugin")
     (plugin / "config" / "defaults.yaml").write_text("tmux: [\n", encoding="utf-8")
     # 実行
-    result = _run_hook(tmp_path / "cwd", script=plugin / "skills" / "mindmap" / "scripts" / "reset_unread.py")
+    result = _run_hook(tmp_path / "cwd", script=plugin / "entrypoints" / "reset_unread.py")
     # 検証
     assert result.returncode == 1
     assert "defaults.yaml" in result.stderr

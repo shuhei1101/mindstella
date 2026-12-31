@@ -731,7 +731,7 @@ constraints:
       `presets` は受け付けず、[プリセットの作成](id:IF-649-1)・[プリセットの更新](id:IF-649-2)・[プリセットの削除](id:IF-649-3) が書き換える
   - item: 検証の範囲
     constraint: |-
-      書き換えた後の `config.yaml` をプラグインの設定のスキーマ（`skills/mindmap/schemas/settings.schema.json`）と突き合わせる。
+      書き換えた後の `config.yaml` をプラグインの設定のスキーマ（`schemas/settings.schema.json`）と突き合わせる。
       その `mdmark.map` は、mdmark の `schemas/mdmark.config.schema.json` の `map` の定義を複製したもの。
       複製したのは mdmark の commit `8ba79ec4`（`v0.17.1`）の時点。通信せずに検証する。
       mdmark の `map` の定義が変わったら複製し直し、複製した元の commit をここに記載する。
@@ -755,3 +755,11 @@ constraints:
       設定済みのタグは『記録の形式の移行』の v0.14.0 の手順が、`v0.15.0` 以前を `latest`、`v0.16.0` を `v0.17.0` へ書き換える
 test_file: tests/integration/server/test_update_settings.py
 visibility: internal
+tags:
+  - name: topic:設定
+    main: true
+  - name: topic:ワークスペース
+  - name: topic:スキーマ
+  - name: action:変更
+  - name: action:検査
+  - name: tool:mcp

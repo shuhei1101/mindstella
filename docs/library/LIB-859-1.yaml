@@ -8,7 +8,6 @@ adoption: 採用
 used_in:
   - pyproject.toml
   - requirements-dev.txt
-  - tools/lint_imports.py
   - docs/test-procedure/TP-489-1.yaml
 upstream: seddonym/import-linter
 license: BSD-2-Clause（商用利用可。開発用のみで配る物に入らない）
@@ -30,11 +29,11 @@ catalogs:
     entries:
       - name: lint-imports
         kind: コマンド
-        purpose: '`[tool.importlinter]` の契約で、`root_packages` の import を検査する'
+        purpose: '`[tool.importlinter]` の契約で、`root_package` の import を検査する'
         description: |-
-          実行したフォルダの `pyproject.toml` の `[tool.importlinter]` の契約で、`root_packages` の import を検査する。
+          実行したフォルダの `pyproject.toml` の `[tool.importlinter]` の契約で、`root_package` の import を検査する。
           全ての契約を守れば終了コード 0、守らなければ 1 を返却し、違反の経路を `{モジュール} -> {モジュール} (l.{行})` で出す。
-          `root_packages` のパッケージは `PYTHONPATH` から import できる必要がある
+          `root_package` のパッケージは `PYTHONPATH` から import できる必要がある
         params:
           - name: --verbose
             type: フラグ
@@ -47,29 +46,46 @@ catalogs:
   - name: 設定
     version: '2.17'
     entries:
-      - name: root_packages
+      - name: root_package
         kind: 設定のキー
-        purpose: 検査するトップレベルのパッケージの並び
-        description: '`root_packages` に無いモジュールへの import は外部の import として捨て、そのモジュールを経由する経路の違反を検知しない'
+        purpose: 検査するトップレベルのパッケージ
+        description: パッケージの外のモジュールへの import は外部の import として捨て、そのモジュールを経由する経路の違反を検知しない。複数のパッケージは `root_packages` に並べる
       - name: '[[tool.importlinter.contracts]] type = "layers"'
         kind: 設定
         purpose: '`layers` に並べた層のうち、下の層から上の層への import を違反にする'
-        description: 同じ層を `|` で区切ると互いに import できず、`:` で区切ると互いに import できる。`containers` を省くと、層の名前を `root_packages` のパッケージ名そのものとして扱う
+        description: 同じ層を `|` で区切ると互いに import できず、`:` で区切ると互いに import できる。`containers` を省くと、層の名前を `root_package` からの完全な名前として扱う
+        params:
+          - name: containers
+            type: 文字列の並び
+            required: false
+            description: 層の親のパッケージ。層の名前を、親からの相対の名前として扱う
+          - name: exhaustive
+            type: 真偽値
+            required: false
+            description: '`true` の場合、`containers` の直下で層に記載していないモジュールを違反にする'
+          - name: ignore_imports
+            type: 文字列の並び
+            required: false
+            description: '違反にしない import（`{import する側} -> {import される側}`）'
 limitations:
   - item: パッケージを持たないモジュール
     content: |-
       `root_packages` に単体の `.py` のモジュールを指定すると、grimp が `NotATopLevelModule` を送出して解析しない。
       `__init__.py` を持たない名前空間パッケージのフォルダは解析できる。
-      単体の `.py` のモジュールは、モジュールごとの `{モジュール名}/__init__.py` をそのファイルへのシンボリックリンクで作り、そのフォルダを `PYTHONPATH` に入れて解析させる
+  - item: 層の記載漏れの検査
+    content: |-
+      `exhaustive` は、`containers` を指定した契約でのみ使用できる。無い場合は設定の誤りになり、終了コード 1 で終わる。
+      照合するのは `containers` の直下のみ。`features.a` のような入れ子の層を記載すると、親の `features` が記載漏れの違反になる。
+      入れ子のパッケージは、親ごとに契約を分ける
   - item: 間接の import
     content: forbidden 契約は既定で間接の経路も違反にする（`allow_indirect_imports` で変える）
 selection:
   candidates: import-linter・ruff の `flake8-tidy-imports`（`banned-api`）・pytestarch を比べた
   decision: 層の契約を設定のみで記載でき、関数の中の import も検査し、規約『スタイル』の依存の向きの検査ツールと一致する
-  consequences: 層の並びは `pyproject.toml` に 1 か所のみ記載し、モジュールを追加したら `root_packages` と層に追加する
+  consequences: 層の並びは `pyproject.toml` に 1 か所のみ記載し、モジュールを追加したら層に追加する（追加の漏れは `exhaustive` で検出する）
 verification:
   state: 済
-  date: '2026-12-11'
+  date: '2026-12-31'
   detail: |-
     Python 3.14.3 の仮想環境に import-linter 2.17・grimp 3.21 を入れる。
     PoC（[#860](https://github.com/shuhei1101/mindstella/pull/860)）で一時フォルダのシンボリックリンクから `scripts` を解析した。
@@ -79,6 +95,13 @@ verification:
     - `root_packages` に入れ忘れたモジュールを経由する経路は検知しない
 
     所要は 0.12 秒
+
+    2026-12-31 に、Python 3.12 の仮想環境の 2.17 で、フォルダ 6 つの見本のパッケージを使用して `exhaustive` を確認した。
+    実際の構成との差は、モジュールの数と、`ignore_imports` を使用していないこと。
+    - 親ごとに分けた 3 つの契約に直下を全て記載すると、終了コード 0
+    - 層に記載していないフォルダかモジュールを追加すると、終了コード 1 で `The following modules are not listed as layers` と名前を出す
+    - 下の層から上の層へ import すると、終了コード 1 で経路を出す
+    - `containers` の無い契約と、入れ子の層を記載した契約では使用できない
 visibility: internal
 id: LIB-859-1
 tags:

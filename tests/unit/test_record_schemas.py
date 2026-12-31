@@ -10,9 +10,9 @@ import pytest
 
 # このファイルを基準にしたリポジトリの直下（tests/unit の 2 つ上）
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILL_DIR = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap"
-RECORD_TYPES_PATH = SKILL_DIR / "scripts" / "record_types.py"
-SCHEMAS_DIR = SKILL_DIR / "schemas"
+PLUGIN_DIR = REPO_ROOT / "plugins" / "mindstella"
+RECORD_TYPES_PATH = PLUGIN_DIR / "src" / "mindstella" / "shared" / "record_types.py"
+SCHEMAS_DIR = PLUGIN_DIR / "schemas"
 
 # TypedDict の名前と、突き合わせるスキーマのファイルと、その中の JSON Pointer
 SCHEMA_LOCATIONS: dict[str, tuple[str, str]] = {
@@ -61,7 +61,7 @@ SETTINGS_TYPE_NAME = "Settings"
 
 
 def load_record_types() -> ModuleType:
-    """record_types.py をファイルのパスから読み込む（scripts を sys.path に入れる conftest の外にあるため）。"""
+    """record_types.py をファイルのパスから読み込む（パッケージを import の起点に追加する conftest の外にあるため）。"""
     spec = importlib.util.spec_from_file_location("record_types", RECORD_TYPES_PATH)
     if spec is None or spec.loader is None:
         raise FileNotFoundError(RECORD_TYPES_PATH)

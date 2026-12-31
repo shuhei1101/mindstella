@@ -7,8 +7,8 @@ dependency_scope: 必須
 adoption: 採用
 upstream: highlightjs/highlight.js
 used_in:
-  - plugins/mindstella/skills/mindmap/preview/libraries.json
-  - plugins/mindstella/skills/mindmap/scripts/builder.py
+  - plugins/mindstella/preview/libraries.json
+  - plugins/mindstella/src/mindstella/features/preview/builder.py
   - frontend/src/shared/adapters/libraries.ts
 verification:
   state: 済

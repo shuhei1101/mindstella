@@ -1,6 +1,6 @@
 {
     "files": {
-        "./plugins/mindstella/skills/mindmap/migrations/v0.10.0/scripts/tags_to_vocabulary.py": [
+        "./plugins/mindstella/migrations/v0.10.0/scripts/tags_to_vocabulary.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -34,7 +34,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.11.0/scripts/remove_tag_vocabulary.py": [
+        "./plugins/mindstella/migrations/v0.11.0/scripts/remove_tag_vocabulary.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -52,7 +52,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.12.0/scripts/tags_to_objects.py": [
+        "./plugins/mindstella/migrations/v0.12.0/scripts/tags_to_objects.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -70,7 +70,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/body_to_docs_path.py": [
+        "./plugins/mindstella/migrations/v0.13.0/scripts/body_to_docs_path.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -88,7 +88,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/mdmark_documents.py": [
+        "./plugins/mindstella/migrations/v0.13.0/scripts/mdmark_documents.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -106,7 +106,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/meta_to_history_yaml.py": [
+        "./plugins/mindstella/migrations/v0.13.0/scripts/meta_to_history_yaml.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -140,7 +140,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/place_source_config.py": [
+        "./plugins/mindstella/migrations/v0.13.0/scripts/place_source_config.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -158,7 +158,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/refs_to_related.py": [
+        "./plugins/mindstella/migrations/v0.13.0/scripts/refs_to_related.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -176,7 +176,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/choice_notes_to_threads.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/choice_notes_to_threads.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -186,7 +186,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/loc_to_quote.py": [
             {
                 "code": "reportImplicitOverride",
                 "range": {
@@ -220,7 +220,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -230,7 +230,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_bodies_to_root.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/move_bodies_to_root.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -240,7 +240,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_confirmed.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/remove_confirmed.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -250,7 +250,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_discussion_keys.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/remove_discussion_keys.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -260,7 +260,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_network_look.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/remove_network_look.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -270,7 +270,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_preview_port.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/remove_preview_port.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -280,7 +280,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/remove_transcription_action.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -290,7 +290,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/removed_kinds_to_plural.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/removed_kinds_to_plural.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -300,7 +300,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_type_keys.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/rename_type_keys.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -310,7 +310,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py": [
+        "./plugins/mindstella/migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -320,7 +320,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.5.0/scripts/field_to_playbooks.py": [
+        "./plugins/mindstella/migrations/v0.5.0/scripts/field_to_playbooks.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -338,7 +338,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.7.0/scripts/answer_to_adopted_option.py": [
+        "./plugins/mindstella/migrations/v0.7.0/scripts/answer_to_adopted_option.py": [
             {
                 "code": "reportAny",
                 "range": {
@@ -356,7 +356,7 @@
                 }
             }
         ],
-        "./plugins/mindstella/skills/mindmap/migrations/v0.8.0/scripts/submissions_to_threads.py": [
+        "./plugins/mindstella/migrations/v0.8.0/scripts/submissions_to_threads.py": [
             {
                 "code": "reportAny",
                 "range": {

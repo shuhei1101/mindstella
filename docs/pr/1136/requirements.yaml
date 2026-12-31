@@ -1,0 +1,252 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: changed
+    detail: インストールしたプラグインが持つフォルダの期待値を、移動後の構成にする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: changed
+    detail: フォルダ構成が変わる前のバージョンから更新した後の再起動と、前のバージョンへの切り戻しを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: エージェントフローの配信元が指す場所を移動後にし、移動前の場所を指す状態からの更新を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: スキーマの原本の場所を移動後にする。旧バージョンのワークスペースの移し替えの手順は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 端末からの起動の流れは変わらない。起動のコマンドが呼ぶスクリプトの場所のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-42.yaml
+    impact: run_only
+    detail: 起動スクリプトの登録の流れは変わらない。登録の処理の場所のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: run_only
+    detail: セッションの起動・再開の流れは変わらない。フックが呼ぶスクリプトとエージェントフローの場所のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: run_only
+    detail: ワークスペースの作成の流れは変わらない。複製するスキーマの原本の場所のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: プレビューを開く流れは変わらない。配信する画面のファイルの場所のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しの流れは変わらない。書き出しの元のファイルの場所のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: run_only
+    detail: コメントの取り込みの流れは変わらない。参照するエージェントフローの場所のみが変わる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 話し合いの流れの連鎖は変わらない。全ての処理の場所が変わるため、連鎖の全体が動作することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-2.yaml
+    impact: run_only
+    detail: README の書き直しの流れは変わらない。起動のコマンドに記載するプラグインのフォルダが正しいことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1118-1.yaml
+    impact: run_only
+    detail: 確認画面への対応の流れは変わらない。救助エージェントに指定する文を参照できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 外部のアプリからの起動の流れは変わらない。セッションに指定する共通の指示を参照できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: run_only
+    detail: 見回りの流れは変わらない。応答の終了を止める場合に伝える文を参照できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: run_only
+    detail: 設定の更新の流れは変わらない。書き込む前の検査が、移動後のスキーマで動作することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 画面での編集の流れは変わらない。保存の前の検査が、移動後のスキーマで動作することを確認する
+    depends_on: []
+docs:
+  - page: docs/layout/LAY-1131-1.yaml
+    new: false
+    change: プラグインのフォルダ構成を、移動後の構成に書き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:17:05.362917+00:00'
+  - page: docs/architecture/ARCH-489-1.yaml
+    new: false
+    change: 廃止済みのサブシステム「スキル」を削除し、プラグインの構成の説明を移動後に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/interface/IF-489-38.yaml
+    new: false
+    change: 起点のパスを移動後にし、移動前のユニットとプラグインのフォルダの扱いを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
+  - page: docs/interface/IF-489-52.yaml
+    new: false
+    change: 移し替えの手順とスキーマの配置先を移動後にし、既存のスクリプトの import の解決方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
+  - page: docs/interface/IF-489-68.yaml
+    new: false
+    change: プラグインが持つフォルダとファイルを、移動後の構成に書き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
+  - page: docs/interface/IF-565-1.yaml
+    new: false
+    change: エージェントフローの原本と配信元の設定のパスを移動後にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
+  - page: docs/interface/IF-605-1.yaml
+    new: false
+    change: 配信元の行が指すパスを移動後にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
+  - page: docs/interface
+    new: false
+    change: 上の行に無いインターフェース定義（IF-489-1・2・15・18・27・46・55、IF-531-1・7、IF-540-2）と目次のパスを移動後にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:05:35.001159+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: ポートを記載したファイルのパスを移動後にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/data
+    new: false
+    change: スキーマの配置先のパスを移動後にする（DATA-1121-2・DATA-1121-16）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/external-api
+    new: false
+    change: 使用箇所のパスを移動後にする（API-489-2・API-531-1・API-568-1・API-900-1）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/library
+    new: false
+    change: 使用箇所と設定のパスを移動後にする。import-linter（LIB-859-1）は、lint-imports を直接実行する方法にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: テストが追加する import の起点・スキーマと手順のパス・folder_map を移動後にし、import-linter の実行方法を変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/rule/rule-migration-steps.yaml
+    new: false
+    change: 手順とスキーマの配置先のパスを移動後にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/rule/rule-reflection-server-restart.yaml
+    new: false
+    change: 共通処理の読み込み方法を移動後のパスにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/rule/rule-reflection-temp-server.yaml
+    new: false
+    change: 一時の常駐サーバーの読み込み方法を移動後のパスにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/guide
+    new: false
+    change: コマンド・スキーマ・エージェントフローのパスを移動後にする。コマンドのページに残る、削除済みのファイル（起動時の指示.md）の記載を今の仕様に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:33:17.528589+00:00'
+  - page: docs/mock
+    new: false
+    change: スタイルシートなどへの相対リンクを移動後のパスにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:57:12.276020+00:00'
+  - page: rules.yaml
+    new: false
+    change: 規約『移し替えの手順の追加』の対象のパスを移動後にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:57:12.276020+00:00'
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: 文書の行のパスと関連を移動後にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:57:12.276020+00:00'
+  - page: tests/files.yml
+    new: false
+    change: テストの行のパスと関連を移動後にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:57:12.276020+00:00'
+  - page: plugins/mindstella/README.md
+    new: true
+    change: skills/mindmap/README.md を移動し、相対リンクを修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:57:12.276020+00:00'
+  - page: files.yml
+    new: false
+    change: 削除する tools/lint_imports.py の行を削除し、関連のパスを移動後にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:57:12.276020+00:00'
+scope_out:
+  - item: 移動前の起点のパスの判別の削除
+    reason: 移動前のバージョンへの切り戻しが不要になるまで必要で、この変更で判別を追加することを前提にする
+    plan: '#1137'
+  - item: 常駐サーバーの作り直し
+    reason: 既存のフォルダの再編のみを対象にし、処理の設計は変更しない
+    plan: '#481'
+  - item: MCP の説明文の YAML への移行
+    reason: MCP の説明文の内容と持ち方は変更しない
+    plan: '#1129'
+  - item: 行数の多いモジュール（serve.py・sessions.py など）の分割
+    reason: 要望はファイルの配置の再編で、モジュールの中身の分割を含まない
+    plan: none
+  - item: 仮想環境のフォルダ（~/.mindmap/venv）と package.json のパッケージ名の改名
+    reason: プラグインのフォルダ構成に含まれず、仮想環境の改名は全ての端末で作り直しが必要になるため対応しない
+    plan: none
+  - item: 機能のフォルダ同士の直接の依存の解消
+    reason: 設計原則の「機能の境界は抽象に依存させる」には、処理の変更が必要になる。この変更は配置の変更に限り、依存の向きの契約で循環の追加を防ぐ
+    plan: '#1138'
+  - item: モックの削除済みのスタイルシート（tokens.css・style.css）へのリンク切れの解消
+    reason: '#644 で削除済みのファイルへのリンクで、移動の前から切れている。この変更はパスの書き換えに限る'
+    plan: '#1139'

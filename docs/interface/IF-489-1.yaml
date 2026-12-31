@@ -3,7 +3,7 @@ title: "MCP サーバーの起動"
 entry:
   kind: operation
   value: |-
-    `{仮想環境の Python} {プラグインのフォルダ}/skills/mindmap/scripts/server.py`。
+    `{仮想環境の Python} {プラグインのフォルダ}/entrypoints/server.py`。
     『常駐サーバーの起動の確認』と起動スクリプトが、落ちていたときにバックグラウンドで起動する常駐サーバー。
     `127.0.0.1` の `MINDSTELLA_PORT` で Streamable HTTP の `/mcp` を待ち受ける。全てのツールに共通の結果とエラーの返し方
 flows:
@@ -585,3 +585,11 @@ callers:
   - IF-489-56#
 test_file: tests/integration/server/test_mcp_server.py
 visibility: internal
+tags:
+  - name: topic:常駐サーバー
+    main: true
+  - name: topic:起動
+  - name: topic:ツール
+  - name: topic:プロンプト
+  - name: tool:mcp
+  - name: action:起動

@@ -5,7 +5,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 
 import base from "./vite.config";
 
-const OUT_DIR = fileURLToPath(new URL("./plugins/mindstella/skills/mindmap/preview/export", import.meta.url));
+const OUT_DIR = fileURLToPath(new URL("./plugins/mindstella/preview/export", import.meta.url));
 
 export default mergeConfig(
   base,

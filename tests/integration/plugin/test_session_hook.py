@@ -318,7 +318,7 @@ def test_error_when_resume_timeout(recorder: _Recorder, tmp_path: Path, make_wor
         recorder.port,
         source="compact",
         home=str(tmp_path),
-        extra_env={**_fallback_env(tmp_path), **override_env(tmp_path, {"wait_limits": limits})},
+        extra_env={**_fallback_env(tmp_path), **override_env(tmp_path, {"mindstella.shared.wait_limits": limits})},
     )
     # 検証
     assert completed.returncode == 0

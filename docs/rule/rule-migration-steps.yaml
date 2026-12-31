@@ -9,13 +9,13 @@ last_reviewed: '2026-12-17'
 items:
   - id: overview
     name: 概要
-    body: 記録の形式（スキーマ）を変えるときに、ワークスペースの記録を移し替える手順（`plugins/mindstella/skills/mindmap/migrations/{バージョン}/steps.yaml`）を追加する決まり。
+    body: 記録の形式（スキーマ）を変えるときに、ワークスペースの記録を移し替える手順（`plugins/mindstella/migrations/{バージョン}/steps.yaml`）を追加する決まり。
   - id: existing-steps-01
     group: 既存の手順
     name: 既存の手順を書き換えない
     body: |-
       - `migrations/` にあるバージョン（最新の `v*` のタグより新しい開発中のプラグインのバージョンを含む）の `steps.yaml` の既存の行と、その行が呼ぶスクリプトを書き換えない・削除しない
-      - 書き換えると、単体テスト `tests/unit/scripts/test_migration_coverage.py` の `test_released_steps_unchanged` が、バージョン・手順の番号・変わったファイルを並べて失敗する
+      - 書き換えると、単体テスト `tests/unit/mindstella/features/migration/test_migration_coverage.py` の `test_released_steps_unchanged` が、バージョン・手順の番号・変わったファイルを並べて失敗する
   - id: add-steps-01
     group: 手順の追加
     name: 手順を追加する場所

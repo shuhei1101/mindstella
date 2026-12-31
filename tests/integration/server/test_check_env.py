@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 # 依存の確認のスクリプト（起動スクリプトがシステムの python3 で起動する）
 CHECK_ENV_SCRIPT = (
-    REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts" / "check_env.py"
+    REPO_ROOT / "plugins" / "mindstella" / "entrypoints" / "check_env.py"
 )
 
 # 子プロセス 1 回を待つ上限秒数

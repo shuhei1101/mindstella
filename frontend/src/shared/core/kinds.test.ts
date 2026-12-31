@@ -4,8 +4,8 @@ import { ICONS } from "@/shared/components/icon";
 import { KIND_SPECS, KIND_VALUES, TASK_TYPES, kindOfId, loadKinds, relationTypesOf, statusWith, statusesOf, statusesWith } from "@/shared/core/kinds";
 import { statusMarkMarkup } from "@/shared/core/status-marks";
 
-import kindsSource from "../../../../plugins/mindstella/skills/mindmap/kinds.json";
-import tasksSchema from "../../../../plugins/mindstella/skills/mindmap/schemas/tasks.schema.json";
+import kindsSource from "../../../../plugins/mindstella/content/kinds.json";
+import tasksSchema from "../../../../plugins/mindstella/schemas/tasks.schema.json";
 
 describe("loadKinds", () => {
   // 同梱の kinds.json を読み込める（正常系）

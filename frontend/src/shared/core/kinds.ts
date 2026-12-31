@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { IconName } from "@/shared/components/icon";
 import type { RelationType } from "@/shared/core/records";
 
-import kindsSource from "../../../../plugins/mindstella/skills/mindmap/kinds.json";
+import kindsSource from "../../../../plugins/mindstella/content/kinds.json";
 
 /** 項目の種類の並び（`mindmap-data` のキー。ID の頭の文字の順と同じ） */
 export const KIND_VALUES = ["decisions", "tasks", "research", "docs", "terms", "notes", "logs"] as const;

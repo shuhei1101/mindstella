@@ -358,7 +358,7 @@ def test_normal_when_folder_moved(
 
 
 # 確認とフックの順番を待つ上限（フックの上限 30 秒 × 2 ×（1 + 余裕の割合））のみを 1.2 秒にする差し替え
-SHORT_LOCK_WAIT: dict[str, dict[str, object]] = {"wait_limits": {"MARGIN": -0.98}}
+SHORT_LOCK_WAIT: dict[str, dict[str, object]] = {"mindstella.shared.wait_limits": {"MARGIN": -0.98}}
 
 
 def test_error_when_previous_hook_running(

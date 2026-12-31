@@ -60,7 +60,7 @@ endpoints:
         condition: ジョブが無い（voice-paste を再起動した・終わったジョブを持つ件数を超えた）か、Linux で動いている
 lead: 録音の文字起こしを依頼する voice-paste の API を定め、文字起こしのエンジンの接続や補正の指定を変更する際に参照する。
 used_in:
-  - plugins/mindstella/skills/mindmap/scripts/voice_paste.py
+  - plugins/mindstella/src/mindstella/integrations/transcription/voice_paste.py
 verification:
   state: 未確認
   detail: |-

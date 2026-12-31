@@ -6,7 +6,7 @@ purl: pkg:pypi/Jinja2
 dependency_scope: 必須
 adoption: 採用
 used_in:
-  - plugins/mindstella/skills/mindmap/scripts/resume.py
+  - plugins/mindstella/src/mindstella/features/sessions/resume.py
 upstream: pallets/jinja
 verification:
   state: 済

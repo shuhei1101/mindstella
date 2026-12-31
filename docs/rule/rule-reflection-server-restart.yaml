@@ -34,7 +34,7 @@ items:
     name: 共通処理の読み込み
     body: |-
       - 4 つのスクリプトは、同じ `ReflectionWork` を作業のフォルダの `common.py` から読み込んで使用する
-      - import の前に、スクリプトがあるリポジトリの `plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に追加する。インストールしたプラグインのフォルダからは読み込まない
+      - import の前に、スクリプトがあるリポジトリの `plugins/mindstella/src` を `sys.path` の先頭に追加し、`from mindstella.reflection import reflection_restart` で読み込む。インストールしたプラグインのフォルダからは読み込まない
   - id: restart-03
     group: 作業に固有の処理
     name: ワークスペースの値の記録と確認

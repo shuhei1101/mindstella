@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 const FRONTEND_DIR = fileURLToPath(new URL("./frontend", import.meta.url));
-const OUT_DIR = fileURLToPath(new URL("./plugins/mindstella/skills/mindmap/preview/spa", import.meta.url));
+const OUT_DIR = fileURLToPath(new URL("./plugins/mindstella/preview/spa", import.meta.url));
 
 export default defineConfig({
   root: FRONTEND_DIR,

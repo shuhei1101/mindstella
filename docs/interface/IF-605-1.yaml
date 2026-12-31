@@ -77,7 +77,7 @@ constraints:
   - item: エージェントフローの配信元の確認
     constraint: |-
       配信元の `mindstella-agent-flows` の行の `config` が、起動したプラグインのパスと文字列で違えば、行を書き換える。
-      起動したプラグインのパスは、常駐サーバーのプラグインのフォルダの `agent-flows/project-index.yaml` の絶対パス。
+      起動したプラグインのパスは、常駐サーバーのプラグインのフォルダの `content/agent-flows/project-index.yaml` の絶対パス。
       `PATCH /settings/sources/mindstella-agent-flows` に、`expectedVersion`（取得した `version`）と `source.config`（今のパス）だけを送信する。
       409（バージョンが更新前）なら 1 回だけ `version` を再取得して再送信する。それでも通らないときは制約「project-index への書き込みの再試行」。
       行が今のプラグインを指しているときは project-index を呼ばない。行が無いときは追加しない。`scope`・`outsideRead` は変えない。
@@ -221,7 +221,7 @@ flows:
       - name: Mockの補足
         description: '`GET /settings/sources` は、ワークスペース A・B の行と、`mindstella-agent-flows` の行を返却する'
       - name: Mockの補足 2
-        description: '`mindstella-agent-flows` の行は、今のプラグインの `agent-flows/project-index.yaml` を指す'
+        description: '`mindstella-agent-flows` の行は、今のプラグインのエージェントフローの配信の設定を指す'
       - name: Mockの補足 3
         description: Discord の Webhook（受けた要求を記録して 200 を返却するエンドポイント）
       - name: 常駐サーバー
@@ -313,7 +313,7 @@ flows:
       - name: Mock
         description: project-index の Mock は正常系と同じ。`mindstella-agent-flows` の行と `PATCH` の応答のみが違う
       - name: Mockの補足
-        description: 行の `config` は、別のフォルダの `agent-flows/dev-docs.yaml` を指す
+        description: 行の `config` は、別のフォルダの `agent-flows/project-index.yaml` を指す
       - name: Mockの補足 2
         description: 最初の `PATCH` には 409（バージョンが更新前）、2 回目の `PATCH` には 200 を返却する
       - name: 常駐サーバー
@@ -344,7 +344,7 @@ flows:
     expected:
       - |-
         project-index の Mock が受けた 2 件の `PATCH` の本文が、`expectedVersion` と `source.config` だけを持つ。
-        `source.config` は、今のプラグインのフォルダの `agent-flows/project-index.yaml` の絶対パス
+        `source.config` は、今のプラグインのフォルダの `content/agent-flows/project-index.yaml` の絶対パス
       - 2 件目の `PATCH` の `expectedVersion` が、再取得した `version`
     test: test_normal_when_plugin_updated
   - name: 正常系（エージェントフローの配信元の行が無い）
@@ -387,7 +387,7 @@ flows:
       - name: 常駐サーバーの補足 2
         description: '`PROJECT_INDEX_CONFIG` の一時ファイルは、ワークスペース A・B と `mindstella-agent-flows` の行を持つ'
       - name: 常駐サーバーの補足 3
-        description: '`mindstella-agent-flows` の行は、別のフォルダの `agent-flows/project-index.yaml` を指す'
+        description: '`mindstella-agent-flows` の行は、別のフォルダのエージェントフローの配信の設定を指す'
       - name: 状態
         description: "`workspaces.yaml` が無い。A・B は `init` で作ったワークスペース"
     flow: |-
@@ -560,7 +560,7 @@ flows:
     setup:
       - name: Mock
         description: project-index。正常系と同じ。ただし `mindstella-agent-flows` の行のみ変更する
-        notes: 行の `config` は、別のフォルダの `agent-flows/project-index.yaml` を指す
+        notes: 行の `config` は、別のフォルダの `content/agent-flows/project-index.yaml` を指す
       - name: 常駐サーバー
         description: 正常系と同じ
         notes: ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定せず、`MINDSTELLA_ISOLATED` を `1` にする
@@ -768,7 +768,7 @@ flows:
       - name: Mockの補足
         description: '`GET /settings/sources` は、ワークスペース A・B の行と、`mindstella-agent-flows` の行を返却する'
       - name: Mockの補足 2
-        description: '`mindstella-agent-flows` の行は、今のプラグインの `agent-flows/project-index.yaml` を指す'
+        description: '`mindstella-agent-flows` の行は、今のプラグインのエージェントフローの配信の設定を指す'
       - name: Mockの補足 3
         description: '`PUT /settings/sources` には 200 を返却する'
       - name: 常駐サーバー
@@ -987,7 +987,7 @@ flows:
       - name: Mockの補足 2
         description: A の行の `config` は、A の `.mindstella/dev-docs.yaml`
       - name: Mockの補足 3
-        description: '`mindstella-agent-flows` の行は、今のプラグインの `agent-flows/project-index.yaml` を指す'
+        description: '`mindstella-agent-flows` の行は、今のプラグインのエージェントフローの配信の設定を指す'
       - name: Mockの補足 4
         description: '`PATCH /settings/sources/{id}` には 200 を返却する'
       - name: 常駐サーバー
@@ -1136,3 +1136,14 @@ decisions:
   - D-323
 id: IF-605-1
 visibility: internal
+tags:
+  - name: topic:常駐サーバー
+    main: true
+  - name: topic:起動
+  - name: topic:配信元
+  - name: topic:セッション
+  - name: topic:ワークスペース
+  - name: topic:移行
+  - name: tool:project-index
+  - name: action:起動
+  - name: action:照合

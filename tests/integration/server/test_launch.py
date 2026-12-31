@@ -318,7 +318,7 @@ def test_normal_when_server_restart(world: LaunchWorld) -> None:
     # 検証
     assert restarted.returncode == 0, restarted.stderr
     assert (
-        f"ExecStart={world.venv}/bin/python {PLUGIN_DIR}/skills/mindmap/scripts/server.py"
+        f"ExecStart={world.venv}/bin/python {PLUGIN_DIR}/entrypoints/server.py"
         in world.unit_text()
     )
     calls = [call for call in world.systemctl.calls() if call[:1] != ["is-active"]]

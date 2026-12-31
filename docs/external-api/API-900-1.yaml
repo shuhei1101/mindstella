@@ -27,7 +27,7 @@ endpoints:
       - code: '429'
         condition: 要求が多すぎる
 used_in:
-  - plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+  - plugins/mindstella/src/mindstella/integrations/mdmark/mdmark_ref.py
   - .storybook-react/mdmark-ref.js
 verification:
   state: 済

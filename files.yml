@@ -278,16 +278,6 @@ files:
   - topic:lint
   - tool:basedpyright
   visibility: internal
-- path: tools/lint_imports.py
-  name: 依存の向きの検査
-  description: scripts の各モジュールを一時フォルダのパッケージとして見せ、import-linter で依存の向きを検査するスクリプトを受け持ち、依存の向きの検査の実行方法を変えるときに参照する。
-  tags:
-  - topic:lint
-  - tool:import-linter
-  visibility: internal
-  related:
-  - to: LIB-859-1
-    type: references
 - path: version.ini
   name: リポジトリの版
   description: mindstella のリリースの版を受け持ち、リリースで版を上げるときに参照する。
