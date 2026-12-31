@@ -97,8 +97,8 @@ response:
     type: object | None
     description: コンテキストの使用状況（制約「ステータスラインの値」）。取得できなければ `null`
   - name: context.used_percentage
-    type: float
-    description: 自動圧縮の範囲に対する使用量の割合（%）
+    type: int
+    description: 自動圧縮の範囲に対する使用量の割合（%）。小数は四捨五入する
     example: '42'
   - name: context.used_tokens
     type: int

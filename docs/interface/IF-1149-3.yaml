@@ -12,7 +12,11 @@ side_effects: |-
   ペインへの入力と、利用者への通知はしない
 exclusivity: |-
   常駐サーバーの中の 1 本の `daemon` のスレッドで順に見回る。
-  書き換えは `session.json` の鍵の中で行い、セッションの ID が、画面を参照した時点と同じ場合のみにする
+  書き換えは `session.json` の鍵の中で行い、画面を参照した時点から次の値が変わっていない場合のみにする。
+  - `session.json` のセッションの ID と `responding`、`response.json` の `last_end`
+  - 応答の始まりか終わりの出来事を、最後に受信した時刻
+
+  変わっている場合は書き換えず、次の見回りで判定し直す（参照の直後に終了した応答を、応答の途中に戻さないため）
 exceptions:
   - name: なし（正常終了）
     condition: |-
@@ -35,11 +39,18 @@ constraints:
 
       | 画面 | 選択を待っているか |
       | --- | --- |
-      | `/mcp` の管理画面 | 偽。常駐サーバーが再接続のために開くため |
+      | 質問の選択 | 真 |
+      | 計画の承認 | 真 |
       | 許可の確認画面で、`permission-dialog.json` の `status` が `confirmation_requested` | 真 |
       | 許可の確認画面で、ほかの場合 | 偽。救助エージェントが判断しているため |
-      | ほか（質問の選択・計画の承認など） | 真 |
+      | ほか | 偽。利用者が端末で開いた画面（会話の記録の表示・`/model` など）と、常駐サーバーが再接続のために開く `/mcp` の管理画面 |
 
+      質問の選択と計画の承認は、最後の行に `esc to cancel` があり、次の表示がある画面とする（LIB-489-4 の動作確認）。
+      - 質問の選択: 入力欄と同じ枠線の直後の行が、`Ask` で始まる
+      - 計画の承認: `Would you like to proceed?` の行がある
+
+      利用者が端末で開く画面も入力欄を持たず、種類が多いため、除外する画面を列挙せずに、選択を求める画面を特定する。
+      制限: Claude Code に、ほかの選択を求める画面が追加された場合は、検知できない。
       画面を参照できない場合は、前回の判定を維持する
   - item: 待ち行列の入力で始まった応答の判定
     constraint: |-
@@ -66,7 +77,7 @@ flows:
         notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は 1'
       - name: ペイン
         description: テストごとの専用のソケットの tmux で、指定した画面を描くコマンド
-        notes: '`parametrize`: 質問の選択 / 計画の承認 / 確認を求めた後の許可の確認画面'
+        notes: '質問の選択（1 問・複数）/ 計画の承認 / 確認を求めた後の許可の確認画面'
       - name: ワークスペース
         description: 応答の途中（`responding` が真）で、`current_work` を持つセッション
     flow: |-
@@ -101,7 +112,7 @@ flows:
         notes: '`MINDSTELLA_ACTIVITY_WATCH_INTERVAL` は 1'
       - name: ペイン
         description: テストごとの専用のソケットの tmux で、指定した画面を描くコマンド
-        notes: '`parametrize`: `/mcp` の管理画面 / 記録の無い許可の確認画面 / 判断の途中の許可の確認画面'
+        notes: '`/mcp`・`/model`・会話の記録の表示 / 許可の確認画面（記録が無い・判断の途中）'
       - name: ワークスペース
         description: 正常系と同じ
     flow: |-
@@ -178,6 +189,37 @@ flows:
     expected:
       - 見回りが 2 回以上実行されても、`session.json` と `response.json` が変わらず、`activity` が `idle`
     test: test_normal_when_idle
+  - name: 正常系（参照の直後に応答が終わる）
+    summary: 画面を参照した後に終了した応答を、応答の途中に戻さない
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: tmux
+        description: 応答中の表示を返却する代わりのコマンド。返却を、テストの合図まで遅らせる
+      - name: ワークスペース
+        description: '`responding` が偽で、`last_end.type` が `interrupt` のセッション'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant TM as tmux（代わり）
+        participant API as POST /_admin/sessions/{session}/events
+        participant ST as 状態のフォルダ
+
+        WT->>TM: 画面を参照する
+        API->>ST: stop を記録する
+        TM-->>WT: 応答中の表示
+        WT->>ST: 鍵の中で、記録が変わったことを確認する
+        WT->>WT: 書き換えずに、次の見回りを待つ
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`responding` が偽、`last_end.type` が `stop`、`current_work` が `null` のままである'
+      - '`activity` が `idle` のままである'
+    test: test_normal_when_response_ended_after_capture
   - name: 異常系（1 つのワークスペースで失敗する・なし）
     summary: 失敗したワークスペースを飛ばして、見回りを続ける
     setup:

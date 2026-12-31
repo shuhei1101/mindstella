@@ -202,9 +202,3 @@ items:
     summary: 'GET /w/{workspace}/api/session/usage: 使用中のアカウントの 5 時間と週間の利用枠を返却する'
   - page: IF-1149-3.yaml
     summary: 利用者の選択を待って止まっていることと、待ち行列の入力で始まった応答を、ペインの表示から検知する
-  - page: IF-1149-1.yaml
-    summary: 'statusline_relay.py: ステータスラインの入力を記録し、利用者のコマンドへ同じ入力を渡す'
-  - page: IF-1149-2.yaml
-    summary: 'GET /w/{workspace}/api/session/usage: 使用中のアカウントの 5 時間と週間の利用枠を返却する'
-  - page: IF-1149-3.yaml
-    summary: 利用者の選択を待って止まっていることと、待ち行列の入力で始まった応答を、ペインの表示から検知する

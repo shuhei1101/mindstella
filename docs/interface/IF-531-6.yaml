@@ -306,7 +306,7 @@ constraints:
 
       | 順 | 条件 | `current_work` |
       | --- | --- | --- |
-      | 1 | `responding` が真で、`current_work` がある（実行中の応答への入力の取り込み） | 変更しない |
+      | 1 | `responding` が真（実行中の応答への入力の取り込み） | 変更しない。`null` の場合も、開始日時が分からないため `null` のままにする |
       | 2 | `finished_task_id` があり、`current_work` がある（バックグラウンドタスクの完了） | 変更しない |
       | 3 | ほか | `started_at` を、受信した日時にする |
 

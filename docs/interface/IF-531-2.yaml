@@ -248,6 +248,7 @@ constraints:
   - item: ステータスラインの受け取り
     constraint: |-
       `statusLine.command` を『ステータスラインの入力の記録』のコマンドにし、記録のファイルを `workspaces/{id}/statusline.json` にする。
+      `command` はシェルで実行されるため、スクリプト・記録のファイル・ワークスペースのフォルダのパスを、それぞれ引用符で囲む（`shlex.quote`）。
       利用者が `statusLine` を設定していない場合も指定する。この場合は、フッターに空白の行が 1 行増える（LIB-489-4 の `statusLine`）。
       `command` と `type` 以外の項目（`padding` など）は、起動の時点の利用者の設定の値を引き継ぐ。
       検索するファイルと順は、『ステータスラインの入力の記録』の制約「利用者のコマンドの検索」と同じ。
@@ -931,6 +932,8 @@ flows:
         notes: '`parametrize`: `statusLine` が `padding: 1` を持つ / `statusLine` が無い / ファイルが壊れている'
       - name: 以前の記録
         description: 前回の `statusline.json` と、一時ファイル 1 件
+      - name: ワークスペースのフォルダ
+        description: 空白・`$`・`(`・`'` を名前に含むフォルダ
     flow: |-
       <!-- map -->
 
@@ -950,6 +953,7 @@ flows:
       <!-- /map -->
     expected:
       - '`--settings` の JSON のキーが `statusLine` のみで、`command` が記録のコマンドである'
+      - '`command` をシェルで実行すると、ワークスペースのフォルダのパスが 1 つの引数として届き、入力が記録される'
       - '`padding` を持つ設定では、同じ値の `padding` を持つ。ほかの場合は `type` と `command` のみを持つ'
       - 前回の `statusline.json` と一時ファイルが無い
       - 利用者の設定のファイルの内容が変わらない

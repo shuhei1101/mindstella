@@ -445,6 +445,11 @@ verification:
     - 質問に回答すると、入力欄と応答中の行に戻り、応答が続いた
     - 応答の途中に入力を待ち行列に入れて Esc で止めると、応答中の表示は途切れず、Interrupt の後に UserPromptSubmit が届かないまま応答が始まり、別の `prompt_id` で Stop が届いた
 
+    質問の選択は、枠線の直後の行が、1 問では `Ask · {見出し}`、複数の質問では `Ask  {見出し}   {見出し}   Submit` になった。
+    最後の行の案内は選択の種類で異なり、どれも `esc to cancel` で終わった。計画の承認は、80x24 でも `Would you like to proceed?` と `esc to cancel` の行が表示された。
+    応答の途中に利用者が開いた Ctrl+O の会話の記録・`/tasks`・`/model`・`/config`・`/usage` の画面も、入力欄を持たなかった。閉じると、応答中の表示に戻った。
+    `/model` の最後の行も `esc to cancel` で終わる
+
     `AskUserQuestion` は、設定の `permissions.deny` にあると使用できないため、`--setting-sources project` で確認した
 license: 独自の利用規約（npm のライセンス欄は `SEE LICENSE IN README.md`）。このプラグインは同梱せず、利用者が入れたものを使用する
 docs_url: https://code.claude.com/docs/en/plugins/marketplace-reference
