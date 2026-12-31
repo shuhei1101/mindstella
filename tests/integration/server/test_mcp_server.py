@@ -20,7 +20,7 @@ import yaml
 from external_access_helpers import read_hook_lines, read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_dicts, as_list, as_str
 from launch_fixtures import copy_plugin
-from session_fixtures import wait_until
+from session_fixtures import SOURCE_DIR, wait_until
 from workspace_fixtures import (
     LISTEN_HOST,
     PORT_ENV,
@@ -52,8 +52,8 @@ SLOW_TOOL_SCRIPT = textwrap.dedent(
     import time
     from pathlib import Path
 
-    sys.path.insert(0, {scripts_dir!r})
-    import server
+    sys.path.insert(0, {source_dir!r})
+    from mindstella.server import server
 
     call_tool = server.call_tool
 
@@ -338,7 +338,7 @@ def test_normal_when_sigterm_during_tool(tmp_path: Path, start_server: StartServ
     """処理中のツールの結果を返してから終わる（正常系）。"""
     # 準備
     script, called = tmp_path / "slow_tool_server.py", tmp_path / "tool-called"
-    text = SLOW_TOOL_SCRIPT.format(scripts_dir=str(SERVER_SCRIPT.parent), called=str(called))
+    text = SLOW_TOOL_SCRIPT.format(source_dir=str(SOURCE_DIR), called=str(called))
     script.write_text(text, encoding="utf-8")
     server = start_server(script=script)
     # 実行
@@ -405,7 +405,7 @@ def test_error_when_defaults_invalid(tmp_path: Path) -> None:
     defaults.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     port = free_port()
     # 実行
-    result = _run_server(str(port), plugin / "skills" / "mindmap" / "scripts" / "server.py")
+    result = _run_server(str(port), plugin / "entrypoints" / "server.py")
     # 検証
     assert result.returncode == 1
     assert "defaults.yaml" in result.stderr

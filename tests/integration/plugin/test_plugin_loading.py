@@ -1,4 +1,4 @@
-"""プラグインの読み込み（plugins/mindstella/ の .claude-plugin/plugin.json・.mcp.json・hooks/・skills/mindmap/・agent-flows/・LICENSE）の結合テスト。"""
+"""プラグインの読み込み（plugins/mindstella/ の .claude-plugin/plugin.json・.mcp.json・hooks/・entrypoints/・schemas/・content/・LICENSE）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -27,12 +27,12 @@ MCP_SERVER_CONFIG = {"type": "http", "url": "http://127.0.0.1:${MINDSTELLA_PORT:
 # フックが呼ぶコマンド
 RESET_UNREAD_COMMAND = (
     '"${MINDSTELLA_VENV:-$HOME/.mindmap/venv}/bin/python" '
-    '"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/reset_unread.py"'
+    '"${CLAUDE_PLUGIN_ROOT}/entrypoints/reset_unread.py"'
 )
 ENSURE_SERVER_COMMAND = (
-    'python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/ensure_server.py" --hook'
+    'python3 "${CLAUDE_PLUGIN_ROOT}/entrypoints/ensure_server.py" --hook'
 )
-INJECT_SESSION_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/inject_session.py"'
+INJECT_SESSION_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/entrypoints/inject_session.py"'
 
 # Claude Code がフックを打ち切るまでの秒数の指定
 HOOK_TIMEOUT_SEC = 600
@@ -57,7 +57,7 @@ def _hook_events(details: str) -> list[str]:
 
 def _session_hook_command(event: str) -> str:
     """MindStella のセッションのフックのコマンド。"""
-    return f'python3 "${{CLAUDE_PLUGIN_ROOT}}/skills/mindmap/scripts/session_hook.py" {event}'
+    return f'python3 "${{CLAUDE_PLUGIN_ROOT}}/entrypoints/session_hook.py" {event}'
 
 
 def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
@@ -75,17 +75,14 @@ def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
     install_path = Path(str(installed["installPath"]))
     # claude plugin list で mindstella@mindstella が有効である
     assert installed["enabled"] is True
-    # スキルのフォルダを持たず、共通の配置先は schemas・scripts を持ち references・playbooks を持たない
-    assert [name for name in ("setup", "session", "upgrade") if (install_path / "skills" / name).exists()] == []
-    shared = install_path / "skills" / "mindmap"
-    assert (shared / "schemas").is_dir()
-    assert (shared / "scripts").is_dir()
-    assert not (shared / "references").exists()
-    assert not (shared / "playbooks").exists()
-    # agent-flows/ に 3 件のエージェントフローがある
+    # スキルのフォルダを持たず、起動専用のスクリプト・ソースコード・スキーマ・移し替えの手順・プレビュー・原本のフォルダを持つ
+    assert not (install_path / "skills").exists()
+    expected_dirs = ("entrypoints", "src/mindstella", "schemas", "migrations", "preview", "content")
+    assert [name for name in expected_dirs if not (install_path / name).is_dir()] == []
+    # content/agent-flows/ に 3 件のエージェントフローがある
     flows = sorted(
         as_str(as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))["id"])
-        for path in (install_path / "agent-flows").glob("*.yaml")
+        for path in (install_path / "content" / "agent-flows").glob("*.yaml")
         if path.name != "project-index.yaml"
     )
     assert flows == ["mindstella/on-comment", "mindstella/record", "mindstella/startup"]

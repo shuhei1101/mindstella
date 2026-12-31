@@ -10,8 +10,8 @@ from urllib.parse import urlsplit
 
 from external_access_helpers import read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_str
-from session_fixtures import wait_until
-from workspace_fixtures import LISTEN_HOST, MCP_PATH, SERVER_SCRIPT, is_listening
+from session_fixtures import SOURCE_DIR, wait_until
+from workspace_fixtures import LISTEN_HOST, MCP_PATH, is_listening
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -32,9 +32,8 @@ DELAYED_STOP_SCRIPT = textwrap.dedent(
     import time
     from pathlib import Path
 
-    sys.path.insert(0, {scripts_dir!r})
-    import server
-    import stop_after_response
+    sys.path.insert(0, {source_dir!r})
+    from mindstella.server import server, stop_after_response
 
     request_stop = stop_after_response.request_stop
 
@@ -54,7 +53,7 @@ DELAYED_STOP_SCRIPT = textwrap.dedent(
 def _write_delayed_server(tmp_path: Path) -> tuple[Path, Path]:
     """結果の送信が遅れる常駐サーバーのスクリプトを書き込み、そのパスと合図のファイルのパスを返却する。"""
     script, requested = tmp_path / "delayed_stop_server.py", tmp_path / "stop-requested"
-    text = DELAYED_STOP_SCRIPT.format(scripts_dir=str(SERVER_SCRIPT.parent), requested=str(requested))
+    text = DELAYED_STOP_SCRIPT.format(source_dir=str(SOURCE_DIR), requested=str(requested))
     script.write_text(text, encoding="utf-8")
     return script, requested
 

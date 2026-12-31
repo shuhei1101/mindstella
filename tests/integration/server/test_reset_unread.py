@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 # フックが起動するスクリプト
 RESET_SCRIPT = (
-    REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts" / "reset_unread.py"
+    REPO_ROOT / "plugins" / "mindstella" / "entrypoints" / "reset_unread.py"
 )
 
 # 子プロセス 1 回を待つ上限秒数
@@ -228,7 +228,7 @@ def test_error_when_defaults_invalid(
     plugin = copy_plugin(tmp_path / "plugin")
     (plugin / "config" / "defaults.yaml").write_text("tmux: [\n", encoding="utf-8")
     # 実行
-    result = _run_hook(tmp_path / "cwd", script=plugin / "skills" / "mindmap" / "scripts" / "reset_unread.py")
+    result = _run_hook(tmp_path / "cwd", script=plugin / "entrypoints" / "reset_unread.py")
     # 検証
     assert result.returncode == 1
     assert "defaults.yaml" in result.stderr

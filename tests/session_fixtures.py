@@ -43,11 +43,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from http.client import HTTPResponse
 
-# 常駐サーバーのスクリプトのフォルダ
-SCRIPTS_DIR = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts"
+# パッケージ mindstella のソースコードのフォルダ
+SOURCE_DIR = REPO_ROOT / "plugins" / "mindstella" / "src"
 
 # MindStella のセッションのフック
-HOOK_SCRIPT = SCRIPTS_DIR / "session_hook.py"
+HOOK_SCRIPT = REPO_ROOT / "plugins" / "mindstella" / "entrypoints" / "session_hook.py"
 
 # テストが起動した常駐サーバーを、pytest が無くなったら止める見張り
 WATCHDOG_SCRIPT = Path(__file__).resolve().parent / "server_watchdog.py"

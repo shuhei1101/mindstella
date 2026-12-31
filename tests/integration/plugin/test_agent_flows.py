@@ -1,4 +1,4 @@
-"""エージェントフローの参照（plugins/mindstella/agent-flows/ を project-index の配信元として配る）の結合テスト。
+"""エージェントフローの参照（plugins/mindstella/content/agent-flows/ を project-index の配信元として配る）の結合テスト。
 
 project-index は、手元のクローンの `project-index serve` をテストごとの一時フォルダの端末の設定で起動する。
 常駐サーバーは、git の外へコピーしたプラグインのフォルダ（インストールしたプラグインと同じく git の作業ツリーでない）の
@@ -142,7 +142,7 @@ def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
                 "PROJECT_INDEX_PORT": str(pi_port),
             },
             cwd=tmp_path,
-            script=plugin_dir / "skills" / "mindmap" / "scripts" / "server.py",
+            script=plugin_dir / "entrypoints" / "server.py",
         )
         yield AgentFlowWorld(pi_port=pi_port, server=server, allowed=allowed, plugin_dir=plugin_dir)
     finally:
@@ -154,10 +154,10 @@ def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
 
 
 def _flow_files() -> list[dict[str, object]]:
-    """プラグインの `agent-flows/` のエージェントフローを、ファイルの名前の順に読み込む。"""
+    """プラグインの `content/agent-flows/` のエージェントフローを、ファイルの名前の順に読み込む。"""
     return [
         as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
-        for path in sorted((PLUGIN_DIR / "agent-flows").glob("*.yaml"))
+        for path in sorted((PLUGIN_DIR / "content" / "agent-flows").glob("*.yaml"))
         if path.name != "project-index.yaml"
     ]
 
@@ -190,7 +190,7 @@ def test_normal(agent_flow_world: AgentFlowWorld) -> None:
         items = as_dicts(as_dict(cast("object", json.loads(result.text)))["items"])
         assert [item["id"] for item in items] == [flow_id]
     row = next(row for row in world.pi_sources() if row["id"] == SOURCE_ID)
-    assert row["config"] == [str(world.plugin_dir / "agent-flows" / "project-index.yaml")]
+    assert row["config"] == [str(world.plugin_dir / "content" / "agent-flows" / "project-index.yaml")]
     assert row["scope"] == {"read": [str(world.allowed), f"{world.allowed}/**"], "write": None}
     # どのエージェントフローも必須のキーを持ち、進み具合を持たない
     for flow in _flow_files():

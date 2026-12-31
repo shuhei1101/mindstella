@@ -37,8 +37,6 @@ PREVIEW_DIR = (
     Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
     / "plugins"
     / "mindstella"
-    / "skills"
-    / "mindmap"
     / "preview"
 )
 

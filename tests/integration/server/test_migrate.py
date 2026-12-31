@@ -19,7 +19,7 @@ import yaml
 
 from json_values import as_dict, as_dicts, as_list, as_str, as_str_or_none
 from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, link_original
-from session_fixtures import SCRIPTS_DIR
+from session_fixtures import SOURCE_DIR
 from workspace_fixtures import (
     LOCK_FILE_NAME,
     MDMARK_COMMAND_ENV,
@@ -134,8 +134,8 @@ RUNNER = """
 import json, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-import migrator
-from migration_ops import DESTRUCTIVE_OPS
+from mindstella.features.migration import migrator
+from mindstella.features.migration.migration_ops import DESTRUCTIVE_OPS
 to_version = migrator.parse_release_version(sys.argv[3]) if sys.argv[3] else None
 try:
     report = migrator.migrate(Path(sys.argv[2]), to_version=to_version)
@@ -176,7 +176,7 @@ def _migrate(
 ) -> MigrateResult:
     """子プロセスで `migrate` を呼ぶ。"""
     completed = subprocess.run(
-        [sys.executable, "-c", RUNNER, str(SCRIPTS_DIR), str(root), to_version or ""],
+        [sys.executable, "-c", RUNNER, str(SOURCE_DIR), str(root), to_version or ""],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -280,7 +280,7 @@ import sys
 import pytest
 import yaml
 sys.path.insert(0, sys.argv[1])
-import store
+from mindstella.shared import store
 print(yaml.safe_dump(store.build_source_config("current", "題名"), allow_unicode=True, sort_keys=False))
 """
 
@@ -288,7 +288,7 @@ print(yaml.safe_dump(store.build_source_config("current", "題名"), allow_unico
 def _build_source_config() -> dict[str, object]:
     """プラグインの `build_source_config` が組み立てる配信の設定を返却する。"""
     completed = subprocess.run(
-        [sys.executable, "-c", SOURCE_CONFIG_RUNNER, str(SCRIPTS_DIR)],
+        [sys.executable, "-c", SOURCE_CONFIG_RUNNER, str(SOURCE_DIR)],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -297,7 +297,7 @@ def _build_source_config() -> dict[str, object]:
     return as_dict(cast("object", yaml.safe_load(completed.stdout)))
 
 
-# 配信の設定が指すスキーマ（プラグインの `skills/mindmap/schemas/` の中の名前）
+# 配信の設定が指すスキーマ（プラグインの `schemas/` の中の名前）
 SOURCE_SCHEMAS = (
     "common.schema.json",
     "decisions.schema.json",
@@ -310,10 +310,10 @@ SOURCE_SCHEMAS = (
 )
 
 # プラグインのスキーマの配置先
-PLUGIN_SCHEMA_DIR = SCRIPTS_DIR.parent / "schemas"
+PLUGIN_SCHEMA_DIR = SOURCE_DIR.parent / "schemas"
 
 # 移し替えの手順の配置先
-MIGRATIONS_DIR = SCRIPTS_DIR.parent / "migrations"
+MIGRATIONS_DIR = SOURCE_DIR.parent / "migrations"
 
 
 def _read_version(root: Path) -> str:

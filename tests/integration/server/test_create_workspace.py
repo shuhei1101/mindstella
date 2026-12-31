@@ -152,7 +152,7 @@ def test_normal(session_world: SessionWorld) -> None:
         # エージェントフローの配信元（行が無いので追加する。書き込みの範囲を持たない）
         {
             "id": "mindstella-agent-flows",
-            "config": str(PLUGIN_DIR / "agent-flows" / "project-index.yaml"),
+            "config": str(PLUGIN_DIR / "content" / "agent-flows" / "project-index.yaml"),
             "scope": {"read": [str(world.allowed), f"{world.allowed}/**"]},
             "outside_read": True,
         },
@@ -486,7 +486,7 @@ def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
     (world.folder() / ".mindstella" / "schemas" / "docs.schema.json").write_text(
         "{}\n", encoding="utf-8"
     )
-    plugin_schema = PLUGIN_DIR / "skills" / "mindmap" / "schemas" / "docs.schema.json"
+    plugin_schema = PLUGIN_DIR / "schemas" / "docs.schema.json"
     settings_before = world.pi.settings_path.read_bytes()
     mindstella_rows = [row for row in as_dicts(as_dict(cast("object", yaml.safe_load(settings_before)))["sources"]) if row["id"] != "other"]
     world.pi.requests.clear()

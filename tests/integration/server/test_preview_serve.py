@@ -16,12 +16,11 @@ import yaml
 
 from external_access_helpers import read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_dicts, as_list, as_str
-from session_fixtures import SessionWorld, wait_until
+from session_fixtures import SOURCE_DIR, SessionWorld, wait_until
 from workspace_fixtures import (
     KIND_FILES,
     PORT_ENV,
     RECORD_DIR,
-    SERVER_SCRIPT,
     McpServer,
     write_yaml,
 )
@@ -55,11 +54,11 @@ MISSING_SPA_SERVER_SCRIPT = textwrap.dedent(
     """\
     import sys
 
-    sys.path.insert(0, {scripts_dir!r})
-    import serve
+    sys.path.insert(0, {source_dir!r})
+    from mindstella.features.preview import serve
 
     serve.SPA_DIR = {spa_dir!r}
-    import server
+    from mindstella.server import server
 
     sys.exit(server.main())
     """
@@ -227,7 +226,7 @@ def test_error_when_index_missing(
     wrapper = tmp_path / "missing_spa_server.py"
     wrapper.write_text(
         MISSING_SPA_SERVER_SCRIPT.format(
-            scripts_dir=str(SERVER_SCRIPT.parent), spa_dir=str(empty_spa_dir)
+            source_dir=str(SOURCE_DIR), spa_dir=str(empty_spa_dir)
         ),
         encoding="utf-8",
     )
