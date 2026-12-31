@@ -444,3 +444,9 @@ refs:
     when: 『音声でコメントする』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_transcriptions.py
 visibility: internal
+tags:
+  - name: topic:文字起こし
+    main: true
+  - name: topic:音声入力
+  - name: topic:タイムアウト
+  - name: tool:voice-paste

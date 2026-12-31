@@ -5548,3 +5548,12 @@ refs:
     when: mdmark の使用方法と制約を確認する場合
 test_file: tests/integration/preview/test_spa_open.py
 visibility: internal
+tags:
+  - name: topic:プレビュー
+    main: true
+  - name: topic:配信
+  - name: topic:url
+  - name: topic:書体
+  - name: tool:mdmark
+  - name: tool:mermaid
+  - name: action:再描画
