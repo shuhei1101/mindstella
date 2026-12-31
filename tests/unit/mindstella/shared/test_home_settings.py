@@ -6,10 +6,10 @@ import re
 from pathlib import Path
 
 import pytest
-from mindstella.shared.config_defaults import WAIT_NAMES
-from mindstella.shared.home_settings import InvalidSettingsError
 
 from mindstella.shared import home_settings
+from mindstella.shared.config_defaults import WAIT_NAMES
+from mindstella.shared.home_settings import InvalidSettingsError
 from wait_helpers import set_defaults
 
 

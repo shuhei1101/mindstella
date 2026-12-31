@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from mindstella.features.records import settings_update
-from mindstella.shared.errors import ArgumentError, SchemaMismatchError, WriteFailedError
 
 from json_values import as_dict
+from mindstella.features.records import settings_update
 from mindstella.shared import errors, store
+from mindstella.shared.errors import ArgumentError, SchemaMismatchError, WriteFailedError
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:

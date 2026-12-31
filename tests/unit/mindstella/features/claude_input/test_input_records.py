@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
+
 from mindstella.features.claude_input import input_records
 from mindstella.features.claude_input.input_records import (
     ChoiceSend,
@@ -13,18 +14,16 @@ from mindstella.features.claude_input.input_records import (
     InputRecord,
     LastInput,
 )
+from mindstella.shared import state
 from mindstella.shared.errors import SchemaMismatchError
 from mindstella.shared.state import SessionState
-
-from mindstella.shared import state
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from mindstella.features.claude_input.input_records import Send
-
     from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
+    from mindstella.features.claude_input.input_records import Send
 
 # ワークスペースと MindStella のセッションの ID
 WORKSPACE = "mindstella-家計簿-3f2a9c"

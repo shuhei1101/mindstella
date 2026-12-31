@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+
 from mindstella.features.migration.migration_gate import MigrationGate
 from mindstella.shared.errors import ApiError
-
 from wait_helpers import set_waits
 
 if TYPE_CHECKING:

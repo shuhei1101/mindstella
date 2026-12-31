@@ -8,10 +8,10 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-from mindstella.features.preview import preview_hooks
-from mindstella.shared.errors import ApiError
 
+from mindstella.features.preview import preview_hooks
 from mindstella.shared import wait_limits
+from mindstella.shared.errors import ApiError
 from wait_helpers import set_defaults, set_waits
 
 if TYPE_CHECKING:

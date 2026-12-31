@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING, cast, override
 
 import pytest
 import yaml
-from mindstella.launch import session_hook
 
 from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_str
+from mindstella.launch import session_hook
 from mindstella.shared.plugin_paths import ENTRYPOINTS_DIR, PROMPTS_DIR
 from wait_helpers import set_env_waits
 

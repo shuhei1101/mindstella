@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from mindstella.shared.workspace_id import workspace_id_for
 
 from migration_helpers import MigrationScript, load_migration_script
 from mindstella.shared import store
+from mindstella.shared.workspace_id import workspace_id_for
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:

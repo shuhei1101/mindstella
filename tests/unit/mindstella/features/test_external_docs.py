@@ -12,6 +12,9 @@ from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import pytest
 import yaml
+
+from fakes import ignoring_args
+from json_values import as_dict, as_dicts
 from mindstella.features import external_docs
 from mindstella.features.external_docs import (
     ExternalRef,
@@ -21,6 +24,7 @@ from mindstella.features.external_docs import (
 )
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.project_index.project_index import DocMissingError, ProjectIndexError
+from mindstella.shared import store
 from mindstella.shared.errors import (
     ArgumentError,
     ExternalDocNotFoundError,
@@ -31,10 +35,6 @@ from mindstella.shared.errors import (
     WriteFailedError,
 )
 from mindstella.shared.workspace_id import workspace_id_of
-
-from fakes import ignoring_args
-from json_values import as_dict, as_dicts
-from mindstella.shared import store
 from wait_helpers import set_defaults
 from workspace_fixtures import RECORD_DIR, write_yaml
 

@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, override
 
 import pytest
 import yaml
+
+from context_fixtures import FakeContext
 from mindstella.features.claude_input import first_message_records, input_records, response_records
 from mindstella.features.claude_input.claude_input import InputTargets
 from mindstella.features.claude_input.claude_screen import PaneScreen
@@ -27,11 +29,9 @@ from mindstella.features.sessions import input_watch, sessions
 from mindstella.features.sessions.input_watch import InputWatcher
 from mindstella.features.sessions.sessions import ResponseCheck
 from mindstella.integrations import notify
+from mindstella.shared import state
 from mindstella.shared.errors import SchemaMismatchError
 from mindstella.shared.state import SessionState
-
-from context_fixtures import FakeContext
-from mindstella.shared import state
 from wait_helpers import set_defaults
 
 if TYPE_CHECKING:

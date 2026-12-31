@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 import pytest
-from mindstella.shared.prompt_files import TextFile
 
 from mindstella.shared import prompt_files
+from mindstella.shared.prompt_files import TextFile
 
 if TYPE_CHECKING:
     from collections.abc import Callable

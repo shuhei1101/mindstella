@@ -7,13 +7,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from mindstella.features import workspaces
-from mindstella.features.claude_input import mcp_reconnect
-from mindstella.features.migration.migration_gate import MigrationGate
-from mindstella.features.sessions import sessions
-from mindstella.features.sessions.sessions import EventResult
-from mindstella.server import api, startup
-from mindstella.shared.errors import ApiError
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.testclient import TestClient
@@ -21,6 +14,13 @@ from starlette.testclient import TestClient
 from context_fixtures import FakeContext
 from fakes import fake_like, ignoring_args
 from json_values import as_dict
+from mindstella.features import workspaces
+from mindstella.features.claude_input import mcp_reconnect
+from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.features.sessions import sessions
+from mindstella.features.sessions.sessions import EventResult
+from mindstella.server import api, startup
+from mindstella.shared.errors import ApiError
 
 if TYPE_CHECKING:
     from mindstella.features.sessions.sessions import EventOutcome

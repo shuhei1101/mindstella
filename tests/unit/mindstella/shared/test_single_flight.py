@@ -8,6 +8,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 import pytest
+
 from mindstella.shared.single_flight import SingleFlight
 
 if TYPE_CHECKING:

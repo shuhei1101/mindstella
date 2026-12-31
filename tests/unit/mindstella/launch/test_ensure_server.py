@@ -17,9 +17,9 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, override
 
 import pytest
-from mindstella.launch import check_env, ensure_server
 
 from fakes import ignoring_args
+from mindstella.launch import check_env, ensure_server
 from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:

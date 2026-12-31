@@ -20,6 +20,10 @@ from typing import TYPE_CHECKING, Literal, cast, override
 
 import pytest
 import yaml
+
+from context_fixtures import UnusedPreviews
+from fakes import fake_like, ignoring_args
+from json_values import as_dict, as_dicts, as_list, as_str
 from mindstella.features.claude_input import (
     claude_input,
     first_message_records,
@@ -48,25 +52,20 @@ from mindstella.features.workspaces import WorkspaceLocks
 from mindstella.integrations import notify
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.project_index.project_index import ProjectIndexError
+from mindstella.shared import state, wait_limits
 from mindstella.shared.errors import ApiError, SchemaMismatchError, WriteFailedError
 from mindstella.shared.home_settings import HomeSettings
 from mindstella.shared.state import LaunchOptions, SessionState
-
-from context_fixtures import UnusedPreviews
-from fakes import fake_like, ignoring_args
-from json_values import as_dict, as_dicts, as_list, as_str
-from mindstella.shared import state, wait_limits
 from wait_helpers import set_defaults, set_waits
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
     from mindstella.features.claude_input.first_message_records import FirstMessageStatus
     from mindstella.features.claude_input.response_state import InputKind
     from mindstella.shared.server_context import ResidentContext
-
-    from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
 
 # テストのワークスペースの ID
 WORKSPACE_ID = "mindstella-家計簿-3f2a9c"

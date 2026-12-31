@@ -116,7 +116,6 @@ def patch_plugin_version(monkeypatch: pytest.MonkeyPatch) -> PatchPluginVersion:
         """バージョンの解釈・移し替えのモジュールが持つ read_plugin_version を、text のバージョンを返却するものに差し替える。"""
         # 移し替えのモジュールを読み込めない間も、他のテストの収集を止めないよう、使用するときに読み込む
         from mindstella.features.migration import migrator
-
         from mindstella.shared import versions
 
         version = versions.parse_release_version(text)

@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, override
 
 import pytest
-from mindstella.launch import launch
 
 from fakes import ignoring_args
+from mindstella.launch import launch
 from wait_helpers import break_defaults
 
 if TYPE_CHECKING:

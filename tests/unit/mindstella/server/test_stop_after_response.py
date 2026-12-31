@@ -6,6 +6,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 import pytest
+
 from mindstella.server import stop_after_response
 
 if TYPE_CHECKING:

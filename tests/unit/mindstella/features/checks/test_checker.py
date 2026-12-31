@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from mindstella.features.checks import checker
 
+from mindstella.features.checks import checker
 from mindstella.shared import kinds, store
 from record_helpers import ai_update
 

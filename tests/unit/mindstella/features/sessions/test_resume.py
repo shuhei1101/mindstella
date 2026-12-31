@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING
 import jinja2
 import pytest
 import yaml
+
+import payload_helpers
 from mindstella.features.history import read_point
 from mindstella.features.sessions import resume
 from mindstella.shared.prompt_files import TextFile
-
-import payload_helpers
 
 if TYPE_CHECKING:
     from collections.abc import Callable

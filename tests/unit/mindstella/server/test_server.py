@@ -17,23 +17,6 @@ from urllib.parse import urlparse
 
 import pytest
 from mcp.types import CallToolResult, TextContent, Tool
-from mindstella.features import external_docs
-from mindstella.features.claude_input import claude_input
-from mindstella.features.migration import migrator
-from mindstella.features.preview import serve
-from mindstella.features.tools import commands
-from mindstella.integrations import notify
-from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
-from mindstella.server import server, startup, stop_after_response
-from mindstella.shared.errors import (
-    ApiError,
-    ArgumentError,
-    NotMindStellaSessionError,
-    SchemaMismatchError,
-    WorkspaceNotFoundError,
-)
-from mindstella.shared.state import SessionState, update_session
-from mindstella.shared.workspace_id import workspace_id_of
 from sse_starlette.sse import AppStatus
 from starlette.applications import Starlette
 from starlette.responses import PlainTextResponse
@@ -43,7 +26,24 @@ from starlette.testclient import TestClient
 from context_fixtures import FakeContext
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list
+from mindstella.features import external_docs
+from mindstella.features.claude_input import claude_input
+from mindstella.features.migration import migrator
+from mindstella.features.preview import serve
+from mindstella.features.tools import commands
+from mindstella.integrations import notify
+from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
+from mindstella.server import server, startup, stop_after_response
 from mindstella.shared import errors, store
+from mindstella.shared.errors import (
+    ApiError,
+    ArgumentError,
+    NotMindStellaSessionError,
+    SchemaMismatchError,
+    WorkspaceNotFoundError,
+)
+from mindstella.shared.state import SessionState, update_session
+from mindstella.shared.workspace_id import workspace_id_of
 from wait_helpers import break_defaults, set_waits
 
 if TYPE_CHECKING:
@@ -51,10 +51,10 @@ if TYPE_CHECKING:
 
     import httpx2
     from mcp.server.mcpserver import MCPServer
-    from mindstella.integrations.transcription.transcriber import Transcriber
     from starlette.requests import Request
 
     from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+    from mindstella.integrations.transcription.transcriber import Transcriber
 
 # build_server が登録するツールの名前（インターフェース定義『MCP サーバーの起動』）
 EXPECTED_TOOL_NAMES = (

@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from typing import override
 
 import pytest
+
+from fakes import fake_like
 from mindstella.integrations.mdmark import mdmark_ref
 
 # 問い合わせは conftest の offline_mdmark_ref が差し替えるため、差し替える前の関数を取っておく
@@ -22,8 +24,6 @@ from mindstella.integrations.mdmark.mdmark_ref import (
     source_ref,
     tag_to_version,
 )
-
-from fakes import fake_like
 from wait_helpers import set_waits
 
 # 問い合わせが返却する develop のビルドの完全なバージョン

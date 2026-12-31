@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from mindstella.shared.errors import WriteFailedError
 
 from mindstella.shared import readme, workspace_id
+from mindstella.shared.errors import WriteFailedError
 
 # 自動で書き込んだマーカーの README を書き直すときの、旧中身の行
 OLD_BODY = "古い中身"

@@ -9,12 +9,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from mindstella.features.migration import backup
-from mindstella.shared.errors import WriteFailedError
-from mindstella.shared.versions import Version
 
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from migration_helpers import init_git_repo, run_git
+from mindstella.features.migration import backup
+from mindstella.shared.errors import WriteFailedError
+from mindstella.shared.versions import Version
 from wait_helpers import set_waits
 from workspace_fixtures import RECORD_DIR
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 from mindstella.integrations.transcription import transcriber
 from mindstella.integrations.transcription.transcriber import (
     Availability,

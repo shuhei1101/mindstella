@@ -8,6 +8,7 @@ import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
+
 from mindstella.features.dialogs import ask_rules
 
 if TYPE_CHECKING:

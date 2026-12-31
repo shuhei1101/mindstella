@@ -6,11 +6,11 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
+
 from mindstella.features.claude_input import first_message_records
 from mindstella.features.claude_input.first_message_records import FirstMessageRecord
-from mindstella.shared.state import SessionState
-
 from mindstella.shared import state
+from mindstella.shared.state import SessionState
 
 if TYPE_CHECKING:
     from pathlib import Path

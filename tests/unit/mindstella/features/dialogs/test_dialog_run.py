@@ -8,19 +8,6 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, cast, override
 
 import pytest
-from mindstella.features.claude_input import claude_input
-from mindstella.features.dialogs import dialog_judge, dialog_records, dialog_run, tool_calls
-from mindstella.features.dialogs.dialog_guard import GuardScope
-from mindstella.features.dialogs.dialog_judge import JudgeFailure, Judgement
-from mindstella.features.dialogs.dialog_records import (
-    DialogId,
-    DialogNotice,
-    DialogRecord,
-    JudgeProcess,
-)
-from mindstella.features.dialogs.dialog_run import DialogCase, DialogRun, ObservedDialog
-from mindstella.integrations import notify
-from mindstella.shared.state import SessionState
 
 from context_fixtures import FakeContext
 from dialog_helpers import (
@@ -33,7 +20,20 @@ from dialog_helpers import (
     user_row,
     write_transcript,
 )
+from mindstella.features.claude_input import claude_input
+from mindstella.features.dialogs import dialog_judge, dialog_records, dialog_run, tool_calls
+from mindstella.features.dialogs.dialog_guard import GuardScope
+from mindstella.features.dialogs.dialog_judge import JudgeFailure, Judgement
+from mindstella.features.dialogs.dialog_records import (
+    DialogId,
+    DialogNotice,
+    DialogRecord,
+    JudgeProcess,
+)
+from mindstella.features.dialogs.dialog_run import DialogCase, DialogRun, ObservedDialog
+from mindstella.integrations import notify
 from mindstella.shared import wait_limits
+from mindstella.shared.state import SessionState
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

@@ -6,8 +6,8 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
-from mindstella.features.claude_input.response_state import ResponseTracker
 
+from mindstella.features.claude_input.response_state import ResponseTracker
 from wait_helpers import set_waits
 
 if TYPE_CHECKING:

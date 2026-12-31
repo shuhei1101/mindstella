@@ -5,9 +5,9 @@ from __future__ import annotations
 import urllib.error
 
 import pytest
-from mindstella.shared.wait_limits import WaitLimitError
 
 from mindstella.shared import wait_limits
+from mindstella.shared.wait_limits import WaitLimitError
 from wait_helpers import set_defaults, set_waits
 
 

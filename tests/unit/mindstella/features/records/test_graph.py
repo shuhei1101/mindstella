@@ -5,15 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from mindstella.features.records import graph
 
+from mindstella.features.records import graph
 from mindstella.shared import store
 from workspace_fixtures import ADOPTED_OPTIONS
 
 if TYPE_CHECKING:
-    from mindstella.shared.kinds import Kind
-
     from fixture_types import MakeItem, MakeWorkspace
+    from mindstella.shared.kinds import Kind
 
 
 def test_build_reverse_edges(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 from mindstella.features.claude_input import claude_screen
 from mindstella.features.claude_input.claude_screen import PaneScreen
 

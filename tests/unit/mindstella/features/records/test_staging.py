@@ -5,20 +5,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, cast
 
 import pytest
-from mindstella.features.history import history
-from mindstella.features.records import staging
-from mindstella.shared.errors import OptionNotFoundError, SchemaMismatchError
 
 import payload_helpers
+from mindstella.features.history import history
+from mindstella.features.records import staging
 from mindstella.shared import errors, store
+from mindstella.shared.errors import OptionNotFoundError, SchemaMismatchError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from fixture_types import MakeItem, MakeWorkspace
     from mindstella.features.history.history import Changes, ItemHistory, Pending, RemovedItem
     from mindstella.shared.kinds import Kind
-
-    from fixture_types import MakeItem, MakeWorkspace
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-02T08:00:00+00:00"

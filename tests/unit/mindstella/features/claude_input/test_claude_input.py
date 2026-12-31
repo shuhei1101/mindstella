@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
+
+from fakes import ignoring_args
 from mindstella.features.claude_input import claude_input, first_message_records, input_records
 from mindstella.features.claude_input.claude_input import InputPlan
 from mindstella.features.claude_input.claude_screen import PaneScreen, parse_screen
@@ -25,11 +27,9 @@ from mindstella.features.claude_input.input_records import (
     InputRecord,
     LastInput,
 )
+from mindstella.shared import state, wait_limits
 from mindstella.shared.errors import SchemaMismatchError
 from mindstella.shared.state import SessionState
-
-from fakes import ignoring_args
-from mindstella.shared import state, wait_limits
 from wait_helpers import set_waits
 
 if TYPE_CHECKING:

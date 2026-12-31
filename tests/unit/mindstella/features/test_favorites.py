@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
+from json_values import as_dict, as_dicts
 from mindstella.features import favorites
 from mindstella.shared.errors import (
     ItemNotFoundError,
@@ -13,8 +15,6 @@ from mindstella.shared.errors import (
     SettingsInvalidError,
     WriteFailedError,
 )
-
-from json_values import as_dict, as_dicts
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:

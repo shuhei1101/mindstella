@@ -8,9 +8,9 @@ import threading
 from typing import TYPE_CHECKING
 
 import pytest
-from mindstella.server import server_log
 
 from fakes import ignoring_args
+from mindstella.server import server_log
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

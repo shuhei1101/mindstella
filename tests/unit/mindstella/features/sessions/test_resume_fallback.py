@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import yaml
+
 from mindstella.features.sessions import resume_fallback
 
 if TYPE_CHECKING:

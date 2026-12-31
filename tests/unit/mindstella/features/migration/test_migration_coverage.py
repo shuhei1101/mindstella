@@ -18,10 +18,10 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from mindstella.features.migration import migrator
 
 from json_values import as_dict, as_dicts, as_list, as_str, is_dict, is_list
 from migration_helpers import init_git_repo, run_git
+from mindstella.features.migration import migrator
 from mindstella.shared import versions
 
 if TYPE_CHECKING:

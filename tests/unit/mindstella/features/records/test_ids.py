@@ -6,7 +6,6 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from mindstella.features.records.ids import IdReservations
-
 from mindstella.shared import store
 
 # 同時に振るスレッドの数

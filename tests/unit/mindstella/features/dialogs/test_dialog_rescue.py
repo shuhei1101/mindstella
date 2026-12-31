@@ -6,6 +6,9 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import pytest
+
+from context_fixtures import FakeContext
+from dialog_helpers import COUNTDOWN, bash_rows, dialog_of, screen_of
 from mindstella.features.claude_input.claude_input import InputTargets
 from mindstella.features.claude_input.response_state import ResponseTracker
 from mindstella.features.dialogs import dialog_records, dialog_rescue, dialog_run
@@ -17,11 +20,8 @@ from mindstella.features.dialogs.dialog_records import (
 )
 from mindstella.features.dialogs.dialog_rescue import DialogRescuer
 from mindstella.features.dialogs.dialog_run import ObservedDialog
-from mindstella.shared.state import SessionState
-
-from context_fixtures import FakeContext
-from dialog_helpers import COUNTDOWN, bash_rows, dialog_of, screen_of
 from mindstella.shared import state
+from mindstella.shared.state import SessionState
 
 if TYPE_CHECKING:
     from collections.abc import Callable

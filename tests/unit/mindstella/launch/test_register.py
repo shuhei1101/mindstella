@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from mindstella.launch import register
 
 from json_values import as_dict, as_str, as_strs
+from mindstella.launch import register
 
 if TYPE_CHECKING:
     from fixture_types import SnapshotTree

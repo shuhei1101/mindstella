@@ -10,6 +10,7 @@ from email.message import Message
 from typing import TYPE_CHECKING, cast
 
 import pytest
+
 from mindstella.integrations.transcription.transcriber import (
     TranscriberStoppedError,
     TranscriberUnsupportedError,
@@ -17,7 +18,6 @@ from mindstella.integrations.transcription.transcriber import (
     TranscriptionTimeoutError,
 )
 from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
-
 from wait_helpers import set_waits
 
 if TYPE_CHECKING:

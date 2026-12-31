@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
+
 from mindstella.features.dialogs import dialog_judge
 from mindstella.features.dialogs.dialog_guard import CallTargets, TargetPath
 from mindstella.features.dialogs.dialog_judge import (
@@ -24,9 +25,8 @@ from mindstella.features.dialogs.dialog_judge import (
 )
 from mindstella.features.dialogs.dialog_records import JudgeProcess
 from mindstella.features.dialogs.tool_calls import ToolCall
-from mindstella.shared.inject_session import process_started_at
-
 from mindstella.shared import wait_limits
+from mindstella.shared.inject_session import process_started_at
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

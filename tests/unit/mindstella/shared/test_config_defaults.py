@@ -10,6 +10,9 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
+from json_values import as_dict, as_dicts
+from mindstella.shared import config_defaults, wait_limits
 from mindstella.shared.config_defaults import (
     DEFAULTS_FILE,
     WAIT_NAMES,
@@ -19,9 +22,6 @@ from mindstella.shared.config_defaults import (
     defaults,
 )
 from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
-
-from json_values import as_dict, as_dicts
-from mindstella.shared import config_defaults, wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

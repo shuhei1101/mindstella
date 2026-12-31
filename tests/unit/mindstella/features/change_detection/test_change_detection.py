@@ -11,6 +11,9 @@ from typing import TYPE_CHECKING, Literal, override
 
 import pytest
 import yaml
+
+from fakes import fake_like, ignoring_args
+from json_values import as_dict, as_dicts, as_list
 from mindstella.features.change_detection import change_detection
 from mindstella.features.change_detection.build_gate import BuildGate
 from mindstella.features.change_detection.change_detection import (
@@ -28,22 +31,18 @@ from mindstella.features.claude_input.response_records import (
 )
 from mindstella.features.history import read_point
 from mindstella.integrations.project_index.project_index import ProjectIndexError
+from mindstella.shared import store
 from mindstella.shared.errors import WriteFailedError
 from mindstella.shared.state import SessionState, update_session
 from mindstella.shared.workspace_id import workspace_id_for
-
-from fakes import fake_like, ignoring_args
-from json_values import as_dict, as_dicts, as_list
-from mindstella.shared import store
 from workspace_fixtures import RECORD_DIR, write_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from contextlib import AbstractContextManager
 
-    from mindstella.features.claude_input.response_state import InputOutcome
-
     from fixture_types import MakeItem, MakeWorkspace
+    from mindstella.features.claude_input.response_state import InputOutcome
 
 # 記録した日時
 NOW = "2026-11-15T08:00:00+00:00"

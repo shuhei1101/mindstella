@@ -11,11 +11,11 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from mindstella.shared.state import LaunchOptions, SessionState
 
 from fakes import fake_like
 from json_values import as_dict, as_str
 from mindstella.shared import state
+from mindstella.shared.state import LaunchOptions, SessionState
 
 if TYPE_CHECKING:
     from collections.abc import Callable

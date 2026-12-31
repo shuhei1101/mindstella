@@ -9,9 +9,14 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
+import payload_helpers
+from json_values import as_dict, as_dicts
+from migration_helpers import STEPS_FILE, make_step, snapshot_mtimes
 from mindstella.features.migration import migrator
 from mindstella.features.migration.migration_ops import DESTRUCTIVE_OPS
 from mindstella.features.migration.migrator import MigrationStep, NeededValue
+from mindstella.shared import store
 from mindstella.shared.errors import (
     SchemaMismatchError,
     StepFailedError,
@@ -21,11 +26,6 @@ from mindstella.shared.errors import (
     WriteFailedError,
 )
 from mindstella.shared.versions import Version
-
-import payload_helpers
-from json_values import as_dict, as_dicts
-from migration_helpers import STEPS_FILE, make_step, snapshot_mtimes
-from mindstella.shared import store
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
 
 if TYPE_CHECKING:

@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from mindstella.features.history import read_point
-from mindstella.shared.errors import ArgumentError, SchemaMismatchError, WriteFailedError
 
 from json_values import as_dict
+from mindstella.features.history import read_point
 from mindstella.shared import state, workspace_id
+from mindstella.shared.errors import ArgumentError, SchemaMismatchError, WriteFailedError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

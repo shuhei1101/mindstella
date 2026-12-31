@@ -6,6 +6,10 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
+import payload_helpers
+from claude_md_helpers import Finder
+from json_values import as_dict, as_dicts, as_list
 from mindstella.features import edits
 from mindstella.shared.errors import (
     EditConflictError,
@@ -14,10 +18,6 @@ from mindstella.shared.errors import (
     EditsBlockedError,
     SchemaMismatchError,
 )
-
-import payload_helpers
-from claude_md_helpers import Finder
-from json_values import as_dict, as_dicts, as_list
 from record_helpers import ai_update
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
 

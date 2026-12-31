@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pytest
+
+import payload_helpers
 from mindstella.integrations.project_index.glossary_tables import (
     GlossaryRow,
     GlossarySources,
@@ -13,8 +15,6 @@ from mindstella.integrations.project_index.glossary_tables import (
     plan_glossary,
     split_words,
 )
-
-import payload_helpers
 from mindstella.shared import store
 
 # 用語集の表のマーカー（名前・意味・別名の列とタグ）

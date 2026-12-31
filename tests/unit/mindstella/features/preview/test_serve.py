@@ -19,6 +19,13 @@ import httpx
 import pytest
 import uvicorn
 import yaml
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.routing import Route
+from starlette.testclient import TestClient
+
+from fakes import fake_like, ignoring_args
+from json_values import as_dict, as_dicts, as_list, as_str
 from mindstella.features import external_docs
 from mindstella.features.change_detection.build_gate import BuildGate
 from mindstella.features.claude_input.claude_input import InputTargets
@@ -31,6 +38,7 @@ from mindstella.integrations.transcription.transcriber import (
     TranscriptionFailedError,
     TranscriptionTimeoutError,
 )
+from mindstella.shared import errors, files_serve, state, store, wait_limits
 from mindstella.shared.errors import (
     CommentConflictError,
     CommentInvalidError,
@@ -42,14 +50,6 @@ from mindstella.shared.errors import (
     WriteFailedError,
 )
 from mindstella.shared.workspace_id import workspace_id_of
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.routing import Route
-from starlette.testclient import TestClient
-
-from fakes import fake_like, ignoring_args
-from json_values import as_dict, as_dicts, as_list, as_str
-from mindstella.shared import errors, files_serve, state, store, wait_limits
 from record_helpers import ai_update
 from wait_helpers import set_waits
 from workspace_fixtures import RECORD_DIR, write_yaml

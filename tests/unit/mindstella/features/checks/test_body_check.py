@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
+from json_values import as_dict
 from mindstella.features.checks import body_check
 from mindstella.features.checks.body_check import BodyInspection, InspectedBody
 from mindstella.integrations.mdmark.mdmark_cli import (
@@ -22,14 +24,11 @@ from mindstella.integrations.mdmark.mdmark_cli import (
 )
 from mindstella.shared.text_serve import TEXT_MAX_BYTES
 
-from json_values import as_dict
-
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from mindstella.features.history.history import BodyWarning
-
     from fixture_types import MakeItem, MakeWorkspace
+    from mindstella.features.history.history import BodyWarning
 
 # このファイルを基準にしたリポジトリの直下
 REPO_ROOT = Path(__file__).resolve().parents[5]

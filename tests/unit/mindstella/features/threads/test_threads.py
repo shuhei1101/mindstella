@@ -9,7 +9,12 @@ from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 import pytest
 import yaml
+
+import payload_helpers
+from claude_md_helpers import Finder
+from json_values import as_dict, as_dicts, as_list, as_str
 from mindstella.features.threads import threads
+from mindstella.shared import store
 from mindstella.shared.errors import (
     ArgumentError,
     FeedbackTargetMissingError,
@@ -21,17 +26,10 @@ from mindstella.shared.errors import (
     ThreadNotFoundError,
     WriteFailedError,
 )
-
-import payload_helpers
-from claude_md_helpers import Finder
-from json_values import as_dict, as_dicts, as_list, as_str
-from mindstella.shared import store
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    from mindstella.shared.kinds import Kind
 
     from fixture_types import (
         FailingReplace,
@@ -42,6 +40,7 @@ if TYPE_CHECKING:
         SnapshotTree,
         WriteThreads,
     )
+    from mindstella.shared.kinds import Kind
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-13T03:00:00+00:00"

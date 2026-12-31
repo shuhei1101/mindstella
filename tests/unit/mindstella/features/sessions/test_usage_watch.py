@@ -13,6 +13,9 @@ from email.message import Message
 from typing import TYPE_CHECKING, override
 
 import pytest
+
+from context_fixtures import FakeContext
+from fakes import ignoring_args
 from mindstella.features.claude_input import response_records
 from mindstella.features.claude_input.response_records import (
     BackgroundTask,
@@ -21,11 +24,8 @@ from mindstella.features.claude_input.response_records import (
 )
 from mindstella.features.sessions import usage_watch
 from mindstella.features.sessions.usage_watch import BalancerUnavailableError
-from mindstella.shared.state import SessionState
-
-from context_fixtures import FakeContext
-from fakes import ignoring_args
 from mindstella.shared import state, wait_limits
+from mindstella.shared.state import SessionState
 from wait_helpers import set_defaults
 
 if TYPE_CHECKING:

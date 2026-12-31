@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 from mindstella.integrations.transcription import transcriber_registry
 from mindstella.integrations.transcription.transcriber_registry import InvalidTranscriberError
 from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber

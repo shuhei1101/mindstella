@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from mindstella.launch import check_env
 
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_str
+from mindstella.launch import check_env
 
 if TYPE_CHECKING:
     from collections.abc import Callable

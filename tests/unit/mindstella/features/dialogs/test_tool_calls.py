@@ -7,8 +7,6 @@ import time
 from pathlib import Path
 
 import pytest
-from mindstella.features.dialogs import tool_calls
-from mindstella.features.dialogs.tool_calls import ToolCall
 
 from dialog_helpers import (
     ACCEPT_EDITS,
@@ -25,6 +23,8 @@ from dialog_helpers import (
     user_row,
     write_transcript,
 )
+from mindstella.features.dialogs import tool_calls
+from mindstella.features.dialogs.tool_calls import ToolCall
 
 RM = {"command": "rm -f check/*"}
 

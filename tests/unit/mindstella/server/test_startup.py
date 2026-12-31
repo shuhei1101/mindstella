@@ -12,6 +12,10 @@ from typing import TYPE_CHECKING, Literal, cast, override
 
 import pytest
 import yaml
+
+from context_fixtures import FakeContext
+from fakes import fake_like, ignoring_args
+from json_values import as_dict
 from mindstella.features import workspaces
 from mindstella.features.migration import migrator
 from mindstella.features.migration.migration_gate import MigrationGate
@@ -23,14 +27,10 @@ from mindstella.integrations.project_index.project_index import (
     ProjectIndexUnreachableError,
 )
 from mindstella.server import startup
-from mindstella.shared.errors import ApiError, StepFailedError, WorkspaceIdConflictError
-from mindstella.shared.workspace_id import workspace_id_of
-
-from context_fixtures import FakeContext
-from fakes import fake_like, ignoring_args
-from json_values import as_dict
 from mindstella.shared import readme, state, versions
+from mindstella.shared.errors import ApiError, StepFailedError, WorkspaceIdConflictError
 from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from fixture_types import MakeItem, MakeWorkspace, PatchPluginVersion, SnapshotTree

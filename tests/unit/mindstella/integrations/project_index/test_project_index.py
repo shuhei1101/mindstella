@@ -12,15 +12,15 @@ from typing import TYPE_CHECKING, override
 import pytest
 import yaml
 from mcp.types import CallToolResult, TextContent
+
+from fakes import fake_like, ignoring_args
+from json_values import as_dict
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.project_index.project_index import (
     DocMissingError,
     ProjectIndexError,
     ProjectIndexUnreachableError,
 )
-
-from fakes import fake_like, ignoring_args
-from json_values import as_dict
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator

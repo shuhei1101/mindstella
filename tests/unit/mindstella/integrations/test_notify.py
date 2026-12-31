@@ -12,10 +12,10 @@ from functools import partial
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from mindstella.integrations import notify
-from mindstella.shared.store import as_dict, as_str
 
+from mindstella.integrations import notify
 from mindstella.shared import wait_limits
+from mindstella.shared.store import as_dict, as_str
 
 if TYPE_CHECKING:
     from collections.abc import Callable

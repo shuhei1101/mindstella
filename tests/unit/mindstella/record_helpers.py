@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 
 from mindstella.features.history import history
 from mindstella.features.records import staging
-
 from mindstella.shared import store
 
 if TYPE_CHECKING:

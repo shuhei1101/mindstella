@@ -10,12 +10,12 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from mindstella.features.migration import migration_ops
-from mindstella.features.migration.migration_ops import StepError
-from mindstella.features.migration.migrator import MigrationStep, NeededValue
 
 from json_values import as_dict, as_dicts
 from migration_helpers import StepOp, make_step, snapshot_mtimes
+from mindstella.features.migration import migration_ops
+from mindstella.features.migration.migration_ops import StepError
+from mindstella.features.migration.migrator import MigrationStep, NeededValue
 
 if TYPE_CHECKING:
     from fixture_types import MakeItem, MakeLegacyWorkspace, MakeWorkspace, SnapshotTree
@@ -341,8 +341,9 @@ def test_add_legacy_import_path(clean_import_path: None) -> None:
     before = list(sys.path)
     # 実行
     with ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(lambda _index: migration_ops.add_legacy_import_path(), range(32)))
+        futures = [pool.submit(migration_ops.add_legacy_import_path) for _ in range(32)]
     # 検証
+    assert [future.exception() for future in futures] == [None] * 32
     assert sys.path[:-1] == before
     assert Path(sys.path[-1]).name == "legacy_imports"
     assert (Path(sys.path[-1]) / "store.py").is_file()

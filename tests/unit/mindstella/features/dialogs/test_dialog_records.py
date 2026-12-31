@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
+
 from mindstella.features.dialogs import dialog_records
 from mindstella.features.dialogs.dialog_records import (
     DialogId,
@@ -13,7 +14,6 @@ from mindstella.features.dialogs.dialog_records import (
     DialogRecord,
     JudgeProcess,
 )
-
 from mindstella.shared import state
 
 if TYPE_CHECKING:

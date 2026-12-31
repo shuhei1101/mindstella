@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from mindstella.shared.errors import RuleUnreadableError
 
 from mindstella.shared import workspace_rule
+from mindstella.shared.errors import RuleUnreadableError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

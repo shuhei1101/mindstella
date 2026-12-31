@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import pytest
+
 from mindstella.features.claude_input import response_records
 from mindstella.features.claude_input.response_records import (
     BackgroundTask,
@@ -14,9 +15,8 @@ from mindstella.features.claude_input.response_records import (
     ResponseRecord,
     SessionCron,
 )
-from mindstella.shared.state import SessionState
-
 from mindstella.shared import state
+from mindstella.shared.state import SessionState
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -6,7 +6,6 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from mindstella.features.dialogs.dialog_screen import parse_dialog
 
 from dialog_helpers import (
     ACCEPT_EDITS,
@@ -21,6 +20,7 @@ from dialog_helpers import (
     dialog_rows,
     screen_of,
 )
+from mindstella.features.dialogs.dialog_screen import parse_dialog
 
 if TYPE_CHECKING:
     from mindstella.features.dialogs.dialog_screen import DialogTool

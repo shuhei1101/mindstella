@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from mindstella.features.claude_md import claude_md
 
 from claude_md_helpers import claude_md_file
+from mindstella.features.claude_md import claude_md
 from mindstella.shared import state
 
 if TYPE_CHECKING:

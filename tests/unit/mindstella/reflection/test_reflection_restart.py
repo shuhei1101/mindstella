@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
+
 from mindstella.launch import ensure_server
 from mindstella.reflection import reflection_restart
 from mindstella.reflection.reflection_restart import PluginUpdateError, ReflectionWork
