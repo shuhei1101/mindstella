@@ -15,8 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T14:03:28.369268+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     note: '#1144 のステータスラインの入力の受け取り（起動の引数での指定・利用者のコマンドへの中継・待機中の更新・ペインの描画の判定への影響）'
+    updated_by: planner
+    updated_at: '2026-12-31T14:16:51.158635+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: ユースケースの連鎖は変わらない
