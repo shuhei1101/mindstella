@@ -2207,6 +2207,15 @@ files:
   description: 描いた Markdown の本文の見せ方（セクションの折りたたみ・Alert の見出し）。描いた Markdown の本文の見せ方を変更するときに参照する。
   tags:
   - tool:react
+- path: src/shared/core/font-load.ts
+  name: 書体の適用の通知
+  description: Web フォントが適用されるたびに、大きさ・位置を測る処理へ通知する。書体の適用の検出を変更する際に参照する。
+  tags:
+  - tool:react
+  - topic:書体
+  related:
+  - to: IF-489-70
+    type: implements
 - path: src/shared/core/minimap.ts
   name: 差分のミニマップの計算と操作
   description: 差分のミニマップのマーカーの計算と操作。差分のミニマップの計算と操作を変更するときに参照する。

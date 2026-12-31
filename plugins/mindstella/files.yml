@@ -1080,6 +1080,15 @@ files:
   related:
   - to: API-900-1
     type: references
+- path: src/mindstella/integrations/local_service.py
+  name: 端末内のサービスへの接続
+  description: 同じ端末の project-index・文字起こしのサービスへの接続を、応答とは別の上限で打ち切り、失敗の理由を返却する。接続の上限の適用・時間切れの理由を変更する際に参照する。
+  tags:
+  - topic:タイムアウト
+  - topic:http
+  related:
+  - to: LIB-1141-1
+    type: references
 - path: src/mindstella/integrations/notify.py
   name: Discord への通知
   description: Discord の Webhook へ作業の完了・停止・動かせないこと・許可の確認画面への対応・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
@@ -1117,6 +1126,17 @@ files:
   related:
   - to: IF-570-1
     type: implements
+- path: src/mindstella/server/mcp_prompts.py
+  name: MCP サーバーの説明文の読み込み
+  description: MCP サーバーの説明文のファイルを読み込み、instructions とツール・引数の説明を登録に使用する値にする。説明文の読み込み・不足の検出を変更する際に参照する。
+  tags:
+  - tool:mcp
+  - topic:プロンプト
+  related:
+  - to: IF-489-1
+    type: implements
+  - to: LIB-489-12
+    type: references
 - path: src/mindstella/server/startup.py
   name: 常駐サーバーの起動時の処理
   description: 常駐サーバーの起動時に、ワークスペースの ID の一覧の再作成・状態の照合・登録したワークスペースの配り始め・エージェントフローの配信元の確認を行う。起動時の処理を変更するときに読む。

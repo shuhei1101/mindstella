@@ -218,6 +218,14 @@ entries:
     - LIB-{pr}-{number}.yaml
     - index.yaml
   - type: folder
+    name: mcp-server
+    contents: MCP サーバーの設計書と、フォルダの目次
+    content_types:
+    - design
+    naming:
+    - MCP-{pr}-{number}.yaml
+    - index.yaml
+  - type: folder
     name: nonfunctional
     contents: 非機能要件と、フォルダの目次
     content_types:
@@ -444,15 +452,33 @@ entries:
         - agent_flow
         naming:
         - '{flow}.yaml'
-        - agent-flow.schema.json
         - project-index.yaml
+        children:
+        - type: folder
+          name: schemas
+          contents: エージェントフローのスキーマと、それが参照するスキーマの複製
+          content_types:
+          - schema
+          naming:
+          - '{kind}.schema.yaml'
+          generated_from:
+            source: shuhei1101/knowledge@design-schemas/v17.0.0:schemas/design/
+            tracked: knowledge の配信元が無い利用者の端末でも、エージェントフローを配信するため
       - type: folder
         name: prompts
-        contents: セッションと救助エージェントに注入するプロンプト
+        contents: セッションと救助エージェントに注入するプロンプトと、MCP サーバーの説明文
         content_types:
         - prompt
         naming:
         - '{prompt}.yaml'
+        children:
+        - type: folder
+          name: mcp
+          contents: MCP サーバーの instructions と、ツール・引数の説明
+          content_types:
+          - prompt
+          naming:
+          - '{server}.yaml'
     - type: folder
       name: hooks
       contents: Claude Code のフックの登録
@@ -584,6 +610,11 @@ entries:
             - code
             naming:
             - '{module}.py'
+          - type: file
+            name: local_service.py
+            contents: 同じ端末のサービスへの接続の上限の適用と、失敗の理由
+            content_types:
+            - code
           - type: file
             name: notify.py
             contents: Discord への通知
