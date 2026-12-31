@@ -55,6 +55,11 @@ verification:
     flowchart の db は、取り出すたびに `new FlowDB()` で再作成される。
     このため、ほかの図の `mermaid.render` と同じ頃に解析しても db を取り合わない。
     根拠は、`chunks/mermaid.core/chunk-EU5HNXII.mjs` の `createFlowDiagram`
+
+    2026-12-31: 12.1.0 を Chromium で開き、`fontFamily` に指定した Web フォントが描画の後に適用される場合を測定した。
+    ラベルの枠の幅は、描画の時点の書体で決まり、後から変わらない。
+    英字を多く含むラベルは、枠の 192.1px に対し、書体の適用後の文字の幅が 218px になり、枠を超えた。
+    再描画すると、枠の幅も 218px になる。
 license: |-
   MIT（商用利用可）。
   配る書き出しに入れる場合は、バージョン・著作権の表示（Copyright (c) 2014 - 2022 Knut Sveidqvist）・MIT の本文・ソースの入手先を残す。

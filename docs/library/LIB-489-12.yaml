@@ -51,6 +51,10 @@ verification:
     例外を送出すると本文の頭に `Error executing tool {ツール}: ` が付き、`ToolError` 以外は内容が消える。要る引数が無いと、ツールを呼ぶ前に SDK が引数の名前を含むエラーを返却する。
     結果の属性は `is_error`・`structured_content`・`server_info` のように snake_case。
     `streamable_http_app`・`custom_route`・`streamable_http_client` は設計の時点では未確認で、実装の際に確認する
+
+    2026-12-31: `streamable_http_client` の `http_client` に、接続の待ちのみを 1 秒にした httpx2 の `AsyncClient` を指定して測定した。
+    接続が拒否も受理もされないポートでは、1.01 秒で `httpx2.ConnectTimeout` を送出した。この例外は `ExceptionGroup` に包まれる。
+    待ち受けている常駐サーバーへは、同じ指定で初期化が成功した。
     出典: [Issue #338](https://github.com/shuhei1101/mindstella/issues/338)
 license: MIT（商用利用可）
 official_url: https://modelcontextprotocol.io/

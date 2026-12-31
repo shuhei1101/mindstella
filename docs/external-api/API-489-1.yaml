@@ -9,7 +9,7 @@ endpoints:
   - name: GET /css2
     method: GET
     path: /css2
-    summary: Inter・Noto Sans JP・JetBrains Mono の `@font-face` を返却する CSS を読み込む
+    summary: IBM Plex Sans JP・JetBrains Mono の `@font-face` を返却する CSS を読み込む
     status_codes:
       - code: '200'
         condition: 指定したフォントの CSS を返却する
@@ -27,10 +27,17 @@ verification:
     - `document.fonts.check` が 3 つの書体とも真を返却する
     - `document.fonts` に 3 つが `loaded` で並ぶ
 
-    指定した書体は次のとおり。`display=swap` を付けた。
-    - Inter 400・500・600・700
-    - JetBrains Mono 400・600
-    - Noto Sans JP 400・500・700
+    確認した時点の書体は Inter・JetBrains Mono・Noto Sans JP。`display=swap` を付けた。
+
+    2026-12-31: 今の指定（IBM Plex Sans JP 400・500・600・700）を Chromium で読み込み、`document.fonts.check` が真を返却することを確認した。
+
+    同じ日に、`GET /css2` の応答を保留した場合と失敗させた場合に、同じ HTML のモジュールのスクリプトが実行されるかを測定した。
+    応答は Playwright の `route` で偽の CSS に差し替えた。
+
+    | link 要素 | Chromium: 保留 | WebKit: 保留 | 失敗 | 保留の解除後 |
+    | --- | --- | --- | --- | --- |
+    | `rel="stylesheet"` のみ | 実行されない | 実行される | 実行される | 適用される |
+    | `media="print"` で読み込み、`onload` で `all` にする | 実行される | 実行される | 実行される | 適用される |
 base_urls:
   - env: 全て
     url: https://fonts.googleapis.com
