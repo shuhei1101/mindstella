@@ -58,7 +58,11 @@ class ActivityWatcher:
             try:
                 self._watch_workspace(workspace_id)
             except Exception:
-                logger.exception("mindstella.activity.watch_failed", extra={"workspace_id": workspace_id})
+                logger.exception(
+                    "mindstella.activity.watch_failed workspace_id=%s",
+                    workspace_id,
+                    extra={"workspace_id": workspace_id},
+                )
 
     def _watch_workspace(self, workspace_id: str) -> None:
         """対象のセッションなら画面を参照して記録し、対象でなければ選択待ちの記録を取り除く。"""
