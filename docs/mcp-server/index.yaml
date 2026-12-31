@@ -1,0 +1,6 @@
+summary: MCP サーバーの接続の仕方と提供するツール
+items:
+  - page: MCP-1141-1.yaml
+    summary: ワークスペースの記録・スレッド・MindStella のセッションを操作する常駐の MCP サーバー
+  - page: MCP-1141-2.yaml
+    summary: 記録とエージェントフローを検索・参照・書き込みするために使用する、project-index の MCP サーバー

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 from urllib.parse import urlsplit
 
 from playwright.sync_api import ConsoleMessage, Error, Locator, Page
@@ -19,9 +19,9 @@ if TYPE_CHECKING:
 # 本文の区画の中身（タイルか、記録を読み込めなかった表示）
 SPA_CONTENT_SELECTOR = "main#main > div > *"
 
-# 画面を開いてから SPA が描き終わるまで待つ上限ミリ秒。Google Fonts の CSS の応答まで画面の処理が始まらないため、
-# 外部のネットワークの応答を待つ下限値にする
-SPA_RENDER_TIMEOUT_MS = 60_000
+# 画面を開いてから SPA が描き終わるまで待つ上限ミリ秒。
+# 負荷が高い間（1 コアあたりの負荷 2.4）に実測した最大値 2.47 秒の 10 倍を切り上げた値
+SPA_RENDER_TIMEOUT_MS = 30_000
 
 # npm ci で入る axe-core の配布ファイル（リポジトリの直下からの位置）
 AXE_SCRIPT = Path(__file__).resolve().parents[3] / "node_modules" / "axe-core" / "axe.min.js"
@@ -68,9 +68,9 @@ def watch_console(page: Page) -> ConsoleErrors:
     return errors
 
 
-def open_spa(page: Page, preview_url: str, search: str = "") -> Page:
-    """SPA を開き、本文の区画に中身が入るのを待つ。"""
-    page.goto(spa_url(preview_url, search), timeout=SPA_RENDER_TIMEOUT_MS)
+def open_spa(page: Page, preview_url: str, search: str = "", *, wait_until: Literal["commit", "load"] = "load") -> Page:
+    """SPA を開き、本文の区画に中身が入るのを待つ。書体の CSS を保留したまま開く場合は、`load` が届かないため `wait_until` を `commit` にする。"""
+    page.goto(spa_url(preview_url, search), timeout=SPA_RENDER_TIMEOUT_MS, wait_until=wait_until)
     page.wait_for_selector(SPA_CONTENT_SELECTOR, state="attached", timeout=SPA_RENDER_TIMEOUT_MS)
     return page
 

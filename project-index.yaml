@@ -18,6 +18,7 @@ direct_commit:
     - scenario
     - interface
     - agent
+    - mcp_server
     - launch
     - layout
     - screen
@@ -92,6 +93,21 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent.schema.yaml
+      ref: design-schemas/v17.0.0
+    metadata:
+      name: title
+      description: lead
+      tags: tags[].name
+      main_tags: tags[main].name
+      related: refs
+      visibility: visibility
+  - id: mcp_server
+    title: MCP サーバーの定義
+    paths: ["docs/mcp-server/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/mcp_server.schema.yaml
       ref: design-schemas/v17.0.0
     metadata:
       name: title
@@ -311,7 +327,7 @@ documents:
   - id: files_plugin
     title: プラグインのスキル・コード
     paths: ["plugins/mindstella/files.yml"]
-    exclude: ["*.js", "*.ini", LICENSE, "*.txt", index.html, "index-*.css"]
+    exclude: ["*.js", "*.ini", LICENSE, "*.txt", index.html, "index-*.css", "plugins/mindstella/content/agent-flows/schemas/*.yaml"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
@@ -385,6 +401,7 @@ nav:
         - group: エージェント
           items:
             - auto: {document: agent, filter: {not: {field: kind, op: eq, values: [index]}}}
+            - auto: {document: mcp_server, filter: {not: {field: kind, op: eq, values: [index]}}}
             - auto: {document: launch, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: 画面
           items:
@@ -411,83 +428,92 @@ nav:
         - group: 開発
           items:
             - auto: {document: test_procedure, filter: {not: {field: kind, op: eq, values: [index]}}}
+        - group: コード
+          items:
+            - group: プラグイン
+              items:
+                - auto: {document: files_plugin}
+                - auto: {document: prompts-mindstella}
+            - group: プレビュー
+              items:
+                - auto: {document: files_frontend, filter: {not: {field: id, op: prefix, values: [frontend/src/shared/, frontend/src/testing/]}}}
+            - group: プレビューの共通の部品
+              items:
+                - auto: {document: files_frontend, filter: {field: id, op: prefix, values: [frontend/src/shared/components/]}}
+            - group: プレビューの共通のコード
+              items:
+                - auto: {document: files_frontend, filter: {and: [{field: id, op: prefix, values: [frontend/src/shared/]}, {not: {field: id, op: prefix, values: [frontend/src/shared/components/]}}]}}
+            - group: プレビューのテスト用の部品
+              items:
+                - auto: {document: files_frontend, filter: {field: id, op: prefix, values: [frontend/src/testing/]}}
+            - group: 単体テスト
+              items:
+                - auto: {document: files_tests, filter: {field: id, op: prefix, values: [tests/unit/]}}
+            - group: 結合テスト
+              items:
+                - auto: {document: files_tests, filter: {field: id, op: prefix, values: [tests/integration/]}}
+            - group: 非機能要件テスト
+              items:
+                - auto: {document: files_tests, filter: {field: id, op: prefix, values: [tests/nfr/]}}
+            - group: そのほかのテスト
+              items:
+                - auto: {document: files_tests, filter: {not: {field: id, op: prefix, values: [tests/unit/, tests/integration/, tests/nfr/]}}}
+            - group: リポジトリの設定
+              items:
+                - auto: {document: files_root, filter: {not: {field: id, op: prefix, values: [docs/, README.md]}}}
+        - group: PR ドキュメント
+          items:
+            - group: '#1100〜'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/(1[1-9]|[2-9]\d|\d{3,})\d\d/']}}
+            - group: '#1000〜#1099'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/10\d\d/']}}
+            - group: '#900〜#999'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/9\d\d/']}}
+            - group: '#800〜#899'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/8\d\d/']}}
+            - group: '#700〜#799'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/7\d\d/']}}
+            - group: '#600〜#699'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/6\d\d/']}}
+            - group: '#500〜#599'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/5\d\d/']}}
+            - group: '#400〜#499'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/4\d\d/']}}
+            - group: '#300〜#399'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/3\d\d/']}}
+            - group: '#200〜#299'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/2\d\d/']}}
+            - group: '#100〜#199'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/1\d\d/']}}
+            - group: '#10〜#99'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/\d\d/']}}
+            - group: '#1〜#9'
+              items:
+                - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/\d/']}}
+            - group: タスク一覧
+              items:
+                - auto: {document: pr_tasks}
     - title: 規約
       items:
         - auto: {document: rule, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: ルール索引
           items:
             - auto: {document: rule_index}
-    - title: コード
-      items:
-        - group: プラグイン
-          items:
-            - auto: {document: files_plugin}
-            - auto: {document: prompts-mindstella}
-        - group: プレビュー
-          items:
-            - auto: {document: files_frontend, filter: {not: {field: id, op: prefix, values: [frontend/src/shared/, frontend/src/testing/]}}}
-            - group: 共通の部品
-              items:
-                - auto: {document: files_frontend, filter: {field: id, op: prefix, values: [frontend/src/shared/components/]}}
-            - group: 共通
-              items:
-                - auto: {document: files_frontend, filter: {and: [{field: id, op: prefix, values: [frontend/src/shared/]}, {not: {field: id, op: prefix, values: [frontend/src/shared/components/]}}]}}
-            - group: テスト用の部品
-              items:
-                - auto: {document: files_frontend, filter: {field: id, op: prefix, values: [frontend/src/testing/]}}
-        - group: テスト
-          items:
-            - group: 単体
-              items:
-                - auto: {document: files_tests, filter: {field: id, op: prefix, values: [tests/unit/]}}
-            - group: 結合
-              items:
-                - auto: {document: files_tests, filter: {field: id, op: prefix, values: [tests/integration/]}}
-            - group: 非機能要件
-              items:
-                - auto: {document: files_tests, filter: {field: id, op: prefix, values: [tests/nfr/]}}
-            - auto: {document: files_tests, filter: {not: {field: id, op: prefix, values: [tests/unit/, tests/integration/, tests/nfr/]}}}
-        - group: リポジトリの設定
-          items:
-            - auto: {document: files_root, filter: {not: {field: id, op: prefix, values: [docs/, README.md]}}}
     - title: リファレンス
       items:
         - auto: {document: files_guide, filter: {field: category, op: eq, values: [リファレンス]}}
         - group: 用語集
           items:
             - auto: {document: glossary}
-    - title: PR ドキュメント
-      items:
-        - group: '#800〜'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/([89]\d\d|\d{4,})/']}}
-        - group: '#700〜#799'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/7\d\d/']}}
-        - group: '#600〜#699'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/6\d\d/']}}
-        - group: '#500〜#599'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/5\d\d/']}}
-        - group: '#400〜#499'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/4\d\d/']}}
-        - group: '#300〜#399'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/3\d\d/']}}
-        - group: '#200〜#299'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/2\d\d/']}}
-        - group: '#100〜#199'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/1\d\d/']}}
-        - group: '#10〜#99'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/\d\d/']}}
-        - group: '#1〜#9'
-          items:
-            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/\d/']}}
-        - group: タスク一覧
-          items:
-            - auto: {document: pr_tasks}

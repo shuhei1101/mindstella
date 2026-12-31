@@ -122,6 +122,18 @@ endpoints:
           結果を返却した。
           直コミットできない場合は `isError` が真で、本文に理由がある。
           理由の例: `BranchNotAllowedError`・`CommitWorktreeNotFoundError`・`DirectCommitNotConfiguredError`
+  - name: MCP の search_docs
+    method: POST
+    path: /mcp（MCP のツール `search_docs`）
+    summary: 文書の検索。『変更の検知』が、用語集の照合のために、ワークスペースの全ての用語を取得する
+    description: |-
+      用語の種類で絞り込み、`view: full`・`format: json`・`repeat_seen: true` で、用語ごとの本文（`body`）と `version` を取得する。
+      `next_cursor` がある間は、`cursor` に指定して続きを取得する
+    status_codes:
+      - code: '200'
+        condition: |-
+          結果を返却した。
+          検索できない場合は `isError` が真で、本文に理由がある
 lead: project-index の端末の設定と文書の読み取りの API を定め、ワークスペースの配信元の登録や文書の参照を変更する際に参照する。
 used_in:
   - plugins/mindstella/src/mindstella/server/server.py
@@ -147,6 +159,13 @@ verification:
     - `GET /sources/{source}/refs?commits=0`
     - `?ref=` を付けた文書の取得と文書の一覧
     - MCP の `write_docs`（`dry_run`・`commit`）
+
+    2026-12-31: knowledge の配信元が無い端末の設定で、配信元の設定の `documents[].schema` の記載方法ごとに配信を測定した。
+
+    | `schema` | 文書の一覧 | 文書 1 件 |
+    | --- | --- | --- |
+    | 同じフォルダにコピーしたスキーマのパス | 1 件（配信される） | 200 |
+    | knowledge の配信元を指す参照（`source`・`path`・`ref`） | 0 件 | 404 |
 base_urls:
   - env: 全て
     url: http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}

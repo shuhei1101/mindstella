@@ -14,7 +14,6 @@ from preview_body_scroll_helpers import (
     assert_focus_outline_inside,
     assert_scrollable_at_top,
     assert_scrolls_to_end,
-    block_web_fonts,
     scroll_area_to,
     tab_to,
 )
@@ -1230,7 +1229,6 @@ def test_body_at_top_when_back_to_other_rule(page: Page, tmp_path: Path, write_r
     """スクロールしたローカルルールから「前の項目へ戻る」でワークスペースルールに戻ると、本文を先頭から表示する（正常系）。"""
     # 準備（ワークスペースルールから、一覧からローカルルールを開く）
     page.set_viewport_size({"width": 1280, "height": 520})
-    block_web_fonts(page)
     url, root = write_review_preview(make_item("D-1"))
     link_original(root, tmp_path / "repository", "ワークスペースルールの先頭\n\n" + LONG_BODY)
     (root / LOCAL_RULE_FILE).write_text("ローカルルールの先頭\n\n" + LONG_BODY, encoding="utf-8")

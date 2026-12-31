@@ -46,7 +46,7 @@ if (hasDom) {
   for (const name of ["showPopover", "hidePopover"] as const) {
     if (!(name in HTMLElement.prototype)) Object.defineProperty(HTMLElement.prototype, name, { value: () => undefined, configurable: true, writable: true });
   }
-  if (!("fonts" in document)) Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() } });
+  if (!("fonts" in document)) Object.defineProperty(document, "fonts", { value: new Set(), configurable: true });
 
   // jsdom は matchMedia を持たないため、Mantine の配色の判定が呼ぶ、どの条件にも該当しない実装を配置する
   if (typeof window.matchMedia !== "function") {

@@ -25,7 +25,6 @@ from preview_body_scroll_helpers import (
     assert_kept_at,
     assert_scrollable_at_top,
     assert_scrolls_to_end,
-    block_web_fonts,
     open_settings_screen,
     scroll_area_to,
     tab_to,
@@ -202,6 +201,7 @@ from integration.server.applied_claude_md_helpers import (
     write_imports,
 )
 from integration.voice_button_helpers import assert_voice_buttons
+from integration.web_font_helpers import FONT_CSS_PATTERN, WebFonts
 from json_values import as_dict, as_dicts, as_float, as_int, as_list, as_str, as_str_or_none
 from record_write_helpers import call_or_write, write_tool
 from rule_file_helpers import LOCAL_RULE_FILE, link_original
@@ -3752,8 +3752,7 @@ def test_normal_when_unchanged_body_in_diff(make_workspace: MakeWorkspace, call_
     expect(fold_button(panel, "補足")).to_have_attribute("aria-expanded", "false")
 
 
-# 書体のファイルの配信元と、固定した列の左端の位置の差として許可する上限（px）
-FONT_FILES_PATTERN = "https://fonts.gstatic.com/**"
+# 固定した列の左端の位置の差として許可する上限（px）
 PIN_TOLERANCE_PX = 1
 
 # 固定した列の見出しのセルごとに、列の幅と、左端の位置の指定と左にある列の幅の合計との差、左隣のセルの右端との隙間を返却する
@@ -3777,23 +3776,19 @@ PINNED_WIDTHS_CHANGED_JS = """(before) => {
 def test_normal_when_fonts_loaded_after_pinned(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
     """列を固定した表を再読み込みし、書体を読み込み終えて列の幅が変わった後も、固定した列の位置を合わせ直す（正常系）。"""
     # 準備
-    held: list[Route] = []
-    page.route(FONT_FILES_PATTERN, lambda route: route.continue_())
+    fonts = WebFonts(page)
     url = write_preview(*(make_item(f"T-{n}", title="書体の幅で変わる題" * (n % 5 + 1)) for n in range(1, 30)))
     open_spa(page, url, "?tab=tasks&view=table")
     page.get_by_role("button", name="タイトルまで固定").click()
     # 実行（書体のファイルの応答を待たせて再読み込みする）
-    page.route(FONT_FILES_PATTERN, lambda route: held.append(route))
+    fonts.hold("file")
     page.reload()
     # 検証（再読み込みの後もタイトルの列まで固定され、代わりの書体で描いている）
     expect(page.get_by_role("button", name="タイトルまで固定")).to_have_attribute("aria-pressed", "true", timeout=SPA_RENDER_TIMEOUT_MS)
-    page.wait_for_function("document.fonts.status === 'loading'")
+    fonts.wait_requested()
     before = [cell["width"] for cell in as_dicts(cast('object', page.evaluate(PINNED_CELLS_JS)))]
     # 実行（応答を再開する）
-    page.route(FONT_FILES_PATTERN, lambda route: route.continue_())
-    for route in held:
-        route.continue_()
-    page.evaluate("document.fonts.ready")
+    fonts.release()
     # 検証（列の幅が変わり、固定した列の位置が左にある列の幅の合計と一致する）
     page.wait_for_function(PINNED_WIDTHS_CHANGED_JS, arg=before)
     # 幅の変化の通知での再描画を待つ
@@ -3802,6 +3797,109 @@ def test_normal_when_fonts_loaded_after_pinned(page: Page, write_preview: WriteP
     assert len(cells) >= 2
     assert all(as_float(cell["left"]) < PIN_TOLERANCE_PX for cell in cells), cells
     assert all(as_float(as_dict(cell)["gap"]) < PIN_TOLERANCE_PX for cell in cells), cells
+
+
+def _open_decision(page: Page) -> None:
+    """概要から検討事項のタブへ移り、D-1 の詳細を開く。"""
+    page.wait_for_selector("#tile-open")
+    page.get_by_role("navigation", name="項目の種類").get_by_role("link", name="検討事項").click()
+    page.locator("main#main").get_by_text("D-1", exact=True).first.click()
+    expect(page.locator("aside[aria-label='詳細'] h2[data-key='title']")).to_be_visible()
+
+
+def test_normal_when_font_css_delayed(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """書体の CSS の応答を待たずに画面を表示し、届いた後に書体を適用する（正常系）。"""
+    # 準備
+    fonts = WebFonts(page)
+    fonts.hold("css")
+    # 実行・検証（CSS の応答を保留している間に、概要と D-1 を開ける）
+    open_spa(page, write_preview(make_item("D-1")), wait_until="commit")
+    fonts.wait_requested()
+    _open_decision(page)
+    page.evaluate("window.__opened = true")
+    # 実行・検証（再読み込みせずに、本文の書体が適用される）
+    fonts.release()
+    assert cast('object', page.evaluate("window.__opened")) is True
+
+
+# 開いている画面のタブの幅と、バーの表示範囲の左端・右端から、タブの左端・右端が外へ出た長さを返却する
+CURRENT_TAB_BOX_JS = """() => {
+  const bar = document.querySelector("nav[aria-label='項目の種類']");
+  const tab = bar.querySelector("[aria-current='page']").getBoundingClientRect();
+  const area = bar.getBoundingClientRect();
+  return { width: tab.width, before: area.left - tab.left, after: tab.right - area.right, scrolls: bar.scrollWidth > bar.clientWidth };
+}"""
+
+# 小数の丸めとして許可する位置の差（px）
+TAB_TOLERANCE_PX = 1
+
+
+def _current_tab_box(page: Page) -> dict[str, object]:
+    """開いている画面のタブが、横にスクロールするバーの表示範囲にあることを確認し、位置と幅を返却する。"""
+    box = as_dict(cast('object', page.evaluate(CURRENT_TAB_BOX_JS)))
+    assert box["scrolls"] is True
+    assert as_float(box["before"]) <= TAB_TOLERANCE_PX, box
+    assert as_float(box["after"]) <= TAB_TOLERANCE_PX, box
+    return box
+
+
+def test_normal_when_tabs_realigned_after_fonts(page: Page, spa_preview: str) -> None:
+    """書体が後から適用されてタブの幅が変わった後も、開いている画面のタブをバーの表示範囲に収める（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 390, "height": 844})
+    fonts = WebFonts(page)
+    fonts.hold("css")
+    open_spa(page, spa_preview, wait_until="commit")
+    fonts.wait_requested()
+    last = page.get_by_role("navigation", name="項目の種類").get_by_role("link").last
+    last.click()
+    expect(last).to_have_attribute("aria-current", "page")
+    before = _current_tab_box(page)
+    # 実行
+    fonts.release()
+    # 検証（幅の変化の後の合わせ直しは、次の描画で終わる）
+    page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    after = _current_tab_box(page)
+    assert abs(as_float(after["width"]) - as_float(before["width"])) >= TAB_TOLERANCE_PX
+
+
+def test_normal_when_title_truncated_after_fonts(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_post: MakePost
+) -> None:
+    """書体が後から適用され、スレッドのタイトルが 1 行に収まらなくなった場合も、全文を開くボタンを出す（正常系）。"""
+    # 準備
+    title = "書体の幅で収まらなくなる題"
+    page.set_viewport_size({"width": 390, "height": 844})
+    fonts = WebFonts(page)
+    fonts.hold("css")
+    url, _ = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", make_post("TH-1-1", author="ai"), summary=title),))
+    open_spa(page, url, "?panel=comments&thread=TH-1", wait_until="commit")
+    fonts.wait_requested()
+    shown = page.locator("[data-part='thread-title']")
+    more = page.get_by_role("button", name="タイトルの続きを表示")
+    # 検証（端末の書体では 1 行に収まる）
+    expect(shown).to_contain_text(title)
+    expect(more).to_have_count(0)
+    # 実行・検証（操作しなくても、省略されてボタンが表示される）
+    fonts.release()
+    expect(more).to_be_visible()
+    # 実行・検証（全文を開く）
+    more.click()
+    expect(page.get_by_role("region", name="スレッドのタイトルの全文")).to_have_text(title)
+    expect(shown).not_to_have_attribute("data-clamped", "")
+
+
+def test_error_when_fonts_unavailable(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """書体の CSS の取得に失敗しても、代わりの書体で画面を表示する（異常系）。"""
+    # 準備
+    console = watch_console(page)
+    page.route(FONT_CSS_PATTERN, lambda route: route.abort())
+    # 実行
+    open_spa(page, write_preview(make_item("D-1")))
+    # 検証
+    _open_decision(page)
+    expect(page.get_by_role("alert")).to_have_count(0)
+    assert console.exceptions == []
 
 
 def test_normal_when_embedded_heading_in_diff(
@@ -4503,7 +4601,6 @@ def test_normal_when_open_body_rewritten(
     """スクロールして表を並べ替えた本文を書き換えると、位置と状態を保って再描画する（正常系）。"""
     # 準備
     page.set_viewport_size({"width": width, "height": 800})
-    block_web_fonts(page)
     url, root = write_review_preview(make_item("A-1"), bodies={"A-1.mark.md": rewritten_body("前の文")})
     drawn = open_drawn(page, url, search, DRAWN_BODY)
     drawn.locator("button.mdmark-sort").first.click()
@@ -5494,7 +5591,6 @@ def test_normal_when_other_screen_from_scrolled(
 def test_normal_when_back_to_scrolled_screen(page: Page, spa_preview: str) -> None:
     """スクロールした概要と設定の画面を戻る・進むで行き来すると離れる前の位置に戻し、同じ画面のままパネルを開閉しても位置を変えない（正常系）。"""
     # 準備
-    block_web_fonts(page)
     page.set_viewport_size({"width": 1280, "height": 420})
     open_spa(page, spa_preview)
     scroll_area_to(page, MAIN_AREA, 60)
@@ -5574,7 +5670,6 @@ def _switch_view(page: Page, name: str) -> None:
 def test_normal_when_view_switched_with_board(page: Page, write_preview: WritePreview, make_item: MakeItem, case: SwitchedList) -> None:
     """表かカードとボードを切り替えて戻ると、どちらも離れる前の位置に戻し、その後の位置も残す（正常系）。"""
     # 準備
-    block_web_fonts(page)
     page.set_viewport_size(MOVE_SIZE)
     open_spa(page, write_preview(*case.items(make_item)), f"?tab={case.tab}&view={case.view}")
     scroll_area_to(page, case.area, 300, case.left)
@@ -5688,7 +5783,6 @@ def test_normal_when_other_body_from_scrolled(
     """スクロールした本文から、まだ開いていない項目か別の CLAUDE.md を開くと、本文を先頭から表示する（正常系）。"""
     # 準備
     page.set_viewport_size({"width": 1280, "height": 520})
-    block_web_fonts(page)
     url, root = write_review_preview(
         make_item("A-1"),
         make_item("A-2"),

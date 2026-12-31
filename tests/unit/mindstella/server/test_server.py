@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, cast, override
 from urllib.parse import urlparse
 
 import pytest
+import yaml
 from mcp.types import CallToolResult, TextContent, Tool
 from sse_starlette.sse import AppStatus
 from starlette.applications import Starlette
@@ -26,6 +27,7 @@ from starlette.testclient import TestClient
 from context_fixtures import FakeContext
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list
+from mcp_prompt_helpers import schema_descriptions
 from mindstella.features import external_docs
 from mindstella.features.claude_input import claude_input
 from mindstella.features.migration import migrator
@@ -33,7 +35,7 @@ from mindstella.features.preview import serve
 from mindstella.features.tools import commands
 from mindstella.integrations import notify
 from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
-from mindstella.server import server, startup, stop_after_response
+from mindstella.server import mcp_prompts, server, startup, stop_after_response
 from mindstella.shared import errors, store
 from mindstella.shared.errors import (
     ApiError,
@@ -42,12 +44,13 @@ from mindstella.shared.errors import (
     SchemaMismatchError,
     WorkspaceNotFoundError,
 )
+from mindstella.shared.kinds import KINDS
 from mindstella.shared.state import SessionState, update_session
 from mindstella.shared.workspace_id import workspace_id_of
 from wait_helpers import break_defaults, set_waits
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Coroutine, Iterator
+    from collections.abc import Callable, Coroutine, Iterator, Mapping
 
     import httpx2
     from mcp.server.mcpserver import MCPServer
@@ -55,6 +58,7 @@ if TYPE_CHECKING:
 
     from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
     from mindstella.integrations.transcription.transcriber import Transcriber
+    from mindstella.server.mcp_prompts import ArgPrompt
 
 # build_server が登録するツールの名前（インターフェース定義『MCP サーバーの起動』）
 EXPECTED_TOOL_NAMES = (
@@ -97,6 +101,9 @@ EXPECTED_TOOL_NAMES = (
     "server_status",
     "server_stop",
 )
+
+# リポジトリの直下（tests/unit/mindstella/server の 4 つ上）
+REPO_ROOT = Path(__file__).resolve().parents[4]
 
 # MindStella の API と同じ操作のツール（インターフェース定義『ワークスペースの作成』ほか）
 API_TOOL_NAMES = (
@@ -595,6 +602,29 @@ def test_main_when_defaults_invalid(
     assert spy.make_server_calls == 0
 
 
+def test_main_when_mcp_prompts_invalid(caplog: pytest.LogCaptureFixture, free_port: int) -> None:
+    """MCP の説明文に誤りがあれば、待ち受けずに 1（異常系）。"""
+    # 準備
+    spy = _MainSpy(_FakeHttpServer())
+    caplog.set_level(logging.ERROR)
+
+    def _build_invalid(**_kwargs: object) -> MCPServer:
+        """説明の不足として断る。"""
+        msg = "/p/mcp/mindstella.yaml: commit.summary の説明がありません"
+        raise mcp_prompts.InvalidMcpPromptError(msg)
+
+    # 実行
+    result = server.main(
+        build=_build_invalid, make_server=spy.make_server, environ={"MINDSTELLA_PORT": str(free_port)}
+    )
+    # 検証
+    assert result == 1
+    assert "mindstella.yaml" in caplog.text
+    assert "commit.summary" in caplog.text
+    assert spy.make_server_calls == 0
+    server.bind_socket(free_port).close()
+
+
 def test_main_when_stop_requested(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
     """応答を送信し終えたら HTTP のサーバーを終わらせる（正常系）。"""
     # 準備（run の中で、停止を依頼する経路を呼ぶ）
@@ -839,6 +869,61 @@ def test_build_server() -> None:
     assert _not_requiring(schemas, "workspace") == list(ADMIN_TOOL_NAMES)
     assert _lacking_property(schemas, "session") == []
     assert _requiring(schemas, "session") == []
+
+
+def test_build_server_descriptions() -> None:
+    """登録する instructions とツールの説明が、説明文のファイルと一致する（正常系）。"""
+    # 準備
+    prompts = mcp_prompts.load_mcp_prompts(mcp_prompts.MCP_PROMPT_FILE)
+    # 実行
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    tools = _run_async(mcp_server.list_tools())
+    # 検証
+    assert mcp_server.instructions == prompts.instructions
+    assert {tool.name: tool.description for tool in tools} == {
+        name: tool.description for name, tool in prompts.tools.items()
+    }
+
+
+def _prompt_descriptions(args: Mapping[str, ArgPrompt], path: str) -> dict[str, object]:
+    """説明文のファイルの項目のパス → 説明を、入れ子の項目を含めて返却する。"""
+    result: dict[str, object] = {}
+    for name, arg in args.items():
+        result[f"{path}.{name}"] = arg.description
+        result |= _prompt_descriptions(arg.properties, f"{path}.{name}")
+    return result
+
+
+@pytest.mark.parametrize("name", EXPECTED_TOOL_NAMES)
+def test_build_server_argument_descriptions(name: str) -> None:
+    """引数と入れ子の項目が、説明文のファイルと足りない・余るものなく一致する（正常系）。"""
+    # 準備
+    prompts = mcp_prompts.load_mcp_prompts(mcp_prompts.MCP_PROMPT_FILE)
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    schema = _tool_schemas(_run_async(mcp_server.list_tools()))[name]
+    # 実行
+    result = schema_descriptions(schema, name)
+    # 検証
+    assert result == _prompt_descriptions(prompts.tools[name].args, name)
+
+
+def test_build_server_kinds_description() -> None:
+    """next_id の kind の説明が、記録の種類の名前を全て持つ（正常系）。"""
+    # 実行
+    prompts = mcp_prompts.load_mcp_prompts(mcp_prompts.MCP_PROMPT_FILE)
+    # 検証
+    assert "・".join(KINDS) in prompts.tools["next_id"].args["kind"].description
+
+
+def test_tool_names_match_design() -> None:
+    """MCP サーバーの設計書のツールの一覧と、登録するツールが一致する（正常系）。"""
+    # 準備
+    text = (REPO_ROOT / "docs/mcp-server/MCP-1141-1.yaml").read_text(encoding="utf-8")
+    design = as_dict(cast("object", yaml.safe_load(text)))
+    # 実行
+    result = tuple(str(tool["name"]) for tool in as_dicts(design["tools"]))
+    # 検証
+    assert result == server.TOOL_NAMES
 
 
 def test_build_server_api_tools() -> None:

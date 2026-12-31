@@ -734,6 +734,69 @@ scenarios:
     expected:
       - 画面が mdmark を jsDelivr の npm の `npm/@shuhei_nishikawa/mdmark@develop` の URL から参照し、開いた画面に D-1 がある
       - どの画面にも、読み込めなかったライブラリの通知が出ない
+  - name: 正常シナリオ（書体の応答が遅れる）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを起動し、取得した URL を実際のブラウザで開く
+      - name: Mockの補足
+        description: 書体の配信元への要求は、固定の書体を返却する偽の応答に置き換え、書体の CSS の応答をテストが合図するまで保留する
+      - name: 作成済みのワークスペース
+        description: 検討事項 D-1 を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant FT as 書体の配信元
+
+        U->>P: URL を開く
+        P->>FT: 書体を要求する
+        P->>SV: 記録を読み込む
+        SV-->>P: ワークスペースの記録
+        P-->>U: 代わりの書体で描いた概要
+        FT-->>P: 書体
+        P-->>U: 取得した書体で描いた概要
+      ```
+
+      <!-- /map -->
+    expected:
+      - 書体の応答を保留している間に、概要が表示され、検討事項のタブを開ける
+      - 書体の応答が届いた後に、再読み込みの操作をせずに、画面の文字に IBM Plex Sans JP が適用される
+    test: test_normal_when_fonts_delayed
+  - name: 異常シナリオ（書体を取得できない）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを起動し、取得した URL を実際のブラウザで開く
+      - name: Mockの補足
+        description: 書体の配信元への要求を全て失敗させる
+      - name: 作成済みのワークスペース
+        description: 検討事項 D-1 を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant FT as 書体の配信元
+
+        U->>P: URL を開く
+        P->>FT: 書体を要求する
+        FT--xP: 取得できない
+        P->>SV: 記録を読み込む
+        SV-->>P: ワークスペースの記録
+        P-->>U: 代わりの書体で描いた概要
+      ```
+
+      <!-- /map -->
+    expected:
+      - 概要が代わりの書体で表示され、検討事項のタブで D-1 を開ける
+      - 画面にエラーが表示されない
+    test: test_error_when_fonts_unavailable
 lead: 利用者が、MindStella のセッションが示した URL でプレビューを開き、記録の書き換えのたびに再描画される単一ユースケースで、配信と通知の流れを確認する際に参照する。
 primary_actor: 利用者
 trigger: 利用者が記録を参照したいと言う
@@ -741,7 +804,8 @@ preconditions:
   - ワークスペースが作成済みである
   - mindstella の MCP のツールが使用できる
 success_guarantee: |-
-  応答にサーバーが配るプレビューの URL があり、開くと今の記録が出る。Claude Code を閉じても、常駐サーバーが止まるまで配信は続く。
+  応答にサーバーが配るプレビューの URL があり、開くと今の記録が出る。
+  書体の取得が遅れる場合と失敗する場合も、代わりの書体で表示する。Claude Code を閉じても、常駐サーバーが止まるまで配信は続く。
   常駐サーバーが再起動した後も、前に示した URL を開くと配信を再開して開ける（クローズ済みのワークスペースも再起動する前と同じく開ける。削除済み・フォルダか記録が無い・記録の ID が違うワークスペースは開けない）。
   ワークスペースの YAML を書き換えると、開いている画面が再読み込みの操作なしで再描画される。
   入力欄にカーソルがある間と、音声入力の録音を始めてから文字起こしの結果が入るまでの間は再描画せずに「更新があります」を出し、カーソルが入力欄から離れ、音声入力もしていない際に 1 回のみ再描画する。
@@ -771,3 +835,4 @@ tags:
   - name: tool:mdmark
   - name: action:再接続
   - name: action:再描画
+  - name: topic:書体

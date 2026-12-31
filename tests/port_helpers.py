@@ -11,7 +11,12 @@ import os
 import socket
 import threading
 from collections import deque
+from contextlib import contextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 # テスト用のサーバーが待ち受けるホスト
 LISTEN_HOST = "127.0.0.1"
@@ -27,6 +32,9 @@ LOCK_DIR = Path(f"/tmp/mindstella-test-ports-{os.getuid()}")
 
 # 1 つのプロセスがロックを持つポートの数の目安。超えたら、確保した順に空いている番号を再利用する
 MAX_HELD_PORTS = 100
+
+# 待ち行列に入らない接続と判定するまでの秒数（この端末の中の接続は 1 ミリ秒ほどで終わる）
+QUEUE_PROBE_SEC = 0.3
 
 # 試し始める位置をプロセスごとにずらす間隔
 START_STEP = 101
@@ -158,3 +166,33 @@ def _socket_inode(descriptor: Path) -> str:
     except OSError:
         return ""
     return target.removeprefix("socket:[").removesuffix("]") if target.startswith("socket:[") else ""
+
+
+@contextmanager
+def unaccepted_port() -> Generator[int]:
+    """接続を拒否も受理もしないポートを返却する。待ち行列を埋めた待ち受けで、抜けるときに閉じる。"""
+    listener = socket.socket()
+    waiting: list[socket.socket] = []
+    try:
+        listener.bind((LISTEN_HOST, 0))
+        listener.listen(0)
+        address = cast("tuple[str, int]", listener.getsockname())
+        # 受理されない接続が出るまで 1 件ずつ待ち行列に入れる（同時に始めると、待ち行列の上限を超えて受理される）
+        while _is_accepted(address, waiting):
+            pass
+        yield address[1]
+    finally:
+        for client in (*waiting, listener):
+            client.close()
+
+
+def _is_accepted(address: tuple[str, int], waiting: list[socket.socket]) -> bool:
+    """1 件接続して `waiting` に追加し、待ち行列に入ったかを返却する。"""
+    client = socket.socket()
+    waiting.append(client)
+    client.settimeout(QUEUE_PROBE_SEC)
+    try:
+        client.connect(address)
+    except TimeoutError:
+        return False
+    return True

@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TERM_TIP_ID } from "@/shared/core/body-links";
 import { focusReturned } from "@/shared/core/focus-targets";
+import { watchFonts } from "@/shared/core/font-load";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { applyHighlight, attachTermTips, hasOpenTip, hideTermTip, scrollToHeading, type TermTipSources } from "@/shared/core/term-tips";
+
+vi.mock("@/shared/core/font-load", () => ({ watchFonts: vi.fn(() => () => undefined) }));
 
 /** 検討事項 D-3 と用語 G-1 だけを持つ記録 */
 const DATA = {
@@ -500,6 +503,42 @@ describe("hasOpenTip", () => {
     if (close) hideTermTip(true);
     // 実行・検証
     expect(hasOpenTip(inside ? root : other)).toBe(expected);
+  });
+});
+
+describe("attachTermTips fonts", () => {
+  afterEach(() => {
+    hideTermTip(true);
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  // 開いている間に書体が適用されたらマーカーの位置に合わせ直し、閉じた後は動かさずに監視を終える（正常系）
+  test("term_tips_when_fonts_applied", () => {
+    // 準備
+    const stop = vi.fn();
+    vi.mocked(watchFonts).mockClear().mockReturnValue(stop);
+    let open = true;
+    const { idref } = setUp();
+    let left = 40;
+    vi.spyOn(idref, "getBoundingClientRect").mockImplementation(() => DOMRect.fromRect({ x: left, y: 300, height: 20 }));
+    idref.dispatchEvent(new Event("mouseover", { bubbles: true }));
+    const tip = document.getElementById(TERM_TIP_ID);
+    if (tip === null) throw new Error("ツールチップが出ていない");
+    vi.spyOn(tip, "matches").mockImplementation(() => open);
+    const applied = vi.mocked(watchFonts).mock.calls[0]?.[0];
+    // 実行
+    applied?.();
+    const before = tip.style.left;
+    left = 90;
+    applied?.();
+    const moved = tip.style.left;
+    open = false;
+    left = 200;
+    applied?.();
+    // 検証
+    expect([before, moved, tip.style.left]).toEqual(["40px", "90px", "90px"]);
+    expect(stop).toHaveBeenCalled();
   });
 });
 

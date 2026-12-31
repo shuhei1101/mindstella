@@ -98,14 +98,6 @@ files:
   related:
   - to: SCR-489-22
     type: implements
-- path: src/app/font-candidates.stories.tsx
-  name: 文字のトークンの書体の候補のストーリー
-  description: 候補ごとに Google Fonts を参照し、見本の文と決定事項の画面（ボード・表）を描いて書体を見比べる。文字のトークンの書体を選び直すときに読む。
-  tags:
-  - tool:react
-  - tool:storybook
-  - topic:ストーリー
-  - topic:書体
 - path: src/features/overview/overview/overview-screen.stories.tsx
   name: React の概要の画面のストーリー
   description: 記録・レビュー中のコメント・保存待ちの編集・スレッドは MSW の handler（testing/msw/handlers.ts）が返す。React の概要の画面の状態を追加・変更するときに読む。
@@ -2207,6 +2199,26 @@ files:
   description: 描いた Markdown の本文の見せ方（セクションの折りたたみ・Alert の見出し）。描いた Markdown の本文の見せ方を変更するときに参照する。
   tags:
   - tool:react
+- path: src/shared/core/font-load.test.ts
+  name: 書体の適用の通知の単体テスト
+  description: 書体の適用の通知の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - topic:書体
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/font-load.ts
+    type: tests
+- path: src/shared/core/font-load.ts
+  name: 書体の適用の通知
+  description: Web フォントが適用されるたびに、大きさ・位置を測る処理へ通知する。書体の適用の検出を変更する際に参照する。
+  tags:
+  - tool:react
+  - topic:書体
+  related:
+  - to: IF-489-70
+    type: implements
 - path: src/shared/core/minimap.ts
   name: 差分のミニマップの計算と操作
   description: 差分のミニマップのマーカーの計算と操作。差分のミニマップの計算と操作を変更するときに参照する。
@@ -4449,16 +4461,6 @@ files:
   related:
   - to: frontend/src/shared/core/kinds.ts
     type: tests
-- path: src/app/font-candidates.stories.module.css
-  name: 文字のトークンの書体の候補のストーリーのスタイル
-  description: 文字のトークンの書体の候補のストーリーの見た目を CSS Modules で持つ。文字のトークンの書体の候補のストーリーの見た目を変更するときに参照する。
-  tags:
-  - tool:css
-  - tool:mantine
-  - topic:スタイル
-  related:
-  - to: frontend/src/app/font-candidates.stories.tsx
-    type: see_also
 - path: src/app/preview-shell.module.css
   name: SPA の外枠のスタイル
   description: SPA の外枠の見た目を CSS Modules で持つ。SPA の外枠の見た目を変更するときに参照する。

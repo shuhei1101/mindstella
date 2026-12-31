@@ -14,7 +14,6 @@ from preview_body_scroll_helpers import (
     assert_focus_outline_inside,
     assert_scrollable_at_top,
     assert_scrolls_to_end,
-    block_web_fonts,
     open_settings_screen,
     scroll_area_to,
     tab_to,
@@ -588,7 +587,6 @@ def test_region_retained_state(page: Page, spa_preview: str, leave_and_return: C
     """画面の領域のスクロール位置を、戻る・設定の画面の「閉じる」・再読み込みの後に戻す（正常系）。"""
     # 準備
     page.set_viewport_size({"width": 1280, "height": 420})
-    block_web_fonts(page)
     open_spa(page, spa_preview)
     scroll_area_to(page, MAIN_AREA, 60)
     # 実行

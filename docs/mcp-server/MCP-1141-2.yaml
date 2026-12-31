@@ -1,0 +1,37 @@
+id: MCP-1141-2
+visibility: internal
+title: project-index の MCP
+lead: ワークスペースの記録とエージェントフローを、検索・参照・書き込みするために使用する外部の MCP サーバー
+server: project-index
+repository: shuhei1101/project-index
+external: true
+connection:
+  type: http
+  url: http://127.0.0.1:{PROJECT_INDEX_PORT}/mcp
+notes:
+  接続: |-
+    project-index のプラグインの `.mcp.json` が配る。mindstella のプラグインは接続の設定を持たない。
+    `PROJECT_INDEX_PORT` の既定は 8786。
+  使用する場面: |-
+    | 使用する側 | ツール |
+    | --- | --- |
+    | MindStella のセッションと利用者のセッション | `search_docs`・`write_docs`・`delete_docs`・`trace_related` で、記録とエージェントフローを扱う |
+    | 常駐サーバー | `search_docs` で用語集の用語を取得し、`write_docs` で用語集の書き込みと、外部の資料の直コミットの可否の確認をする |
+refs:
+  - to: API-531-1
+    type: references
+    when: 常駐サーバーから呼ぶ `search_docs`・`write_docs` と、同じポートの API の仕様を確認する場合。
+  - to: IF-540-2
+    type: references
+    when: 常駐サーバーが用語集を書き込む条件を確認する場合。
+  - to: IF-565-1
+    type: references
+    when: エージェントフローを参照する配信元と ID の指定を確認する場合。
+tags:
+  - name: tool:project-index
+    main: true
+  - name: tool:mcp
+  - name: topic:サーバー
+  - name: topic:外部
+  - name: topic:エージェントフロー
+  - name: topic:ポート

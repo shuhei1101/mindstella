@@ -9,7 +9,7 @@ endpoints:
   - name: GET /css2
     method: GET
     path: /css2
-    summary: Inter・Noto Sans JP・JetBrains Mono の `@font-face` を返却する CSS を読み込む
+    summary: IBM Plex Sans JP・JetBrains Mono の `@font-face` を返却する CSS を読み込む
     status_codes:
       - code: '200'
         condition: 指定したフォントの CSS を返却する
@@ -27,10 +27,28 @@ verification:
     - `document.fonts.check` が 3 つの書体とも真を返却する
     - `document.fonts` に 3 つが `loaded` で並ぶ
 
-    指定した書体は次のとおり。`display=swap` を付けた。
-    - Inter 400・500・600・700
-    - JetBrains Mono 400・600
-    - Noto Sans JP 400・500・700
+    確認した時点の書体は Inter・JetBrains Mono・Noto Sans JP。`display=swap` を付けた。
+
+    2026-12-31: 今の指定（IBM Plex Sans JP 400・500・600・700）を Chromium で読み込み、`document.fonts.check` が真を返却することを確認した。
+
+    同じ日に、`GET /css2` の応答を保留した場合と失敗させた場合に、同じ HTML のモジュールのスクリプトが実行されるかを測定した。
+    応答は Playwright の `route` で偽の CSS に差し替えた。
+
+    | link 要素 | Chromium: 保留 | WebKit: 保留 | 失敗 | 保留の解除後 |
+    | --- | --- | --- | --- | --- |
+    | `rel="stylesheet"` のみ | 実行されない | 実行される | 実行される | 適用される |
+    | `media="print"` で読み込み、`onload` で `all` にする | 実行される | 実行される | 実行される | 適用される |
+
+    `media="print"` の構成で、2 つの書体のファイルを 0.7 秒ずらして返却し、適用を検出できる通知を測定した（各 2 回。結果は同じ）。
+
+    | 通知 | Chromium | WebKit |
+    | --- | --- | --- |
+    | 最初に取得した `document.fonts.ready` | CSS が届く前に完了する | 書体のファイルが届く前に完了する |
+    | `loadingdone` | 全てのファイルが届いた後に 1 回 | 2.5 秒待っても通知されない |
+    | `FontFace.loaded` | ファイルごとに完了し、その時点で文字の幅が変わっている | 同じ |
+    | 大きさを固定した要素の `ResizeObserver` | 文字の幅が変わっても通知されない | 同じ |
+
+    WebKit では、link 要素の `load` が 2 回届き、1 回目は `document.fonts` が空だった。
 base_urls:
   - env: 全て
     url: https://fonts.googleapis.com

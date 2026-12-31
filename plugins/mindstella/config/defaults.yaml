@@ -61,6 +61,9 @@ mcp_reconnect:
 migration:
   wait: { timeout_sec: 300 }
 
+local_service:
+  connect: { timeout_sec: 2 } # TCP の最初の再送信の 1 秒後に、余裕 1 秒を加えた値。利用者が画面で待つため、下限より短くする
+
 project_index:
   request: { timeout_sec: 60 }
 

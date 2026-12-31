@@ -12,12 +12,16 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from http import HTTPStatus
-from http.client import HTTPResponse
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
+from mindstella.integrations.local_service import (
+    OpenRequest,
+    ResponseLimit,
+    build_open_request,
+    failure_reason,
+)
 from mindstella.integrations.transcription.transcriber import (
     TranscriberStoppedError,
     TranscriberUnsupportedError,
@@ -26,6 +30,9 @@ from mindstella.integrations.transcription.transcriber import (
 )
 from mindstella.shared import wait_limits
 from mindstella.shared.store import is_dict, is_list
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _logger = logging.getLogger("voice_paste")
 
@@ -50,16 +57,11 @@ AUDIO_EXTENSIONS = {
 # 一覧に無い Content-Type の拡張子
 _UNKNOWN_EXTENSION = "bin"
 
+# 1 回の要求の応答を待つ上限の名前
+_RESPONSE_LIMIT: ResponseLimit = "transcriber.request"
+
 # 待つ間に再読み込みする state（これ以外は終わり）
 _PENDING_STATES = ("queued", "running")
-
-type _Opener = Callable[..., HTTPResponse]
-
-
-def _default_opener() -> _Opener:
-    """環境変数のプロキシを通さずに送信する opener の open を返却する。"""
-    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class VoicePasteTranscriber:
@@ -68,7 +70,7 @@ class VoicePasteTranscriber:
     # 待ち受けの URL（末尾の `/` を除いたもの）
     base_url: str
     # 要求を送信する関数。`opener(要求, timeout=秒数)` で呼ぶ（2 番目の位置引数は data のため、待ちの上限はキーワードで引き渡す）
-    opener: _Opener = field(default_factory=_default_opener)
+    opener: OpenRequest = field(default_factory=build_open_request)
     # 状態を取りに行く前に待つ関数
     sleep: Callable[[float], None] = time.sleep
     # 待ちの上限を数える時計
@@ -79,7 +81,7 @@ class VoicePasteTranscriber:
         try:
             status, payload = self._request("GET", PRESETS_PATH)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
-            msg = f"{PRESETS_PATH} に届かない: {error}"
+            msg = f"{PRESETS_PATH} に届かない: {failure_reason(error, _RESPONSE_LIMIT)}"
             raise TranscriberStoppedError(msg) from error
         # Linux で動いている: /web/ の下が無い
         if status == HTTPStatus.NOT_FOUND:
@@ -108,8 +110,9 @@ class VoicePasteTranscriber:
         try:
             status, payload = self._request("POST", JOBS_PATH, body=body, content_type=multipart_type)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
-            _logger.warning("文字起こしに失敗した: 依頼が届かない（%s）", error)
-            msg = f"{JOBS_PATH} に届かない: {error}"
+            reason = failure_reason(error, _RESPONSE_LIMIT)
+            _logger.warning("文字起こしに失敗した: 依頼が届かない（%s）", reason)
+            msg = f"{JOBS_PATH} に届かない: {reason}"
             raise TranscriberStoppedError(msg) from error
         # 音声を受け付けるエンドポイントが無い
         if status == HTTPStatus.NOT_FOUND:
@@ -184,12 +187,12 @@ class VoicePasteTranscriber:
         body: bytes | None = None,
         content_type: str | None = None,
     ) -> tuple[int, object]:
-        """1 回の要求を `transcriber.request` の上限で送信し、ステータスと本文の JSON（読み込めなければ None）を返却する。"""
+        """1 回の要求を、接続の上限と応答の上限で送信し、ステータスと本文の JSON（読み込めなければ None）を返却する。"""
         headers = {} if content_type is None else {"Content-Type": content_type}
         # Origin を付けない（voice-paste は Origin の無い要求だけを受ける）
         request = urllib.request.Request(f"{self.base_url}{path}", data=body, method=method, headers=headers)
         try:
-            with self.opener(request, timeout=wait_limits.sec("transcriber.request")) as response:
+            with self.opener(request, timeout=wait_limits.sec(_RESPONSE_LIMIT)) as response:
                 status = response.status
                 raw = response.read()
         except urllib.error.HTTPError as error:

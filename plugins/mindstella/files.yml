@@ -17,15 +17,6 @@ files:
   - tool:claude-code
   - tool:mcp
   - topic:サーバー
-- path: content/agent-flows/agent-flow.schema.json
-  name: エージェントフローのスキーマ
-  description: 記録のエージェントフローの YAML の形式。エージェントフローのキーを変更するときに読む。
-  tags:
-  - topic:エージェントフロー
-  - topic:スキーマ
-  related:
-  - to: IF-565-1
-    type: implements
 - path: content/agent-flows/project-index.yaml
   name: エージェントフローの配信元の設定
   description: 記録のエージェントフローを project-index の配信元 mindstella-agent-flows として配る設定。エージェントフローの配り方を変更するときに読む。
@@ -956,6 +947,8 @@ files:
     type: references
   - to: API-531-1
     type: references
+  - to: MCP-1141-1
+    type: implements
 - path: src/mindstella/server/server_log.py
   name: 常駐サーバーのログの設定
   description: 常駐サーバーの記録の出力先・上限・記録する範囲と、捕捉されない例外の記録を設定する。ログのファイルの上限や、記録に残す行を変更するときに読む。
@@ -1089,6 +1082,16 @@ files:
   related:
   - to: API-900-1
     type: references
+- path: src/mindstella/integrations/local_service.py
+  name: 端末内のサービスへの接続
+  description: 同じ端末の project-index・文字起こしのサービスへの接続を、応答とは別の上限で打ち切り、失敗の理由を返却する。接続の上限の適用・時間切れの理由を変更する際に参照する。
+  tags:
+  - topic:タイムアウト
+  - topic:http
+  - tool:httpx2
+  related:
+  - to: LIB-1141-1
+    type: references
 - path: src/mindstella/integrations/notify.py
   name: Discord への通知
   description: Discord の Webhook へ作業の完了・停止・動かせないこと・許可の確認画面への対応・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
@@ -1126,6 +1129,18 @@ files:
   related:
   - to: IF-570-1
     type: implements
+- path: src/mindstella/server/mcp_prompts.py
+  name: MCP サーバーの説明文の読み込み
+  description: MCP サーバーの説明文のファイルを読み込み、instructions とツール・引数の説明を登録に使用する値にする。説明文の読み込み・不足の検出を変更する際に参照する。
+  tags:
+  - tool:mcp
+  - topic:プロンプト
+  - tool:yaml
+  related:
+  - to: IF-489-1
+    type: implements
+  - to: LIB-489-12
+    type: references
 - path: src/mindstella/server/startup.py
   name: 常駐サーバーの起動時の処理
   description: 常駐サーバーの起動時に、ワークスペースの ID の一覧の再作成・状態の照合・登録したワークスペースの配り始め・エージェントフローの配信元の確認を行う。起動時の処理を変更するときに読む。

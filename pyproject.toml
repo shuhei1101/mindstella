@@ -170,6 +170,7 @@ containers = ["mindstella.integrations"]
 exhaustive = true
 layers = [
     "project_index | mdmark | transcription | notify",
+    "local_service",
 ]
 
 [[tool.importlinter.contracts]]

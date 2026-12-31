@@ -1,54 +1,79 @@
+# calls の server の MCP-1141-1# は MCP サーバー mindstella、MCP-1141-2# は MCP サーバー project-index を指す
 id: mindstella/on-comment
 title: コメントの取り込み
-summary: 保留のタスクを見直し、取り込み待ちのスレッドをまとめて参照し、利用者が選んだ案を採用し、記録に反映して、返信するかクローズにしてから commit して公開し、利用者が既読で返信のないスレッドの扱いを決めてから手番を返す commit をする
-condition: 「[mindstella] ユーザーからのコメントが N 件」か「[mindstella] ユーザーからの案の選択が N 件」で始まる入力を受けたとき（入力された文字列そのものは記録に使わない）
+summary: 取り込み待ちのスレッドと利用者が選んだ案を記録に反映し、返信かクローズをして公開し、手番を返す
+condition: 「[mindstella] ユーザーからの」で始まり、コメントか案の選択の件数を伝える入力を受けたとき
 steps:
   - name: 保留のタスクを見直す
     body: |-
-      `search_docs` で状態が `保留` のタスクを全て検索し、`reason` の着手できる条件を満たしたものを `進行中` にしてすぐに着手する。
-      状態を変えたら mindstella/record の「記録を書き込む」で書き、この回の書き換えとして「書き換えをまとめる」で `commit` する。
+      入力された文字列そのものは記録に使わない。
+      `search_docs` で状態が `保留` のタスクを全て検索し、`reason` の着手できる条件を満たしたものを確認する。
     calls:
-      - {server: project-index, tool: search_docs}
-      - {server: project-index, tool: write_docs}
-    refs:
-      - mindstella/record
+      - {type: mcp, server: MCP-1141-2#, tool: search_docs}
+  - name: 見直したタスクを書き込む
+    when: 着手できる条件を満たした保留のタスクがある
+    body: |-
+      状態を `進行中` にし、mindstella/record の工程「記録を書き込む」で書き込んで、すぐに着手する。
+      この回の書き換えとして「書き換えをまとめる」で `commit` する。
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
   - name: 取り込み待ちのスレッドを取得する
     body: |-
       `threads` を `awaiting: true` で呼ぶ。状態は渡さず、オープンもクローズも拾う。
     calls:
-      - {server: mindstella, tool: threads}
+      - {type: mcp, server: MCP-1141-1#, tool: threads}
   - name: 利用者が選んだ案を取得する
     body: |-
       `user_choices` を呼び、利用者がプレビューで案を選んで送信した検討事項を取得する。
       取り込み待ちのスレッドも利用者が案を選んだ検討事項も 0 件で、見直しで記録を変えていなければ、何も記録せずに終える。変えていれば、「書き換えをまとめる」・「手番を返す前の確認」・「手番を返す」へ進む。
     calls:
-      - {server: mindstella, tool: user_choices}
+      - {type: mcp, server: MCP-1141-1#, tool: user_choices}
   - name: 利用者が選んだ案を採用する
     when: 利用者が案を選んだ検討事項がある
     body: |-
       利用者が選んだ案（`key`）を、検討事項ごとの `items` に並べて `adopt` を 1 回で呼ぶ（1 回で 100 件まで）。`adopt` が利用者の選択を片付けるため、別に削除しない。
-      資料の確認の検討事項で「修正する」の案が選ばれていれば、mindstella/record の工程「資料の確認を依頼する」のとおり、同じ手番で資料を修正して確認を依頼し直すか、次の手番へ回すなら資料の状態を `下書き` にする。
-      会話ログには、mindstella/record のとおり、選んだ案を残す。
       取り込み待ちのスレッドが 0 件の案の選択だけの手番でも、「手番を返す前の確認」を実行してから手番を返す。
     calls:
-      - {server: mindstella, tool: adopt}
-      - {server: project-index, tool: write_docs}
-    refs:
-      - mindstella/record
+      - {type: mcp, server: MCP-1141-1#, tool: adopt}
+  - name: 修正する案が選ばれた資料に対応する
+    when: 資料の確認の検討事項で「修正する」の案が選ばれている
+    body: |-
+      mindstella/record の工程「資料の確認を依頼する」のとおり、同じ手番で資料を修正して確認を依頼し直す。
+      次の手番へ回すなら、資料の状態を `下書き` にする。
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[資料の確認を依頼する]'}
+  - name: 選ばれた案を会話ログに残す
+    when: 利用者が選んだ案を採用した
+    body: |-
+      会話ログに、mindstella/record のとおり、選んだ案を残す。
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
   - name: コメントを参照する
     body: |-
       取り込み待ちのスレッドの ID を `ids` に並べ、`thread` を 1 回で呼んで未読の書き込みと箇所を参照する（1 回で 100 件まで）。
-      `thread`・`adopt`・`reply`・`set_thread_status`・`update_thread` は、処理できない件があってもほかの件を処理する。結果の `items[].error` を確認し、エラーの件だけを理由のとおりに処理し直す。
+      `thread`・`adopt`・`reply`・`set_thread_status`・`update_thread` は、処理できない件があってもほかの件を処理する。
+      結果の `items[].error` を確認し、エラーの件だけを理由のとおりに処理し直す。
       `omitted_posts` が 0 でなく、前の書き込みが要るときは、`unread_only: false` で呼び直す。
-      箇所（`loc`）を持つスレッドは本文の行の範囲か値のキーと選んだ文への意見として、`target` が `local-rule` のスレッドはワークスペースの直下の CLAUDE.local.md（ローカルルール）への意見として、`workspace-rule` のスレッドは直下の CLAUDE.md がリンクで指すワークスペースルールの原本への意見として、`claude-md:` で始まるスレッドは上のフォルダ・ユーザー・組織の CLAUDE.md か取り込んだファイルのうち、`target_file` の `real_path` が指すファイルへの意見として、`target` が `null` のスレッドは発言と同じく記録の種類を振り分けて扱う。
+      スレッドが指すものは、次の表のとおり扱う。
+
+      | スレッド | 扱い |
+      | --- | --- |
+      | 箇所（`loc`）を持つ | 本文の行の範囲か値のキーと、選んだ文への意見 |
+      | `target` が `local-rule` | ワークスペースの直下の CLAUDE.local.md（ローカルルール）への意見 |
+      | `target` が `workspace-rule` | 直下の CLAUDE.md がリンクで指すワークスペースルールの原本への意見 |
+      | `target` が `claude-md:` で始まる | 上のフォルダ・ユーザー・組織の CLAUDE.md か取り込んだファイルのうち、`target_file` の `real_path` が指すファイルへの意見 |
+      | `target` が `null` | 発言と同じく記録の種類を振り分ける |
+
       `thread` で参照しただけでは取り込み済みにならない。
     calls:
-      - {server: mindstella, tool: thread}
+      - {type: mcp, server: MCP-1141-1#, tool: thread}
   - name: 記録に反映する
     body: |-
       mindstella/record のとおり記録に書き込む。
-      `target` が `local-rule` のスレッドは CLAUDE.local.md を、`workspace-rule` のスレッドはワークスペースルールの原本を、mindstella/record の工程「ローカルルールを保守する」の書式と書き込み方で修正する。CLAUDE.md が原本へのリンクでない場合は、CLAUDE.md を変更せず、原本が適用されていないことを返信で伝える。
-      `target` が `claude-md:` で始まるスレッドは、`target_file` の `real_path` のファイルを、次の表の上の行から順に判定した方法で修正する。`path` がシンボリックリンクでも、リンクではなく `real_path` を修正する。
+      `target` が `local-rule` のスレッドは CLAUDE.local.md を、`workspace-rule` のスレッドはワークスペースルールの原本を修正する。
+      書式と書き込み方は、mindstella/record の工程「ローカルルールを保守する」に従う。CLAUDE.md が原本へのリンクでない場合は、CLAUDE.md を変更せず、原本が適用されていないことを返信で伝える。
+      `target` が `claude-md:` で始まるスレッドは、`target_file` の `real_path` のファイルを修正する方法を、次の表の上の行から順に判定する。
+      `path` がシンボリックリンクでも、リンクではなく `real_path` を修正する。
 
       | `target_file` とファイルの管理 | 修正の方法 |
       | --- | --- |
@@ -59,27 +84,42 @@ steps:
 
       利用者の回答が要ることは、mindstella/record の工程「利用者に聞くことを方針と細部に分ける」で分ける。
     calls:
-      - {server: project-index, tool: describe}
-      - {server: project-index, tool: write_docs}
-    refs:
-      - mindstella/record
+      - {type: mcp, server: MCP-1141-2#, tool: describe}
+      - {type: flow, flow: mindstella/record#}
+  - name: 配信元の文書の CLAUDE.md を修正する
+    when: '`claude-md:` のスレッドのファイルが、「記録に反映する」の表で project-index の配信元の文書に該当した'
+    body: |-
+      `write_docs` に `commit` を指定し、`real_path` のファイルを直コミットで修正する。
+    calls:
+      - {type: mcp, server: MCP-1141-2#, tool: write_docs}
   - name: 指摘をタスクに登録する
     when: ワークスペースの設定（`.mindstella/config.yaml`）の `feedback_check.enabled` が真で、取り込むスレッドがある
     body: |-
       取り込むスレッドごとに、利用者の書き込みに登録する指摘があるかを判定する。どの書き込みを指摘とするかは、進め方の文書のとおりにする。
-      指摘があれば、反映に着手できる条件を `reason` に記載した `保留` のタスクを、mindstella/record の工程「記録を書き込む」で追加する。同じ指摘のタスクが既にあれば、追加せずにそのタスクを使用する。
-      続く `reply`・`set_thread_status`・`update_thread` のうち、そのスレッドを取り込み済みにする件の `feedback` に、登録したときは `status: registered` と `tasks`（タスクの ID の並び）、登録する指摘が無いときは `status: none` を指定する。
+      指摘があれば、同じ指摘のタスクを `search_docs` で検索する。既にあれば、追加せずにそのタスクを使用し、無ければ「指摘のタスクを追加する」で追加する。
+      続く `reply`・`set_thread_status`・`update_thread` のうち、そのスレッドを取り込み済みにする件に `feedback` を指定する。
+      登録したときは `status: registered` と `tasks`（タスクの ID の並び）、登録する指摘が無いときは `status: none` にする。
       指定した後に同じスレッドへ届いた書き込みを取り込んだら、改めて指定する。結果の `feedback_pending` が真のスレッドは、指定が残っている。
     calls:
-      - {server: project-index, tool: search_docs}
-      - {server: project-index, tool: write_docs}
-    refs:
-      - mindstella/record
+      - {type: mcp, server: MCP-1141-2#, tool: search_docs}
+  - name: 指摘のタスクを追加する
+    when: 登録する指摘があり、同じ指摘のタスクが無い
+    body: |-
+      反映に着手できる条件を `reason` に記載した `保留` のタスクを、mindstella/record の工程「記録を書き込む」で追加する。
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
+  - name: 外部の資料の種類のスキーマを確認する
+    when: '`target_external.body_format` が `converted`'
+    body: |-
+      project-index の `describe` で文書の種類のスキーマを確認し、書き換える項目のパスと値の形式を決める。
+    calls:
+      - {type: mcp, server: MCP-1141-2#, tool: describe}
   - name: 外部の資料を直コミットで修正する
     when: '`thread` の結果が `target_external` を持つ（スレッドの資料が外部の資料）'
     body: |-
       外部の資料の本文はワークスペースに無いため、記録ではなく配信元の文書を修正する。
-      `target_external` の `uncommittable` と `error` が `null` なら、`target_external.body_format` で修正の方法を分けて project-index の `write_docs` を呼ぶ。
+      `target_external` の `uncommittable` と `error` が `null` なら、project-index の `write_docs` を呼ぶ。
+      修正の方法は、`target_external.body_format` で分ける。
       `markdown`・`html` は、`target_external.body` を修正した本文で書き換える。
 
       | 引数 | 値 |
@@ -89,14 +129,14 @@ steps:
       | `commit` | `branch` に `target_external.ref`、`message` に修正の要約 |
 
       `converted` は、`target_external.body` が配信元の変換の結果の Markdown で、`@body` に指定しても文書は変わらない。
-      コメントが指す行に対応する YAML の項目を、`operations` を `op: update`・`id`・`expected_version` は同じで、`set` か `text_edits` にその項目のパスと修正した値を指定した 1 件にして書き換える。
-      項目のパスと値の形式は、`write_docs` の前に project-index の `describe` で文書の種類のスキーマを確認して決める。
+      コメントが指す行に対応する YAML の項目を、`operations` の 1 件で書き換える。
+      `op: update`・`id`・`expected_version` は同じで、`set` か `text_edits` に、その項目のパスと修正した値を指定する。
 
       バージョンが合わずに断られたら、`thread` を呼び直して今の本文とバージョンを取得し、修正し直す。
       `uncommittable` か `error` を持つときは修正せず、「返信する」でその理由を返信する。
       書き込んだ修正は、常駐サーバーの見回りが画面へ反映する。
     calls:
-      - {server: project-index, tool: write_docs}
+      - {type: mcp, server: MCP-1141-2#, tool: write_docs}
   - name: 進め方の続きを進める
     when: コメントで進め方の工程が進んだ
     body: |-
@@ -106,28 +146,36 @@ steps:
     body: |-
       `set_thread_status` で理由つきでオープンに戻してから返信する。
     calls:
-      - {server: mindstella, tool: set_thread_status}
+      - {type: mcp, server: MCP-1141-1#, tool: set_thread_status}
   - name: 返信する
     when: 質問・依頼の書き込みがある
     body: |-
-      返信を `items` に並べて `reply` を呼び、要約の書き直しと取り込み済みを 1 回で行う。差分のリンクを記載する返信は 1 件ごとに、記載しない返信はまとめて呼ぶ。追加した・修正した項目の ID を返信に書き、差分は `[変更](#diff=next)` のリンクにする。リンクは、返信を公開する `commit` が追加したまとまりの ID に置き換える。
+      返信を `items` に並べて `reply` を呼び、要約の書き直しと取り込み済みを 1 回で行う。
+      差分のリンクを記載する返信は 1 件ごとに、記載しない返信はまとめて呼ぶ。
+      追加した・修正した項目の ID を返信に書き、差分は `[変更](#diff=next)` のリンクにする。
+      リンクは、返信を公開する `commit` が追加したまとまりの ID に置き換える。
       返信で利用者に回答を求めない。回答が要ることは mindstella/record の工程「利用者に聞くことを方針と細部に分ける」で検討事項に挙げる。
       返信してもクローズにしない。
     calls:
-      - {server: mindstella, tool: reply}
+      - {type: mcp, server: MCP-1141-1#, tool: reply}
   - name: 取り込み済みにする
     when: 返事の要らない書き込み（「了解」など）だけのスレッドを、クローズにせずに残す
     body: |-
       返信せず、スレッドを `items` に並べて `update_thread`（`take: true`・要約）を 1 回で呼び、取り込み済みにする。クローズにするスレッドは、「クローズにする」で取り込みとクローズを 1 回でする。
     calls:
-      - {server: mindstella, tool: update_thread}
+      - {type: mcp, server: MCP-1141-1#, tool: update_thread}
   - name: 往復が 5 回を超えたスレッドを分ける
     when: 1 つのスレッドの往復が 5 回を超えた
     body: |-
-      `new_thread` で話の続きを新規スレッドに立て、元のスレッドに新規スレッドの ID を書いてクローズにする。
+      `new_thread` で話の続きを新規スレッドに立てる。
     calls:
-      - {server: mindstella, tool: new_thread}
-      - {server: mindstella, tool: set_thread_status}
+      - {type: mcp, server: MCP-1141-1#, tool: new_thread}
+  - name: 分けた元のスレッドをクローズにする
+    when: 話の続きを新規スレッドに分けた
+    body: |-
+      元のスレッドに、新規スレッドの ID を書いてクローズにする。
+    calls:
+      - {type: mcp, server: MCP-1141-1#, tool: set_thread_status}
   - name: クローズにする
     when: 話が済んだスレッドがある
     body: |-
@@ -136,30 +184,40 @@ steps:
       利用者が未読の AI の書き込みがあるスレッドはクローズを拒まれるので、オープンのまま利用者が参照するのを待つ。
       クローズにする前に、そのスレッドの AI の書き込みの約束（後で行うと書いた作業）がタスクにあることを確かめ、無ければその回のうちにタスクにする。
     calls:
-      - {server: mindstella, tool: set_thread_status}
+      - {type: mcp, server: MCP-1141-1#, tool: set_thread_status}
   - name: 書き換えをまとめる
     when: スレッドの記録の書き換え・返信・取り込み済み・クローズを終えたか、スレッドを扱わずに記録を書き換えた
     body: |-
       差分のリンクを返信に記載するスレッドは 1 件ごとに、ほかのスレッドはまとめて `commit` する。
       何をしたかを一言の説明（1〜200 文字）にして `commit` を呼び、記録の書き換えと返信・クローズを 1 回で公開する。`hand_back` は指定しない。
       `reply`・`new_thread`・`set_thread_status` で記載したものは、`commit` を呼ぶまで利用者の画面に出ない。
-      本文の記載の警告を返却して拒まれたら、mindstella/record の工程「手番を返す」のとおり修正する。
+      拒まれたら、「拒否された commit に対応する」のとおり対応する。
       取り込み待ちのスレッドが残っていれば、次のスレッドの「コメントを参照する」へ戻る。
     calls:
-      - {server: mindstella, tool: commit}
-    refs:
-      - mindstella/record
+      - {type: mcp, server: MCP-1141-1#, tool: commit}
+  - name: 拒否された commit に対応する
+    when: '`commit` が拒まれた（「手番を返す」の `commit` を含む）'
+    body: |-
+      mindstella/record の工程「拒否された commit に対応する」のとおり対応し、拒まれた `commit` の工程へ戻る。
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[拒否された commit に対応する]'}
   - name: 手番を返す前の確認
     body: |-
       mindstella/record の工程「手番を返す前の確認」のとおり確認する。
-    refs:
-      - mindstella/record
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[手番を返す前の確認]'}
+  - name: 伝えていない作業を報告する
+    when: その手番でしたことと利用者が次にすることのうち、返信で伝えていないものがある
+    body: |-
+      mindstella/record の工程「伝えていない作業を報告する」のとおり報告する。
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[伝えていない作業を報告する]'}
   - name: オープンのスレッドを取得する
     body: |-
       `threads` を `status: open` で呼び、残っているオープンのスレッドを一覧で参照する。
       利用者が既読で返信のないスレッド（`last_author` が `ai`・`seen` が真・`keep` が `null`）を、扱いを決める対象にする。
     calls:
-      - {server: mindstella, tool: threads}
+      - {type: mcp, server: MCP-1141-1#, tool: threads}
   - name: スレッドをクローズにするか残すかを決める
     when: 扱いを決める対象のスレッドがある
     body: |-
@@ -167,11 +225,10 @@ steps:
       決めた内容を `items` に並べて `set_thread_status` を 1 回で呼ぶ。残すスレッドは `status: keep` と、残す理由（`reason`。利用者の画面に出る）を指定する。
       残したスレッドは、次の書き込みがあるまで対象にならない。決めていないスレッドが残っていると、手番を返す `commit` が拒まれる。
     calls:
-      - {server: mindstella, tool: set_thread_status}
+      - {type: mcp, server: MCP-1141-1#, tool: set_thread_status}
   - name: 手番を返す
     body: |-
       mindstella/record の工程「手番を返す」のとおり、`hand_back: true` で `commit` を呼ぶ。
+      拒まれたら、「拒否された commit に対応する」のとおり対応する。
     calls:
-      - {server: mindstella, tool: commit}
-    refs:
-      - mindstella/record
+      - {type: flow, flow: 'mindstella/record#steps[手番を返す]'}

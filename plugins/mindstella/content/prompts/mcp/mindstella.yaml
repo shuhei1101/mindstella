@@ -1,0 +1,630 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/prompt.schema.yaml
+id: mcp/mindstella
+name: mindstella の MCP
+description: MCP サーバー mindstella の instructions と、ツール・引数の description
+kind: mcp
+lang: ja
+tags:
+  - topic:プロンプト
+  - topic:サーバー
+  - topic:ツール
+  - topic:引数
+  - tool:mcp
+x-related:
+  - to: IF-489-1
+    type: implements
+# 複数のツールで同じ引数の説明
+x-shared-args:
+  workspace: &workspace
+    texts:
+      - lang: ja
+        text: 'ワークスペースのフォルダのパス'
+  workspace_id: &workspace_id
+    texts:
+      - lang: ja
+        text: 'ワークスペースの ID（create_workspace が返す id）'
+  session: &session
+    texts:
+      - lang: ja
+        text: 'ツールを呼んだセッションの値（PreToolUse のフックが入れる）'
+  feedback: &feedback
+    texts:
+      - lang: ja
+        text: '取り込んだ利用者の書き込みの指摘を、タスクに登録したかの指定。省くと指定しない'
+    properties:
+      status:
+        texts:
+          - lang: ja
+            text: 'registered は指摘をタスクに登録した、none は登録する指摘が無い'
+      tasks:
+        texts:
+          - lang: ja
+            text: '登録したタスクの ID（1 件以上で重ならず、registered では必須で、none では指定できない）'
+instructions:
+  texts:
+    - lang: ja
+      text: |-
+        mindstella は、話し合いのワークスペースの記録・スレッド・設定と、ワークスペースごとの画面・MindStella のセッションを受け持つ。
+
+        使用する場面:
+        - 話し合いの記録を進める（ID の採番、案の採用と書き換え、変更の確認とまとめ、点検）
+        - 利用者のコメントのスレッドを参照する、返信する、状態を変える
+        - ワークスペースと MindStella のセッションを作成・起動・停止し、画面の URL を取得する
+
+        使用しない場面:
+        - 記録の検索・書き込み・削除・関連のたどり（project-index の search_docs・write_docs・delete_docs・trace_related で行う。source はワークスペースの ID）
+        - ワークスペースの外のファイルとコードの調査（grep・Read で足りる）
+
+        項目を足す前に next_id でその種類の ID を取る。
+        commit とスレッドの書き込み（new_thread・reply・set_thread_status・update_thread）は、そのワークスペースの MindStella のセッションだけが呼べる。
+        記録の進め方は、project-index の配信元 mindstella-agent-flows のエージェントフローに従う。
+tools:
+  next_id:
+    texts:
+      - lang: ja
+        text: '項目を project-index の write_docs で書き込む前に、種類ごとの次の ID を返す。返した ID は予約として常駐サーバーが持ち、並行して取った ID と重ならない'
+    args:
+      workspace: *workspace
+      kind:
+        texts:
+          - lang: ja
+            text: '足す項目の種類（decisions・tasks・research・docs・terms・notes・logs）'
+      count:
+        texts:
+          - lang: ja
+            text: '続けて取る ID の数（1〜50）'
+      session: *session
+  update_settings:
+    texts:
+      - lang: ja
+        text: '設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こし・mdmark の版・圧縮の後に注入する文書）を書き換える'
+    args:
+      workspace: *workspace
+      settings:
+        texts:
+          - lang: ja
+            text: '置き換える設定のキーと値（description・links・history_limit・display・transcription・compact_docs・feedback_check は null で消す）'
+      session: *session
+  create_preset:
+    texts:
+      - lang: ja
+        text: 'タグの式に名前を付けた絞り込みのプリセットを設定の末尾に追加し、該当する項目の件数を返す'
+    args:
+      workspace: *workspace
+      name:
+        texts:
+          - lang: ja
+            text: 'プリセットの名前（1〜40 字で、ほかのプリセットと重ならない）'
+      filter:
+        texts:
+          - lang: ja
+            text: '条件 {field: tags, op: eq|ne, values: [タグ], match: any|all} か and・or・not の束（3 レイヤーまで）で記載するタグの式'
+      description:
+        texts:
+          - lang: ja
+            text: '何を開くプリセットかを 1 文で'
+      session: *session
+  update_preset:
+    texts:
+      - lang: ja
+        text: '名前で指したプリセットの名前・説明・タグの式・並び順のうち指定したものを置き換え、該当する項目の件数を返す'
+    args:
+      workspace: *workspace
+      name:
+        texts:
+          - lang: ja
+            text: '書き換えるプリセットの今の名前'
+      new_name:
+        texts:
+          - lang: ja
+            text: '変更後の名前'
+      description:
+        texts:
+          - lang: ja
+            text: '変更後の説明（空の文字列で説明を消す）'
+      filter:
+        texts:
+          - lang: ja
+            text: '変更後のタグの式'
+      position:
+        texts:
+          - lang: ja
+            text: '移す先の並び順（1 始まり）'
+      session: *session
+  delete_preset:
+    texts:
+      - lang: ja
+        text: '名前で指したプリセットを設定から消す'
+    args:
+      workspace: *workspace
+      name:
+        texts:
+          - lang: ja
+            text: '消すプリセットの名前'
+      session: *session
+  set_favorite:
+    texts:
+      - lang: ja
+        text: 'AI が、ID で指した項目をワークスペースのお気に入り（favorites.yaml）に登録・解除する。書き込んだら開いている画面へ知らせる。'
+    args:
+      workspace: *workspace
+      id:
+        texts:
+          - lang: ja
+            text: '登録・解除する項目の ID（登録は記録にある ID に限り、解除は記録に無い ID も受け付ける）'
+      favorite:
+        texts:
+          - lang: ja
+            text: 'true で登録、false で解除'
+      session: *session
+  register_external_doc:
+    texts:
+      - lang: ja
+        text: 'ほかの project-index の配信元のブランチの文書を、本文のファイルを持たない外部の資料としてワークスペースに登録する。登録済みの文書は書き込まずにその ID を返す。AI が直コミットできない文書も登録し、その理由を返す'
+    args:
+      workspace: *workspace
+      source:
+        texts:
+          - lang: ja
+            text: '登録する文書の配信元の ID（project-index の端末の設定の sources[].id）'
+      ref:
+        texts:
+          - lang: ja
+            text: '文書を取得するブランチ（本文の取得・見回り・直コミットの先をこのブランチに限る）'
+      path:
+        texts:
+          - lang: ja
+            text: '配信元の直下からの文書のパス（拡張子は問わず、Markdown・HTML でない文書は配信元の変換の結果を本文にする）'
+      session: *session
+  unregister_external_doc:
+    texts:
+      - lang: ja
+        text: '外部の資料の登録を解除し、docs.yaml とお気に入りからその資料の行を削除する。配信元の文書は変えない。本文の資料は削除しない'
+    args:
+      workspace: *workspace
+      id:
+        texts:
+          - lang: ja
+            text: '登録を解除する外部の資料の ID'
+      session: *session
+  adopt:
+    texts:
+      - lang: ja
+        text: '検討事項ごとに採用する案を 1 つに切り替え、状態を決定済みにする（1 回で 100 件まで。無い件は件ごとの error で返す）'
+    args:
+      workspace: *workspace
+      items:
+        texts:
+          - lang: ja
+            text: '切り替える検討事項と案の並び（1〜100 件）'
+        properties:
+          id:
+            texts:
+              - lang: ja
+                text: '検討事項の ID（例 D-1）'
+          key:
+            texts:
+              - lang: ja
+                text: '採用する案の記号'
+      session: *session
+  edit_option:
+    texts:
+      - lang: ja
+        text: '検討事項の案を記号で指して、1 つ足す・中身と推奨の印を直す・消す。指さない案はそのまま残る'
+    args:
+      workspace: *workspace
+      id:
+        texts:
+          - lang: ja
+            text: '項目の ID（例 D-1）'
+      action:
+        texts:
+          - lang: ja
+            text: 'add は末尾に足す、update は指した案を直す、remove は指した案を消す'
+      key:
+        texts:
+          - lang: ja
+            text: '案の記号（add では足す案、update・remove では指す案）'
+      option:
+        texts:
+          - lang: ja
+            text: 'add・update の案の中身（content・pros・cons・note・reason・recommended）で、recommended は true で推奨の印を立て（ほかの案の印は外れる）、false か null で外し、update は null のキーを消し、remove では渡さない'
+      session: *session
+  changes_since_read:
+    texts:
+      - lang: ja
+        text: 'AI が最後に読んだ時点より後に足した・変えた項目を、変わったキーと読んだ時点の値つきで返し、読んだ時点を今に進める'
+    args:
+      workspace: *workspace
+      session: *session
+  user_choices:
+    texts:
+      - lang: ja
+        text: '利用者がプレビューで案を選んで送信した検討事項（選んだ案・送信した日時）を、送信した日時の古い順に返す'
+    args:
+      workspace: *workspace
+      session: *session
+  commit:
+    texts:
+      - lang: ja
+        text: 'まだまとめていない書き換えを、日時と一言の説明を付けた 1 つのまとまりにする。変えた Markdown の本文に、プレビューで記載の警告が出る箇所があれば、まとめずに箇所と修正方法を返す'
+    args:
+      workspace: *workspace
+      summary:
+        texts:
+          - lang: ja
+            text: 'このまとまりで何をしたかの一言の説明（1〜200 文字）'
+      session: *session
+      hand_back:
+        texts:
+          - lang: ja
+            text: '手番を利用者へ返す直前の commit なら true（成功したら作業の完了を通知する）'
+      force:
+        texts:
+          - lang: ja
+            text: '本文が正しく、点検の誤りと確認できた場合のみ true にして、本文の記載の警告を残してまとめる（強制したことと残した警告を記録し、タスクとスレッドの確認は省かない）'
+  pending:
+    texts:
+      - lang: ja
+        text: 'まだまとめていない変更（足した項目・変えた項目とキー・削除した項目）を返す'
+    args:
+      workspace: *workspace
+      session: *session
+  check:
+    texts:
+      - lang: ja
+        text: 'スキーマ違反・参照切れ・本文のずれを洗い出す'
+    args:
+      workspace: *workspace
+      session: *session
+  export:
+    texts:
+      - lang: ja
+        text: '見るだけの 1 枚の HTML（配る書き出し）を書き出す'
+    args:
+      workspace: *workspace
+      out:
+        texts:
+          - lang: ja
+            text: '書き出す HTML のパス（.html で終わる）'
+      session: *session
+  preview_url:
+    texts:
+      - lang: ja
+        text: 'プレビューを配る URL を返す（無ければ配信を立てる）'
+    args:
+      workspace: *workspace
+      diff:
+        texts:
+          - lang: ja
+            text: '差分を開くまとまりの ID（`commit` の `id`。例 V-3）'
+      session: *session
+  readme:
+    texts:
+      - lang: ja
+        text: '直下の README.md を、起動・接続のコマンドと配っているプレビューの URL で書き直す'
+    args:
+      workspace: *workspace
+      session: *session
+  threads:
+    texts:
+      - lang: ja
+        text: 'スレッドを状態・タグ・AI の未読・取り込み待ちで絞り、本文を含めないキーだけを返す（読むだけ。seen は利用者の既読、keep は残す指定）'
+    args:
+      workspace: *workspace
+      status:
+        texts:
+          - lang: ja
+            text: '返す状態。省略は、awaiting が偽ならオープンだけ、真ならオープンとクローズの両方'
+      tag:
+        texts:
+          - lang: ja
+            text: 'このタグを持つスレッドだけ'
+      ai_unread:
+        texts:
+          - lang: ja
+            text: '真なら AI の未読の書き込みを持つスレッドだけ'
+      awaiting:
+        texts:
+          - lang: ja
+            text: '真なら AI が取り込んでいない利用者の書き込みを持つスレッドだけ'
+      session: *session
+  thread:
+    texts:
+      - lang: ja
+        text: '指定したスレッドの書き込みと状態の記録を返し、返した書き込みを AI の既読にする（1 回で 100 件まで。取り込み済みにはしない）'
+    args:
+      workspace: *workspace
+      ids:
+        texts:
+          - lang: ja
+            text: 'スレッドの ID の並び（1〜100 件。例 TH-1）'
+      unread_only:
+        texts:
+          - lang: ja
+            text: '真なら AI の未読の書き込みだけ、偽なら全ての書き込み'
+      session: *session
+  new_thread:
+    texts:
+      - lang: ja
+        text: 'AI から利用者へ返事を求めるスレッドを立てる（最初の書き込みは AI の本文）'
+    args:
+      workspace: *workspace
+      body:
+        texts:
+          - lang: ja
+            text: '最初の書き込みの本文（1〜10000 文字）'
+      summary:
+        texts:
+          - lang: ja
+            text: 'スレッドの要約（1〜400 文字）'
+      tags:
+        texts:
+          - lang: ja
+            text: '付けるタグ'
+      target:
+        texts:
+          - lang: ja
+            text: '向ける項目の ID か、適用されている CLAUDE.md の向け先（`local-rule`・`workspace-rule`・`claude-md:{絶対パス}`）'
+      session: *session
+  reply:
+    texts:
+      - lang: ja
+        text: 'オープンのスレッドごとに AI の返信を足し、要約を書き直し、既読にした利用者の書き込みを取り込み済みにする（1 回で 100 件まで。返信できない件は件ごとの error で返す）'
+    args:
+      workspace: *workspace
+      items:
+        texts:
+          - lang: ja
+            text: '返信するスレッドと本文の並び（1〜100 件）'
+        properties:
+          id:
+            texts:
+              - lang: ja
+                text: 'スレッドの ID（例 TH-1）'
+          body:
+            texts:
+              - lang: ja
+                text: '返信の本文（1〜10000 文字）'
+          summary:
+            texts:
+              - lang: ja
+                text: '書き直した要約（1〜400 文字）'
+          take:
+            texts:
+              - lang: ja
+                text: '真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする'
+          feedback: *feedback
+      session: *session
+  set_thread_status:
+    texts:
+      - lang: ja
+        text: 'AI がスレッドごとに、クローズにする・オープンに戻す・オープンのまま残すと決める（1 回で 100 件まで。拒まれた件は件ごとの error で返す）'
+    args:
+      workspace: *workspace
+      items:
+        texts:
+          - lang: ja
+            text: '状態を変えるスレッドの並び（1〜100 件）'
+        properties:
+          id:
+            texts:
+              - lang: ja
+                text: 'スレッドの ID（例 TH-1）'
+          status:
+            texts:
+              - lang: ja
+                text: 'open はオープンに戻す、closed はクローズにする、keep はオープンのまま残すと決める'
+          reason:
+            texts:
+              - lang: ja
+                text: '状態を変えるか、残すと決めた理由（400 文字までで、keep では必須）'
+          take:
+            texts:
+              - lang: ja
+                text: '真なら状態を変える前に、既読にした取り込んでいない利用者の書き込みを取り込み済みにする'
+          feedback: *feedback
+      session: *session
+  update_thread:
+    texts:
+      - lang: ja
+        text: 'スレッドごとに要約とタグを書き換え、既読にした利用者の書き込みを取り込み済みにする（1 回で 100 件まで。クローズのスレッドも書き換える）'
+    args:
+      workspace: *workspace
+      items:
+        texts:
+          - lang: ja
+            text: '書き換えるスレッドの並び（1〜100 件）'
+        properties:
+          id:
+            texts:
+              - lang: ja
+                text: 'スレッドの ID（例 TH-1）'
+          summary:
+            texts:
+              - lang: ja
+                text: '書き直した要約（1〜400 文字）'
+          tags:
+            texts:
+              - lang: ja
+                text: '置き換えるタグ（空の一覧でタグを外す）'
+          take:
+            texts:
+              - lang: ja
+                text: '真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする'
+          feedback: *feedback
+      session: *session
+  workspaces:
+    texts:
+      - lang: ja
+        text: 'クローズしていないワークスペースの ID・題名・画面の URL を、何も書き換えずに返す'
+    args:
+      include_closed:
+        texts:
+          - lang: ja
+            text: '真ならクローズしたワークスペースも含める'
+      session: *session
+  workspace:
+    texts:
+      - lang: ja
+        text: 'ワークスペースと MindStella のセッションの状態を、何も書き換えずに返す'
+    args:
+      workspace_id: *workspace_id
+      session: *session
+  create_workspace:
+    texts:
+      - lang: ja
+        text: '許可するフォルダの下に、ワークスペースの記録を作るか残っている記録を開き、project-index の配信元に登録して、ワークスペースの ID と画面の URL を返す'
+    args:
+      folder:
+        texts:
+          - lang: ja
+            text: 'ワークスペースのフォルダの絶対パス（無ければ作る）'
+      flow:
+        texts:
+          - lang: ja
+            text: '進め方の文書 {source: 配信元の ID, doc: 文書の ID}（記録が無いフォルダにだけ記録する）'
+      mcp_config:
+        texts:
+          - lang: ja
+            text: 'Claude Code の --mcp-config に渡す JSON（{mcpServers: {...}}）'
+      plugin_dirs:
+        texts:
+          - lang: ja
+            text: 'Claude Code の --plugin-dir に渡すフォルダの絶対パス'
+      system_prompt_files:
+        texts:
+          - lang: ja
+            text: 'MindStella のセッションの土台のシステムプロンプトの後ろへ、並びの順に重ねるファイルのパス（/ で始まる絶対パスか ~/ で始まるパス）'
+      claude_md_imports:
+        texts:
+          - lang: ja
+            text: '直下の CLAUDE.local.md（ローカルルール）の先頭へ @ で取り込むファイルのパス（/ で始まる絶対パスか ~/ で始まるパスで、空白と \ は使用できず、まだ無い行だけを追加し、ほかの行は変えない）'
+      session: *session
+  create_session:
+    texts:
+      - lang: ja
+        text: 'ワークスペースの MindStella のセッションを tmux のペインの中で起動し、準備ができてから、MindStella のセッションの ID・tmux のペイン・画面の URL を返す'
+    args:
+      workspace_id: *workspace_id
+      claude_config_dir:
+        texts:
+          - lang: ja
+            text: 'claude-balancer が無い端末で使う Claude Code の設定のフォルダ'
+      session: *session
+  sessions:
+    texts:
+      - lang: ja
+        text: 'ワークスペースの最後の MindStella のセッション 1 つの状態を返す。停止の完了はこれで確かめる'
+    args:
+      workspace_id: *workspace_id
+      session: *session
+  stop_session:
+    texts:
+      - lang: ja
+        text: '停止の依頼をすぐに受け付けて返し、クローズ待ちにしてから、最後の書き込みが終わるのを待って MindStella のセッションを止める'
+    args:
+      workspace_id: *workspace_id
+      session_id:
+        texts:
+          - lang: ja
+            text: 'MindStella のセッションの ID（S- で始まる）'
+      force:
+        texts:
+          - lang: ja
+            text: '真なら応答の終わりを待たずに止める'
+      session: *session
+  restart_session:
+    texts:
+      - lang: ja
+        text: '起動し直しの依頼をすぐに受け付けて返し、MindStella のセッションを同じ ID のまま止めて、システムプロンプトを重ね直して起動し直す。前の会話は、resume が偽でなく、重ねたシステムプロンプトが前回と同じときだけ引き継ぐ'
+    args:
+      workspace_id: *workspace_id
+      session_id:
+        texts:
+          - lang: ja
+            text: 'MindStella のセッションの ID（S- で始まる）'
+      force:
+        texts:
+          - lang: ja
+            text: '真なら応答の終わりを待たずに止める'
+      resume:
+        texts:
+          - lang: ja
+            text: '偽なら前の会話を引き継がず新規の会話で起動する。省くと会話の記録があれば引き継ぐ'
+      session: *session
+  reconnect_mcp:
+    texts:
+      - lang: ja
+        text: 'MindStella のセッションの Claude Code で、接続が切れた MCP サーバーへの接続をやり直し、結果を返す。会話とプロセスはそのまま残る。ほかの MCP サーバーのツールを使用できないときに使用する。自動の再接続の途中のサーバーは対象に含まれない'
+    args:
+      workspace_id: *workspace_id
+      session_id:
+        texts:
+          - lang: ja
+            text: 'MindStella のセッションの ID（S- で始まる）'
+      session: *session
+  close_workspace:
+    texts:
+      - lang: ja
+        text: 'MindStella のセッションが無いワークスペースの配信元の行を outside_read: false にしてクローズにする'
+    args:
+      workspace_id: *workspace_id
+      session: *session
+  reopen_workspace:
+    texts:
+      - lang: ja
+        text: 'クローズしたワークスペースの配信元の行を outside_read: true に戻し、クローズ待ちを解く。クローズしていなければクローズ待ちだけを解く'
+    args:
+      workspace_id: *workspace_id
+      session: *session
+  delete_workspace:
+    texts:
+      - lang: ja
+        text: 'クローズしたワークスペースの配信元の行と状態のフォルダの記録を削除する。記録のフォルダは残す'
+    args:
+      workspace_id: *workspace_id
+      session: *session
+  update_workspace:
+    texts:
+      - lang: ja
+        text: 'ワークスペースの設定のキー・進め方の文書・追加の MCP・プラグイン・追加のシステムプロンプトを書き換える。起動中の MindStella のセッションには反映せず、起動し直し（restart_session）か次の作成から有効になる'
+    args:
+      workspace_id: *workspace_id
+      settings:
+        texts:
+          - lang: ja
+            text: '置き換える設定のキー（update_settings と同じキー）'
+      flow:
+        texts:
+          - lang: ja
+            text: '進め方の文書 {source: 配信元の ID, doc: 文書の ID}'
+      mcp_config:
+        texts:
+          - lang: ja
+            text: 'Claude Code の --mcp-config に渡す JSON（{mcpServers: {...}}）'
+      plugin_dirs:
+        texts:
+          - lang: ja
+            text: 'Claude Code の --plugin-dir に渡すフォルダの絶対パス'
+      system_prompt_files:
+        texts:
+          - lang: ja
+            text: 'MindStella のセッションの土台のシステムプロンプトの後ろへ、並びの順に重ねるファイルのパス（/ で始まる絶対パスか ~/ で始まるパスで、空にするときは []）'
+      remove_flow:
+        texts:
+          - lang: ja
+            text: '真のとき進め方の文書を外す（flow と同時には指定できない）'
+      session: *session
+  server_status:
+    texts:
+      - lang: ja
+        text: '常駐サーバーの待ち受けのポート・バージョン・プロセスと、配信しているワークスペースごとのポートを返す'
+    args:
+      session: *session
+  server_stop:
+    texts:
+      - lang: ja
+        text: '常駐サーバーを止める。配っているワークスペースごとに終了時のフックを呼び、プロセスを終える'
+    args:
+      session: *session

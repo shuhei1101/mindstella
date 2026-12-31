@@ -17,7 +17,7 @@ MIN_SEC = 10.0
 MAX_SEC = 86400.0
 
 # MIN_SEC より短い値を受け付ける待ちの上限 → 最小の秒数
-MIN_SEC_BY_NAME = {"mdmark.version_wait": 1.0}
+MIN_SEC_BY_NAME = {"mdmark.version_wait": 1.0, "local_service.connect": 1.0}
 
 # 入れ子の外側の待ちで、内側の合計に加える余裕の割合
 MARGIN = 0.5

@@ -64,7 +64,7 @@ files:
   - topic:結合テスト
 - path: integration/plugin/test_agent_flows.py
   name: エージェントフローの参照の結合テスト
-  description: '実際の project-index でエージェントフローを配信元として参照できることと、工程の calls が今のツールを指すことの結合テスト。テストの期待値や準備を確認・修正するときに読む。'
+  description: '実際の project-index でエージェントフローを配信元として参照できること・工程の calls が今のツールと工程を指すこと・同梱するスキーマが原本と一致することの結合テスト。テストの期待値や準備を確認・修正するときに読む。'
   tags:
   - tool:pytest
   - topic:結合テスト
@@ -82,7 +82,7 @@ files:
   - topic:結合テスト
 - path: integration/conftest.py
   name: 結合テストの共通の fixture
-  description: ブラウザの起動引数・ホームを一時フォルダにした常駐サーバー・ファイルの権限を変更する fixture で、結合テストの共通の準備を変更する際に参照する。
+  description: ブラウザの起動引数・書体の差し替え・ホームを一時フォルダにした常駐サーバー・ファイルの権限を変更する fixture で、結合テストの共通の準備を変更する際に参照する。
   tags:
   - tool:playwright
   - tool:pytest
@@ -163,7 +163,7 @@ files:
   - topic:マーカー
 - path: integration/preview/preview_library_helpers.py
   name: 描画のライブラリの読み込みが遅れる間の画面の結合テストの補助
-  description: 描画のライブラリとフォントの応答を止め、要求が届いたことを確認し、再開する関数と、本文・表・ボードの読み込み中の表示の文言の移り変わりを記録する関数。描画のライブラリの読み込みの途中の結合テストを追加・変更するときに読む。
+  description: 描画のライブラリの応答を止め、要求が届いたことを確認し、再開する関数と、本文・表・ボードの読み込み中の表示の文言の移り変わりを記録する関数。描画のライブラリの読み込みの途中の結合テストを追加・変更するときに読む。
   tags:
   - tool:playwright
   - tool:pytest
@@ -1053,6 +1053,42 @@ files:
   related:
   - to: NFR-489-1
     type: tests
+- path: integration/web_font_helpers.py
+  name: 書体の配信元の差し替えの補助
+  description: 結合テストの画面が読み込む書体の要求を、空の CSS か固定の CSS と書体のファイルで返却し、応答の保留と再開をする共通の関数。書体の適用の結合テストを追加・変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:書体
+  related:
+  - to: TP-489-1
+    type: see_also
+- path: integration/fonts/build_wide_font.py
+  name: 結合テストの固定の書体の作成
+  description: 書体の適用の結合テストが使用する、文字の幅を広げた固定の書体のファイルを作り直すスクリプト。固定の書体の文字の範囲や幅を変更する際に参照する。
+  tags:
+  - topic:スクリプト
+  - topic:書体
+- path: integration/preview/test_browser_fonts.py
+  name: 結合テストの Chromium の書体の通信の遮断の確認
+  description: 差し替えから漏れた書体の要求が、Google Fonts へ届かずに失敗することの結合テスト。ブラウザの起動の引数を変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:結合テスト
+  - topic:書体
+  related:
+  - to: TP-489-1
+    type: see_also
+- path: mcp_prompt_helpers.py
+  name: MCP のツールの説明の取り出しの補助
+  description: MCP のツールの入力のスキーマから、引数と入れ子の項目の説明を取り出す共通の関数。ツールの説明と説明文のファイルの一致のテストを変更する際に参照する。
+  tags:
+  - tool:mcp
+  - topic:プロンプト
+  - topic:ヘルパー
 - path: port_helpers.py
   name: テスト用のポートの確保と照合の補助
   description: テスト用のサーバーが使用するポートを、同じ端末の全ての pytest のプロセスで重ならないように確保する関数と、待ち受けているプロセスを照合する関数。テストのサーバーのポートの選び方を追加・変更するときに読む。
@@ -3309,6 +3345,26 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
+- path: unit/mindstella/integrations/test_local_service.py
+  name: 端末内のサービスへの接続の単体テスト
+  description: local_service.py（端末内のサービスへの接続の上限の適用と、失敗の理由）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - tool:httpx2
+  related:
+  - to: plugins/mindstella/src/mindstella/integrations/local_service.py
+    type: tests
+- path: unit/mindstella/server/test_mcp_prompts.py
+  name: MCP サーバーの説明文の読み込みの単体テスト
+  description: mcp_prompts.py（MCP サーバーの説明文の読み込みと、説明を付けたツールの作成）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - tool:yaml
+  related:
+  - to: plugins/mindstella/src/mindstella/server/mcp_prompts.py
+    type: tests
 - path: unit/mindstella/integrations/transcription/test_voice_paste.py
   name: voice-paste の文字起こしの単体テスト
   description: voice_paste.py（文字起こしのインターフェースの voice-paste の実装）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

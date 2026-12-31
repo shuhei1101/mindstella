@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { PostBody } from "@/shared/components/post-body";
+import { watchFonts } from "@/shared/core/font-load";
 import type { LookupTitle } from "@/shared/core/post-links";
 import type { RecordIndex } from "@/shared/core/records";
 import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
@@ -51,7 +52,10 @@ export const ReviewBodyFold = ({ id, label, body, changeSets, open, lines = REVI
     const frame = requestAnimationFrame(measure);
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => requestAnimationFrame(measure)) : null;
     observer?.observe(element);
+    // 畳んだ本文は、書体の適用で行数が変わっても大きさが変わらない
+    const stopWatchingFonts = watchFonts(measure);
     return () => {
+      stopWatchingFonts();
       cancelAnimationFrame(frame);
       observer?.disconnect();
     };

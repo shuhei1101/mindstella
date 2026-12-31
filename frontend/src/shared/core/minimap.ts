@@ -2,6 +2,7 @@
 import { RANGE_DIFF_CLASS } from "@/shared/core/body-links";
 import { NO_VALUE, PRESS_SLOP_PX } from "@/shared/core/format";
 import { h } from "@/shared/core/dom-parts";
+import { watchFonts } from "@/shared/core/font-load";
 
 /** マーカーの種類（追加した・削除した・変わった） */
 type MinimapKind = "add" | "del" | "chg";
@@ -314,7 +315,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
   });
   frame.append(map);
 
-  // 本文の高さが変わったとき（図の描き終わり・HTML の本文の枠の高さ・Raw の切り替え・パネルの幅）だけ置き直す
+  // 本文の高さが変わったとき（図の描き終わり・HTML の本文の枠の高さ・Raw の切り替え・パネルの幅・書体の適用）だけ置き直す
   let queued = false;
   const schedule = (): void => {
     if (queued) return;
@@ -329,6 +330,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
   const mutated = new MutationObserver(schedule);
   mutated.observe(body, { childList: true, subtree: true });
   body.addEventListener("load", schedule, true);
+  const stopWatchingFonts = watchFonts(schedule);
   // スクロールするたびに動かすのは、見えている範囲の面だけ
   body.addEventListener("scroll", placeView, { passive: true });
   schedule();
@@ -336,6 +338,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
     resized.disconnect();
     mutated.disconnect();
     body.removeEventListener("load", schedule, true);
+    stopWatchingFonts();
     body.removeEventListener("scroll", placeView);
     map.remove();
     frame.classList.remove("has-map");

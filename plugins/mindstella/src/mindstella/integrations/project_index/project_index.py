@@ -18,13 +18,18 @@ import yaml
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+from mindstella.integrations.local_service import (
+    ResponseLimit,
+    build_mcp_client,
+    build_open_request,
+    failure_reason,
+)
 from mindstella.integrations.project_index.glossary_tables import TERMS_KIND, TermRecord
 from mindstella.shared import wait_limits
 from mindstella.shared.store import as_dict, as_item, as_str_or_none, is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-    from http.client import HTTPResponse
 
     from mcp.types import CallToolResult
 
@@ -70,8 +75,11 @@ _ID_VIOLATION_ERRORS = frozenset({"ValidationFailedError", "InvalidArgumentError
 # write_docs の違反のパス（`operations[0].id`）
 _VIOLATION_PATH = re.compile(r"^\s*path:\s*operations\[(\d+)\]\.(\S+)\s*$", re.MULTILINE)
 
+# 1 回の要求の応答を待つ上限の名前
+_RESPONSE_LIMIT: ResponseLimit = "project_index.request"
+
 # 代理を通さずに 127.0.0.1 へつなぐ開き方
-_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_OPEN_REQUEST = build_open_request()
 
 
 class ProjectIndexError(Exception):
@@ -425,14 +433,14 @@ def _request(
         headers={"Content-Type": "application/json", "Accept": "application/json"},
     )
     try:
-        with cast("HTTPResponse", _OPENER.open(request, timeout=wait_limits.sec("project_index.request"))) as response:
+        with _OPEN_REQUEST(request, timeout=wait_limits.sec(_RESPONSE_LIMIT)) as response:
             return response.status, _parse(response.read())
     except urllib.error.HTTPError as error:
         # 200 番台でない応答: ステータスと本文を返却する
         return error.code, _parse(error.read())
     except (urllib.error.URLError, OSError) as error:
         # つながらない・打ち切った
-        reason = wait_limits.failure_reason(error, wait_limits.describe("project_index.request"))
+        reason = failure_reason(error, _RESPONSE_LIMIT)
         if log_failures:
             logger.warning(
                 "mindstella.project_index.request_failed",
@@ -555,8 +563,13 @@ def _call_tool(port: int, name: str, arguments: dict[str, object]) -> CallToolRe
 
     async def call() -> CallToolResult:
         async with (
-            asyncio.timeout(wait_limits.sec("project_index.request")),
-            streamable_http_client(f"http://127.0.0.1:{port}{MCP_PATH}") as (read_stream, write_stream, *_),
+            asyncio.timeout(wait_limits.sec(_RESPONSE_LIMIT)),
+            build_mcp_client(_RESPONSE_LIMIT) as http_client,
+            streamable_http_client(f"http://127.0.0.1:{port}{MCP_PATH}", http_client=http_client) as (
+                read_stream,
+                write_stream,
+                *_,
+            ),
             ClientSession(read_stream, write_stream) as session,
         ):
             await session.initialize()
@@ -566,7 +579,7 @@ def _call_tool(port: int, name: str, arguments: dict[str, object]) -> CallToolRe
         return asyncio.run(call())
     except (OSError, TimeoutError, ExceptionGroup) as error:
         # つながらない・打ち切った
-        reason = wait_limits.failure_reason(error, wait_limits.describe("project_index.request"))
+        reason = failure_reason(error, _RESPONSE_LIMIT)
         logger.warning(
             "mindstella.project_index.request_failed",
             extra={"method": "MCP", "path": name, "status": None, "reason": reason},

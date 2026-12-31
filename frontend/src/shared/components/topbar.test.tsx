@@ -1,10 +1,13 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { Topbar } from "@/shared/components/topbar";
 import { openerButton } from "@/shared/core/focus-targets";
+import { watchFonts } from "@/shared/core/font-load";
+
+vi.mock("@/shared/core/font-load", () => ({ watchFonts: vi.fn(() => () => undefined) }));
 
 const TABS = [
   { key: "overview", label: "概要", icon: "home" },
@@ -332,6 +335,31 @@ describe("Topbar", () => {
     offsetLeft.mockRestore();
     offsetWidth.mockRestore();
     clientWidth.mockRestore();
+  });
+});
+
+describe("Topbar fonts", () => {
+  // 書体の適用でタブの幅が変わったら、開いている画面のタブを見える位置へ移し直す（正常系）
+  test("topbar_when_fonts_applied", () => {
+    // 準備
+    const keys = ["overview", "decisions", "tasks", "logs"] as const;
+    const tabs = keys.map((key) => ({ key, label: key, icon: "home" as const }));
+    let width = 50;
+    vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (this: HTMLElement) {
+      return keys.indexOf(this.getAttribute("data-tab") as (typeof keys)[number]) * width;
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => width);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+    onTestFinished(() => { vi.restoreAllMocks(); });
+    vi.mocked(watchFonts).mockClear();
+    render(<Topbar title="話し合い" tabs={tabs} current="logs" theme="light" />);
+    const bar = screen.getByRole("navigation", { name: "項目の種類" });
+    const before = bar.scrollLeft;
+    // 実行
+    width = 100;
+    act(() => { vi.mocked(watchFonts).mock.calls.at(-1)?.[0](); });
+    // 検証
+    expect([before, bar.scrollLeft]).toEqual([0, 100]);
   });
 });
 

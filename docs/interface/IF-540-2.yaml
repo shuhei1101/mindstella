@@ -205,7 +205,8 @@ constraints:
       照合と `write_docs` の呼び出しは、変更の検知とは別の 1 本の処理で実行し、検知は照合の終了を待たない。照合の途中は次の照合を始めない。照合の途中に照合が要る書き換えを見つけたときは、その照合で書き込めても次の回に照合し直す。
       project-index に届かない・応答が遅い間も、書き換えの記録・外部の変更の自動の commit・画面への通知を止めないため。照合は遅れても次の回で追いつける。
       閉じたポートを指定した照合の呼び出しは、0.02〜0.06 秒で失敗を返却した（実測）。
-      応答しない project-index には、接続の上限（ホームの設定の `project_index.request.timeout_sec`）まで待つ
+      接続が拒否も受理もされない場合は、接続の上限（ホームの設定の `local_service.connect.timeout_sec`）まで待つ。
+      接続した後に応答しない project-index には、応答の上限（ホームの設定の `project_index.request.timeout_sec`）まで待つ
   - item: 決まっていない検討事項の記録の作成
     constraint: |-
       ワークスペースの検知を始めるときに `open_decisions.json` が無ければ、今の `decisions.yaml` の、種類の定義の役割 `settled` でない検討事項の ID で作る。あれば書き換えない。

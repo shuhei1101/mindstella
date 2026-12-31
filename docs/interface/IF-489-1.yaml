@@ -32,6 +32,7 @@ flows:
     expected:
       - サーバーの名前が `mindstella`
       - ツールの一覧の名前が、レスポンスのツールの全てと一致する
+      - 初期化の応答の `instructions` と、全てのツール・引数・入れ子の項目の説明が、説明文のファイルの本文と一致する
       - どのツールも `session` を任意の引数に持ち、`server_status`・`server_stop` 以外のどのツールも `workspace` を要る引数に持つ
     test: test_normal
   - name: 正常系（ツールのエラー）
@@ -344,6 +345,32 @@ flows:
       - '`server_status` の呼び出しが例外にならず、結果の `name` が `mindstella` である'
       - 常駐サーバーのプロセスが、SIGTERM から 5 秒以内に終了コード 0 で終わる
     test: test_normal_when_sigterm_during_tool
+  - name: 異常系（MCP の説明文を読み込めない・InvalidMcpPromptError）
+    summary: '説明文のファイルに不足がある場合は、待ち受けずに理由を示して終わる'
+    setup:
+      - name: Mock
+        description: 'なし。プラグインのフォルダのコピーの `server.py` を、空きポートで起動する'
+      - name: 説明文のファイル
+        description: 'コピーの `content/prompts/mcp/mindstella.yaml` から、`next_id` の引数 `kind` の説明を削除する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as クライアント
+        participant IF as 常駐サーバー（mindstella）
+
+        CL->>IF: 起動
+        IF->>IF: 説明文のファイルに引数の説明が無い
+        IF-->>CL: 標準エラーに理由、終了コード 1
+      ```
+
+      <!-- /map -->
+    expected:
+      - '終了コードが 1'
+      - '標準エラーに、説明文のファイルのパスと、不足しているツール `next_id`・引数 `kind` の名前がある'
+      - '指定したポートで待ち受けていない'
+    test: test_error_when_mcp_prompt_invalid
 lead: 常駐する mindstella の MCP サーバー。並行する複数の Claude Code のセッションが、プラグインの `.mcp.json` から `/mcp` へつなぎ、1 つのプロセスを共有する
 idempotent: true
 side_effects: |-
@@ -431,6 +458,13 @@ exceptions:
     condition: |-
       SIGTERM・SIGINT を受けたか、『常駐サーバーの停止』が呼ばれた。
       終了時のフックを呼び、立てたプレビューの配信を止めてから終わる
+  - name: InvalidMcpPromptError
+    condition: |-
+      説明文のファイル（`content/prompts/mcp/mindstella.yaml`）が、次のどれかに該当する。
+      - ファイルが無いか、YAML として読み込めない
+      - instructions・登録するツール・引数・入れ子の項目のどれかの説明が無い
+
+      ログ（標準エラー）にファイルのパスと理由を 1 行記録し、待ち受けを始めずに終了コード 1 で終わる
 error_format: |-
   ツールのエラーは、本文（`content` の text）に `エラー: {内容}` の行を出す。ツールが確かめる引数の誤り（一緒に使わない引数を渡した・値の形式が違う）は `エラー: 引数の誤り: {引数の名前}: {理由}` にする。
   要る引数が無い・型が違うときは、ツールを呼ぶ前に SDK が入力のスキーマで弾き、本文は SDK の文言（`Error executing tool {ツール}:` に続けて引数の名前と理由）になる。サーバーの記録は標準エラーにだけ書く
@@ -517,11 +551,7 @@ constraints:
       同じポートで、全てのワークスペースのプレビューの配信（『プレビューの配信』の制約「ワークスペースの区別」）も待ち受ける
   - item: instructions
     constraint: |-
-      MCP の初期化の応答の `instructions` に、次のことを書く。
-      - 記録の検索・書き込み・削除・関連のたどりは、project-index の `search_docs`・`write_docs`・`delete_docs`・`trace_related` で行う
-      - 項目を追加する前に `next_id` で ID を取る
-      - `commit` とスレッドの書き込みは MindStella のセッションだけが呼べる
-      - 記録の進め方は project-index の配信元 `mindstella-agent-flows` のエージェントフローに従う
+      MCP の初期化の応答の `instructions` は、制約「説明文のファイル」の本文をそのまま返却する
   - item: MindStella のセッションに限るツール
     constraint: |-
       次のツールは、ワークスペースの MindStella のセッションからの呼び出しだけを受け付ける。
@@ -555,6 +585,12 @@ constraints:
     constraint: ツールの書き換えと配信の書き換えの通知を同じプロセスで持つと、止めたときに配信も一緒に止まり、残ったプロセスを片付けずに済む（確認ログの「サブシステムの組み替え」）
   - item: systemd --user
     constraint: 端末に 1 つの常駐サーバーを、セッションを閉じても残る方法で持つため、systemd --user のユニットとして動かす（A-119・D-285）。systemd --user が使えない端末は動作環境の外（非機能要件『OS』）
+  - item: 説明文のファイル
+    constraint: |-
+      instructions と、ツール・引数・入れ子の項目の説明は、プラグインの `content/prompts/mcp/mindstella.yaml` を原本にする。
+      サーバーは起動時に 1 回読み込み、ファイルの `lang` の本文を加工せずに登録する。コードには説明の本文を記載しない。
+      説明の無いツールを提供しないため、不足がある場合は待ち受けを始めない。
+      登録しないツール・引数の説明が残っていても起動は止めず、単体テストで検出する
 refs:
   - to: LIB-489-12
     type: references

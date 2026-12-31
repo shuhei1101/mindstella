@@ -1,3 +1,4 @@
+# calls の server の MCP-1141-1# は MCP サーバー mindstella、MCP-1141-2# は MCP サーバー project-index を指す
 id: mindstella/record
 title: 記録の使い分け
 summary: 発言を内容ごとに振り分け、話題のタグを付けて記録に書き込み、手番を返す直前に手番を返す commit をする
@@ -42,21 +43,31 @@ steps:
   - name: 一覧の表を用語集にする
     when: 資料の本文に、行を用語にもしたい一覧の表を記載する
     body: |-
-      表を `<!-- glossary: {"term": {"column": "{名前の列}"}, "meaning": {"column": "{意味の列}"}, "tags": ["{タグ}"]} -->` 〜 `<!-- /glossary -->` で囲む。別名・やめた言い方の列があれば `aliases.column`・`avoid.column` も指定し、セルの中は `、` で区切る。`tags` は登録する全ての用語に付くタグ。
-      資料を書き込むと、常駐サーバーが表の行を用語集の用語として登録・更新する。用語集の側の値は表が正なので、用語の名前・意味を変えるときは表を書き換え、用語集に同じ用語を書き込まない。行を削除すると用語は取り下げになり、意味を変えずに名前だけを変えると前の名前がやめた言い方に残る。
+      表を次のマーカーで囲む。
+
+      ```markdown
+      <!-- glossary: {"term": {"column": "{名前の列}"}, "meaning": {"column": "{意味の列}"}, "tags": ["{タグ}"]} -->
+      （表）
+      <!-- /glossary -->
+      ```
+
+      別名・やめた言い方の列があれば `aliases.column`・`avoid.column` も指定し、セルの中は `、` で区切る。`tags` は登録する全ての用語に付くタグ。
+      資料を書き込むと、常駐サーバーが表の行を用語集の用語として登録・更新する。
+      用語集の側の値は表が正なので、用語の名前・意味を変えるときは表を書き換え、用語集に同じ用語を書き込まない。
+      行を削除すると用語は取り下げになり、意味を変えずに名前だけを変えると前の名前がやめた言い方に残る。
   - name: 話題のタグを付ける
     body: |-
       `search_docs` を `group_by: tags` で呼び、使われているタグを件数つきで全件参照する。
       記録の `title`・本文の見出し・`description` から語を書き出して単語まで分け、その語で探した人にこの項目が出てほしい語を `tags` に付ける（`topic:`・`action:`・`tool:` で始める）。
       同じ概念のタグがあればその表記を使う。画面と検索の絞り込みはタグで行う。
     calls:
-      - {server: project-index, tool: search_docs}
+      - {type: mcp, server: MCP-1141-2#, tool: search_docs}
   - name: 既存の記録にもタグを付ける
     when: 新しいタグを付けた
     body: |-
       その語を `search_docs` の本文の条件に渡し、当たった既存の記録のうち同じ主題を持つものにも、同じ `write_docs` で付ける。
     calls:
-      - {server: project-index, tool: search_docs}
+      - {type: mcp, server: MCP-1141-2#, tool: search_docs}
   - name: 絞り込みのプリセットを作る・見直す
     when: 新しいタグを付けた、またはタグを付けた項目が増えた
     body: |-
@@ -73,29 +84,39 @@ steps:
       式は `and`・`or`・`not` の 3 レイヤーまでで組み、廃止したタグは `ne` で除く。
       よく開く順に並べる（`update_preset` の `position`）。
     calls:
-      - {server: mindstella, tool: create_preset}
-      - {server: mindstella, tool: update_preset}
-      - {server: mindstella, tool: delete_preset}
+      - {type: mcp, server: MCP-1141-1#, tool: create_preset}
+      - {type: mcp, server: MCP-1141-1#, tool: update_preset}
+      - {type: mcp, server: MCP-1141-1#, tool: delete_preset}
+  - name: お気に入りにする項目を確認する
+    when: 利用者が項目をお気に入りにする・外すよう頼んだ
+    body: |-
+      指された項目の ID を `search_docs` で確かめる。
+      ID が分からないときは候補を示して利用者に確かめる。
+    calls:
+      - {type: mcp, server: MCP-1141-2#, tool: search_docs}
   - name: 項目をお気に入りに登録・解除する
     when: 利用者が項目をお気に入りにする・外すよう頼んだ
     body: |-
-      指された項目の ID を `search_docs` で確かめ、`set_favorite` に `favorite: true`（登録）か `false`（解除）で渡す。
+      確認した項目の ID を、`set_favorite` に `favorite: true`（登録）か `false`（解除）で渡す。
       複数の項目を頼まれたら 1 件ずつ呼ぶ。利用者に頼まれないときは呼ばない。
-      記録に無い ID の登録はエラーになるので、ID が分からないときは候補を示して利用者に確かめる。
+      記録に無い ID の登録はエラーになる。
     calls:
-      - {server: project-index, tool: search_docs}
-      - {server: mindstella, tool: set_favorite}
+      - {type: mcp, server: MCP-1141-1#, tool: set_favorite}
   - name: ほかの配信元の文書を資料として登録・登録の解除をする
     when: 利用者がほかの project-index の配信元の文書を資料にする・資料から外すよう頼んだ
     body: |-
-      登録は `register_external_doc` に配信元の ID（`source`）・ブランチ（`ref`）・配信元の直下からの文書のパス（`path`。拡張子は問わない。Markdown・HTML でない文書は配信元の変換の結果を本文にする）を指定する。本文はワークスペースに置かず、`write_docs` で資料を追加しない。
+      登録は `register_external_doc` に、配信元の ID（`source`）・ブランチ（`ref`）・配信元の直下からの文書のパス（`path`）を指定する。
+      `path` の拡張子は問わない。Markdown・HTML でない文書は、配信元の変換の結果を本文にする。
+      本文はワークスペースに置かず、`write_docs` で資料を追加しない。
       同じ文書を登録し直しても資料は増えず、登録済みの資料の ID を返却する。
       返却の `committable` が偽の資料は、コメントを受けても AI が修正できない。`uncommittable` の理由を会話ログに残す。
       登録した資料の `title`・`status`・`tags`・`related` は、ほかの資料と同じく `write_docs` で修正する。`external` は書き換えない。
-      登録の解除は `unregister_external_doc` に資料の ID を指定し、`delete_docs` で削除しない。お気に入りも解除される。ほかの項目が `related` か `sources` でその資料を指していると断られるので、指している側を先に付け替える。
+      登録の解除は `unregister_external_doc` に資料の ID を指定し、`delete_docs` で削除しない。
+      お気に入りも解除される。
+      ほかの項目が `related` か `sources` でその資料を指していると断られるので、指している側を先に付け替える。
     calls:
-      - {server: mindstella, tool: register_external_doc}
-      - {server: mindstella, tool: unregister_external_doc}
+      - {type: mcp, server: MCP-1141-1#, tool: register_external_doc}
+      - {type: mcp, server: MCP-1141-1#, tool: unregister_external_doc}
   - name: 呼び名と概要を記載する
     body: |-
       資料・調査に、タイトル以外の呼び名・略称・英語名を `aliases` に、タイトルだけで中身が分からないときは「何について書いてあるか」と「どんなときに読むか」を 1 文で `description` に書く。
@@ -107,12 +128,14 @@ steps:
   - name: 検討事項に案を記載する
     body: |-
       1 件の検討事項では 1 つの質問だけを聞く。決める内容が複数あるときは、内容ごとに検討事項を分ける。
-      `未整理` を除く検討事項は、案（`options` の `key`・`content`・`pros`・`cons`）を書いて追加し、未決定なら AI が推す案 1 つに `recommended: true` を付け、その案の `reason` に推奨する理由を書く。決めたこととして追加するときは選ばれた案を `adopted: true` にする。
+      `未整理` を除く検討事項は、案（`options` の `key`・`content`・`pros`・`cons`）を書いて追加する。
+      未決定なら AI が推す案 1 つに `recommended: true` を付け、その案の `reason` に推奨する理由を書く。
+      決めたこととして追加するときは選ばれた案を `adopted: true` にする。
       既にある検討事項の案と推奨のマーカーは `edit_option` で、採用は `adopt` で変える。
       特定の資料・項目について聞くときは、`title` か `lead` にその項目の ID（`台本の資料（A-1）`）を記載する。
     calls:
-      - {server: mindstella, tool: edit_option}
-      - {server: mindstella, tool: adopt}
+      - {type: mcp, server: MCP-1141-1#, tool: edit_option}
+      - {type: mcp, server: MCP-1141-1#, tool: adopt}
   - name: 資料の確認を依頼する
     when: 資料を利用者に確認してもらう
     body: |-
@@ -124,26 +147,33 @@ steps:
     when: 利用者が後回しにする・やめると言った
     body: |-
       利用者の回答待ちの検討事項は保留にせず、`未決定` のまま聞く。
-      後回しは状態を `保留` にして `reason` を書く。やめるときは削除せずに、検討事項は `対象外` か `取り下げ`、タスクは `中止`、調査・資料・用語集・メモ・会話ログは `withdrawn: true` にし、`reason` を書く。
+      後回しは状態を `保留` にして `reason` を書く。
+      やめるときは削除せずに、検討事項は `対象外` か `取り下げ`、タスクは `中止`、調査・資料・用語集・メモ・会話ログは `withdrawn: true` にし、`reason` を書く。
+  - name: 削除する項目を指す関連を付け替える
+    when: 誤って追加した・重複した項目がある
+    body: |-
+      ほかの項目が指している項目の削除は断られる。
+      `trace_related`（`direction: in`）で指している側を引き、`related` を先に付け替える。
+    calls:
+      - {type: mcp, server: MCP-1141-2#, tool: trace_related}
   - name: 誤って追加した項目を削除する
     when: 誤って追加した・重複した項目がある
     body: |-
-      その項目だけを `delete_docs` で削除する。ほかの項目が指していると断られるので、`trace_related`（`direction: in`）で指している側を引き、`related` を先に付け替えてから削除する。
+      その項目だけを `delete_docs` で削除する。
     calls:
-      - {server: project-index, tool: trace_related}
-      - {server: project-index, tool: delete_docs}
+      - {type: mcp, server: MCP-1141-2#, tool: delete_docs}
   - name: ID を採番する
     body: |-
       追加する項目の ID を `next_id` で種類ごとに取る（同じ種類を複数追加するときは `count`）。
     calls:
-      - {server: mindstella, tool: next_id}
+      - {type: mcp, server: MCP-1141-1#, tool: next_id}
   - name: 記録を書き込む
     body: |-
       1 つの発言から出た記録（項目の追加・更新と会話ログ）は、`write_docs` の `operations` に並べて 1 回で書く。`source` はワークスペースの ID。
       `created`・`updated`・`updated_by` は渡さない（変更の検知が付ける）。
       図や mdmark の記法を持つ資料は、書き込む前に mdmark の点検か書き出しで、描いたときの警告が無いことを確認する。用語集の表のマーカーの `tags` を知らないキーとする通知は、警告に数えない。
     calls:
-      - {server: project-index, tool: write_docs}
+      - {type: mcp, server: MCP-1141-2#, tool: write_docs}
   - name: ローカルルールを保守する
     when: 応答を終えて利用者に手番を返す
     body: |-
@@ -166,36 +196,71 @@ steps:
       既にある決まりのうち、実態に合わなくなったものは修正し、削除条件に該当したもの・エージェントフローの工程や仕組みに入ったものは行を削除する。
       CLAUDE.local.md は記録ではないため、`write_docs` ではなく Claude Code のファイルの編集で書き込む。
 
-      ワークスペースルールは、直下の CLAUDE.md がリンクで指す原本（mindstella のリポジトリの `plugins/mindstella/content/workspace-rules.md`）で、全てのワークスペースに適用される。
+      ワークスペースルールは、直下の CLAUDE.md がリンクで指す原本で、全てのワークスペースに適用される。
+      原本は、mindstella のリポジトリの `plugins/mindstella/content/workspace-rules.md`。
       リンクへの書き込みは拒まれるため、`readlink CLAUDE.md` で原本のパスを確認し、原本に対して project-index の `write_docs` か Git の直コミットで修正する。
-      原本は公開のリポジトリにあり、追記した時点で公開される。公開できない内容（個人情報・非公開の企画など）を含む決まりは、利用者が全てのワークスペースへの適用を指示した場合も原本に追記せず、ローカルルールに追記して、原本に追記しなかった理由を返信で伝える。
+      原本は公開のリポジトリにあり、追記した時点で公開される。
+      公開できない内容（個人情報・非公開の企画など）を含む決まりは、利用者が全てのワークスペースへの適用を指示した場合も原本に追記せず、ローカルルールに追記して、原本に追記しなかった理由を返信で伝える。
       CLAUDE.md が原本へのリンクでないときも、CLAUDE.md を変更せず、ローカルルールに追記して、原本が適用されていないことを返信で伝える。
     calls:
-      - {server: project-index, tool: write_docs}
-    refs:
-      - mindstella/on-comment
+      - {type: mcp, server: MCP-1141-2#, tool: write_docs}
+      - {type: flow, flow: 'mindstella/on-comment#steps[記録に反映する]'}
   - name: 手番を返す前の確認
     when: 応答を終えて利用者に手番を返す
     body: |-
       進め方の文書の工程のうち、利用者の回答なしで進められる工程が残っていないかを確認し、残っていれば進める。確認が要る点は工程「利用者に聞くことを方針と細部に分ける」で検討事項に挙げ、進めてよいかをスレッドで利用者に聞かない。
       `changes_since_read` を呼び、利用者が画面で決めた検討事項を確認する。資料の確認の検討事項で「修正する」の案が採用されていれば、工程「資料の確認を依頼する」のとおり資料を修正するか `下書き` にする。
-      `search_docs` で状態が `未着手`・`進行中` のタスクを検索し、済んだものは `完了`、続きを次の手番に回すものと着手できない条件があるものは `保留`（`reason` に着手できる条件）、やめるものは `中止` にして、「記録を書き込む」で書き込む。
-      その手番でしたことと利用者が次にすることのうち、返信で伝えていないものがあれば、`new_thread` で報告のスレッドを 1 件作成して記載する。資料・検討事項の追加のみでは、利用者が作業の完了に気付けないため、伝えたことに含めない。
+      `search_docs` で状態が `未着手`・`進行中` のタスクを検索し、次のとおり状態を決める。
+
+      | タスク | 状態 |
+      | --- | --- |
+      | 済んだもの | `完了` |
+      | 続きを次の手番に回すもの・着手できない条件があるもの | `保留`（`reason` に着手できる条件） |
+      | やめるもの | `中止` |
     calls:
-      - {server: mindstella, tool: changes_since_read}
-      - {server: project-index, tool: search_docs}
-      - {server: project-index, tool: write_docs}
-      - {server: mindstella, tool: new_thread}
+      - {type: mcp, server: MCP-1141-1#, tool: changes_since_read}
+      - {type: mcp, server: MCP-1141-2#, tool: search_docs}
+  - name: 決めたタスクの状態を書き込む
+    when: 手番を返す前の確認で、状態を変えるタスクがある
+    body: |-
+      決めた状態を、「記録を書き込む」で書き込む。
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
+  - name: 伝えていない作業を報告する
+    when: その手番でしたことと利用者が次にすることのうち、返信で伝えていないものがある
+    body: |-
+      `new_thread` で報告のスレッドを 1 件作成して記載する。
+      資料・検討事項の追加のみでは、利用者が作業の完了に気付けないため、伝えたことに含めない。
+    calls:
+      - {type: mcp, server: MCP-1141-1#, tool: new_thread}
   - name: 手番を返す
     when: 応答を終えて利用者に手番を返す
     body: |-
-      手番を返す直前に、その間の修正と返信をまとめて、成功する `commit` を `hand_back: true` で 1 回だけ呼ぶ（残っているタスクを返却して拒まれたら、そのタスクの状態を変えて「記録を書き込む」で書き込んでから、利用者が既読で返信のないスレッドを返却して拒まれたら、1 件ずつ mindstella/on-comment の工程「スレッドをクローズにするか残すかを決める」のとおり決めてから、指摘の登録の指定が無いスレッドを返却して拒まれたら、mindstella/on-comment の工程「指摘をタスクに登録する」のとおりタスクに登録し、`update_thread` の `feedback` で指定してから呼び直す）。書き換えが無く返信だけの応答でも呼ぶ。
-      本文の記載の警告を返却して拒まれたら（`hand_back` を渡さない `commit` を含む）、返却された箇所を修正してから呼び直す。本文が正しく、点検の誤りと確認できたときだけ `force: true` で呼び直し、理由を会話ログに残す。
+      手番を返す直前に、その間の修正と返信をまとめて、成功する `commit` を `hand_back: true` で 1 回だけ呼ぶ。
+      書き換えが無く返信だけの応答でも呼ぶ。
+      拒まれたら、「拒否された commit に対応する」へ進む。
       結果の `body_check.status` が `failed` でも、次の `commit` で点検されるため呼び直さない。
       サブエージェント・バックグラウンドの処理の完了を待つ前と、作業の途中の `commit`（スレッドごとの `commit`・まとめ忘れの `commit`）では `hand_back` を渡さない。
     calls:
-      - {server: mindstella, tool: commit}
-      - {server: mindstella, tool: set_thread_status}
-      - {server: mindstella, tool: update_thread}
-    refs:
-      - mindstella/on-comment
+      - {type: mcp, server: MCP-1141-1#, tool: commit}
+  - name: 拒否された commit に対応する
+    when: '`commit` が拒まれた（`hand_back` を渡さない `commit` を含む）'
+    body: |-
+      返却されたものに対応してから、拒まれた `commit` の工程へ戻って呼び直す。
+
+      | 返却されたもの | 対応 |
+      | --- | --- |
+      | 残っているタスク | そのタスクの状態を変えて「記録を書き込む」で書き込む |
+      | 利用者が既読で返信のないスレッド | 1 件ずつ、mindstella/on-comment の工程「スレッドをクローズにするか残すかを決める」のとおり決める |
+      | 指摘の登録の指定が無いスレッド | mindstella/on-comment の工程「指摘をタスクに登録する」のとおりタスクに登録し、続く「指摘の登録を指定する」へ進む |
+      | 本文の記載の警告 | 返却された箇所を修正する。本文が正しく、点検の誤りと確認できたときだけ、呼び直す `commit` に `force: true` を指定し、理由を会話ログに残す |
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
+      - {type: flow, flow: 'mindstella/on-comment#steps[スレッドをクローズにするか残すかを決める]'}
+      - {type: flow, flow: 'mindstella/on-comment#steps[指摘をタスクに登録する]'}
+  - name: 指摘の登録を指定する
+    when: 指摘の登録の指定が無いスレッドを返却して拒まれ、登録する指摘の有無の判定とタスクの登録を終えた
+    body: |-
+      `update_thread` の `feedback` で指定し、拒まれた `commit` の工程へ戻って呼び直す。
+    calls:
+      - {type: mcp, server: MCP-1141-1#, tool: update_thread}

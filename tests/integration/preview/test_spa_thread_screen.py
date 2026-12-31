@@ -16,7 +16,6 @@ from preview_body_scroll_helpers import (
 )
 from preview_comment_helpers import free_comment, read_workspace_yaml
 from preview_library_helpers import (
-    FONT_URL,
     LIBRARY_DRAWN_MS,
     MDMARK_URL,
     MERMAID_URL,
@@ -58,6 +57,7 @@ from preview_width_helpers import (
 
 from integration.server.applied_claude_md_helpers import file_at, list_files, target_of, write_file
 from integration.voice_button_helpers import assert_voice_buttons
+from integration.web_font_helpers import WebFonts
 from json_values import as_dict, as_dicts, as_float
 
 if TYPE_CHECKING:
@@ -633,12 +633,14 @@ def test_open_latest_when_libraries_late(
         thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
     url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
     page.set_viewport_size({"width": 1280, "height": 700})
-    fonts = hold_library(page, FONT_URL)
+    fonts = WebFonts(page)
+    fonts.hold("file")
     mdmark = hold_library(page, MDMARK_URL)
     open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
     latest = _panel(page).locator("article[data-post-id='TH-1-7']")
     expect(latest).to_be_focused()
     mdmark.wait_requested()
+    fonts.wait_requested()
     # 実行
     fonts.release()
     # フォントの後の位置の合わせ直しを終えてから、mdmark の本文で高さを変える

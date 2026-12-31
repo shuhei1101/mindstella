@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 from typing import cast
 
+import pytest
+
 import port_helpers
 
 # port_helpers.py があるフォルダ
@@ -85,6 +87,16 @@ def test_free_port_when_holder_killed(tmp_path: Path) -> None:
     assert while_held.returncode == 1
     assert "空きが無い" in while_held.stderr
     assert after_killed.stdout.strip() == str(port)
+
+
+def test_unaccepted_port() -> None:
+    """接続が拒否も受理もされず、抜けた後は拒否される（正常系）。"""
+    # 実行
+    with port_helpers.unaccepted_port() as port, pytest.raises(TimeoutError):
+        socket.create_connection((port_helpers.LISTEN_HOST, port), timeout=0.3)
+    # 検証
+    with pytest.raises(ConnectionRefusedError):
+        socket.create_connection((port_helpers.LISTEN_HOST, port), timeout=5)
 
 
 def test_listener_pids() -> None:

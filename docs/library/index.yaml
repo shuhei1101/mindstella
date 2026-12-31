@@ -96,3 +96,5 @@ items:
     summary: pytest のテスト 1 件ごとに時間の上限を適用する（開発用）
   - page: LIB-1131-4.yaml
     summary: GitHub Actions の workflow を検査する（開発用）
+  - page: LIB-1141-1.yaml
+    summary: MCP のクライアントに、接続の上限と応答の上限を分けて指定する

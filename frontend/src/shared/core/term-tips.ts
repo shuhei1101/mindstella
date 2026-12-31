@@ -4,6 +4,7 @@ import { HTML_BODY_ATTR } from "@/shared/core/body-render";
 import { findQuoteRange, hashWith, highlightBlockOf, MARK_KINDS, RANGE_DIFF_CLASS, TERM_TIP_ID, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { h } from "@/shared/core/dom-parts";
 import { isReturnedFocus } from "@/shared/core/focus-targets";
+import { watchFonts } from "@/shared/core/font-load";
 import { highlightFrameQuote } from "@/shared/core/html-frame";
 import { revealHeading } from "@/shared/core/markdown-decorate";
 import { isRendered } from "@/shared/core/minimap";
@@ -202,14 +203,16 @@ const createTip = ({ entries, anchor, pinned = false, on }: TermTipProps): { tip
       if (pinned) document.addEventListener("pointerdown", closeOnOutsidePress, true);
     } else {
       document.removeEventListener("pointerdown", closeOnOutsidePress, true);
+      stopWatchingFonts();
     }
   });
   requestAnimationFrame(() => {
     if (tip.matches(":popover-open")) place();
   });
-  // 開いた後に書体を読み込み終えるとマーカーの位置が動くので、開いている間なら置き直す
-  void document.fonts.ready.then(() => {
+  // 開いている間に書体が適用されるとマーカーの位置が動くので置き直し、閉じた後は監視を終える
+  const stopWatchingFonts = watchFonts(() => {
     if (tip.matches(":popover-open")) place();
+    else stopWatchingFonts();
   });
 
   // 中の項目のリンクは、その項目へ移る

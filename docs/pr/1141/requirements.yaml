@@ -1,0 +1,262 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: changed
+    detail: 文字起こしのサービスが停止中で、接続が拒否も受理もされない端末でも、使用できない理由が短時間で表示される
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: changed
+    detail: 書体の取得が遅れる・失敗する場合も画面が表示され、書体は取得した後に適用される
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: changed
+    detail: MCP の説明文を読み込めない場合に、常駐サーバーが理由を示して起動を中止する動作を追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しの流れは変わらない。書体の読み込みの構成を変更した後も、外部へ通信せずに開けることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: インストールの流れは変わらない。プラグインに同梱するファイルが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: run_only
+    detail: 起動時の照合の流れは変わらない。配信するエージェントフローの書式のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: run_only
+    detail: 起動と再開の手順は変わらない。参照するエージェントフローの書式のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: run_only
+    detail: コメントの取り込みの手順は変わらない。参照するエージェントフローの書式のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: run_only
+    detail: 記録の使い分けの手順は変わらない。参照するエージェントフローの書式のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-813-1.yaml
+    impact: run_only
+    detail: 外部の資料の登録の流れは変わらない。project-index の停止中の待ち時間のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定を書き換える流れは変わらない。文字起こしのサービスの停止中に、用語集のプリセットの候補を読み込めない理由が表示されるまでの時間のみが変わる
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 接続の待ちの上限を追加し、「文字起こしのサービスの応答の上限」の、停止中は接続をすぐ断られるという前提を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: 接続の待ちの上限のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
+  - page: docs/external-api/API-489-2.yaml
+    new: false
+    change: 届かないと判定する条件に、接続の待ちの上限を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 待ちの上限の表に、接続の待ちの上限を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
+  - page: docs/external-api/API-489-1.yaml
+    new: false
+    change: 書体の記載を IBM Plex Sans JP・JetBrains Mono に修正し、読み込みの構成を実装と一致させる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:15.434245+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: 結合テスト（フロント）の前提から Google Fonts への通信を削除し、結合テストの実行範囲の対応表に、説明文の YAML を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T08:53:28.632198+00:00'
+  - page: docs/layout/LAY-1131-1.yaml
+    new: false
+    change: MCP サーバーの設計書・MCP の説明文のフォルダと、エージェントフローのスキーマの変更を反映する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:47:43.032000+00:00'
+  - page: docs/mcp-server/MCP-1141-1.yaml
+    new: true
+    change: MCP サーバー mindstella の設計書を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:16:37.356463+00:00'
+  - page: docs/mcp-server/MCP-1141-2.yaml
+    new: true
+    change: エージェントフローが参照する外部の MCP サーバー project-index の設計書を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:16:37.356463+00:00'
+  - page: docs/mcp-server/index.yaml
+    new: true
+    change: MCP サーバーの設計書の目次を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:16:37.356463+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: MCP サーバーの設計書のフォルダを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:16:37.356463+00:00'
+  - page: plugins/mindstella/content/prompts/mcp/mindstella.yaml
+    new: true
+    change: instructions・ツールと引数の description をコードから移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:16:37.356463+00:00'
+  - page: plugins/mindstella/content/agent-flows/startup.yaml
+    new: false
+    change: template-agent-flow の書式に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:50.882890+00:00'
+  - page: plugins/mindstella/content/agent-flows/on-comment.yaml
+    new: false
+    change: template-agent-flow の書式に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:50.882890+00:00'
+  - page: plugins/mindstella/content/agent-flows/record.yaml
+    new: false
+    change: template-agent-flow の書式に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:50.882890+00:00'
+  - page: plugins/mindstella/content/agent-flows/project-index.yaml
+    new: false
+    change: エージェントフローのスキーマの参照先を変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:50.882890+00:00'
+  - page: project-index.yaml
+    new: false
+    change: MCP サーバーの設計書の種類の行を追加し、タブを規約の 5 つに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:54:15.442866+00:00'
+  - page: README.md
+    new: false
+    change: 「ドキュメント」の表を変更後のタブに合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:54:15.442866+00:00'
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: 追加・削除するファイルの行を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T08:22:40.263212+00:00'
+  - page: tests/files.yml
+    new: false
+    change: 追加・削除するテストの行を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T08:53:28.632198+00:00'
+  - page: frontend/files.yml
+    new: false
+    change: 削除する書体の候補のストーリーとスタイルシートの行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T08:22:40.263212+00:00'
+  - page: docs/library/LIB-489-12.yaml
+    new: false
+    change: MCP のクライアントに接続の上限を指定した場合の測定を記録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:28.427962+00:00'
+  - page: docs/library/LIB-489-14.yaml
+    new: false
+    change: 書体が描画の後に適用される場合の測定を記録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:00:28.427962+00:00'
+  - page: docs/component/CMP-489-42.tsx.yaml
+    new: false
+    change: 再計測の契機に、書体の適用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:09:32.594941+00:00'
+  - page: docs/component/CMP-489-30.tsx.yaml
+    new: false
+    change: マーカーの再配置の契機に、書体の適用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:09:32.594941+00:00'
+  - page: docs/external-api/API-531-1.yaml
+    new: false
+    change: 常駐サーバーが呼ぶ MCP の search_docs を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:23:26.698880+00:00'
+  - page: docs/architecture/ARCH-489-1.yaml
+    new: false
+    change: project-index との連携に、MCP の search_docs を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:23:26.698880+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: 追加した工程と、コメントの取り込みの契機・説明を合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:52.429009+00:00'
+  - page: docs/library/LIB-1141-1.yaml
+    change: MCP のクライアントに引き渡す HTTP のクライアント httpx2 の設計書を新規作成する
+    status: done
+    new: true
+    updated_by: planner
+    updated_at: '2026-12-31T07:47:46.793559+00:00'
+scope_out:
+  - item: 文字起こしのサービスの応答の上限（90 秒）の変更
+    reason: 公開仕様の 66 秒から導いた値で、応答に時間のかかる音声の依頼を打ち切らないために維持する
+    plan: none
+  - item: 描画のライブラリ（jsDelivr）への結合テストの通信の除去
+    reason: テスト実行方法が配信元から読み込むと定めており、画面の表示は止まらない
+    plan: none
+  - item: tests/nfr/ の Google Fonts への通信の除去
+    reason: 実際の構成での所要時間を計測するため、本物の通信を維持する
+    plan: none
+  - item: モックの、削除済みのスタイルシートへのリンク切れ
+    reason: 要望に含まれない
+    plan: '#1139'
+  - item: プラグインの移動前のフォルダ構成への対応の削除
+    reason: 着手の条件（全ての端末の更新・切り戻しの不要）を確認できていないため、束に含まれていない
+    plan: '#1137'
+  - item: 救助エージェントの LLM の呼び出しの設計書
+    reason: ツールを使用して手順を進めるため、テンプレートの定めにより、既にあるエージェントの定義と起動の構成に記載する
+    plan: none
+  - item: 精度評価の設計書
+    reason: '#656 で対象外と指示されている'
+    plan: none
+  - item: モックの HTML の書体の指定
+    reason: 製品の画面の表示と結合テストに影響しない
+    plan: none
+  - item: 図（mermaid）の書体の変更
+    reason: 画面の書体に合わせると、書体が後から適用された場合に、ラベルの文字が枠を超える（実測）
+    plan: none
+  - item: MCP のツールの注釈（readOnlyHint・destructiveHint）の追加
+    reason: 規約『MCP サーバー作成ルール』の「ツールの性質」に合わないが、要望に含まれない。全てのツールのインターフェース定義に値を追加する、別の内容の作業になる
+    plan: '#1142'

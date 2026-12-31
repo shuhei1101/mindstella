@@ -888,7 +888,9 @@ def test_location_highlight_in_html_body(page: Page, html_spots_preview: str) ->
     page.set_viewport_size({"width": 1440, "height": 800})
     held: list[Route] = []
     page.context.route("https://example.com/late.svg", lambda route: held.append(route))
-    open_spa(page, html_spots_preview, "?tab=overview&panel=comments&review=1")
+    # mdmark を読み込み終えると本文の枠を作り直し、画像の要求も中断するため、読み込み終えてから開く
+    with page.expect_event("requestfinished", lambda request: request.url.endswith("/dist/index.js")):
+        open_spa(page, html_spots_preview, "?tab=overview&panel=comments&review=1")
     # 実行
     _press_review_row(page, "C-1")
     # 検証

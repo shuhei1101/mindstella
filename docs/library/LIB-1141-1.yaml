@@ -1,0 +1,52 @@
+id: LIB-1141-1
+title: httpx2
+kind: ライブラリ
+version:
+  current: 2.10.0 以上（確認したのは 2.13.1・2.18.1）
+  latest: 2.18.4
+  checked_on: '2026-12-31'
+  pinning: mcp 2.3.0 が依存に宣言する `httpx2>=2.10.0` に従う。単独では追加しない
+catalogs:
+  - name: API
+    version: 2.18.1
+    entries:
+      - name: httpx2.AsyncClient
+        kind: クラス
+        purpose: MCP のクライアントに引き渡し、接続と応答の上限を分ける
+        description: 作成した側が閉じる。mcp の `streamable_http_client` は、引き渡されたクライアントを閉じない
+      - name: httpx2.Timeout
+        kind: クラス
+        purpose: 接続の上限と、ほかの上限を別の値で指定する
+        description: '`Timeout(応答の上限, connect=接続の上限)` で指定する'
+      - name: httpx2.ConnectTimeout
+        kind: 例外
+        purpose: 接続の上限を超えたことを、応答の時間切れと区別する
+        description: 標準の `TimeoutError` を継承しない
+lead: HTTP のクライアント httpx2 の利用方法を定め、接続と応答の上限を分けて指定する際に参照する。
+purl: pkg:pypi/httpx2
+supplier: Pydantic Services Inc.
+dependency_scope: 必須
+adoption: 採用
+used_in:
+  - plugins/mindstella/src/mindstella/integrations/local_service.py
+upstream: pydantic/httpx2
+verification:
+  state: 済
+  date: '2026-12-31'
+  detail: |-
+    2.13.1 と 2.18.1 の `AsyncClient` で、接続の上限を 1 秒、ほかの上限を 10 秒にして、1 回ずつ測定した。結果は同じだった。
+    1.5 秒後に応答するサーバーからは、1.57 秒で 200 を受け取った。接続の上限は、応答の待ちに適用されない。
+    接続を受理しないポートでは、1.0 秒で `httpx2.ConnectTimeout` を送出した。
+    ほかの上限も 1 秒にすると、同じサーバーに対して 1.0 秒で `httpx2.ReadTimeout` を送出した。
+    どちらの例外も、標準の `TimeoutError` のインスタンスではない
+license: BSD-3-Clause（商用利用可）
+official_url: https://github.com/pydantic/httpx2
+docs_url: https://github.com/pydantic/httpx2
+visibility: internal
+tags:
+  - name: tool:httpx2
+    main: true
+  - name: tool:python
+  - name: topic:http
+  - name: topic:タイムアウト
+  - name: topic:ライブラリ

@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from port_helpers import unaccepted_port
+
 from .http_helpers import EventStream
 from .permission_dialog_helpers import JudgeMock
 from .register_helpers import BASHRC_USER_LINE, RegisterSandbox
@@ -190,6 +192,13 @@ def unreachable_transcriber_url() -> Iterator[str]:
     held = bind_closed_port()
     yield f"http://127.0.0.1:{held.getsockname()[1]}"
     held.close()
+
+
+@pytest.fixture
+def unaccepted_transcriber_url() -> Iterator[str]:
+    """接続を拒否も受理もしない文字起こしのサービスの URL を返却する。"""
+    with unaccepted_port() as port:
+        yield f"http://127.0.0.1:{port}"
 
 
 @pytest.fixture

@@ -236,7 +236,9 @@ external_systems:
       - 『ワークスペースの作成』と『ワークスペースのクローズ』が呼ぶたびに確認し、届かない・エラーの場合は 502 を返却して、作成ではこの依頼で作った記録を削除する
       - 常駐サーバーの起動では確認せず、届かなくても待ち受けと配り始めを進め、行の書き込みは届くまで再試行する
     direction: 双方向
-    protocol: HTTP（`http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}` の `/settings/sources`）/ MCP（同じポートの `/mcp` の `write_docs`）
+    protocol: |-
+      - HTTP: `http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}` の `/settings/sources`
+      - MCP: 同じポートの `/mcp` の `search_docs`・`write_docs`
     detail: API-531-1#
   - name: systemd --user
     purpose: 常駐サーバーをユニットとして起動・停止する
