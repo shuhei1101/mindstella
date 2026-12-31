@@ -78,8 +78,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T03:47:47.315276+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: フォルダ構成の設計書の更新と、モジュールの配置先・import の起点の決定
+    updated_by: planner
+    updated_at: '2026-12-31T04:17:09.716889+00:00'
   - process: ドキュメント修正
     status: todo
     note: 更新ドキュメントのうち、設計の工程で更新しないページ（アーキテクチャ図・設定・データ・外部 API・外部ライブラリ・テスト実行方法・規約・使い方・モック・管理用の YAML）

@@ -131,6 +131,14 @@ def _delete(root: Path, path: str) -> list[str]:
     return [path]
 
 
+def add_legacy_import_path() -> None:
+    """適用済みの変換のスクリプトがモジュール名のみで import する名前のフォルダを、import の起点に 1 回だけ追加する。
+
+    ワークスペースごとのスレッドから同時に呼ばれる。並行する移し替えの import が失敗するため、追加した起点は取り除かない。
+    """
+    raise NotImplementedError
+
+
 def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
     """手順のバージョンのフォルダの `scripts/{script}.py` を読み込み、`migrate(root)` が返却した変えたパスと報告の行を返却する。"""
     script = step.args["script"]

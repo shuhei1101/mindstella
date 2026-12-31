@@ -1228,6 +1228,24 @@ files:
   tags:
   - topic:状態
   - topic:種別
+- path: src/mindstella/__init__.py
+  name: プラグインの Python のパッケージ
+  description: 常駐サーバー・フック・起動の処理のパッケージの説明を持ち、パッケージの import の条件を確認する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:起動
+- path: src/mindstella/shared/__init__.py
+  name: 共通のモジュールのパッケージ
+  description: 全ての機能が参照するモジュールのパッケージの説明を持ち、共通のモジュールの範囲を確認する際に参照する。
+  tags:
+  - topic:サーバー
+- path: src/mindstella/shared/plugin_paths.py
+  name: プラグインのフォルダのパス
+  description: プラグインのフォルダと直下のフォルダのパスを持ち、プラグインのファイルの配置先を変更する際に参照する。
+  tags:
+  - topic:フォルダ
+  - topic:起動
+  - topic:プロンプト
 - path: skills/mindmap/scripts/ports.py
   name: 既定の待ち受けのポート
   description: 常駐サーバーの既定の待ち受けのポートを持ち、サーバー・起動・フックが読む。既定のポートを変えるときに読む。

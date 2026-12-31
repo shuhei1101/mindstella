@@ -97,6 +97,9 @@ PLUGIN_ROOT = Path(__file__).resolve().parents[3]
 # プラグインのフォルダから常駐サーバーの起点へのパス
 _SERVER_ENTRY = Path("skills") / "mindmap" / "scripts" / "server.py"
 
+# プラグインのフォルダから常駐サーバーの起点へのパス（探す順。2 つ目は、前のバージョンのフォルダ構成の起点）
+SERVER_ENTRIES = (Path("entrypoints") / "server.py", _SERVER_ENTRY)
+
 # プラグインのフォルダかを判定するファイル（フォルダからの相対パス）
 PLUGIN_FILES = ("version.ini", _SERVER_ENTRY.as_posix())
 
@@ -800,6 +803,11 @@ def require_plugin_dir(value: str) -> Path:
     if missing:
         raise PluginFolderInvalidError(folder, missing)
     return folder
+
+
+def find_server_entry(plugin_root: Path) -> Path | None:
+    """プラグインのフォルダにある常駐サーバーの起点の、フォルダからの相対パスを返却する。どの起点も無ければ None。"""
+    raise NotImplementedError
 
 
 def missing_plugin_files(folder: Path) -> list[str]:

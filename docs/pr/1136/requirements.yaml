@@ -93,7 +93,9 @@ docs:
   - page: docs/layout/LAY-1131-1.yaml
     new: false
     change: プラグインのフォルダ構成を、移動後の構成に書き換える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T04:17:05.362917+00:00'
   - page: docs/architecture/ARCH-489-1.yaml
     new: false
     change: 廃止済みのサブシステム「スキル」を削除し、プラグインの構成の説明を移動後に合わせる
@@ -148,11 +150,11 @@ docs:
     status: todo
   - page: docs/library
     new: false
-    change: 使用箇所と設定のパスを移動後にする
+    change: 使用箇所と設定のパスを移動後にする。import-linter（LIB-859-1）は、lint-imports を直接実行する方法にする
     status: todo
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
-    change: テストが追加する import の起点・スキーマと手順のパス・folder_map を移動後にする
+    change: テストが追加する import の起点・スキーマと手順のパス・folder_map を移動後にし、import-linter の実行方法を変更する
     status: todo
   - page: docs/rule/rule-migration-steps.yaml
     new: false
@@ -190,6 +192,10 @@ docs:
     new: true
     change: skills/mindmap/README.md を移動し、相対リンクを修正する
     status: todo
+  - page: files.yml
+    new: false
+    change: 削除する tools/lint_imports.py の行を削除し、関連のパスを移動後にする
+    status: todo
 scope_out:
   - item: 移動前の起点のパスの判別の削除
     reason: 移動前のバージョンへの切り戻しが不要になるまで必要で、この変更で判別を追加することを前提にする
@@ -206,3 +212,6 @@ scope_out:
   - item: 仮想環境のフォルダ（~/.mindmap/venv）と package.json のパッケージ名の改名
     reason: プラグインのフォルダ構成に含まれず、仮想環境の改名は全ての端末で作り直しが必要になるため対応しない
     plan: none
+  - item: 機能のフォルダ同士の直接の依存の解消
+    reason: 設計原則の「機能の境界は抽象に依存させる」には、処理の変更が必要になる。この変更は配置の変更に限り、依存の向きの契約で循環の追加を防ぐ
+    plan: to_file
