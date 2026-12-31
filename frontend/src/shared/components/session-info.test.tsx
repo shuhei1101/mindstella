@@ -92,12 +92,12 @@ describe("SessionInfo", () => {
   test("session_info_when_usage_loaded", () => {
     // 準備
     const { rerender } = render(<SessionInfo activity="idle" info={{ ...INFO, usage: "loading" }} now={NOW} />);
-    const [fiveHour] = screen.getAllByRole("status");
+    const live = within(screen.getByText("5 時間の利用枠").nextElementSibling as HTMLElement).getByRole("status");
     // 実行
     rerender(<SessionInfo activity="idle" info={INFO} now={NOW} />);
     // 検証
-    expect(fiveHour).toBeInTheDocument();
-    expect(fiveHour).toHaveTextContent("24%");
+    expect(live).toBeInTheDocument();
+    expect(live).toHaveTextContent("24%");
   });
 });
 

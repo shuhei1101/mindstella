@@ -112,6 +112,8 @@ def test_read_response_record(
                     {"id": "t1", "name": "調査", "started_at": "2026-12-29T11:14:00+00:00"}
                 ],
                 "session_crons": [],
+                "current_work": None,
+                "context": None,
             },
             id="stop",
         ),
@@ -122,6 +124,8 @@ def test_read_response_record(
                 "last_end": {"type": "stop_failure", "stop_failure": {"error": "server_error"}},
                 "background_tasks": [],
                 "session_crons": [],
+                "current_work": None,
+                "context": None,
             },
             id="stop_failure",
         ),
