@@ -16,11 +16,11 @@ notes:
     | 使用する側 | ツール |
     | --- | --- |
     | MindStella のセッションと利用者のセッション | `search_docs`・`write_docs`・`delete_docs`・`trace_related` で、記録とエージェントフローを扱う |
-    | 常駐サーバー | `write_docs` で、用語集の書き込みと、外部の資料の直コミットの可否の確認をする |
+    | 常駐サーバー | `search_docs` で用語集の用語を取得し、`write_docs` で用語集の書き込みと、外部の資料の直コミットの可否の確認をする |
 refs:
   - to: API-531-1
     type: references
-    when: 常駐サーバーから呼ぶ `write_docs` と、同じポートの API の仕様を確認する場合。
+    when: 常駐サーバーから呼ぶ `search_docs`・`write_docs` と、同じポートの API の仕様を確認する場合。
   - to: IF-540-2
     type: references
     when: 常駐サーバーが用語集を書き込む条件を確認する場合。
