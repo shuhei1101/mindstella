@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T03:47:47.315276+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T03:51:56.151056+00:00'
   - process: モック作成
     status: skipped
     reason: 画面の見た目は変わらない。モックのリンクのパスはドキュメント修正で書き換える
