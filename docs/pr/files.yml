@@ -6557,3 +6557,9 @@ files:
   tags:
   - topic:pr
   - pr:1131
+- path: 1136/README.md
+  name: 'PR #1136 目次と概要'
+  description: 'PR #1136「プラグインのフォルダ構成を、機能ごとのフォルダと content/ に再編する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1136
