@@ -174,7 +174,7 @@ jobs:
                 [ "$code" -eq 0 ] || [ "$code" -eq 5 ] || rc=1
                 return "$rc"
                 ;;
-              nfr) pytest tests/nfr -v --timeout 120 ;;
+              nfr) pytest tests/nfr -m "not local_only" -v --timeout 120 ;;
             esac
           }
           export -f run_layer
