@@ -49,7 +49,6 @@ accessibility:
     - '`onSelect` を渡したとき、各タグを `button` にし、読み上げ名を「タグ「{名前}」で絞り込む」にする。Enter・Space で押せる'
     - '`values`: スレッドのタグのように名前の文字列の並びを渡したときは、どれも主題でないタグとして出す'
 notes:
-  モック: '`docs/mock/components/main-tag/index.html`（採用は案 A: 二重丸）'
   状態の補足: |-
     | 対象 | 内容 |
     | --- | --- |

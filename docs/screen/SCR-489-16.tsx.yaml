@@ -89,8 +89,7 @@ elements:
     visible_when: トップバーの「変更履歴」を押した場合
 lead: 差分の表示で比較する時点を選ぶモーダルで、トップバーの「変更履歴」で開く変更履歴の仕様を確認する際に参照する。
 notes:
-  モック: |-
-    - [削除した項目を含む時点の件数](../mock/pages/decisions/179/b-band/index.html)
+  ストーリー: 時点の一覧と件数は、Storybook の `Shared/HistoryDialog` のストーリー
 test_file: tests/integration/preview/test_spa_history_screen.py
 refs:
   - to: IF-489-70

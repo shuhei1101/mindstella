@@ -343,9 +343,12 @@ elements:
       画面の下の通知は、この要素がある間はその上に出す
 lead: 調査・用語集・メモ・会話ログを表で参照する共通の画面で、記録の表の列・絞り込みの仕様を確認する際に参照する。
 notes:
-  モック: |-
-    - [コメントのマーカー](../mock/pages/records/121/standard/index.html)
-    - [削除した項目のバーと取り下げの札](../mock/pages/records/179/b-band/index.html)
+  ストーリー: |-
+    | 対象 | ストーリー |
+    | --- | --- |
+    | コメントのマーカー | `Shared/CommentMark`・`Shared/Table` の `Commented` |
+    | 削除した項目のバー | `Shared/RemovedBand` |
+    | 取り下げの札 | `Shared/WithdrawnBadge`・`Shared/Table` の `Withdrawn` |
 test_file: tests/integration/preview/test_spa_records_screen.py
 refs:
   - to: IF-489-70
