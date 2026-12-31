@@ -48,7 +48,7 @@ scenarios:
         description: 3 つの場合を `parametrize` で分ける。救助エージェントは「安全」を返却する
       - name: 常駐サーバー
         description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、Webhook の設定のファイルは Mock のエンドポイントを指す
-        notes: 見回る間隔と、動いていないと判定するまでの時間は、テストの間に見回る長さに短くする
+        notes: 見回る間隔と、判断を始めるまでの時間は、テストの間に見回る長さに短くする
       - name: tmux
         description: テストごとに専用のソケットで起動した tmux のサーバー（`TMUX_TMPDIR`）
       - name: ワークスペース
@@ -605,7 +605,9 @@ scenarios:
       - name: Mockの補足 3
         description: '判断の場合: 「安全」で、項目に該当しない対象が、ワークスペースの外部にある'
       - name: Mockの補足 4
-        description: 5 つの場合を `parametrize` で分ける
+        description: '判断の場合: 起動の後に該当する項目を削除したため、一覧を受けずに「危険」'
+      - name: Mockの補足 5
+        description: 6 つの場合を `parametrize` で分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: tmux
@@ -634,6 +636,7 @@ scenarios:
     expected:
       - ペインにキーが届いていない
       - Webhook の Mock が、許可できない理由を含む、確認を求める通知を 1 件のみ受けている
+      - 項目を削除した場合は、救助エージェントが受けた一覧に、削除した項目が無い
     test: test_error_when_allowlist_not_applicable
   - name: 異常シナリオ（許可の一覧を参照できない）
     setup:
@@ -646,7 +649,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じ。確認画面は `git push`
       - name: 許可の一覧
-        description: '`git push` を許可する項目の後の行が、YAML として誤っているファイル'
+        description: '`git push` を許可する項目を持ち、直接の編集で誤りが入ったファイル'
+        notes: '誤りの場合: YAML として誤っている / 場所が `/` の項目がある。`parametrize` で分ける'
     flow: |-
       <!-- map -->
 
@@ -667,7 +671,7 @@ scenarios:
     expected:
       - ペインにキーが届いていない
       - 救助エージェントが受けた材料に、許可の一覧の項目が無い
-      - Webhook の Mock が、一覧を使用できないことを含む、確認を求める通知を 1 件のみ受けている
+      - Webhook の Mock が、一覧のファイルの修正が必要なことを含む、確認を求める通知を 1 件のみ受けている。一覧へ追加する方法は無い
     test: test_error_when_allowlist_broken
 refs:
   - to: SC-1086-1
@@ -760,7 +764,8 @@ notes:
     {プレビューの URL}
     ```
 
-    「以後も許可する場合」の行は、必ず利用者に確認する操作と、対象のファイルを全て特定できない操作では記載しない。
+    「以後も許可する場合」の行は、必ず利用者に確認する操作・対象のファイルを全て特定できない操作・判断を取得できない場合は記載しない。
+    一覧の書式が誤っている場合は、この行の代わりに `許可の一覧を使用できません: {ファイルの場所} を修正してください` を記載する。
     許可の一覧に該当して許可した場合は、理由の後に `許可の一覧: {項目の ID}（{許可する操作}）` の行を加える。
 
     自動の拒否の秒読みがある画面では、1 行目を次の文にする。
