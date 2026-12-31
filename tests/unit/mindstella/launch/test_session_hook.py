@@ -863,6 +863,8 @@ def _sent_body(event: str, hook_input: dict[str, object]) -> dict[str, object]:
                 "background_tasks": [{"id": "t1", "type": "shell", "command": "pytest"}],
                 "session_crons": [{"id": "k1", "prompt": "確認", "recurring": True}],
                 "stop_hook_active": False,
+                "model": "claude-haiku-5-5",
+                "context_window": {"context_window_size": 200_000},
             },
             id="sent",
         ),
@@ -870,11 +872,11 @@ def _sent_body(event: str, hook_input: dict[str, object]) -> dict[str, object]:
     ],
 )
 def test_main_sends_waiting(hook_input: dict[str, object]) -> None:
-    """stop で待っている作業を送信する（正常系）。"""
+    """stop で、待っている作業・モデル・コンテキストの上限を送信する（正常系）。"""
     # 実行
     body = _sent_body("stop", hook_input)
     # 検証
-    keys = {"background_tasks", "session_crons", "stop_hook_active"}
+    keys = {"background_tasks", "session_crons", "stop_hook_active", "model", "context_window"}
     assert {key: value for key, value in body.items() if key in keys} == hook_input
 
 

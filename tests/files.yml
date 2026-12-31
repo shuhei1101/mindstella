@@ -1557,6 +1557,15 @@ files:
   - topic:テスト
   - topic:ヘルパー
   - topic:確認画面
+- path: unit/mindstella/features/claude_input/test_transcript_reply.py
+  name: 会話の記録の最後の応答の単体テスト
+  description: transcript_reply.py（会話の記録の末尾から、最後の応答のモデル・エフォート・使用量を取得する処理）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/features/claude_input/transcript_reply.py
+    type: tests
 - path: unit/mindstella/features/claude_input/test_response_records.py
   name: 応答の終わりと待っている作業の記録の単体テスト
   description: response_records.py（応答の終わりと待っている作業の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
@@ -3339,6 +3348,34 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
+- path: unit/mindstella/features/sessions/test_account_usage.py
+  name: 使用中のアカウントの利用枠の単体テスト
+  description: account_usage.py（使用中のアカウントの利用枠を、画面の値にする処理）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:利用枠
+  related:
+  - to: plugins/mindstella/src/mindstella/features/sessions/account_usage.py
+    type: tests
+- path: unit/mindstella/features/sessions/test_activity_watch.py
+  name: 応答の状態の見回りの単体テスト
+  description: activity_watch.py（選択待ちと、始まりのフックが届かない応答を画面から記録する見回り）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/features/sessions/activity_watch.py
+    type: tests
+- path: unit/mindstella/features/sessions/test_session_info.py
+  name: 画面のセッションの情報の単体テスト
+  description: session_info.py（画面へ返却するセッションの状態・コンテキスト・モデル・今の作業・tmux の値）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/features/sessions/session_info.py
+    type: tests
 - path: unit/mindstella/features/sessions/test_usage_watch.py
   name: 利用枠の見回りの単体テスト
   description: usage_watch.py（利用枠の見回り）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

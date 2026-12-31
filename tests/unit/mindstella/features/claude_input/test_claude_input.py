@@ -738,6 +738,33 @@ def test_transcript_dirs_when_long(
     assert _names(result) == expected_names
 
 
+@pytest.mark.parametrize(
+    "cwd", [pytest.param(Path("/work/家計簿"), id="short"), pytest.param(LONG_CWD, id="long")]
+)
+def test_main_transcript(tmp_path: Path, cwd: Path) -> None:
+    """作業フォルダに該当するフォルダから、会話の記録を返却する（正常系）。"""
+    # 準備
+    names = {Path("/work/家計簿"): "-work----", LONG_CWD: f"{LONG_PREFIX}-abc"}
+    path = tmp_path / "projects" / names[cwd] / "c1.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text("", encoding="utf-8")
+    # 実行
+    result = claude_input.main_transcript(tmp_path, cwd, "c1")
+    # 検証
+    assert result == path
+
+
+def test_main_transcript_when_missing(tmp_path: Path) -> None:
+    """サブエージェントの記録のみの場合と、フォルダが無い場合は None（正常系）。"""
+    # 準備
+    subagents = tmp_path / "projects" / "-work" / "c1" / "subagents"
+    subagents.mkdir(parents=True)
+    (subagents / "c1.jsonl").write_text("", encoding="utf-8")
+    # 実行・検証
+    assert claude_input.main_transcript(tmp_path, Path("/work"), "c1") is None
+    assert claude_input.main_transcript(tmp_path / "none", Path("/work"), "c1") is None
+
+
 def test_input_text() -> None:
     """件数を入れた 1 行（正常系）。"""
     # 準備・実行

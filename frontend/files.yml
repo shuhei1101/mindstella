@@ -2348,6 +2348,16 @@ files:
   related:
   - to: frontend/src/shared/hooks/use-screen-filters.ts
     type: tests
+- path: src/shared/hooks/use-session-info.test.tsx
+  name: React のセッションの情報のフックの単体テスト
+  description: セッションの状態のアイコンと情報の値の組み立て・利用枠の取得の時機・経過時間の更新を Vitest で確認する。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-session-info.ts
+    type: tests
 - path: src/shared/hooks/use-session-status.test.tsx
   name: React の MindStella のセッションの状態のフックの単体テスト
   description: 画面の MindStella のセッションの状態の取得・再起動・警告を閉じる振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -3843,6 +3853,16 @@ files:
   - topic:単体テスト
   related:
   - to: frontend/src/shared/components/favorite-toggle.tsx
+    type: tests
+- path: src/shared/components/session-info.test.tsx
+  name: React のセッションの情報の部品の単体テスト
+  description: セッションの情報の値の表示・開閉の通知・フォーカスの移動を Vitest で確認する。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/session-info.tsx
     type: tests
 - path: src/shared/components/copy-path-button.test.tsx
   name: パスのコピーのボタンの単体テスト

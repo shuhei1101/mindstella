@@ -11,6 +11,8 @@ import pytest
 from mindstella.features.claude_input import response_records
 from mindstella.features.claude_input.response_records import (
     BackgroundTask,
+    ContextLimit,
+    CurrentWork,
     LastEnd,
     ResponseRecord,
     SessionCron,
@@ -54,6 +56,8 @@ FULL = ResponseRecord(
     last_end=LastEnd(type="stop_failure", error="server_error"),
     background_tasks=(T1,),
     session_crons=(C1, C4),
+    current_work=CurrentWork(started_at="2026-12-29T11:10:00+00:00"),
+    context=ContextLimit(model="claude-haiku-5-5", max_tokens=1_000_000),
 )
 EMPTY = ResponseRecord(session=SESSION, last_end=None, background_tasks=(), session_crons=())
 
@@ -312,3 +316,186 @@ def test_is_started_by_waiting(
     result = response_records.is_started_by_waiting(record, event)
     # 検証
     assert result is expected
+
+
+# 作業を始めた日時を持つ今の作業と、決めた日時に始まった作業
+WORK = CurrentWork(started_at="2026-12-29T11:10:00+00:00")
+NEW_WORK = CurrentWork(started_at="2026-12-29T11:20:00+00:00")
+
+
+def test_read_response_record_when_previous_version(tmp_path: Path) -> None:
+    """前のバージョンが書き込んだ記録では、今の作業とコンテキストの上限を None にする（正常系）。"""
+    # 準備
+    state.write_response(
+        tmp_path,
+        WORKSPACE,
+        {"session": SESSION, "last_end": None, "background_tasks": [], "session_crons": []},
+    )
+    # 実行
+    result = response_records.read_response_record(tmp_path, WORKSPACE, CURRENT)
+    # 検証
+    assert result == EMPTY
+
+
+@pytest.mark.parametrize(
+    ("before", "event", "expected"),
+    [
+        pytest.param(
+            None,
+            {"model": "claude-haiku-5-5", "context_window": {"context_window_size": 200_000}},
+            ContextLimit(model="claude-haiku-5-5", max_tokens=200_000),
+            id="received",
+        ),
+        pytest.param(
+            ContextLimit(model="claude-opus-5-6", max_tokens=1_000_000),
+            {"model": "claude-haiku-5-5"},
+            ContextLimit(model="claude-opus-5-6", max_tokens=1_000_000),
+            id="not_received",
+        ),
+    ],
+)
+def test_next_record_when_context(
+    before: ContextLimit | None, event: dict[str, object], expected: ContextLimit
+) -> None:
+    """応答の終了で受信した上限を記録し、受信しなければ変更しない（正常系）。"""
+    # 実行
+    result = _next_existing(
+        replace(EMPTY, context=before),
+        "stop",
+        {"background_tasks": [], "session_crons": [], **event},
+    )
+    # 検証
+    assert result.context == expected
+
+
+@pytest.mark.parametrize(
+    ("event", "expected"),
+    [
+        pytest.param(
+            {"model": "m", "context_window": {"context_window_size": 1}},
+            ContextLimit(model="m", max_tokens=1),
+            id="both",
+        ),
+        pytest.param({"model": "m"}, None, id="no_window"),
+        pytest.param({"context_window": {"context_window_size": 1}}, None, id="no_model"),
+        pytest.param(
+            {"model": "m", "context_window": {"context_window_size": None}}, None, id="no_size"
+        ),
+        pytest.param({"model": "m", "context_window": {"context_window_size": 0}}, None, id="zero"),
+        pytest.param({"model": "m", "context_window": 1}, None, id="not_object"),
+    ],
+)
+def test_context_limit_of(event: dict[str, object], expected: ContextLimit | None) -> None:
+    """モデルと上限の両方がある場合のみ取得する（正常系）。"""
+    # 実行・検証
+    assert response_records.context_limit_of(event) == expected
+
+
+@pytest.mark.parametrize(
+    ("record", "kind", "event", "responding", "expected"),
+    [
+        pytest.param(EMPTY, "prompt_submit", {}, False, NEW_WORK, id="started"),
+        pytest.param(
+            replace(EMPTY, current_work=WORK), "prompt_submit", {}, False, NEW_WORK, id="restarted"
+        ),
+        pytest.param(
+            replace(EMPTY, current_work=WORK),
+            "prompt_submit",
+            {},
+            True,
+            WORK,
+            id="while_responding",
+        ),
+        pytest.param(EMPTY, "prompt_submit", {}, True, None, id="while_responding_unknown"),
+        pytest.param(
+            replace(EMPTY, current_work=WORK),
+            "prompt_submit",
+            {"finished_task_id": "t1"},
+            False,
+            WORK,
+            id="task_finished",
+        ),
+        pytest.param(
+            EMPTY,
+            "prompt_submit",
+            {"finished_task_id": "t1"},
+            False,
+            NEW_WORK,
+            id="task_finished_unknown",
+        ),
+        pytest.param(replace(EMPTY, current_work=WORK), "stop", {}, True, None, id="stop"),
+        pytest.param(
+            replace(WAITING, current_work=WORK), "stop", {}, True, WORK, id="stop_waiting"
+        ),
+        pytest.param(
+            replace(EMPTY, current_work=WORK), "stop_failure", {}, True, None, id="stop_failure"
+        ),
+        pytest.param(
+            replace(WAITING, current_work=WORK), "interrupt", {}, True, WORK, id="interrupt_waiting"
+        ),
+        pytest.param(
+            replace(EMPTY, current_work=WORK), "interrupt", {}, True, None, id="interrupt"
+        ),
+        pytest.param(
+            replace(EMPTY, current_work=WORK),
+            "session_start",
+            {"source": "compact"},
+            True,
+            WORK,
+            id="compact",
+        ),
+        pytest.param(
+            replace(EMPTY, current_work=WORK),
+            "session_end",
+            {"reason": "clear"},
+            False,
+            WORK,
+            id="clear",
+        ),
+    ],
+)
+def test_with_current_work(
+    record: ResponseRecord,
+    kind: str,
+    event: dict[str, object],
+    *,
+    responding: bool,
+    expected: CurrentWork | None,
+) -> None:
+    """作業の範囲に従い、開始日時を記録・維持・削除する（正常系）。"""
+    # 実行
+    result = response_records.with_current_work(record, kind, event, responding=responding, now=NOW)
+    # 検証
+    assert result == replace(record, current_work=expected)
+
+
+def test_with_current_work_when_deleted() -> None:
+    """ファイルを削除する出来事では、削除のままにする（正常系）。"""
+    # 実行・検証
+    assert (
+        response_records.with_current_work(None, "session_end", {}, responding=True, now=NOW)
+        is None
+    )
+
+
+def test_queued_response_started() -> None:
+    """終わり方を取り除き、待っている作業を残して、今の作業を置き換える（正常系）。"""
+    # 準備
+    record = replace(WAITING, last_end=LastEnd(type="interrupt", error=None), current_work=WORK)
+    # 実行
+    result = response_records.queued_response_started(record, now=NOW)
+    # 検証
+    assert result == replace(record, last_end=None, current_work=NEW_WORK)
+
+
+@pytest.mark.parametrize(
+    ("record", "expected"),
+    [
+        pytest.param(replace(EMPTY, current_work=WORK), None, id="finished"),
+        pytest.param(replace(WAITING, current_work=WORK), WORK, id="waiting"),
+    ],
+)
+def test_without_finished_work(record: ResponseRecord, expected: CurrentWork | None) -> None:
+    """待っている作業が無い場合のみ取り除く（正常系）。"""
+    # 実行・検証
+    assert response_records.without_finished_work(record) == replace(record, current_work=expected)

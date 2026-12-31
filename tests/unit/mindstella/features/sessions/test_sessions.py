@@ -36,6 +36,7 @@ from mindstella.features.claude_input.first_message_records import FirstMessageR
 from mindstella.features.claude_input.input_records import CommentSend, InputRecord, LastInput
 from mindstella.features.claude_input.response_records import (
     BackgroundTask,
+    CurrentWork,
     LastEnd,
     ResponseRecord,
     SessionCron,
@@ -3183,6 +3184,25 @@ def _crashed_session(ctx: SessionsContext) -> None:
     _write_session(ctx, status="crashed", pane=None, last_error="account: 空いたアカウントがありません")
 
 
+# 停止したセッションと、待機しているセッションの、画面のセッションの情報
+NO_INFO: dict[str, object] = {
+    "activity": "stopped",
+    "balancer_account": None,
+    "context": None,
+    "model": None,
+    "current_work": None,
+    "tmux": None,
+}
+IDLE_INFO: dict[str, object] = {
+    **NO_INFO,
+    "activity": "idle",
+    "tmux": {
+        "session": WORKSPACE_ID,
+        "attach_command": f"tmux attach-session -t '={WORKSPACE_ID}'",
+    },
+}
+
+
 def _running_without_launch(ctx: SessionsContext) -> None:
     """生きている MindStella のセッションを書き込み、launch.json を削除する。"""
     _write_session(ctx)
@@ -3206,6 +3226,7 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "background_tasks": [],
                 "session_crons": [],
                 "unidentified": False,
+                **NO_INFO,
             },
             id="never_created",
         ),
@@ -3223,6 +3244,7 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "background_tasks": [],
                 "session_crons": [],
                 "unidentified": False,
+                **NO_INFO,
             },
             id="unregistered",
         ),
@@ -3240,6 +3262,7 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "background_tasks": [],
                 "session_crons": [],
                 "unidentified": False,
+                **IDLE_INFO,
             },
             id="running",
         ),
@@ -3257,6 +3280,7 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "background_tasks": [],
                 "session_crons": [],
                 "unidentified": False,
+                **NO_INFO,
             },
             id="crashed",
         ),
@@ -3274,6 +3298,7 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "background_tasks": [],
                 "session_crons": [],
                 "unidentified": False,
+                **IDLE_INFO,
             },
             id="launch_record_missing",
         ),
@@ -3283,6 +3308,7 @@ def test_screen_session_status(
     arrange: Callable[[SessionsContext], None],
     awaiting: int,
     expected: dict[str, object],
+    folder: Path,
     ctx: SessionsContext,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -3295,7 +3321,7 @@ def test_screen_session_status(
     )
     before = state.read_session(ctx.state_root, WORKSPACE_ID)
     # 実行
-    body = sessions.screen_session_status(WORKSPACE_ID, ctx)
+    body = sessions.screen_session_status(WORKSPACE_ID, ctx, folder)
     # 検証
     assert body == expected
     assert state.read_session(ctx.state_root, WORKSPACE_ID) == before
@@ -3340,7 +3366,7 @@ def test_record_event_when_stop_publishes(
 
 
 def test_screen_session_status_when_closed(
-    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+    folder: Path, ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """クローズしたワークスペースは closed を真にする（正常系）。"""
     # 準備
@@ -3351,7 +3377,7 @@ def test_screen_session_status_when_closed(
         sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
     # 実行
-    body = sessions.screen_session_status(WORKSPACE_ID, ctx)
+    body = sessions.screen_session_status(WORKSPACE_ID, ctx, folder)
     # 検証
     assert (body["closed"], body["warnings"]) == (True, [])
 
@@ -3362,7 +3388,7 @@ def _unreachable_row(*_args: object, **_kwargs: object) -> dict[str, object] | N
 
 
 def test_screen_session_status_when_source_unreachable(
-    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+    folder: Path, ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """project-index へつながらなければ closed を偽にして警告を添える（正常系）。"""
     # 準備
@@ -3370,7 +3396,7 @@ def test_screen_session_status_when_source_unreachable(
     monkeypatch.setattr(threads, "status_counts", ignoring_args(lambda: (0, 2, None)))
     monkeypatch.setattr(sessions.project_index, "find_workspace_row", _unreachable_row)
     # 実行
-    body = sessions.screen_session_status(WORKSPACE_ID, ctx)
+    body = sessions.screen_session_status(WORKSPACE_ID, ctx, folder)
     # 検証
     assert (body["closed"], body["waiting"], body["warnings"]) == (
         False,
@@ -5324,6 +5350,7 @@ NOT_SHOWN: tuple[list[object], list[object], bool] = ([], [], False)
     ],
 )
 def test_screen_session_status_when_waiting(
+    folder: Path,
     ctx: SessionsContext,
     monkeypatch: pytest.MonkeyPatch,
     session: dict[str, object],
@@ -5353,7 +5380,7 @@ def test_screen_session_status_when_waiting(
     monkeypatch.setattr(threads, "status_counts", ignoring_args(lambda: (0, 0, None)))
     monkeypatch.setattr(sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row))
     # 実行
-    body = sessions.screen_session_status(WORKSPACE_ID, ctx)
+    body = sessions.screen_session_status(WORKSPACE_ID, ctx, folder)
     # 検証
     assert (body["background_tasks"], body["session_crons"], body["unidentified"]) == expected
 
@@ -5557,3 +5584,63 @@ def test_record_event_when_first_message_sends_unreadable(
     assert _first_message(ctx) == ("delivered", "p1")
     assert _input_record(ctx) is None
     assert "mindstella.session.sends_read_failed" in caplog.text
+
+
+def test_record_event_when_work_started(ctx: SessionsContext) -> None:
+    """応答の始まりで今の作業を記録し、応答の途中の入力では変更せず、終了で取り除く（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    submit: dict[str, object] = {"event": "prompt_submit", "claude_session_id": "c1"}
+    # 実行
+    sessions.record_event(SESSION_ID, submit, ctx)
+    started = response_records.read_response_record(ctx.state_root, WORKSPACE_ID, _session(ctx))
+    sessions.record_event(SESSION_ID, submit, ctx)
+    taken = response_records.read_response_record(ctx.state_root, WORKSPACE_ID, _session(ctx))
+    sessions.record_event(
+        SESSION_ID,
+        {"event": "stop", "claude_session_id": "c1", "background_tasks": [], "session_crons": []},
+        ctx,
+    )
+    ended = response_records.read_response_record(ctx.state_root, WORKSPACE_ID, _session(ctx))
+    # 検証
+    assert started is not None
+    assert started.current_work is not None
+    assert taken == started
+    assert ended is not None
+    assert ended.current_work is None
+
+
+@pytest.mark.parametrize(
+    ("tasks", "expected"),
+    [
+        pytest.param((), None, id="finished"),
+        pytest.param((TASK,), CurrentWork(started_at="2026-12-29T11:10:00+00:00"), id="waiting"),
+    ],
+)
+def test_check_response_when_end_missed_with_work(
+    ctx: SessionsContext, tasks: tuple[BackgroundTask, ...], expected: CurrentWork | None
+) -> None:
+    """終わりのフックが届かなかった場合も、待っている作業が無ければ、今の作業を取り除く（正常系）。"""
+    # 準備
+    _write_session(ctx, responding=True)
+    response_records.write_response_record(
+        ctx.state_root,
+        WORKSPACE_ID,
+        ResponseRecord(
+            session=SESSION_ID,
+            last_end=None,
+            background_tasks=tasks,
+            session_crons=(),
+            current_work=CurrentWork(started_at="2026-12-29T11:10:00+00:00"),
+        ),
+    )
+    now = [0.0]
+    ctx.input_targets.responses = ResponseTracker(stall_timeout=70.0, clock=lambda: now[0])
+    sessions.check_response(ctx, WORKSPACE_ID, _session(ctx))
+    now[0] = 71.0
+    # 実行
+    sessions.check_response(ctx, WORKSPACE_ID, _session(ctx))
+    # 検証
+    record = response_records.read_response_record(ctx.state_root, WORKSPACE_ID, _session(ctx))
+    assert record is not None
+    assert record.current_work == expected

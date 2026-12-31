@@ -21,7 +21,7 @@ import { persistedRecording } from "@/testing/fake-voice-persist";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { CLAUDE_MD_FILES } from "@/testing/msw/claude-md";
 import { stubEdits, stubRecords } from "@/testing/msw/fixtures";
-import { RECORDS } from "@/testing/msw/handlers";
+import { RECORDS, SESSION_REPLY } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
@@ -721,6 +721,23 @@ describe("PreviewShell", () => {
     act(() => FakeEventSource.last?.emit({ type: "session" }));
     // 検証
     await waitFor(() => { expect(screen.queryByText("MindStella のセッションを再起動できませんでした")).toBeNull(); });
+    close();
+  });
+
+  // セッションの状態のアイコンを出し、接続が切れている間は状態を取得できない表示にする（正常系）
+  test("preview_shell_when_session_info", async () => {
+    // 準備
+    server.use(http.get("*/api/session", () => HttpResponse.json({ ...SESSION_REPLY, activity: "working" })));
+    const view = renderRoute("/?tab=overview");
+    const close = connectEvents(view.queryClient);
+    act(() => FakeEventSource.last?.emit({ type: "open" }));
+    expect(await screen.findByRole("button", { name: "セッションの状態: 作業中" })).toBeInTheDocument();
+    // 実行
+    act(() => FakeEventSource.last?.emit({ type: "error" }));
+    // 検証
+    expect(await screen.findByRole("button", { name: "セッションの状態: 状態を取得できません" })).toBeInTheDocument();
+    act(() => FakeEventSource.last?.emit({ type: "open" }));
+    expect(await screen.findByRole("button", { name: "セッションの状態: 作業中" })).toBeInTheDocument();
     close();
   });
 

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } fro
 import { checkVoiceDestination, connectEvents, EVENTS_REOPEN_MS, reconnectEvents } from "@/shared/adapters/events-client";
 import { installReloadLog, RELOAD_LOG_KEY, type ReloadLogEntry } from "@/shared/adapters/reload-log";
 import { workspaceKey } from "@/shared/core/workspace-path";
+import { SESSION_USAGE_QUERY_KEY } from "@/shared/hooks/use-session-info";
 import { SESSION_QUERY_KEY } from "@/shared/hooks/use-session-status";
 import { useConnectionStore } from "@/shared/stores/connection-store";
 import { useDuplicateIdsStore } from "@/shared/stores/duplicate-ids-store";
@@ -48,6 +49,10 @@ const recordsInvalidations = (invalidate: { mock: { calls: readonly (readonly un
 /** セッションの状態の query の再読み込みの回数 */
 const sessionInvalidations = (invalidate: { mock: { calls: readonly (readonly unknown[])[] } }): number =>
   invalidate.mock.calls.filter((args) => JSON.stringify((args[0] as { queryKey?: unknown } | undefined)?.queryKey) === JSON.stringify(SESSION_QUERY_KEY)).length;
+
+/** 利用枠の query の再読み込みの回数 */
+const usageInvalidations = (invalidate: { mock: { calls: readonly (readonly unknown[])[] } }): number =>
+  invalidate.mock.calls.filter((args) => JSON.stringify((args[0] as { queryKey?: unknown } | undefined)?.queryKey) === JSON.stringify(SESSION_USAGE_QUERY_KEY)).length;
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -95,6 +100,21 @@ describe("connectEvents", () => {
     // 検証
     expect(beforeReply).toBe(0);
     expect(recheckDrawnFiles).toHaveBeenCalledTimes(1);
+  });
+
+  // 接続が戻った場合のみ、利用枠を取得し直す（正常系）
+  test.each([
+    { type: "open", expected: 1 },
+    { type: "session", expected: 0 },
+  ] as const)("connect_events_when_usage: $type", ({ type, expected }) => {
+    // 準備
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    onTestFinished(connectEvents(queryClient));
+    // 実行
+    FakeEventSource.last?.emit({ type });
+    // 検証
+    expect(usageInvalidations(invalidate)).toBe(expected);
   });
 
   // 切れたら offline（正常系）

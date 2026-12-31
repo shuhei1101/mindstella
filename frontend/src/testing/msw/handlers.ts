@@ -1,7 +1,28 @@
 // 配信の API の MSW の handler（Storybook・Vitest で共有する）
 import { http, HttpResponse } from "msw";
 
+import type { SessionStatusReply } from "@/shared/api/generated/model";
 import { claudeMdHandlers } from "@/testing/msw/claude-md";
+
+/** 動作中で、応答の途中ではないセッションの状態の応答 */
+export const SESSION_REPLY: SessionStatusReply = {
+  status: "running",
+  last_error: null,
+  waiting: 0,
+  warnings: [],
+  account: null,
+  specified_account: null,
+  closed: false,
+  background_tasks: [],
+  session_crons: [],
+  unidentified: false,
+  activity: "idle",
+  balancer_account: null,
+  context: null,
+  model: null,
+  current_work: null,
+  tmux: null,
+};
 
 // 概要とトップバーが読み込む記録の最小の構造
 export const RECORDS = {
@@ -47,7 +68,8 @@ export const handlers = [
     return HttpResponse.json({ id: params["id"], status: status === "keep" ? "open" : status, kept: status === "keep", changed: true });
   }),
   http.post("*/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
-  http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [], background_tasks: [], session_crons: [], unidentified: false })),
+  http.get("*/api/session", () => HttpResponse.json(SESSION_REPLY)),
+  http.get("*/api/session/usage", () => HttpResponse.json({ five_hour: null, seven_day: null })),
   http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),
   http.get("*/api/external-docs/:id/commit-check", () => HttpResponse.json({ uncommittable: null })),
   ...claudeMdHandlers(),

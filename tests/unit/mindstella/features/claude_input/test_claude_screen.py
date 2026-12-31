@@ -260,3 +260,90 @@ def test_pasted_newlines(text: str, expected: int | None) -> None:
     result = claude_screen.pasted_newlines(text)
     # 検証
     assert result == expected
+
+
+# 2.1.358 の質問の選択（1 問・複数）と、計画の承認の画面
+QUESTION = (
+    "❯ 質問して",
+    "",
+    BORDER,
+    "  Ask · 好きな色",
+    "  好きな色はどれですか？",
+    "  ❯ 1. 赤",
+    "  enter to select · esc to cancel",
+    "",
+)
+QUESTIONS = (
+    "❯ 質問して",
+    BORDER,
+    "  Ask  好きな色 ✔   好きな果物   Submit",
+    "  ❯ 1. [ ] りんご",
+    "  space to toggle · esc to cancel",
+)
+PLAN = (
+    PANEL_BORDER,
+    "   Ready to code?",
+    "   Would you like to proceed?",
+    "   ❯ 1. Yes, and use auto mode",
+    "   ctrl+g to edit in VS Code · …plan.md · esc to cancel",
+)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        pytest.param(QUESTION, id="question"),
+        pytest.param(QUESTIONS, id="questions"),
+        pytest.param(PLAN, id="plan"),
+    ],
+)
+def test_is_choice_screen(rows: tuple[str, ...]) -> None:
+    """質問の選択と計画の承認を、選択待ちとみなす（正常系）。"""
+    # 実行・検証
+    assert claude_screen.is_choice_screen(_screen(*rows, visible=False)) is True
+
+
+@pytest.mark.parametrize(
+    "screen",
+    [
+        pytest.param(
+            _screen(
+                PANEL_BORDER,
+                "  Select model",
+                "  ❯ 1. Opus",
+                "  enter to set · esc to cancel",
+                visible=False,
+            ),
+            id="model",
+        ),
+        pytest.param(_screen(PANEL_BORDER, *MCP_LIST, visible=False), id="mcp"),
+        pytest.param(
+            _screen(
+                BORDER,
+                " Bash command",
+                " Do you want to proceed?",
+                " ❯ 1. Yes",
+                " esc to cancel",
+                visible=False,
+            ),
+            id="permission",
+        ),
+        pytest.param(
+            _screen(
+                "  Ask と Would you like to proceed? を含む会話",
+                "  Showing detailed transcript",
+                visible=False,
+            ),
+            id="transcript",
+        ),
+        pytest.param(
+            _screen(*QUESTION, BORDER, "❯\xa0esc to cancel", BORDER, cursor_row=9),
+            id="text_in_conversation",
+        ),
+        pytest.param(_screen(visible=False), id="blank"),
+    ],
+)
+def test_is_choice_screen_when_other_screen(screen: PaneScreen) -> None:
+    """利用者が開いた画面・許可の確認画面・入力欄のある画面は、選択待ちとみなさない（正常系）。"""
+    # 実行・検証
+    assert claude_screen.is_choice_screen(screen) is False
