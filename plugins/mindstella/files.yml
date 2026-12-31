@@ -947,6 +947,8 @@ files:
     type: references
   - to: API-531-1
     type: references
+  - to: MCP-1141-1
+    type: implements
 - path: src/mindstella/server/server_log.py
   name: 常駐サーバーのログの設定
   description: 常駐サーバーの記録の出力先・上限・記録する範囲と、捕捉されない例外の記録を設定する。ログのファイルの上限や、記録に残す行を変更するときに読む。
@@ -1086,6 +1088,7 @@ files:
   tags:
   - topic:タイムアウト
   - topic:http
+  - tool:httpx2
   related:
   - to: LIB-1141-1
     type: references
@@ -1132,6 +1135,7 @@ files:
   tags:
   - tool:mcp
   - topic:プロンプト
+  - tool:yaml
   related:
   - to: IF-489-1
     type: implements

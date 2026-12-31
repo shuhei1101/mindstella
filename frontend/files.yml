@@ -2205,6 +2205,8 @@ files:
   tags:
   - tool:react
   - topic:書体
+  - tool:vitest
+  - topic:単体テスト
   related:
   - to: frontend/src/shared/core/font-load.ts
     type: tests
