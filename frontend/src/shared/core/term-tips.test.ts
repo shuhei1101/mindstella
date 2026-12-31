@@ -518,29 +518,26 @@ describe("attachTermTips fonts", () => {
     // 準備
     const stop = vi.fn();
     vi.mocked(watchFonts).mockClear().mockReturnValue(stop);
-    const matches = Element.prototype.matches;
     let open = true;
-    // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で呼ぶ
-    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
-      return selector === ":popover-open" ? open : matches.call(this, selector);
-    });
     const { idref } = setUp();
     let left = 40;
-    vi.spyOn(idref, "getBoundingClientRect").mockImplementation(() => ({ left, top: 300, bottom: 320 }) as DOMRect);
+    vi.spyOn(idref, "getBoundingClientRect").mockImplementation(() => DOMRect.fromRect({ x: left, y: 300, height: 20 }));
     idref.dispatchEvent(new Event("mouseover", { bubbles: true }));
     const tip = document.getElementById(TERM_TIP_ID);
+    if (tip === null) throw new Error("ツールチップが出ていない");
+    vi.spyOn(tip, "matches").mockImplementation(() => open);
     const applied = vi.mocked(watchFonts).mock.calls[0]?.[0];
     // 実行
     applied?.();
-    const before = tip?.style.left;
+    const before = tip.style.left;
     left = 90;
     applied?.();
-    const moved = tip?.style.left;
+    const moved = tip.style.left;
     open = false;
     left = 200;
     applied?.();
     // 検証
-    expect([before, moved, tip?.style.left]).toEqual(["40px", "90px", "90px"]);
+    expect([before, moved, tip.style.left]).toEqual(["40px", "90px", "90px"]);
     expect(stop).toHaveBeenCalled();
   });
 });

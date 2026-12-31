@@ -66,7 +66,7 @@ describe("ReviewBodyFold", () => {
     renderFold("一\n二");
     await screen.findByText("開閉なし");
     // 実行
-    stubHeight(6);
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(120);
     act(() => { vi.mocked(watchFonts).mock.calls[0]?.[0](); });
     // 検証
     expect(await screen.findByRole("button", { name: "D-1 へのコメントの続きを表示" })).toBeInTheDocument();

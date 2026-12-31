@@ -654,11 +654,16 @@ def test_call_tool_when_unreachable() -> None:
     assert raised.value.status is None
 
 
+def _call_write_docs(port: int) -> object:
+    """文書の MCP のツールを 1 回呼ぶ。"""
+    return project_index._call_tool(port, "write_docs", {})
+
+
 @pytest.mark.parametrize(
     "call",
     [
         pytest.param(project_index.get_settings, id="request"),
-        pytest.param(lambda port: project_index._call_tool(port, "write_docs", {}), id="call_tool"),
+        pytest.param(_call_write_docs, id="call_tool"),
     ],
 )
 def test_request_when_not_accepted(call: Callable[[int], object], monkeypatch: pytest.MonkeyPatch) -> None:

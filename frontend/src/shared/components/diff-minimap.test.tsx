@@ -106,7 +106,7 @@ describe("DiffMinimap fonts", () => {
     let top = 100;
     vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      return (this.matches(".df-kv") ? { top, bottom: top + 20, height: 20 } : { top: 0, bottom: 400, height: 400 }) as DOMRect;
+      return DOMRect.fromRect(this.matches(".df-kv") ? { y: top, height: 20 } : { height: 400 });
     });
     vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(1000);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);

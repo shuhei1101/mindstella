@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 type FakeFace = { status: FontFaceLoadStatus; loaded: Promise<unknown>; finish: () => void; fail: () => void };
 
 const faceOf = (status: FontFaceLoadStatus = "unloaded"): FakeFace => {
-  const { promise, resolve, reject } = Promise.withResolvers<unknown>();
+  let resolve: (value: unknown) => void = () => undefined;
+  let reject: (reason: Error) => void = () => undefined;
+  const promise = new Promise<unknown>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
   const face: FakeFace = {
     status,
     loaded: promise,

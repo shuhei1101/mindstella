@@ -114,7 +114,7 @@ def _without(key: str) -> dict[str, object]:
         pytest.param(lambda: _without("tools"), "tools", id="tools_missing"),
         pytest.param(lambda: {**_content(), "lang": "fr"}, "instructions", id="text_missing"),
         pytest.param(
-            lambda: {**_content(), "tools": {"reply": {**_texts("返信する"), "args": {"note": {"texts": []}}}}},
+            lambda: {**_content(), "tools": {"reply": {**_texts("返信する"), "args": {"note": {"texts": None}}}}},
             "reply.note",
             id="arg_text_missing",
         ),

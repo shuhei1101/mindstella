@@ -13,10 +13,10 @@ import threading
 from collections import deque
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
 # テスト用のサーバーが待ち受けるホスト
 LISTEN_HOST = "127.0.0.1"
@@ -169,14 +169,14 @@ def _socket_inode(descriptor: Path) -> str:
 
 
 @contextmanager
-def unaccepted_port() -> Iterator[int]:
+def unaccepted_port() -> Generator[int]:
     """接続を拒否も受理もしないポートを返却する。待ち行列を埋めた待ち受けで、抜けるときに閉じる。"""
     listener = socket.socket()
     waiting: list[socket.socket] = []
     try:
         listener.bind((LISTEN_HOST, 0))
         listener.listen(0)
-        address = listener.getsockname()
+        address = cast("tuple[str, int]", listener.getsockname())
         # 受理されない接続が出るまで 1 件ずつ待ち行列に入れる（同時に始めると、待ち行列の上限を超えて受理される）
         while _is_accepted(address, waiting):
             pass

@@ -132,7 +132,7 @@ describe("DetailPanel", () => {
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
     let bottom = 60;
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      return { top: this.matches(".panel-body") ? 40 : 0, bottom, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 } as DOMRect;
+      return DOMRect.fromRect(this.matches(".panel-body") ? { y: 40 } : { height: bottom });
     });
     onTestFinished(() => { vi.restoreAllMocks(); });
     vi.mocked(watchFonts).mockClear();
