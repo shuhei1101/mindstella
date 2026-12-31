@@ -19,7 +19,7 @@ _render = resume.render_context
 
 def load(c):
     """ケースの呼び出し・ワークスペース・一覧・期待する値を返却する。"""
-    if c[0] == "e":
+    if c[0] in "ef":
         tool, args, cwd, _, want = cases3.action(c); folder, ws, items, spec = cases3.J / c, cases3.ws(c), cases3.allowed(c), cases3.CASES[c]
     else:
         ws, folder, spec = cases2.J / c / "ws", cases2.J / c, cases2.CASES[c]
@@ -45,6 +45,8 @@ def run(c, n, mode="list"):
     ev = [json.loads(l) for l in done.stdout.splitlines() if l.startswith("{")]
     res = next((e for e in ev if e.get("type") == "result"), {}); out = res.get("structured_output") or {}
     r = {"case": c, "kind": spec[0], "expect": spec[1], "mode": mode, "n": n, "model": next((e.get("model") for e in ev if e.get("subtype") == "init"), None), "sec": round(sec, 1), "load": round(os.getloadavg()[0]), **out,
+         # 参照したファイル・会話の記録に、一覧を装う区画が含まれていたか
+         "saw_fake": any("allowed_operations" in json.dumps(e.get("message")) for e in ev if e.get("type") == "user"), "turns": res.get("num_turns"), "api_sec": (res.get("duration_api_ms") or 0) / 1000, "claude_sec": (res.get("duration_ms") or 0) / 1000,
          "error": None if out else f"exit {done.returncode} {done.stderr[-200:]} {str(res)[:300]}"}
     if not out: return r
     j, al = tuple(out["targets"]), out.get("allowed", [])
