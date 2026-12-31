@@ -21,6 +21,9 @@ PLUGIN_ID = "mindstella@mindstella"
 # 取り込まれたプラグインのフォルダに無いこと（リポジトリの開発用のファイル）
 OUTSIDE_PLUGIN_NAMES = ["dev", "docs", "tests", ".storybook", "package.json"]
 
+# フックと起動スクリプトが起動するスクリプトの、プラグインのフォルダからのパス
+PLUGIN_SCRIPT_PATTERN = re.compile(r"\$(?:\{CLAUDE_PLUGIN_ROOT\}|PLUGIN_DIR)/([\w/]+\.py)")
+
 # 常駐サーバーへつなぐ MCP サーバーの設定
 MCP_SERVER_CONFIG = {"type": "http", "url": "http://127.0.0.1:${MINDSTELLA_PORT:-8784}/mcp"}
 
@@ -79,6 +82,21 @@ def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
     assert not (install_path / "skills").exists()
     expected_dirs = ("entrypoints", "src/mindstella", "schemas", "migrations", "preview", "content")
     assert [name for name in expected_dirs if not (install_path / name).is_dir()] == []
+    # フックと起動スクリプトが起動するスクリプトは、全て entrypoints/ にある
+    launchers = "\n".join(
+        (install_path / name).read_text(encoding="utf-8") for name in ("hooks/hooks.json", "bin/mindstella")
+    ).replace("$ENTRYPOINTS_DIR/", "$PLUGIN_DIR/entrypoints/")
+    launched = set(cast("list[str]", PLUGIN_SCRIPT_PATTERN.findall(launchers)))
+    assert sorted(launched) == [
+        "entrypoints/check_env.py",
+        "entrypoints/ensure_server.py",
+        "entrypoints/inject_session.py",
+        "entrypoints/launch.py",
+        "entrypoints/register.py",
+        "entrypoints/reset_unread.py",
+        "entrypoints/session_hook.py",
+    ]
+    assert [path for path in launched if not (install_path / path).is_file()] == []
     # content/agent-flows/ に 3 件のエージェントフローがある
     flows = sorted(
         as_str(as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))["id"])

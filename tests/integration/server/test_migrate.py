@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,7 @@ from workspace_fixtures import (
     RECORD_DIR,
     plugin_version,
     step_versions_after,
+    workspace_id_of,
     write_yaml,
 )
 
@@ -363,6 +365,67 @@ def test_normal_when_apply(make_legacy_workspace: MakeLegacyWorkspace) -> None:
     assert (Path(as_str(as_dict(payload["backup"])["ref"])) / LEGACY_SETTINGS).exists()
     assert _read_version(root) == PLUGIN_VERSION
     assert payload["recorded"] == PLUGIN_VERSION
+
+
+# 子プロセスで、引き渡した全てのワークスペースの `migrate` をスレッドから同時に呼び、例外の並びを標準出力に書き込むコード
+CONCURRENT_RUNNER = """
+import json, sys, threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from mindstella.features.migration import migrator
+roots = [Path(name) for name in sys.argv[2:]]
+barrier = threading.Barrier(len(roots))
+def run(root):
+    barrier.wait()
+    migrator.migrate(root, to_version=None)
+with ThreadPoolExecutor(max_workers=len(roots)) as pool:
+    futures = [pool.submit(run, root) for root in roots]
+print(json.dumps([None if future.exception() is None else repr(future.exception()) for future in futures]))
+"""
+
+# 記録の中の日時（移し替えのたびに変わる）
+RECORD_TIME_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})")
+
+
+def _comparable_records(root: Path) -> dict[str, str]:
+    """ワークスペースのファイルの相対パスと中身を、日時と、フォルダの名前から作る値を置き換えて返却する。"""
+    workspace_id = workspace_id_of(root)
+    return {
+        path.relative_to(root).as_posix(): RECORD_TIME_PATTERN.sub("{日時}", path.read_text(encoding="utf-8"))
+        .replace(workspace_id, "{ID}")
+        .replace(root.name, "{名前}")
+        for path in sorted(root.rglob("*"))
+        if path.is_file() and path.name != LOCK_FILE_NAME
+    }
+
+
+def test_normal_when_migrated_concurrently(tmp_path: Path, make_legacy_workspace: MakeLegacyWorkspace) -> None:
+    """1 つのプロセスで 4 つのワークスペースを同時に移し替えても、1 つずつ移し替えた場合と同じ記録になる（正常系）。"""
+    # 準備
+    source = make_legacy_workspace(
+        legacy_docs={"A-1": True, "A-2": False},
+        without_summary=True,
+        settings_file=LEGACY_SETTINGS,
+        top=True,
+    )
+    single = shutil.copytree(source, tmp_path / "talk-single")
+    roots = [shutil.copytree(source, tmp_path / f"talk-parallel-{number}") for number in range(1, 5)]
+    expected = _migrate(single)
+    assert expected.error is None, expected.text
+    # 実行
+    completed = subprocess.run(
+        [sys.executable, "-c", CONCURRENT_RUNNER, str(SOURCE_DIR), *map(str, roots)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONUTF8": "1", MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND},
+        check=True,
+    )
+    # 検証
+    assert json.loads(completed.stdout.strip().splitlines()[-1]) == [None, None, None, None]
+    assert [_read_version(root) for root in roots] == [PLUGIN_VERSION] * 4
+    assert [_comparable_records(root) for root in roots] == [_comparable_records(single)] * 4
 
 
 def test_normal_when_backup_git(tmp_path: Path, make_legacy_workspace: MakeLegacyWorkspace) -> None:
