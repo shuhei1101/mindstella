@@ -210,7 +210,7 @@ steps:
     body: |-
       進め方の文書の工程のうち、利用者の回答なしで進められる工程が残っていないかを確認し、残っていれば進める。確認が要る点は工程「利用者に聞くことを方針と細部に分ける」で検討事項に挙げ、進めてよいかをスレッドで利用者に聞かない。
       `changes_since_read` を呼び、利用者が画面で決めた検討事項を確認する。資料の確認の検討事項で「修正する」の案が採用されていれば、工程「資料の確認を依頼する」のとおり資料を修正するか `下書き` にする。
-      `search_docs` で状態が `未着手`・`進行中` のタスクを検索し、次の状態にして「記録を書き込む」で書き込む。
+      `search_docs` で状態が `未着手`・`進行中` のタスクを検索し、次のとおり状態を決める。
 
       | タスク | 状態 |
       | --- | --- |
@@ -220,6 +220,12 @@ steps:
     calls:
       - {type: mcp, server: MCP-1141-1#, tool: changes_since_read}
       - {type: mcp, server: MCP-1141-2#, tool: search_docs}
+  - name: 決めたタスクの状態を書き込む
+    when: 手番を返す前の確認で、状態を変えるタスクがある
+    body: |-
+      決めた状態を、「記録を書き込む」で書き込む。
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
   - name: 伝えていない作業を報告する
     when: その手番でしたことと利用者が次にすることのうち、返信で伝えていないものがある
     body: |-
@@ -232,19 +238,29 @@ steps:
     body: |-
       手番を返す直前に、その間の修正と返信をまとめて、成功する `commit` を `hand_back: true` で 1 回だけ呼ぶ。
       書き換えが無く返信だけの応答でも呼ぶ。
-      次のものを返却して拒まれたら、対応してから呼び直す。
+      拒まれたら、「拒否された commit に対応する」へ進む。
+      結果の `body_check.status` が `failed` でも、次の `commit` で点検されるため呼び直さない。
+      サブエージェント・バックグラウンドの処理の完了を待つ前と、作業の途中の `commit`（スレッドごとの `commit`・まとめ忘れの `commit`）では `hand_back` を渡さない。
+    calls:
+      - {type: mcp, server: MCP-1141-1#, tool: commit}
+  - name: 拒否された commit に対応する
+    when: '`commit` が拒まれた（`hand_back` を渡さない `commit` を含む）'
+    body: |-
+      返却されたものに対応してから、拒まれた `commit` の工程へ戻って呼び直す。
 
       | 返却されたもの | 対応 |
       | --- | --- |
       | 残っているタスク | そのタスクの状態を変えて「記録を書き込む」で書き込む |
       | 利用者が既読で返信のないスレッド | 1 件ずつ、mindstella/on-comment の工程「スレッドをクローズにするか残すかを決める」のとおり決める |
-      | 指摘の登録の指定が無いスレッド | mindstella/on-comment の工程「指摘をタスクに登録する」のとおりタスクに登録し、`update_thread` の `feedback` で指定する |
-
-      本文の記載の警告を返却して拒まれたら（`hand_back` を渡さない `commit` を含む）、返却された箇所を修正してから呼び直す。
-      本文が正しく、点検の誤りと確認できたときだけ `force: true` で呼び直し、理由を会話ログに残す。
-      結果の `body_check.status` が `failed` でも、次の `commit` で点検されるため呼び直さない。
-      サブエージェント・バックグラウンドの処理の完了を待つ前と、作業の途中の `commit`（スレッドごとの `commit`・まとめ忘れの `commit`）では `hand_back` を渡さない。
+      | 指摘の登録の指定が無いスレッド | mindstella/on-comment の工程「指摘をタスクに登録する」のとおりタスクに登録し、続く「指摘の登録を指定する」へ進む |
+      | 本文の記載の警告 | 返却された箇所を修正する。本文が正しく、点検の誤りと確認できたときだけ、呼び直す `commit` に `force: true` を指定し、理由を会話ログに残す |
     calls:
-      - {type: mcp, server: MCP-1141-1#, tool: commit}
+      - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
       - {type: flow, flow: 'mindstella/on-comment#steps[スレッドをクローズにするか残すかを決める]'}
       - {type: flow, flow: 'mindstella/on-comment#steps[指摘をタスクに登録する]'}
+  - name: 指摘の登録を指定する
+    when: 指摘の登録の指定が無いスレッドを返却して拒まれ、登録する指摘の有無の判定とタスクの登録を終えた
+    body: |-
+      `update_thread` の `feedback` で指定し、拒まれた `commit` の工程へ戻って呼び直す。
+    calls:
+      - {type: mcp, server: MCP-1141-1#, tool: update_thread}

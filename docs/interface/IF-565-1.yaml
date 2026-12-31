@@ -41,7 +41,7 @@ request:
   - name: steps[].calls[].type
     type: Literal['mcp', 'flow']
     required: true
-    description: 工程で呼ぶものの種類。MCP のツールか、別のエージェントフロー
+    description: 呼ぶものの種類。MCP のツールか、別のエージェントフロー。何も呼ばない工程は `calls` を省く
   - name: steps[].calls[].server
     type: Literal['MCP-1141-1#', 'MCP-1141-2#']
     required: true
@@ -82,7 +82,8 @@ constraints:
       参照するセッションは設計書を取得できないため、ID とサーバーの名前の対応を、ファイルの先頭のコメントに記載する
   - item: 呼ぶものの並べ方
     constraint: |-
-      `calls` には、互いの結果を使用しないもののみを並べる。結果を使用する呼び出しは、工程を分ける。
+      `calls` には、`type` によらず、互いの結果を使用しないもののみを並べる。
+      前の呼び出しの結果で、続く呼び出しの対象か、呼ぶかどうかが決まる場合は、`when` を持つ別の工程に分ける。
       ほかの工程の手順のとおりに進める場合は、その工程を `flow` で指し、その工程が呼ぶツールは並べない
   - item: 配信元の登録
     constraint: |-
@@ -115,9 +116,10 @@ constraints:
       条件は『書き換えのまとまり』の制約「手番を返す条件」
   - item: 記載の警告で拒否された commit
     constraint: |-
-      `mindstella/record` の工程「手番を返す」に、`commit` が本文の記載の警告で拒否された場合の手順を持つ。返却された箇所を修正してから呼び直す。
+      `mindstella/record` の工程「拒否された commit に対応する」に、`commit` が本文の記載の警告で拒否された場合の手順を持つ。
+      返却された箇所を修正してから呼び直す。
       本文が正しく、点検の誤りと確認できた場合のみ `force` を真にし、理由を会話ログに残す。
-      `mindstella/startup` の「まとめ忘れを commit する」と `mindstella/on-comment` の「書き換えをまとめる」は、この手順を `calls` の `flow` で参照する。
+      `mindstella/startup` と `mindstella/on-comment` は、同じ名前の工程から、この手順を `calls` の `flow` で参照する。
       結果の `body_check.status` が `failed` の場合は、次の `commit` で再度点検されるため、呼び直さない。
       条件は『書き換えのまとまり』の制約「本文の点検の対象」「点検を実行できない場合」
   - item: 指摘の登録の指定
@@ -126,7 +128,7 @@ constraints:
       取り込むスレッドごとに、指摘を登録したタスクの ID か、登録する指摘が無いことを `feedback` で指定する。
       `feedback` は、取り込みに使用する `reply`・`set_thread_status`・`update_thread` の引数。
       タスクは、指定の前に、反映に着手できる条件を `reason` に記載した `保留` で追加する。
-      `mindstella/record` の工程「手番を返す」に、`commit` が指定の無いスレッドで拒否された場合に、`update_thread` で指定してから呼び直す手順を持つ。
+      `mindstella/record` の工程「指摘の登録を指定する」に、`commit` が指定の無いスレッドで拒否された場合に、`update_thread` で指定してから呼び直す手順を持つ。
       どの書き込みを指摘とするかは、ワークスペースの進め方の文書が決める。拒否の条件は『書き換えのまとまり』の制約「指摘の登録の検査」
   - item: 決まりの書式と配置先
     constraint: |-
@@ -205,6 +207,8 @@ flows:
     expected:
       - どの `calls[].tool` も、`server` の設計書が指す MCP のツールの一覧にある
       - どの `calls[].flow` も、同梱したエージェントフローと、その工程の名前を指す
+      - どのファイルも、`calls[].server` に出現する ID と、その設計書の `server` の対応を、先頭のコメントに持つ
+      - '`search_docs` で参照した本文に、そのコメントが含まれる'
       - 削除したツール（`next`・`goal`・`write_release`・`clear_release`・`status`・`migrate`）を指す工程が無い
     test: test_normal_when_calls_exist
 refs:

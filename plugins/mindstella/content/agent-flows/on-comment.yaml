@@ -7,10 +7,15 @@ steps:
   - name: 保留のタスクを見直す
     body: |-
       入力された文字列そのものは記録に使わない。
-      `search_docs` で状態が `保留` のタスクを全て検索し、`reason` の着手できる条件を満たしたものを `進行中` にしてすぐに着手する。
-      状態を変えたら mindstella/record の「記録を書き込む」で書き、この回の書き換えとして「書き換えをまとめる」で `commit` する。
+      `search_docs` で状態が `保留` のタスクを全て検索し、`reason` の着手できる条件を満たしたものを確認する。
     calls:
       - {type: mcp, server: MCP-1141-2#, tool: search_docs}
+  - name: 見直したタスクを書き込む
+    when: 着手できる条件を満たした保留のタスクがある
+    body: |-
+      状態を `進行中` にし、mindstella/record の工程「記録を書き込む」で書き込んで、すぐに着手する。
+      この回の書き換えとして「書き換えをまとめる」で `commit` する。
+    calls:
       - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
   - name: 取り込み待ちのスレッドを取得する
     body: |-
@@ -27,12 +32,21 @@ steps:
     when: 利用者が案を選んだ検討事項がある
     body: |-
       利用者が選んだ案（`key`）を、検討事項ごとの `items` に並べて `adopt` を 1 回で呼ぶ（1 回で 100 件まで）。`adopt` が利用者の選択を片付けるため、別に削除しない。
-      資料の確認の検討事項で「修正する」の案が選ばれていれば、mindstella/record の工程「資料の確認を依頼する」のとおり、同じ手番で資料を修正して確認を依頼し直すか、次の手番へ回すなら資料の状態を `下書き` にする。
-      会話ログには、mindstella/record のとおり、選んだ案を残す。
       取り込み待ちのスレッドが 0 件の案の選択だけの手番でも、「手番を返す前の確認」を実行してから手番を返す。
     calls:
       - {type: mcp, server: MCP-1141-1#, tool: adopt}
+  - name: 修正する案が選ばれた資料に対応する
+    when: 資料の確認の検討事項で「修正する」の案が選ばれている
+    body: |-
+      mindstella/record の工程「資料の確認を依頼する」のとおり、同じ手番で資料を修正して確認を依頼し直す。
+      次の手番へ回すなら、資料の状態を `下書き` にする。
+    calls:
       - {type: flow, flow: 'mindstella/record#steps[資料の確認を依頼する]'}
+  - name: 選ばれた案を会話ログに残す
+    when: 利用者が選んだ案を採用した
+    body: |-
+      会話ログに、mindstella/record のとおり、選んだ案を残す。
+    calls:
       - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
   - name: コメントを参照する
     body: |-
@@ -82,13 +96,24 @@ steps:
     when: ワークスペースの設定（`.mindstella/config.yaml`）の `feedback_check.enabled` が真で、取り込むスレッドがある
     body: |-
       取り込むスレッドごとに、利用者の書き込みに登録する指摘があるかを判定する。どの書き込みを指摘とするかは、進め方の文書のとおりにする。
-      指摘があれば、反映に着手できる条件を `reason` に記載した `保留` のタスクを、mindstella/record の工程「記録を書き込む」で追加する。同じ指摘のタスクが既にあれば、追加せずにそのタスクを使用する。
+      指摘があれば、同じ指摘のタスクを `search_docs` で検索する。既にあれば、追加せずにそのタスクを使用し、無ければ「指摘のタスクを追加する」で追加する。
       続く `reply`・`set_thread_status`・`update_thread` のうち、そのスレッドを取り込み済みにする件に `feedback` を指定する。
       登録したときは `status: registered` と `tasks`（タスクの ID の並び）、登録する指摘が無いときは `status: none` にする。
       指定した後に同じスレッドへ届いた書き込みを取り込んだら、改めて指定する。結果の `feedback_pending` が真のスレッドは、指定が残っている。
     calls:
       - {type: mcp, server: MCP-1141-2#, tool: search_docs}
+  - name: 指摘のタスクを追加する
+    when: 登録する指摘があり、同じ指摘のタスクが無い
+    body: |-
+      反映に着手できる条件を `reason` に記載した `保留` のタスクを、mindstella/record の工程「記録を書き込む」で追加する。
+    calls:
       - {type: flow, flow: 'mindstella/record#steps[記録を書き込む]'}
+  - name: 外部の資料の種類のスキーマを確認する
+    when: '`target_external.body_format` が `converted`'
+    body: |-
+      project-index の `describe` で文書の種類のスキーマを確認し、書き換える項目のパスと値の形式を決める。
+    calls:
+      - {type: mcp, server: MCP-1141-2#, tool: describe}
   - name: 外部の資料を直コミットで修正する
     when: '`thread` の結果が `target_external` を持つ（スレッドの資料が外部の資料）'
     body: |-
@@ -106,7 +131,6 @@ steps:
       `converted` は、`target_external.body` が配信元の変換の結果の Markdown で、`@body` に指定しても文書は変わらない。
       コメントが指す行に対応する YAML の項目を、`operations` の 1 件で書き換える。
       `op: update`・`id`・`expected_version` は同じで、`set` か `text_edits` に、その項目のパスと修正した値を指定する。
-      項目のパスと値の形式は、`write_docs` の前に project-index の `describe` で文書の種類のスキーマを確認して決める。
 
       バージョンが合わずに断られたら、`thread` を呼び直して今の本文とバージョンを取得し、修正し直す。
       `uncommittable` か `error` を持つときは修正せず、「返信する」でその理由を返信する。
@@ -167,16 +191,26 @@ steps:
       差分のリンクを返信に記載するスレッドは 1 件ごとに、ほかのスレッドはまとめて `commit` する。
       何をしたかを一言の説明（1〜200 文字）にして `commit` を呼び、記録の書き換えと返信・クローズを 1 回で公開する。`hand_back` は指定しない。
       `reply`・`new_thread`・`set_thread_status` で記載したものは、`commit` を呼ぶまで利用者の画面に出ない。
-      本文の記載の警告を返却して拒まれたら、mindstella/record の工程「手番を返す」のとおり修正する。
+      拒まれたら、「拒否された commit に対応する」のとおり対応する。
       取り込み待ちのスレッドが残っていれば、次のスレッドの「コメントを参照する」へ戻る。
     calls:
       - {type: mcp, server: MCP-1141-1#, tool: commit}
-      - {type: flow, flow: 'mindstella/record#steps[手番を返す]'}
+  - name: 拒否された commit に対応する
+    when: '`commit` が拒まれた（「手番を返す」の `commit` を含む）'
+    body: |-
+      mindstella/record の工程「拒否された commit に対応する」のとおり対応し、拒まれた `commit` の工程へ戻る。
+    calls:
+      - {type: flow, flow: 'mindstella/record#steps[拒否された commit に対応する]'}
   - name: 手番を返す前の確認
     body: |-
-      mindstella/record の工程「手番を返す前の確認」と「伝えていない作業を報告する」のとおり確認する。
+      mindstella/record の工程「手番を返す前の確認」のとおり確認する。
     calls:
       - {type: flow, flow: 'mindstella/record#steps[手番を返す前の確認]'}
+  - name: 伝えていない作業を報告する
+    when: その手番でしたことと利用者が次にすることのうち、返信で伝えていないものがある
+    body: |-
+      mindstella/record の工程「伝えていない作業を報告する」のとおり報告する。
+    calls:
       - {type: flow, flow: 'mindstella/record#steps[伝えていない作業を報告する]'}
   - name: オープンのスレッドを取得する
     body: |-
@@ -195,5 +229,6 @@ steps:
   - name: 手番を返す
     body: |-
       mindstella/record の工程「手番を返す」のとおり、`hand_back: true` で `commit` を呼ぶ。
+      拒まれたら、「拒否された commit に対応する」のとおり対応する。
     calls:
       - {type: flow, flow: 'mindstella/record#steps[手番を返す]'}
