@@ -82,6 +82,12 @@ terms:
   - id: background-wait
     name: バックグラウンド待ち
     description: MindStella のセッションが応答を終え、バックグラウンドタスクの完了か、予約した時刻の実行を待っている状態。
+  - id: session-activity-icon
+    name: 状態のアイコン
+    description: トップバーで、MindStella のセッションの作業中・バックグラウンド待ち・待機・停止を形状で示し、押すとセッションの情報を開くボタン。
+  - id: session-info
+    name: セッションの情報
+    description: 状態のアイコンを押すと開く、今の作業・モデル・アカウント・tmux・コンテキスト・利用枠の表示。
   - name: 許可の確認画面
     description: Claude Code がツールの実行の許可を求めて、選択されるまで作業を止める画面。`/mcp` の管理画面や質問の選択は含まない。
     id: permission-dialog

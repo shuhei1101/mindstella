@@ -59,15 +59,21 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: '`--plugin-dir` に指定できるフォルダの条件から、移動前の起点を削除'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T16:56:08.099751+00:00'
   - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
     new: false
     change: 前のプラグインのフォルダの条件から、移動前の起点を削除
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T16:56:08.099751+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 状態のアイコンの見分け方と、セッションの情報の確認・tmux のコマンドのコピーの手順を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T16:56:08.099751+00:00'
   - page: docs/library/LIB-531-1.yaml
     new: false
     change: '`GET /accounts` のリセットの時刻と取得の時刻、値が null になる場合を追加'
@@ -83,7 +89,14 @@ docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: セッションの状態のアイコンと情報の呼び名を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T16:56:08.099751+00:00'
+  - page: docs/design-policy.mark.md
+    change: 作業中のアイコンの動きを追加し、自動で動く表示の例外にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T16:56:09.347917+00:00'
 scope_out:
   - item: 常駐サーバーの機能のフォルダ同士の、直接の依存の解消
     reason: 目的が異なり、並列不可の行のため。同じ `features/sessions` を変更するため、後に入る側が先の側に合わせる
