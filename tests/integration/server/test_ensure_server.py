@@ -990,8 +990,7 @@ def test_normal_when_previous_layout(
     # 実行・検証（判定）
     checked = run_ensure(ready_venv, hook=False, args=("--check",), extra_env=hosts)
     assert checked.returncode == 1
-    assert previous.name in checked.stdout
-    assert PLUGIN_DIR.name in checked.stdout
+    assert f"動いている {previous.name} / インストールした {PLUGIN_DIR.name}" in checked.stdout
     assert RESTART_COMMAND in checked.stdout
     # 実行・検証（更新）
     updated = run_ensure(ready_venv, hook=False, args=RESTART_ONCE, extra_env=hosts)
