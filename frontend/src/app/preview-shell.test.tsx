@@ -938,6 +938,33 @@ describe("PreviewShell", () => {
     await waitFor(() => { expect(within(pane).getByRole("button", { name: "挿入" })).toHaveFocus(); });
   });
 
+  // 残っている録音を参照する間に CLAUDE.md の一覧を取得した場合も、一覧に無いファイルへの録音は行き先が無い録音にする（正常系）
+  test("preview_shell_when_voice_claude_md_listed_while_restoring", async () => {
+    // 準備
+    enableVoice();
+    const target = "claude-md:/outside/CLAUDE.md";
+    const recording = persistedRecording({ key: `${target}#`, destination: { target, loc: null }, label: "CLAUDE.md へのコメント" });
+    let finishListing = (): void => undefined;
+    persist.listPersisted.mockReturnValue(new Promise((resolve) => { finishListing = () => { resolve([{ recording, release: vi.fn() }]); }; }));
+    let releaseFiles = (): void => undefined;
+    const files = new Promise<undefined>((resolve) => { releaseFiles = () => { resolve(undefined); }; });
+    server.use(
+      http.get("*/api/claude-md", async () => {
+        await files;
+        return HttpResponse.json({ files: CLAUDE_MD_FILES });
+      }),
+    );
+    renderRoute("/?tab=claude-md");
+    await waitFor(() => { expect(persist.listPersisted).toHaveBeenCalled(); });
+    // 実行（一覧を取得した後に、残っている録音の参照が終わる）
+    releaseFiles();
+    await claudeMdRow("video");
+    finishListing();
+    // 検証
+    expect(await screen.findByRole("button", { name: "文字起こし" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "入力欄を開く" })).toBeNull();
+  });
+
   // CLAUDE.md へ向けたスレッドの向けた先を押すと、そのペインを開く（正常系）
   test.each([
     { target: "local-rule", file: "CLAUDE.local.md", rule: "local" },

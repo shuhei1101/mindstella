@@ -206,12 +206,15 @@ const useVoiceTopbar = ({ exists, restore, ruleOf, onOpenInput }: { exists: ((de
   const session = useVoiceSession();
   const notice = useVoiceNotice();
   const restored = useRef(false);
+  // 残っている録音を参照する間に CLAUDE.md の一覧を取得しても、最新の一覧で行き先を判定する
+  const latestExists = useRef<(destination: VoiceDestination) => boolean>(() => true);
   useEffect(() => {
     if (exists === null) return;
+    latestExists.current = exists;
     discardVoice(exists);
     if (!restore || restored.current) return;
     restored.current = true;
-    void restoreVoice({ workspace: workspaceIdOf(), exists });
+    void restoreVoice({ workspace: workspaceIdOf(), exists: (destination) => latestExists.current(destination) });
   }, [exists, restore]);
   const onOpenVoice = (): void => {
     const key = session?.key ?? notice?.key ?? null;
