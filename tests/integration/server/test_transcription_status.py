@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from session_fixtures import wait_until
 
 from .http_helpers import HttpResult, http_request, post_json
-from .transcriber_helpers import CONNECT_LIMIT_KEY, CONNECT_LIMIT_SEC, QUICK_RESPONSE_SEC
+from .transcriber_helpers import CONNECT_LIMIT_KEY, CONNECT_LIMIT_SEC, QUICK_RESPONSE_SEC, wait_overrides
 
 if TYPE_CHECKING:
     from .fixture_types import MakeItem, MakeWorkspace, StartFakeTranscriber, StartVoiceServer
@@ -22,6 +22,9 @@ TRANSCRIPTION_PATH = "/api/transcription"
 
 # 重ねる確認の件数（要求を処理するスレッドの上限の既定値）
 OVERLAPPING_CHECKS = 40
+
+# 重ねる確認の接続の上限（秒）。負荷が高い間も、最初の接続を打ち切る前に全ての確認が接続を始める値にする
+OVERLAP_CONNECT_SEC = 5
 
 # /proc/net/tcp の、接続を始めて応答を待っている状態と、列の位置（相手のアドレス・状態）
 TCP_SYN_SENT = "02"
@@ -130,7 +133,7 @@ def test_normal_when_service_unreachable(
 ) -> None:
     """サービスへの接続が拒否も受理もされないときは、接続の上限で打ち切り、使用できない理由を 200 で返却する（正常系）。"""
     # 準備
-    server = start_voice_server(unaccepted_transcriber_url)
+    server = start_voice_server(unaccepted_transcriber_url, wait_overrides(local_service__connect=CONNECT_LIMIT_SEC))
     served = server.call("preview_url", workspace=str(make_workspace(make_item("D-1"))))
     assert served.data is not None, served.text
     # 実行
@@ -155,7 +158,7 @@ def test_normal_when_checks_overlap(
     """スレッドの上限と同じ数の確認が接続を待つ間も、常駐サーバーのほかの処理が応答する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    server = start_voice_server(unaccepted_transcriber_url)
+    server = start_voice_server(unaccepted_transcriber_url, wait_overrides(local_service__connect=OVERLAP_CONNECT_SEC))
     served = server.call("preview_url", workspace=str(root))
     assert served.data is not None, served.text
     url = str(served.data["url"])

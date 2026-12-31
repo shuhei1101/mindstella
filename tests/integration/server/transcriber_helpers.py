@@ -23,7 +23,7 @@ FAKE_HOST = "127.0.0.1"
 # 用語集のプリセットの一覧の応答
 PRESETS_BODY: dict[str, object] = {"presets": ["一般", "開発"], "active": "一般"}
 
-# 接続の上限の既定値（秒）と設定のキー（`config/defaults.yaml`）
+# テストで指定する接続の上限（秒）と、設定のキー
 CONNECT_LIMIT_SEC = 2
 CONNECT_LIMIT_KEY = "local_service.connect.timeout_sec"
 
@@ -45,7 +45,7 @@ FAILED_REASON = "文字起こしワーカー無応答"
 # slow: 依頼を受けてから SLOW_SUBMIT_SEC 秒後に応答し、その後は done と同じ
 type FakeMode = Literal["done", "failed", "running", "slow", "unsupported"]
 
-# slow で依頼の応答を遅らせる秒数（接続の上限の 2 秒より長い値）
+# slow で依頼の応答を遅らせる秒数（`CONNECT_LIMIT_SEC` より長い値）
 SLOW_SUBMIT_SEC = 3
 
 # 常駐サーバーのモジュールを読み込んだ後に、定数と関数の戻り値を差し替える sitecustomize の雛形（{overrides} に JSON を入れる）

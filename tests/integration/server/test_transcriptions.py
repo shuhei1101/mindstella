@@ -43,6 +43,9 @@ FAILED_DETAIL = "文字起こしできませんでした。もう一度お試し
 # 文字起こしの待ちの上限を 1 秒にする差し替え
 SHORT_WAIT = wait_overrides(transcriber__progress=1.0)
 
+# 接続の上限をテストで決めた値にする差し替え
+CONNECT_LIMIT = wait_overrides(local_service__connect=CONNECT_LIMIT_SEC)
+
 # 録音の大きさの上限を 1,000 バイトにする差し替え
 SMALL_AUDIO_LIMIT = {"mindstella.features.preview.serve": {"MAX_AUDIO_BYTES": 1000}}
 
@@ -116,7 +119,7 @@ def test_normal_when_service_slow(
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = start_fake_transcriber("slow")
-    url = _preview_url(start_voice_server(fake.url), root)
+    url = _preview_url(start_voice_server(fake.url, CONNECT_LIMIT), root)
     # 実行
     result = _post_audio(url, AUDIO)
     # 検証
@@ -152,7 +155,7 @@ def test_error_when_service_unreachable(
     """接続が拒否も受理もされないときは、接続の上限で打ち切り、使用できない理由を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    server = start_voice_server(unaccepted_transcriber_url)
+    server = start_voice_server(unaccepted_transcriber_url, CONNECT_LIMIT)
     url = _preview_url(server, root)
     # 実行
     started = time.monotonic()
