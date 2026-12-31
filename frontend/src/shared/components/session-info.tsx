@@ -11,8 +11,8 @@ import classes from "./session-info.module.css";
 /** セッションの状態。`unknown` は、サーバーにつながらず状態を取得できない間 */
 export type SessionActivity = "working" | "background" | "idle" | "stopped" | "unknown";
 
-/** 1 つの期間の利用枠 */
-type UsageWindow = { percent: number; resetsAt: string };
+/** 1 つの期間の利用枠。`resetsAt` は、リセットの時刻が無ければ `null` */
+type UsageWindow = { percent: number; resetsAt: string | null };
 
 /** 情報の中身。`null` は、取得できない値か、該当するものが無い値 */
 export type SessionInfoData = {
@@ -52,11 +52,11 @@ const Absent = ({ children }: { children: ReactNode }) => <span className={class
 const UNAVAILABLE_TEXT = "取得できません";
 const UNAVAILABLE = <Absent>{UNAVAILABLE_TEXT}</Absent>;
 
-/** 割合のバーを持つ値。割合が `null` のときは、割合の代わりに `absent` を出す */
-const Meter = ({ label, percent, prefix = "", detail, absent = UNAVAILABLE }: { label: string; percent: number | null; prefix?: string; detail: string; absent?: ReactNode }) => (
+/** 割合のバーを持つ値。割合が `null` のときは、割合の代わりに `absent` を出す。`live` は、値が替わったことを読み上げるか */
+const Meter = ({ label, percent, prefix = "", detail, absent = UNAVAILABLE, live = false }: { label: string; percent: number | null; prefix?: string; detail: string; absent?: ReactNode; live?: boolean }) => (
   <div className={classes.meter}>
     <dt className={classes.meterLabel}>{label}</dt>
-    <dd className={classes.meterValue}>{percent === null ? absent : <>{prefix}<span className={classes.percent}>{percent}%</span></>}</dd>
+    <dd className={classes.meterValue}><span role={live ? "status" : undefined}>{percent === null ? absent : <>{prefix}<span className={classes.percent}>{percent}%</span></>}</span></dd>
     <dd className={classes.meterBody}>
       {/* 値が無い間も高さを保ち、取得した後に下の行を動かさない */}
       <Progress value={percent ?? 0} size="sm" transitionDuration={0} color="var(--mantine-color-mark)" aria-label={`${label}の使用率`} aria-hidden={percent === null || undefined} />
@@ -74,7 +74,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 
 const UsageMeter = ({ label, usage }: { label: string; usage: "loading" | UsageWindow | null }) => {
   const usageWindow = usage === "loading" ? null : usage;
-  return <Meter label={label} percent={usageWindow?.percent ?? null} detail={usageWindow === null ? "" : `${formatJst(usageWindow.resetsAt)} にリセット`} absent={usage === "loading" ? <span role="status"><Absent>取得中</Absent></span> : UNAVAILABLE} />;
+  return <Meter live label={label} percent={usageWindow?.percent ?? null} detail={usageWindow === null || usageWindow.resetsAt === null ? "" : `${formatJst(usageWindow.resetsAt)} にリセット`} absent={usage === "loading" ? <Absent>取得中</Absent> : UNAVAILABLE} />;
 };
 
 /** 今の作業の開始時刻と経過時間。作業をしていない場合と、時刻を取得できない場合を分ける */

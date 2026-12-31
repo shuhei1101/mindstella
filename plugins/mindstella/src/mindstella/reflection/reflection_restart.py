@@ -127,20 +127,31 @@ class _CheckReport:
 
     def check[T](self, step: str, judge: Callable[[], _Passed[T]]) -> _Passed[T] | None:
         """判定を実行し、ok か failed の行を直ちに出力する。例外は種類と内容を failed の行に入れ、None を返却する。"""
-        raise NotImplementedError
+        try:
+            passed = judge()
+        except Exception as error:  # noqa: BLE001 - 残りの判定を続けるため、想定外の例外も失敗の結果にする
+            self.fail(step, error)
+            return None
+        _print_result(step, "ok", passed.note)
+        return passed
+
+    def fail(self, step: str, error: Exception) -> None:
+        """失敗を記録し、理由を持つ failed の行を直ちに出力する。"""
+        self.has_failed = True
+        _print_result(step, "failed", _describe_error(error))
 
     def skip(self, step: str, reason: str) -> None:
         """判定の対象が無いことを、skipped の行で直ちに出力する。"""
-        raise NotImplementedError
+        _print_result(step, "skipped", reason)
 
     def miss(self, step: str, reason: str) -> None:
         """依存する判定が失敗したために実行しないことを、missing の行で直ちに出力する。"""
-        raise NotImplementedError
+        _print_result(step, "missing", f"未実行: {reason}")
 
 
 def probe(work: ReflectionWork) -> int:
     """常駐サーバーの状態・プラグイン・更新の要否・ユニットを、読み取るだけで確認する。"""
-    return _run(lambda deadline: _probe(work, deadline))
+    return _run_checks(lambda report, deadline: _probe(work, report, deadline))
 
 
 def restart(work: ReflectionWork, argv: Sequence[str]) -> int:
@@ -150,7 +161,7 @@ def restart(work: ReflectionWork, argv: Sequence[str]) -> int:
 
 def confirm(work: ReflectionWork) -> int:
     """変更を含むコードで動き、ユニットと環境変数が維持され、ワークスペースが条件を満たすことを確認する。"""
-    return _run(lambda deadline: _confirm(work, deadline))
+    return _run_checks(lambda report, deadline: _confirm(work, report, deadline))
 
 
 def rollback(work: ReflectionWork) -> int:
@@ -272,33 +283,91 @@ def _run(step: Callable[[float], None]) -> int:
 
 def _run_checks(checks: Callable[[_CheckReport, float], None]) -> int:
     """依存しない判定を続ける手順を最後まで実行し、failed が 1 つでもあれば 1、無ければ 0 を返却する。"""
-    raise NotImplementedError
+    report = _CheckReport()
+    checks(report, time.monotonic() + TOTAL_TIMEOUT_SEC)
+    return 1 if report.has_failed else 0
 
 
 def _require_port(unit: ensure_server.UnitSettings | None) -> int:
     """ユニットの待ち受けのポートを返却する。整数でなければ、値を含めない理由で失敗にする。"""
-    raise NotImplementedError
+    configured = None if unit is None else unit.env.get("MINDSTELLA_PORT")
+    try:
+        return int(configured or MINDSTELLA_DEFAULT_PORT)
+    except ValueError:
+        msg = "ユニットの設定"
+        # 例外の文は環境変数の値を含むため、出力しない
+        raise _StepError(msg, "MINDSTELLA_PORT が整数ではありません") from None
 
 
 def _check_readable(read_check: Callable[[Path], str | None], workspaces: Sequence[Path]) -> _Passed[None]:
     """反映の前でも実行できる読み取りを、待たずに全てのワークスペースで 1 回確認する。"""
-    raise NotImplementedError
+    found = [one for one in workspaces if one.is_dir()]
+    if unread := _unmet_workspaces(read_check, found):
+        msg = "ワークスペースの読み取り"
+        raise _StepError(msg, _join_reasons(unread))
+    return _Passed(value=None, note=f"{len(found)} 件")
 
 
-def _probe(work: ReflectionWork, deadline: float) -> None:
+def _print_result(step: str, result: str, note: str = "") -> None:
+    """結果の行を直ちに出力する。2 行目からの理由は字下げし、ほかの判定の行と区別する。"""
+    detail = f"（{note}）" if note else ""
+    print(f"{step}: {result}{detail}".replace("\n", "\n  "), flush=True)
+
+
+def _describe_error(error: Exception) -> str:
+    """失敗の理由を返却する。手順の失敗でなければ、例外の種類を加える。"""
+    return str(error) if isinstance(error, _StepError) else f"{type(error).__name__}: {error}"
+
+
+def _check_unit(report: _CheckReport, *, quiet: bool = False) -> _Passed[ensure_server.UnitSettings | None] | None:
+    """ユニットの設定を読み込む。ファイルが無ければ、失敗を出力して値を None にし、読み込めなければ None を返却する。`quiet` なら ok の行を出力しない。"""
+    step = "ユニットの設定"
+    try:
+        unit = _find_unit()
+    except Exception as error:  # noqa: BLE001 - 文字として読み込めない場合を含め、残りの判定を続ける
+        report.fail(step, error)
+        return None
+    if unit is None:
+        report.fail(step, _StepError(step, f"{ensure_server.unit_path(os.environ)} がありません"))
+    elif not quiet:
+        report.check(step, lambda: _Passed(value=unit))
+    return _Passed(value=unit)
+
+
+def _probe(work: ReflectionWork, report: _CheckReport, deadline: float) -> None:
     """疎通確認の手順。"""
-    unit = _find_unit()
-    status = _read_status(unit)
-    print(f"常駐サーバーの状態: ok（{'待ち受けていない' if status is None else '待ち受けている'}）")
-    installed = _require_installed_root(deadline)
-    print(f"インストールしたプラグイン: ok（{installed.name}）")
-    if needs_update(work, installed, deadline=deadline):
-        print("変更を含むプラグイン: ok（更新が必要。実行が次のコマンドで更新する）")
-        _print_update_commands()
+    loaded = _check_unit(report)
+    step = "常駐サーバーの状態"
+    if loaded is None:
+        report.miss(step, "ユニットの設定を読み込めないため、ポートが分からない")
     else:
-        print("変更を含むプラグイン: ok（更新は不要）")
-    _require_unit(unit)
-    print("ユニットの設定: ok")
+        report.check(step, lambda: _judge_status(loaded.value))
+    installed = report.check("インストールしたプラグイン", lambda: _judge_installed(deadline))
+    step = "変更を含むプラグイン"
+    if installed is None:
+        report.miss(step, "インストールしたプラグインが分からないため")
+        return
+    outdated = report.check(step, lambda: _judge_update(work, installed.value, deadline))
+    if outdated is not None and outdated.value:
+        _print_update_commands()
+
+
+def _judge_status(unit: ensure_server.UnitSettings | None) -> _Passed[None]:
+    """常駐サーバーの状態を取得できることを確認する。"""
+    status = _read_status(unit)
+    return _Passed(value=None, note="待ち受けていない" if status is None else "待ち受けている")
+
+
+def _judge_installed(deadline: float) -> _Passed[Path]:
+    """インストールしたプラグインのフォルダを確認する。"""
+    installed = _require_installed_root(deadline)
+    return _Passed(value=installed, note=installed.name)
+
+
+def _judge_update(work: ReflectionWork, installed: Path, deadline: float) -> _Passed[bool]:
+    """インストールしたプラグインの更新の要否を確認する。"""
+    outdated = needs_update(work, installed, deadline=deadline)
+    return _Passed(value=outdated, note="更新が必要。実行が次のコマンドで更新する" if outdated else "更新は不要")
 
 
 def _restart(work: ReflectionWork, argv: Sequence[str], deadline: float) -> None:
@@ -341,35 +410,116 @@ def _restart(work: ReflectionWork, argv: Sequence[str], deadline: float) -> None
     _run_restart("常駐サーバーの再起動", command, environ, deadline)
 
 
-def _confirm(work: ReflectionWork, deadline: float) -> None:
+def _confirm(work: ReflectionWork, report: _CheckReport, deadline: float) -> None:
     """確認の手順。"""
-    status = _wait_status(_find_unit(), deadline)
-    print("待ち受け: ok")
-    running = Path(str(status.get("plugin_root")))
+    loaded = _check_unit(report, quiet=True)
+    unit = None if loaded is None else loaded.value
+    record = _check_env(work, report, unit)
+
+    step = "待ち受け"
+    listening: _Passed[dict[str, object]] | None = None
+    if loaded is None:
+        report.miss(step, "ユニットの設定を読み込めないため、ポートが分からない")
+    else:
+        # ユニットが無ければ、常駐サーバーは起動しない: 待たずに 1 回のみ確認する
+        limit = deadline if unit is not None else time.monotonic()
+        listening = report.check(step, lambda: _Passed(value=_wait_status(unit, limit)))
+    status = None if listening is None else listening.value
+    running = None if status is None else Path(str(status.get("plugin_root")))
+
+    step = "ユニットが起動するプラグイン"
+    if unit is None:
+        report.miss(step, "ユニットの設定が無いため")
+    elif running is None:
+        report.miss(step, "常駐サーバーの状態を取得できないため")
+    else:
+        report.check(step, lambda: _judge_unit_root(unit, running))
+
+    step = "動いているコード"
+    code: _Passed[None] | None = None
+    if running is None:
+        report.miss(step, "常駐サーバーの状態を取得できないため")
+    else:
+        code = report.check(step, lambda: _judge_running(work, running, deadline))
+
+    if record is not None:
+        workspaces = [Path(name) for name in record.workspaces]
+    else:
+        workspaces = None if status is None else _served_workspaces(status)
+    _check_workspaces(work, report, workspaces, deadline, is_reflected=code is not None)
+
+
+def _check_env(
+    work: ReflectionWork, report: _CheckReport, unit: ensure_server.UnitSettings | None
+) -> _Record | None:
+    """前の状態の記録を読み込み、ユニットの環境変数と比べて、記録を返却する。無いか、読み込めなければ None。"""
+    step = "ユニットの環境変数"
     try:
-        outdated = needs_update(work, running, fetch=True, deadline=deadline)
-    except ensure_server.CommitCheckError as error:
-        msg = "動いているコード"
-        raise _StepError(msg, f"{running.name} が変更を含むかを判定できません: {error}") from error
-    if outdated:
-        msg = "動いているコード"
-        raise _StepError(msg, f"{running} が変更を含みません")
-    print(f"動いているコード: ok（{running.name}）")
-    unit = _require_unit(_find_unit())
+        record = _read_record(work)
+    except Exception as error:  # noqa: BLE001 - 記録が壊れていても、残りの判定を続ける
+        report.fail("前の状態の記録", error)
+        report.miss(step, "前の状態の記録を読み込めないため")
+        return None
+    if unit is None:
+        report.miss(step, "ユニットの設定が無いため")
+    elif record is None:
+        report.skip(step, "この作業は再起動していないため、比べる記録が無い")
+    else:
+        report.check(step, lambda: _judge_env(unit, record))
+    return record
+
+
+def _judge_env(unit: ensure_server.UnitSettings, record: _Record) -> _Passed[None]:
+    """ユニットの環境変数が、再起動の前と同じことを確認する。"""
+    _require_same_env(unit, record)
+    return _Passed(value=None)
+
+
+def _judge_unit_root(unit: ensure_server.UnitSettings, running: Path) -> _Passed[None]:
+    """ユニットが、動いているプラグインを起動することを確認する。"""
     if unit.server_root != running:
         msg = "ユニットが起動するプラグイン"
         raise _StepError(msg, f"ユニットは {unit.server_root}、動いているのは {running}")
-    print("ユニットが起動するプラグイン: ok")
+    return _Passed(value=None)
 
-    record = _read_record(work)
-    if record is None:
-        print("ユニットの環境変数: skipped（変更が既に有効で、この作業は再起動していないため、比べる記録が無い）")
-    else:
-        _require_same_env(unit, record)
-        print("ユニットの環境変数: ok")
-    if work.verify is not None:
-        workspaces = _served_workspaces(status) if record is None else [Path(name) for name in record.workspaces]
-        _verify(work.verify, workspaces, deadline)
+
+def _judge_running(work: ReflectionWork, running: Path, deadline: float) -> _Passed[None]:
+    """動いているコードが、変更を含むことを確認する。"""
+    msg = "動いているコード"
+    try:
+        outdated = needs_update(work, running, fetch=True, deadline=deadline)
+    except ensure_server.CommitCheckError as error:
+        raise _StepError(msg, f"{running.name} が変更を含むかを判定できません: {error}") from error
+    if outdated:
+        raise _StepError(msg, f"{running} が変更を含みません")
+    return _Passed(value=None, note=running.name)
+
+
+def _check_workspaces(
+    work: ReflectionWork,
+    report: _CheckReport,
+    workspaces: Sequence[Path] | None,
+    deadline: float,
+    *,
+    is_reflected: bool,
+) -> None:
+    """反映の前でも実行できる読み取りと、反映の後のワークスペースを確認する。対象が分からなければ `workspaces` を None にする。"""
+    read_check, verify = work.read_check, work.verify
+    unknown = "常駐サーバーの状態と前の状態の記録が無く、対象のワークスペースが分からないため"
+    if read_check is not None:
+        step = "ワークスペースの読み取り"
+        if workspaces is None:
+            report.miss(step, unknown)
+        else:
+            report.check(step, lambda: _check_readable(read_check, workspaces))
+    if verify is not None:
+        step = "ワークスペースの確認"
+        if workspaces is None:
+            report.miss(step, unknown)
+        elif not is_reflected:
+            report.miss(step, "変更を含むコードで動いていないため")
+        else:
+            report.check(step, lambda: _verify(verify, workspaces, deadline))
 
 
 def _rollback(work: ReflectionWork, deadline: float) -> None:
@@ -467,7 +617,7 @@ def _failure_of(command: Sequence[str], done: subprocess.CompletedProcess[str]) 
 def _print_update_commands() -> None:
     """プラグインを更新するコマンドを出力する。"""
     for command in (_MARKETPLACE_COMMAND, _UPDATE_COMMAND):
-        print(f"  {' '.join(command)}")
+        print(f"  {' '.join(command)}", flush=True)
 
 
 def _find_unit() -> ensure_server.UnitSettings | None:
@@ -498,8 +648,7 @@ def _require_installed_root(deadline: float) -> Path:
 
 def _read_status(unit: ensure_server.UnitSettings | None) -> dict[str, object] | None:
     """常駐サーバーの状態を返却する。待ち受けていなければ None。"""
-    configured = None if unit is None else unit.env.get("MINDSTELLA_PORT")
-    port = int(configured or MINDSTELLA_DEFAULT_PORT)
+    port = _require_port(unit)
     status = ensure_server.fetch_status(port)
     if isinstance(status, str):
         msg = "常駐サーバーの状態"
@@ -539,16 +688,31 @@ def _snapshot(work: ReflectionWork, workspaces: Sequence[Path]) -> dict[str, obj
     return kept
 
 
-def _verify(verify: Callable[[Path], str | None], workspaces: Sequence[Path], deadline: float) -> None:
+def _verify(
+    verify: Callable[[Path], str | None], workspaces: Sequence[Path], deadline: float
+) -> _Passed[None]:
     """全てのワークスペースが条件を満たすまで、全体の期限まで確認する。"""
     # 起動時の移し替えは待ち受けの後も続くため、満たすまで確認し直す
-    while unmet := [(one, reason) for one in workspaces if (reason := _unmet_reason(verify, one)) is not None]:
+    while unmet := _unmet_workspaces(verify, workspaces):
         if time.monotonic() >= deadline:
             msg = "ワークスペースの確認"
-            reasons = "\n".join(f"{one}: {reason}" for one, reason in unmet)
-            raise _StepError(msg, f"全体の上限の {TOTAL_TIMEOUT_SEC:g} 秒までに満たしません\n{reasons}")
+            raise _StepError(
+                msg, f"全体の上限の {TOTAL_TIMEOUT_SEC:g} 秒までに満たしません\n{_join_reasons(unmet)}"
+            )
         time.sleep(POLL_SEC)
-    print(f"ワークスペースの確認: ok（{len(workspaces)} 件）")
+    return _Passed(value=None, note=f"{len(workspaces)} 件")
+
+
+def _unmet_workspaces(
+    judge: Callable[[Path], str | None], workspaces: Sequence[Path]
+) -> list[tuple[Path, str]]:
+    """条件を満たさないワークスペースと、理由を返却する。"""
+    return [(one, reason) for one in workspaces if (reason := _unmet_reason(judge, one)) is not None]
+
+
+def _join_reasons(unmet: Sequence[tuple[Path, str]]) -> str:
+    """ワークスペースごとの理由を、1 行ずつ並べる。"""
+    return "\n".join(f"{one}: {reason}" for one, reason in unmet)
 
 
 def _unmet_reason(verify: Callable[[Path], str | None], workspace: Path) -> str | None:
@@ -559,7 +723,7 @@ def _unmet_reason(verify: Callable[[Path], str | None], workspace: Path) -> str 
         return verify(workspace)
     except Exception as error:  # noqa: BLE001 - 作業に固有の処理の例外は種類が決まらない
         # 移し替えの途中の読み取りの失敗を含むため、満たさない理由にして確認し直す
-        return str(error)
+        return _describe_error(error)
 
 
 def _restore(restore: Callable[[Path, object], list[str]], workspaces: Mapping[str, object]) -> None:

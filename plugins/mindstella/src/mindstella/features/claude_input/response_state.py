@@ -52,6 +52,8 @@ class ResponseTracker:
         self._quiet_since: dict[str, float] = {}
         # MindStella のセッションの ID → 応答の始まりか終わりの出来事を最後に受信した時刻
         self._last_event_at: dict[str, float] = {}
+        # 利用者の選択を待って止まっている MindStella のセッションの ID
+        self._choosing: set[str] = set()
 
     def input_confirmed(self, session_id: str, kind: InputKind) -> None:
         """応答を始める入力の確定を、`Enter` を送信する直前に記録する。"""
@@ -70,8 +72,9 @@ class ResponseTracker:
         return None if awaiting is None else awaiting[1]
 
     def event_received(self, session_id: str) -> None:
-        """応答の始まりか終わりの出来事を受信した時刻を記録する。"""
+        """応答の始まりか終わりの出来事を受信した時刻を記録し、選択を待っている記録を取り除く。"""
         with self._guard:
+            self._choosing.discard(session_id)
             self._last_event_at[session_id] = self._clock()
 
     def last_event_at(self, session_id: str) -> float | None:
@@ -81,15 +84,22 @@ class ResponseTracker:
 
     def is_awaiting_start(self, session_id: str) -> bool:
         """入力を確定してから、応答の始まりが届くのを待っている（待つ上限を過ぎていない）かを返却する。"""
-        raise NotImplementedError
+        with self._guard:
+            awaiting = self._awaiting.get(session_id)
+            return awaiting is not None and self._clock() - awaiting[0] < self._start_timeout
 
     def set_waiting_for_choice(self, session_id: str, *, waiting: bool) -> None:
         """利用者の選択を待って止まっているかを記録する。"""
-        raise NotImplementedError
+        with self._guard:
+            if waiting:
+                self._choosing.add(session_id)
+            else:
+                self._choosing.discard(session_id)
 
     def is_waiting_for_choice(self, session_id: str) -> bool:
         """利用者の選択を待って止まっているかを返却する。記録が無ければ偽。"""
-        raise NotImplementedError
+        with self._guard:
+            return session_id in self._choosing
 
     def observe(
         self, session_id: str, *, recorded: Callable[[], bool], showing: bool | None

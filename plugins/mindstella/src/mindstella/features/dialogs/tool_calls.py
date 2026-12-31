@@ -54,13 +54,13 @@ class ToolCall:
 
 def transcript_files(target: InputTarget, claude_session_id: str) -> tuple[Path, ...]:
     """今の会話の記録と、その会話のサブエージェントの記録のパスを返却する。"""
-    files: list[Path] = []
-    for folder in claude_input.transcript_dirs(target):
-        main = folder / f"{claude_session_id}.jsonl"
-        if main.is_file():
-            files.append(main)
-        files += sorted((folder / claude_session_id / _SUBAGENTS_DIR).rglob("*.jsonl"))
-    return tuple(files)
+    main = claude_input.main_transcript(target.config_dir, target.cwd, claude_session_id)
+    subagents = [
+        path
+        for folder in claude_input.transcript_dirs(target)
+        for path in sorted((folder / claude_session_id / _SUBAGENTS_DIR).rglob("*.jsonl"))
+    ]
+    return tuple(subagents if main is None else [main, *subagents])
 
 
 def transcript_signature(files: Sequence[Path]) -> TranscriptSignature:

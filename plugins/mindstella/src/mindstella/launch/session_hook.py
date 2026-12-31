@@ -80,8 +80,8 @@ EVENTS = {
 # フックの入力から本文へコピーするキー
 _FORWARDED_KEYS = ("source", "reason", "error", "prompt_id")
 
-# Stop のフックの入力から、受けた値のまま本文へコピーするキー（待っている作業と、終了を止めた後の応答か）
-_STOP_KEYS = ("background_tasks", "session_crons", "stop_hook_active")
+# Stop のフックの入力から、受けた値のまま本文へコピーするキー（待っている作業・終了を止めた後の応答か・モデルとコンテキストの上限）
+_STOP_KEYS = ("background_tasks", "session_crons", "stop_hook_active", "model", "context_window")
 
 # UserPromptSubmit の prompt のうち、予約と照合するために送信する先頭の文字数
 _PROMPT_HEAD_CHARS = 1000

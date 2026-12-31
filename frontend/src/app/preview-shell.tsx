@@ -46,6 +46,7 @@ import { useFocusReturn } from "@/shared/hooks/use-focus-return";
 import { usePreviewSearch, type VoiceTarget } from "@/shared/hooks/use-preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useRecords } from "@/shared/hooks/use-records";
+import { useSessionInfo } from "@/shared/hooks/use-session-info";
 import { useSessionStatus } from "@/shared/hooks/use-session-status";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
@@ -430,6 +431,8 @@ export const PreviewShell = () => {
   });
   // MindStella のセッションの状態のバー（配る書き出しでは取得しない）
   const session = useSessionStatus();
+  // セッションの状態のアイコンと情報（最初の取得の結果が出るまでと、配る書き出しでは undefined）
+  const sessionInfo = useSessionInfo({ offline: connection === "offline" });
   const visible = useVisibleKinds();
   const pendingCount = edits.length;
   const diffActive = point !== null;
@@ -550,6 +553,7 @@ export const PreviewShell = () => {
           refreshing={refreshing}
           {...(embedded ? {} : { onRefresh: reconnectEvents })}
           duplicateIds={duplicateIds}
+          {...(sessionInfo === undefined ? {} : { session: sessionInfo })}
           {...(embedded ? {} : { sessionStatus: session.status, onRestartSession: session.restart, onReopenWorkspace: session.reopen, onCloseSessionWarning: session.closeWarning })}
           onOpenDuplicate={(id) => { openItem({ id }); }}
           onCloseDuplicate={() => { useDuplicateIdsStore.getState().dismiss(); }}

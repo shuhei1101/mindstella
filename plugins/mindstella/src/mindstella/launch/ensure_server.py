@@ -92,8 +92,8 @@ UNIT_REPAIR_LIMIT = 2
 # 常駐サーバーが起動直後に終わったときに示す、記録の末尾の行数
 LOG_TAIL_LINES = 20
 
-# プラグインのフォルダから常駐サーバーの起点へのパス（探す順。2 つ目は、前のバージョンのフォルダ構成の起点）
-SERVER_ENTRIES = (Path("entrypoints") / "server.py", Path("skills") / "mindmap" / "scripts" / "server.py")
+# プラグインのフォルダから常駐サーバーの起点へのパス
+SERVER_ENTRY = Path("entrypoints") / "server.py"
 
 # プラグインのバージョンを持つファイル（フォルダからの相対パス）
 _VERSION_FILE = "version.ini"
@@ -800,18 +800,9 @@ def require_plugin_dir(value: str) -> Path:
     return folder
 
 
-def find_server_entry(plugin_root: Path) -> Path | None:
-    """プラグインのフォルダにある常駐サーバーの起点の、フォルダからの相対パスを返却する。どの起点も無ければ None。"""
-    return next((entry for entry in SERVER_ENTRIES if (plugin_root / entry).is_file()), None)
-
-
 def missing_plugin_files(folder: Path) -> list[str]:
     """プラグインのフォルダが持つべきファイルのうち、無いものを返却する。"""
-    missing = [] if (folder / _VERSION_FILE).is_file() else [_VERSION_FILE]
-    # どちらのバージョンの起点も無い: 今のバージョンの起点を示す
-    if find_server_entry(folder) is None:
-        missing.append(SERVER_ENTRIES[0].as_posix())
-    return missing
+    return [name for name in (_VERSION_FILE, SERVER_ENTRY.as_posix()) if not (folder / name).is_file()]
 
 
 def outdated_lines(
@@ -1058,7 +1049,6 @@ def unit_text(
 ) -> str:
     """`mindstella.service` の中身を返却する。`pinned` が真なら、起動するフォルダを指定として記録する。"""
     interval, burst = UNIT_START_LIMIT
-    entry = find_server_entry(plugin_root) or SERVER_ENTRIES[0]
     lines = [
         "[Unit]",
         "Description=MindStella の常駐サーバー",
@@ -1067,7 +1057,7 @@ def unit_text(
         "",
         "[Service]",
         "Type=exec",
-        f"{_EXEC_PREFIX}{_unit_quote(python_path)} {_unit_quote(str(plugin_root / entry))}",
+        f"{_EXEC_PREFIX}{_unit_quote(python_path)} {_unit_quote(str(plugin_root / SERVER_ENTRY))}",
         *env_lines,
         # 記録のファイルは常駐サーバーが自分で書き込み、起動の際の出力だけを別のファイルに残す
         f"StandardOutput=truncate:{log_file.with_name(START_LOG_NAME)}",
@@ -1161,11 +1151,8 @@ def _server_root(lines: list[str]) -> Path | None:
     quoted = re.search(r'"(?:[^"\\]|\\.)*"$', commands[0])
     argument = quoted.group(0) if quoted else commands[0].rpartition(" ")[2]
     entry = Path(_unit_unquote(argument))
-    for known in SERVER_ENTRIES:
-        depth = len(known.parts)
-        if entry.parts[-depth:] == known.parts:
-            return entry.parents[depth - 1]
-    return None
+    depth = len(SERVER_ENTRY.parts)
+    return entry.parents[depth - 1] if entry.parts[-depth:] == SERVER_ENTRY.parts else None
 
 
 def _env_pair(line: str) -> tuple[str, str]:
