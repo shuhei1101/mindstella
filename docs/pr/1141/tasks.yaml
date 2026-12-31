@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T06:33:43.605062+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T06:41:37.331979+00:00'
   - process: モック作成
     status: skipped
     reason: 見た目の変更は図の書体のみで、デザイン方針の書体に合わせるため、決める余地が無い
