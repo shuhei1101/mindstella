@@ -1,0 +1,79 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書が既にある
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない。スクロール領域の修正の効果は、受付のレビューで実測済み
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目は変わらない
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面と画面遷移は変わらない
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目は変わらない。既存のモックの整理は、画面設計・部品設計とドキュメント修正で行う
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造は変わらない
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: todo
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しは変わらない。#663 は束から除外された
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しは変わらない
+    updated_by: planner
+    updated_at: '2026-12-31T10:17:22.016390+00:00'
+  - process: 部品設計
+    status: todo
+    note: 差分のミニマップのスクロール領域と、モックへの参照の変更
+  - process: 画面設計
+    status: todo
+    note: モックへの参照の変更と、CLAUDE.md のペイン・詳細パネルの記載の確認
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+    note: モックの目次・files.yml・設定の範囲の指定。236 件の扱いは、ユーザーの回答の後に着手する
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

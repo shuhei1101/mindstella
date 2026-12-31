@@ -1,0 +1,76 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: コードブロックを含む長い本文で見出しへ移動しても、ヘッダーとタブが表示されたままで、移動先の見出しが本文の上端に表示される
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。コードブロックを含む CLAUDE.md を開いても、画面の外枠の高さが広がらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 流れは変わらない。タグの多い項目を追加する場合も、画面の外枠の高さが広がらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 常駐サーバーの起動の流れは変わらない。提供するツールの一覧に注釈が加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: インストールの流れは変わらない。プラグインに同梱するファイルが変わる
+    depends_on: []
+docs:
+  - page: docs/library/LIB-489-12.yaml
+    new: false
+    change: ツールの注釈と title の指定方法を追加
+    status: todo
+  - page: docs/mock/index.md
+    new: false
+    change: 残すモックに合わせて目次を修正
+    status: todo
+  - page: docs/mock/pages/index.mark.md
+    new: false
+    change: 削除したモックの行と「現役の案」のリンクを削除（全て削除する場合はページを削除）
+    status: todo
+  - page: docs/mock/components/index.mark.md
+    new: false
+    change: 削除したモックの行を削除（全て削除する場合はページを削除）
+    status: todo
+  - page: docs/mock/refs/index.mark.md
+    new: false
+    change: 削除したモックの行を削除（全て削除する場合はページを削除）
+    status: todo
+  - page: docs/mock/files.yml
+    new: false
+    change: 削除したページの行を削除
+    status: todo
+  - page: docs/layout/LAY-1131-1.yaml
+    new: false
+    change: docs/mock/ の構成を、残すモックに合わせて修正
+    status: todo
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: docs/mock/ の範囲の指定を確認し、構成が変わる場合に修正
+    status: todo
+  - page: project-index.yaml
+    new: false
+    change: docs/mock/ の除外の範囲を、残すモックに合わせて修正
+    status: todo
+scope_out:
+  - item: エージェントフローのヒューマンエスカレーションの表と確認観点の表（#663）
+    reason: '#1141 で解消済みのため、task-planner が束から除外した'
+    plan: none
+  - item: 表の見出し行を本文の区画の上端に留める確認
+    reason: 要望に含まれない。同じ設計書と結合テストを変更するため、後に入る側が先の側に合わせる
+    plan: '#614'
+  - item: server.py の機能同士の依存の解消
+    reason: 目的が異なり、並列不可の行のため
+    plan: '#1138'
+  - item: docs/pr/ の過去の記録にあるモックへのリンク
+    reason: 作成時点の記録のため変更しない
+    plan: none
