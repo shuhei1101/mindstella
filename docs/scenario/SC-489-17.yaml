@@ -49,7 +49,7 @@ scenarios:
       - '`.mindstella/release/` が無い'
       - 既存の項目の ID が変わらず、project-index の `search_docs` で D-1 がヒットする
       - '`check` が問題を 0 件で返す'
-      - '`.mindstella/schemas/` の各ファイルの中身が、プラグインの `skills/mindmap/schemas/` の同じ名前のファイルと同じである'
+      - '`.mindstella/schemas/` の各ファイルの中身が、プラグインの `schemas/` の同じ名前のファイルと同じである'
     test: test_normal_when_loaded
   - name: 正常シナリオ（バージョンが同じ）
     setup:
@@ -309,7 +309,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`.mindstella/schemas/docs.schema.json` の中身が、プラグインの `skills/mindmap/schemas/docs.schema.json` と同じである'
+      - '`.mindstella/schemas/docs.schema.json` の中身が、プラグインの `schemas/docs.schema.json` と同じである'
       - '`.mindstella/schemas/` のほかのファイルと、記録の YAML・本文の中身と更新日時が、呼ぶ前と同じである'
       - コピーが取られていない
       - project-index の `search_docs` で A-1 を参照した結果に、スキーマに合わない旨の警告が無い
@@ -1134,3 +1134,10 @@ refs:
   - to: SC-605-1
     type: references
     when: 『常駐サーバーの起動』のシナリオの流れを確認する場合
+tags:
+  - name: topic:移行
+    main: true
+  - name: topic:ワークスペース
+  - name: topic:バージョン
+  - name: topic:スキーマ
+  - name: topic:常駐サーバー

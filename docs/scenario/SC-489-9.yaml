@@ -24,7 +24,7 @@ scenarios:
         CC->>PLG: .claude-plugin/marketplace.json を読む
         CC-->>U: マーケットプレイス mindstella を登録した
         U->>CC: プラグイン mindstella@mindstella をインストールする
-        CC->>PLG: plugins/mindstella/ の .claude-plugin/plugin.json と skills/ を取り込む
+        CC->>PLG: plugins/mindstella/ の .claude-plugin/plugin.json と常駐サーバーのコードを取り込む
         CC-->>U: プラグイン mindstella をインストールした
         U->>CC: インストール済みのプラグインの一覧を見る
         CC-->>U: mindstella@mindstella（有効）
@@ -34,8 +34,8 @@ scenarios:
     expected:
       - 登録済みのマーケットプレイスの一覧に `mindstella` がある
       - インストール済みのプラグインの一覧に `mindstella@mindstella` が有効である
-      - インストールしたプラグインのフォルダに `skills/mindmap/schemas/` と `skills/mindmap/scripts/` がある
-      - インストールしたプラグインのフォルダに `dev/`・`docs/`・`tests/`・`.storybook/`・`package.json` が無い
+      - インストールしたプラグインのフォルダに `schemas/`・`migrations/`・`preview/`・`src/mindstella/`・`content/agent-flows/` がある
+      - インストールしたプラグインのフォルダに `dev/`・`docs/`・`tests/`・`.storybook/`・`package.json`・`skills/` が無い
       - インストールしたプラグインの `hooks/hooks.json` に登録した全ての出来事が、プラグインの hooks として有効である
     test: test_normal
 lead: 利用者がこのリポジトリを Claude Code のマーケットプレイスとして登録し、プラグイン mindstella をインストールする単一ユースケース。
@@ -45,7 +45,12 @@ preconditions:
   - Claude Code が入っている
   - プラグイン mindstella をまだインストールしていない
 success_guarantee: |-
-  プラグイン mindstella が有効な状態で入り、スキルのフォルダ `skills/mindmap/` を持つ。
+  プラグイン mindstella が有効な状態で入り、常駐サーバーのコード・スキーマ・移し替えの手順・プレビューの画面・エージェントフローを持つ。
   利用者の手元へ写されるのはプラグインのフォルダ（`plugins/mindstella/`）の中だけで、リポジトリの開発用のファイルは写されない。
 test_file: tests/e2e/単一ユースケース/test_plugin_install.py
 visibility: internal
+tags:
+  - name: topic:プラグイン
+    main: true
+  - name: tool:claude-code
+  - name: action:インストール
