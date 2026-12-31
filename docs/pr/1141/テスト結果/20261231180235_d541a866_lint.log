@@ -1,0 +1,79 @@
+# lint（違反なし）
+commit: d541a866
+$ TP-489-1 の TL-7 の run_all
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/integration/server/test_transcription_status.py:3:1
+   |
+ 1 |   """文字起こしの可否（GET /api/transcription）の結合テスト。"""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | import time
+ 6 | | from concurrent.futures import ThreadPoolExecutor
+ 7 | | from itertools import pairwise
+ 8 | | from pathlib import Path
+ 9 | | from typing import TYPE_CHECKING
+10 | | from urllib.parse import urlsplit
+11 | |
+12 | | from session_fixtures import wait_until
+13 | |
+14 | | from .http_helpers import HttpResult, http_request, post_json
+15 | | from .transcriber_helpers import CONNECT_LIMIT_KEY, CONNECT_LIMIT_SEC, QUICK_RESPONSE_SEC, wait_overrides
+   | |_________________________________________________________________________________________________________^
+16 |
+17 |   if TYPE_CHECKING:
+   |
+help: Organize imports
+   |
+14 | from .http_helpers import HttpResult, http_request, post_json
+   - from .transcriber_helpers import CONNECT_LIMIT_KEY, CONNECT_LIMIT_SEC, QUICK_RESPONSE_SEC, wait_overrides
+15 + from .transcriber_helpers import (
+16 +     CONNECT_LIMIT_KEY,
+17 +     CONNECT_LIMIT_SEC,
+18 +     QUICK_RESPONSE_SEC,
+19 +     wait_overrides,
+20 + )
+21 |
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 121 files, 506 dependencies.
+-------------------------------------
+
+パッケージの層 KEPT (2 ignored imports)
+機能の層 KEPT
+連携の層 KEPT
+共通のモジュールの層 KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了コード: 1
