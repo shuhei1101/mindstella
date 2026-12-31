@@ -48,14 +48,15 @@ BRANCH_PREFIX = "test-workflow/"
 KEY_FILES = (".github/workflows/test.yml", "requirements-dev.txt", "package-lock.json")
 CACHE_KEY_PREFIX = "test-deps-Linux-"
 
-# git・gh の 1 回の操作を待つ上限の秒数。同じ操作を行う rule-inject の workflow のテストでの最長の実測（gh run download の 6.87 秒）に、
-# ネットワークの遅延を見込んだ値
+# git・gh の 1 回の操作を待つ上限の秒数。同じ操作を行う rule-inject の workflow のテストでの最長の実測（gh run download の 6.87 秒）の
+# 10 倍と、ネットワークの応答を待つ下限値（60 秒）の長い方を、2 分に切り上げた値
 COMMAND_TIMEOUT_SEC = 120
 # 読み取りの操作を試す回数の上限。全て時間切れになっても約 6 分で終わり、テスト 1 件の上限に収まる
 READ_TRIES = 3
-# 起動した実行と再実行を参照できるまで試す回数（1 秒間隔）
+# 起動した実行と再実行を参照できるまで試す回数（1 秒間隔）。claude-balancer の workflow のテストでの実測（約 0.7 秒）の 10 倍と、
+# 条件の成立を待つ下限値（10 秒）の長い方
 VISIBLE_TRIES = 10
-# push で起動した実行が一覧に現れるまで試す回数（1 秒間隔）
+# push で起動した実行が一覧に現れるまで試す回数（1 秒間隔）。claude-balancer の workflow のテストでの実測（約 3 秒）の 10 倍
 PUSH_RUN_TRIES = 30
 # 実行の状態を確認する間隔の秒数。GitHub の API の利用上限を全リポジトリで共有するため、30 秒より短くしない
 POLL_SEC = 30

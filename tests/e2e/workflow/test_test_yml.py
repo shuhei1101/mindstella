@@ -314,35 +314,41 @@ def test_error_when_output_stalled(
 
 @pytest.mark.usefixtures("develop_cache")
 @pytest.mark.parametrize(
-    ("inputs", "reason"),
+    ("inputs", "storybook", "reason"),
     [
         pytest.param(
             {"layer": "unit_back", "paths": "tests/unit"},
+            "skipped",
             "paths は layer が integration_back か integration_front の場合のみ指定できます: layer=unit_back paths=tests/unit",
             id="other_layer",
         ),
         pytest.param(
             {"layer": "integration_back", "paths": "tests/integration/preview"},
+            "skipped",
             "paths に、integration_back の対象（tests/integration/server tests/integration/plugin）に含まれないパスがあります: paths=tests/integration/preview",
             id="outside_back",
         ),
         pytest.param(
             {"layer": "integration_front", "paths": "tests/integration/server"},
+            "success",
             "paths に、integration_front の対象（tests/integration/preview tests/integration/storybook_react）に含まれないパスがあります: paths=tests/integration/server",
             id="outside_front",
         ),
         pytest.param(
             {"layer": "integration_back", "paths": "tests/integration/server/../plugin"},
+            "skipped",
             "paths に .. を含むパスがあります: paths=tests/integration/server/../plugin",
             id="parent",
         ),
         pytest.param(
             {"layer": "integration_back", "paths": "tests/integration/server/*"},
+            "skipped",
             "paths に使用できない文字があります（使用できるのは英数字・_・.・/・-・空白）: paths=tests/integration/server/*",
             id="character",
         ),
         pytest.param(
             {"layer": "integration_back", "workers": "5"},
+            "skipped",
             "workers は 1〜4 の整数で指定してください: workers=5",
             id="workers",
         ),
@@ -354,6 +360,7 @@ def test_error_when_input_invalid(
     run_waiter: RunWaiter,
     log_reader: LogReader,
     inputs: dict[str, str],
+    storybook: str,
     reason: str,
 ) -> None:
     """制限に合わない入力を受け付けず、テストを実行せずに失敗で終わる（異常系: 入力の検証）。"""
@@ -364,7 +371,7 @@ def test_error_when_input_invalid(
     result = run_waiter(run_id)
     # 検証
     assert result.conclusion == "failure"
-    assert result.jobs["test"].steps[RUN_TESTS].conclusion == "failure"
+    _assert_steps(result.jobs["test"], {**PASSED_STEPS, STORYBOOK: storybook, RUN_TESTS: "failure"})
     log = log_reader(run_id)
     assert reason in log
     assert SUMMARY.search(log) is None
@@ -387,7 +394,7 @@ def test_error_when_install_fails(
     assert result.conclusion == "failure"
     _assert_steps(
         result.jobs["test"],
-        {**SETUP_STEPS, INSTALL: "failure", OS_PACKAGES: "skipped", RUN_TESTS: "skipped", SAVE_LOG: "success"},
+        {**PASSED_STEPS, INSTALL: "failure", OS_PACKAGES: "skipped", RUN_TESTS: "skipped"},
     )
     assert artifact_lister(run_id) == []
     assert cache_lister(branch) == []
