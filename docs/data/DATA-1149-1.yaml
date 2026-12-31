@@ -1,0 +1,63 @@
+id: DATA-1149-1
+title: ステータスラインの入力
+lead: MindStella のセッションの Claude Code が、最後にステータスラインのコマンドへ渡した値。中継のコマンドが更新し、プレビューのセッションの情報が参照する
+visibility: internal
+tags:
+  - name: topic:ステータスライン
+    main: true
+  - name: topic:セッション
+  - name: topic:コンテキスト
+  - name: topic:モデル
+  - name: topic:データ
+  - name: tool:claude-code
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/statusline.json`。
+  Claude Code の入力を、変更せずに保存する。次のキー以外は使用しない。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: model.display_name
+    title: モデルの表示名
+    type: string
+    description: 使用中のモデルの表示名
+    example: Haiku 5.5
+  - key: effort.level
+    title: エフォート
+    type: string
+    description: 使用中のエフォート。モデルが対応していない場合は、キーが無い
+    example: high
+  - key: context_window.used_percentage
+    title: コンテキストの使用率
+    type: int
+    description: 自動圧縮の範囲に対する使用量の割合（%）。会話の最初の応答までは `null`
+    example: '42'
+  - key: context_window.total_input_tokens
+    title: コンテキストの使用量
+    type: int
+    description: 使用中のトークン数。会話の最初の応答までは 0
+    example: '420000'
+  - key: context_window.context_window_size
+    title: コンテキストの上限
+    type: int
+    description: モデルのコンテキストの上限のトークン数
+    example: '1000000'
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件。Claude Code が表示を更新するたびに、全体を置き換える
+    deletion: |-
+      MindStella のセッションを起動するたびに、起動の前に、前回のファイルと残った一時ファイルを削除する。
+      停止・クローズでは残す。動作中のセッションが無い間は、参照しない。
+      『ワークスペースの削除』で、`workspaces/{ID}/` ごとファイルを削除する
+notes:
+  補足: |-
+    - ファイルが無い場合・JSON として読み込めない場合・キーが無い場合・`null` の場合は、その値を取得できないものとして扱う。使用率が `null` の間は、使用量の 0 も表示しない
+    - 変更せずに保存する理由: セッションの起動中にプラグインを更新すると、中継のコマンドは起動時のバージョンのまま、常駐サーバーのみが新しくなる。使用するキーを常駐サーバーが選べば、組み合わせが異なっても動作する
+    - 会話の ID と照合しない理由: `/clear` の後は、新規の会話の入力が 1 秒以内に届いて置き換わる（LIB-489-4 の動作確認）
+    - 書き込みは、同じフォルダの一時ファイル（権限 600）からの置き換えで行う。中継が途中で終了すると、一時ファイルが残る場合がある
+    - 機密: 入力は、作業フォルダと会話の記録のパス・利用額を含む。画面と API には、上のキーの値のみを出す
+refs:
+  - to: LIB-489-4
+    type: references
+    when: Claude Code が値を渡す契機と、値の意味を確認する場合
+  - to: SC-1149-1
+    type: references
+    when: 値の表示と、取得できない場合の扱いを確認する場合

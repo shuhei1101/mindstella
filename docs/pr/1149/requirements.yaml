@@ -78,7 +78,9 @@ docs:
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: ステータスラインの入力の項目・更新の契機・起動の引数での指定と、PoC で確認した動作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T15:30:45.527955+00:00'
   - page: docs/layout/LAY-1131-1.yaml
     new: false
     change: 追加したファイルとフォルダの記載を追加
