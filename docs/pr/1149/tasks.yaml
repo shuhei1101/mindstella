@@ -94,5 +94,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T17:45:27.702097+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: '`OpenedUnknown` とトップバーの 2 つのストーリーの基準の画像を比較する。`test_activity_watch.py` に、13 件のセッションが同時に止まる場合を含める'
+    updated_by: planner
+    updated_at: '2026-12-31T19:24:24.868375+00:00'
