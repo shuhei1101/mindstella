@@ -28,7 +28,9 @@ docs:
   - page: docs/library/LIB-489-12.yaml
     new: false
     change: ツールの注釈と title の指定方法を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T11:51:44.200236+00:00'
   - page: docs/mock/index.md
     new: false
     change: 残すモックに合わせて目次を修正
