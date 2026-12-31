@@ -126,19 +126,27 @@ docs:
   - page: plugins/mindstella/content/agent-flows/startup.yaml
     new: false
     change: template-agent-flow の書式に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:50.882890+00:00'
   - page: plugins/mindstella/content/agent-flows/on-comment.yaml
     new: false
     change: template-agent-flow の書式に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:50.882890+00:00'
   - page: plugins/mindstella/content/agent-flows/record.yaml
     new: false
     change: template-agent-flow の書式に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:50.882890+00:00'
   - page: plugins/mindstella/content/agent-flows/project-index.yaml
     new: false
     change: エージェントフローのスキーマの参照先を変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:50.882890+00:00'
   - page: project-index.yaml
     new: false
     change: MCP サーバーの設計書の種類の行を追加し、タブを規約の 5 つに変更する
@@ -195,6 +203,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-31T07:23:26.698880+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: 追加した工程と、コメントの取り込みの契機・説明を合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:52.429009+00:00'
 scope_out:
   - item: 文字起こしのサービスの応答の上限（90 秒）の変更
     reason: 公開仕様の 66 秒から導いた値で、応答に時間のかかる音声の依頼を打ち切らないために維持する

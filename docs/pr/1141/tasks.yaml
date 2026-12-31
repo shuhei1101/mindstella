@@ -57,7 +57,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T07:16:38.469439+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:33:53.585683+00:00'
   - process: 精度評価設計
     status: skipped
     reason: 'LLM の呼び出しは変わらない。精度評価は #656 で対象外と指示されている'
