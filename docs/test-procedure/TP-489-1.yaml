@@ -335,6 +335,8 @@ layers:
       書体: Google Fonts へ通信しない。
       fixture `replace_web_fonts`（`tests/integration/conftest.py`）が、テストが作る全ての context で空の CSS を返却し、端末の代わりの書体で描く。
       書体の適用を確認するテストのみ、`WebFonts`（`tests/integration/web_font_helpers.py`）で固定の CSS と書体のファイルを返却する。
+      固定の書体のファイル（`tests/integration/fonts/wide.woff`）は、次のコマンドで作り直す。
+      `uvx --from fonttools python tests/integration/fonts/build_wide_font.py`
       差し替えから漏れた要求は、Chromium の起動の引数 `--host-resolver-rules` で配信元の名前を解決させずに失敗させる。
       引数の効果は `tests/integration/preview/test_browser_fonts.py` で確認する
     prerequisites:

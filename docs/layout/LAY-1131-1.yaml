@@ -903,8 +903,17 @@ entries:
       contents: 書体の適用の結合テストが使用する固定の書体と、作り直すスクリプト
       content_types:
       - test
+      children:
+      - type: file
+        name: wide.woff
+        contents: 全ての文字の幅を文字の大きさの 2 倍にした固定の書体
+        content_types:
+        - test
+        generated_from:
+          path: tests/integration/fonts/build_wide_font.py
+          command: TP-489-1#layers[結合テスト（フロント）]
+          tracked: 作り直しに使用する fontTools を開発用の依存に入れず、結合テストが生成を実行せずに参照するため
       naming:
-      - '{font}.woff'
       - build_{font}_font.py
     - type: folder
       name: plugin
