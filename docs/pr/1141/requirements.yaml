@@ -88,7 +88,9 @@ docs:
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: 結合テスト（フロント）の前提から Google Fonts への通信を削除し、結合テストの実行範囲の対応表に、説明文の YAML を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T08:53:28.632198+00:00'
   - page: docs/layout/LAY-1131-1.yaml
     new: false
     change: MCP サーバーの設計書・MCP の説明文のフォルダと、エージェントフローのスキーマの変更を反映する
@@ -170,7 +172,9 @@ docs:
   - page: tests/files.yml
     new: false
     change: 追加・削除するテストの行を更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T08:53:28.632198+00:00'
   - page: frontend/files.yml
     new: false
     change: 削除する書体の候補のストーリーとスタイルシートの行を削除する

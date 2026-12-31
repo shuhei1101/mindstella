@@ -64,7 +64,7 @@ files:
   - topic:結合テスト
 - path: integration/plugin/test_agent_flows.py
   name: エージェントフローの参照の結合テスト
-  description: '実際の project-index でエージェントフローを配信元として参照できることと、工程の calls が今のツールを指すことの結合テスト。テストの期待値や準備を確認・修正するときに読む。'
+  description: '実際の project-index でエージェントフローを配信元として参照できること・工程の calls が今のツールと工程を指すこと・同梱するスキーマが原本と一致することの結合テスト。テストの期待値や準備を確認・修正するときに読む。'
   tags:
   - tool:pytest
   - topic:結合テスト
@@ -82,7 +82,7 @@ files:
   - topic:結合テスト
 - path: integration/conftest.py
   name: 結合テストの共通の fixture
-  description: ブラウザの起動引数・ホームを一時フォルダにした常駐サーバー・ファイルの権限を変更する fixture で、結合テストの共通の準備を変更する際に参照する。
+  description: ブラウザの起動引数・書体の差し替え・ホームを一時フォルダにした常駐サーバー・ファイルの権限を変更する fixture で、結合テストの共通の準備を変更する際に参照する。
   tags:
   - tool:playwright
   - tool:pytest
@@ -163,7 +163,7 @@ files:
   - topic:マーカー
 - path: integration/preview/preview_library_helpers.py
   name: 描画のライブラリの読み込みが遅れる間の画面の結合テストの補助
-  description: 描画のライブラリとフォントの応答を止め、要求が届いたことを確認し、再開する関数と、本文・表・ボードの読み込み中の表示の文言の移り変わりを記録する関数。描画のライブラリの読み込みの途中の結合テストを追加・変更するときに読む。
+  description: 描画のライブラリの応答を止め、要求が届いたことを確認し、再開する関数と、本文・表・ボードの読み込み中の表示の文言の移り変わりを記録する関数。描画のライブラリの読み込みの途中の結合テストを追加・変更するときに読む。
   tags:
   - tool:playwright
   - tool:pytest

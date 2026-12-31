@@ -4354,7 +4354,7 @@ flows:
       <!-- /map -->
     expected:
       - 'CSS の応答を保留している間に、概要が表示され、検討事項のタブで D-1 を開ける'
-      - '応答が届いた後に、再読み込みせずに、`document.fonts.check` が IBM Plex Sans JP で真になる'
+      - '応答が届いた後に、再読み込みせずに、IBM Plex Sans JP の書体の定義が読み込み済みになり、`document.fonts.check` が真になる'
     test: test_normal_when_font_css_delayed
   - name: 正常系（書体の適用でタブの幅が変わる）
     summary: '書体が後から適用されてタブの幅が変わった後も、開いている画面のタブをバーの表示範囲に収める'

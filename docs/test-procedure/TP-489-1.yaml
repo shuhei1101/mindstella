@@ -331,11 +331,17 @@ layers:
       端末の負荷が高い間に音声のサーバーが応答しなくなると、録音の開始で `AudioContext` を作る処理が画面を止め、クリックが時間切れになるため。この引数を付けても、偽のマイク・録音・音量の取得は動く。
       テストの中で Chromium を起動する場合も、同じ fixture の値を `launch` に指定する。引数の効果は `tests/integration/preview/test_browser_audio.py` で確認する。
       接続を受け付けて応答しない代わりのサーバーを環境変数 `PULSE_SERVER` に指定して Chromium を起動し、`AudioContext` の作成が 3 秒以内に終わることを合格の条件にする（引数が無い場合は約 5 秒かかる）
+
+      書体: Google Fonts へ通信しない。
+      fixture `replace_web_fonts`（`tests/integration/conftest.py`）が、テストが作る全ての context で空の CSS を返却し、端末の代わりの書体で描く。
+      書体の適用を確認するテストのみ、`WebFonts`（`tests/integration/web_font_helpers.py`）で固定の CSS と書体のファイルを返却する。
+      差し替えから漏れた要求は、Chromium の起動の引数 `--host-resolver-rules` で配信元の名前を解決させずに失敗させる。
+      引数の効果は `tests/integration/preview/test_browser_fonts.py` で確認する
     prerequisites:
       - Python 3.12 以上と、`requirements-dev.txt` の開発用の依存（pytest・pytest-playwright・playwright ほか）
       - '`python -m playwright install --only-shell chromium` でブラウザを入れてある（CI は `--with-deps` を付ける）'
       - Node 20.19 以上で `npm ci` を済ませてある。実行はリポジトリの直下で行う
-      - jsDelivr と Google Fonts へ HTTPS で届く（『プレビューを開く』の正常系は描画のライブラリを配信元から読み込む）
+      - jsDelivr へ HTTPS で届く（『プレビューを開く』の正常系は描画のライブラリを配信元から読み込む）
       - |-
         部品のテスト（`tests/integration/storybook_react/`）: 先に `npm run build-storybook-react` を済ませておく。
         プレビューのテストは commit したビルドの出力（`preview/spa/`）を、配る書き出しのテストは commit した書き出し用のビルドの出力（`preview/export/`）を使用する

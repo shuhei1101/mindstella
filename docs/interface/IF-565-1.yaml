@@ -211,6 +211,33 @@ flows:
       - '`search_docs` で参照した本文に、そのコメントが含まれる'
       - 削除したツール（`next`・`goal`・`write_release`・`clear_release`・`status`・`migrate`）を指す工程が無い
     test: test_normal_when_calls_exist
+  - name: 正常系（スキーマの同梱）
+    summary: 同梱するスキーマが、設計書のスキーマのタグの原本と一致する
+    setup:
+      - name: Mock
+        description: なし（プラグインの `content/agent-flows/schemas/` のファイルを読み込む）
+      - name: 原本
+        description: タグの時点のファイルの内容のハッシュ（git の blob）をテストに記載する
+        notes: テストを実行する環境に knowledge のクローンがあるとは限らないため
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as content/agent-flows/schemas/
+        participant PI as リポジトリの project-index.yaml
+
+        クライアント->>IF: 全てのスキーマを読む
+        クライアント->>PI: 設計書のスキーマのタグを読む
+        クライアント->>クライアント: 原本のハッシュとタグを突き合わせる
+      ```
+
+      <!-- /map -->
+    expected:
+      - 同梱するファイルが `agent_flow`・`common`・`human_escalation` の 3 件で、どの内容のハッシュも原本と一致する
+      - 原本のタグが、`project-index.yaml` の設計書の `schema.ref` と一致する
+    test: test_normal_when_schemas_bundled
 refs:
   - to: IF-531-1
     type: references
