@@ -37,6 +37,34 @@ flows:
       - '`backup.kind` が `copy` で、`backup.ref` のフォルダに呼ぶ前の `docs.yaml` と `mindmap.yaml` がある'
       - '`.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョンで、`recorded` が同じバージョン'
     test: test_normal_when_apply
+  - name: 正常系（複数のワークスペースを並行して移し替える）
+    summary: 1 つのプロセスで、変換のスクリプトを使用する移し替えを並行しても、全てのワークスペースで成功する
+    setup:
+      - name: Mock
+        description: なし（子プロセスの中で、ワークスペースごとのスレッドから関数 `migrate` を同時に呼ぶ）
+      - name: make_workspace
+        description: git の作業ツリーではない、バージョンのファイルを持たないワークスペースを 4 つ
+        notes: 正常系（手順を当てる）と同じ記録を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as migrate
+        participant WS as ワークスペース 4 つ
+
+        クライアント->>IF: ワークスペースごとのスレッドから同時に migrate を呼ぶ
+        IF->>WS: プラグインのバージョンまでの手順をそれぞれに当てる
+        IF-->>クライアント: 4 件の結果
+      ```
+
+      <!-- /map -->
+    expected:
+      - どのスレッドも例外にならない
+      - 4 つのワークスペースの `.mindstella/mindstella-version.ini` の 1 行目が、プラグインのバージョンである
+      - 4 つのワークスペースの記録が、1 つずつ移し替えた場合と同じである（日時と、フォルダの名前から作る題名を除く）
+    test: test_normal_when_migrated_concurrently
   - name: 正常系（コピーを git のコミットで取る）
     summary: git の作業ツリーの中のワークスペースでは、ワークスペースのパスだけをコミットしてコピーにする
     setup:
@@ -1795,7 +1823,9 @@ constraints:
       - `tag_text`
       - `workspace_id`
 
-      import できるのは、変換のスクリプトを読み込んで実行する間のみ。常駐サーバーのモジュールは、この名前で import しない
+      複数のワークスペースを並行して移し替えている間も import できる。
+      import の起点は、プロセスで最初に変換のスクリプトを読み込む前に 1 回だけ追加し、取り除かない（移し替えごとに取り除くと、並行する移し替えの import が失敗するため）。
+      常駐サーバーのモジュールは、この名前で import しない
   - item: コピー
     constraint: |-
       次の条件を両方満たすときだけ、ワークスペースのパスだけをコミットする。
