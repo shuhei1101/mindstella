@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import uvicorn
 from mcp.server.mcpserver import Context, MCPServer
-from mcp.types import CallToolResult, TextContent
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from sse_starlette.sse import AppStatus
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -129,6 +129,15 @@ TOOL_NAMES = (
 
 # MindStella のセッションの呼び出しだけを受け付けるツール
 MINDSTELLA_SESSION_TOOLS = ("commit", "new_thread", "reply", "set_thread_status", "update_thread")
+
+# ファイルにも外部にも書き込まないツールの注釈（Claude Code が並列に実行する）
+READ_ONLY_TOOL = ToolAnnotations(read_only_hint=True)
+
+# 書き込むが、既存の値を失わないツールの注釈（MCP の `destructiveHint` の既定が真のため、偽を明示する）
+ADDITIVE_TOOL = ToolAnnotations(read_only_hint=False, destructive_hint=False)
+
+# 既存の値を削除・置換するか、動作中のプロセスを停止するツールの注釈
+DESTRUCTIVE_TOOL = ToolAnnotations(read_only_hint=False, destructive_hint=True)
 
 # 待ち受けのポートを読み込む環境変数の名前
 PORT_ENV = "MINDSTELLA_PORT"
