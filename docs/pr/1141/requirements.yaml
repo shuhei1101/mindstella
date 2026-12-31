@@ -183,6 +183,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-31T07:09:32.594941+00:00'
+  - page: docs/external-api/API-531-1.yaml
+    new: false
+    change: 常駐サーバーが呼ぶ MCP の search_docs を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:23:26.698880+00:00'
+  - page: docs/architecture/ARCH-489-1.yaml
+    new: false
+    change: project-index との連携に、MCP の search_docs を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T07:23:26.698880+00:00'
 scope_out:
   - item: 文字起こしのサービスの応答の上限（90 秒）の変更
     reason: 公開仕様の 66 秒から導いた値で、応答に時間のかかる音声の依頼を打ち切らないために維持する
@@ -211,3 +223,6 @@ scope_out:
   - item: 図（mermaid）の書体の変更
     reason: 画面の書体に合わせると、書体が後から適用された場合に、ラベルの文字が枠を超える（実測）
     plan: none
+  - item: MCP のツールの注釈（readOnlyHint・destructiveHint）の追加
+    reason: 規約『MCP サーバー作成ルール』の「ツールの性質」に合わないが、要望に含まれない。全てのツールのインターフェース定義に値を追加する、別の内容の作業になる
+    plan: '#1142'
