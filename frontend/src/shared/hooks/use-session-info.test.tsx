@@ -218,6 +218,29 @@ describe("useSessionInfo", () => {
     expect(result.current.session?.info.model).toBeNull();
   });
 
+  // 一度も取得できていない間に開いても、取得し直す間、状態を取得できない表示を続ける（異常系）
+  test("use_session_info_when_opened_after_failure", async () => {
+    // 準備
+    server.use(http.get("*/api/session", () => new HttpResponse(null, { status: 500 })));
+    const { result } = await renderInfo();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let refetched = false;
+    server.use(http.get("*/api/session", async () => {
+      refetched = true;
+      await gate;
+      return HttpResponse.json(WORKING);
+    }));
+    // 実行
+    act(() => { result.current.session?.onOpenChange(true); });
+    await waitFor(() => { expect(refetched).toBe(true); });
+    const waiting = result.current.session?.activity;
+    release();
+    // 検証
+    expect(waiting).toBe("unknown");
+    await waitFor(() => { expect(result.current.session?.activity).toBe("working"); });
+  });
+
   // 取得に成功した後の失敗でも、直前の値を残さない（異常系）
   test("use_session_info_when_refetch_failed", async () => {
     // 準備

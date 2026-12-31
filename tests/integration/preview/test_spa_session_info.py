@@ -175,7 +175,7 @@ def test_icon_visible_when_waiting(page: Page, spa_preview: str) -> None:
     """最初の応答を待つ間はアイコンを出さず、出た後も右側のボタンの位置が変わらない（正常系）。"""
     # 準備
     held: list[Route] = []
-    page.route("**/api/session", held.append)
+    page.route("**/api/session", lambda route: held.append(route))
     theme = "document.querySelector('header button[data-theme]').getBoundingClientRect().x"
     # 実行
     open_spa(page, spa_preview)
