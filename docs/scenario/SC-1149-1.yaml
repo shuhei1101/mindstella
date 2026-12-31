@@ -20,7 +20,7 @@ tags:
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
-    interest: 端末を開かずに、Claude が作業中か、自分の書き込みを待っているかを見分け、作業を続けられるかを利用枠とコンテキストで判断できる。端末のステータスラインの表示は変わらない
+    interest: 端末を開かずに、Claude が作業中か、自分の書き込みを待っているかを見分け、作業を続けられるかを利用枠とコンテキストで判断できる。端末の表示は変わらない
 trigger: 利用者が、プレビューのトップバーの状態のアイコンを参照する、または押す
 preconditions:
   - 常駐サーバーがワークスペースを配信している
@@ -30,20 +30,20 @@ success_guarantee: |-
   コピーしたコマンドを端末で実行すると、同じセッションが開く。
 minimal_guarantee: |-
   取得できない値は、0 や空欄にせず、取得できないことが分かる。取得できない値があっても、ほかの値と状態のアイコンは表示される。
-  情報の取得に失敗しても、利用者の端末のステータスラインの表示と、セッションの作業は止まらない。
+  情報の取得に失敗しても、セッションの作業は止まらない。
 frequency: プレビューを開いている間は常に参照する。情報を開くのは 1 日に数回
 priority: 中
 scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: Claude Code（ステータスラインの入力とフックの出来事を送信するコマンド）と、claude-balancer の応答
+        description: Claude Code（フックの出来事を送信し、会話の記録を書き込むコマンド）と、claude-balancer の応答
       - name: make_workspace
         description: 検討事項を 1 件持つワークスペース
       - name: 作業中のセッション
         description: 10 分前の利用者の入力で始まった応答の途中
-      - name: ステータスラインの入力
-        description: 'モデル `Haiku 5.5`、エフォート `high`、使用率 42%、使用量 420,000、上限 1,000,000'
+      - name: 最後の応答
+        description: 'モデル `claude-haiku-5-5`、エフォート `high`、使用率 42%、使用量 420,000、上限 1,000,000'
       - name: アカウント
         description: '`account-a`。5 時間は 24%、週間は 27%。どちらもリセットの時刻を持つ'
     flow: |-
@@ -78,7 +78,7 @@ scenarios:
       <!-- /map -->
     expected:
       - 「検討事項」タブでも、作業中のアイコンが同じ位置に出る
-      - 使用率 42%・使用量・上限・`Haiku 5.5`・`high`・`account-a` が出る
+      - 使用率 42%・使用量・上限・`claude-haiku-5-5`・`high`・`account-a` が出る
       - 5 時間の 24% と週間の 27% に、それぞれのリセットの時刻が日本時間で出る
       - 今の作業の開始時刻と、10 分の経過時間が出る。時間が進むと、操作をせずに経過時間が増える
       - tmux のセッションの名前と、コピーのボタンが出る
@@ -261,43 +261,6 @@ scenarios:
       - どちらのソケットでも、コマンドを実行した端末が、ワークスペースのセッションにつながる
       - コピーした後も、情報が開いたままである
     test: test_normal_when_tmux_command_copied
-  - name: 正常シナリオ（端末のステータスラインを維持する）
-    setup:
-      - name: Mock
-        description: Claude Code（起動の引数で指定されたステータスラインのコマンドを、決めた入力で実行し、出力を保存するコマンド）
-      - name: 利用者のステータスライン
-        description: '入力のモデルと使用率を 2 行で出力するコマンドと、`padding: 1` を持つ利用者の設定'
-        notes: '`parametrize`: 設定している / 設定していない'
-      - name: make_workspace
-        description: セッションが起動していないワークスペース
-    flow: |-
-      <!-- map -->
-
-      ```mermaid
-      sequenceDiagram
-        actor U as 利用者
-        participant P as プレビュー（ブラウザ）
-        participant SV as サーバー
-        participant CC as MindStella のセッション
-        participant SL as 利用者のステータスライン
-
-        U->>SV: ワークスペースのセッションを作成する
-        SV->>CC: ステータスラインの受け取りを指定して起動する
-        CC->>SV: ステータスラインの入力
-        CC->>SL: 同じ入力
-        SL-->>CC: 2 行の出力
-        U->>P: アイコンを押す
-        P-->>U: 入力と同じモデルと使用率
-      ```
-
-      <!-- /map -->
-    expected:
-      - セッションに表示される出力が、利用者のコマンドを同じ入力で直接実行した出力と、バイト単位で一致する
-      - 指定されたステータスラインが、利用者の設定の `padding` の値を持つ
-      - 設定していない場合は、出力が空である。プレビューには、設定している場合と同じ値が出る
-      - プレビューに、入力と同じモデルと使用率が出る
-      - 利用者の設定のファイルが、起動の前と同じである
-    test: test_normal_when_statusline_kept
   - name: 正常シナリオ（作業をしていない間に開く）
     setup:
       - name: Mock
@@ -429,8 +392,8 @@ scenarios:
   - name: 異常シナリオ（コンテキストを取得できない）
     setup:
       - name: Mock
-        description: 使用率を持たないステータスラインの入力を送信する Claude Code。ほかは正常シナリオと同じ
-        notes: '`parametrize`: 会話の開始直後で使用率が `null` / 入力が一度も届いていない'
+        description: 会話の開始直後の Claude Code。ほかは正常シナリオと同じ
+        notes: '`parametrize`: 応答が一度も無い / 最初の応答の途中で、上限を受信していない'
       - name: make_workspace
         description: 起動した直後のセッションを持つワークスペース
     flow: |-
@@ -447,7 +410,7 @@ scenarios:
         P->>SV: セッションの情報を取得する
         SV-->>P: コンテキストの使用率が無い情報
         P-->>U: コンテキストの場所に、取得できないこと
-        CC->>SV: 使用率を持つステータスラインの入力
+        CC->>SV: 最初の応答の終了
         SV-->>P: 書き換えの通知
         P-->>U: コンテキストの使用率と使用量
       ```
@@ -455,8 +418,8 @@ scenarios:
       <!-- /map -->
     expected:
       - コンテキストの場所に、取得できないことが出る。0% と空欄にならない
-      - 使用率が `null` の場合は、モデルとエフォートが出る。入力が一度も届いていない場合は、モデルとエフォートも取得できないことが出る
-      - 使用率を持つ入力が届くと、情報を開いたまま、使用率と使用量に替わる
+      - 最初の応答の途中の場合は、モデル・エフォート・使用量が出る。応答が一度も無い場合は、モデルとエフォートも取得できないことが出る
+      - 最初の応答が終わると、情報を開いたまま、使用率と使用量に替わる
     test: test_error_when_context_unavailable
   - name: 異常シナリオ（クリップボードへ書き込めない）
     setup:

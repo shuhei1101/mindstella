@@ -91,5 +91,3 @@ items:
     summary: MindStella のセッションで開いている許可の確認画面 1 つについての、判断の進み具合の記録
   - page: DATA-1128-1.yaml
     summary: MindStella のセッションの今回の起動で入力した起動メッセージが、届いたか・割り込みで止められたかの記録
-  - page: DATA-1149-1.yaml
-    summary: MindStella のセッションの Claude Code が、最後にステータスラインのコマンドへ渡した値

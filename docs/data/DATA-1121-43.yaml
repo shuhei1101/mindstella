@@ -95,6 +95,22 @@ fields:
     required: true
     description: 作業を始めた応答の開始日時。UTC のタイムゾーン付き ISO 8601
     example: '2026-12-31T05:22:00+00:00'
+  - key: context
+    title: コンテキストの上限
+    type: object
+    description: 最後の応答の終了で受信した、使用中のモデルの上限。受信していなければ `null`
+  - key: context.model
+    title: モデル
+    type: string
+    required: true
+    description: モデルの ID（Stop のフックの入力の `model`）
+    example: claude-haiku-5-5
+  - key: context.max_tokens
+    title: 上限
+    type: int
+    required: true
+    description: 上限のトークン数（Stop のフックの入力の `context_window.context_window_size`）
+    example: '1000000'
 lifecycle:
   - key: （全体）
     growth: ワークスペースごとに 0〜1 件

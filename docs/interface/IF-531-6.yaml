@@ -116,6 +116,19 @@ request:
     default: なし（応答の終了を止めない）
     location: body
     description: Stop のフックの入力の `stop_hook_active`。フックが終了を止めた後の応答の終了なら真
+  - name: model
+    type: str | None
+    required: false
+    default: なし（コンテキストの上限を記録しない）
+    location: body
+    description: Stop のフックの入力の `model`（使用中のモデルの ID）
+  - name: context_window
+    type: object | None
+    required: false
+    default: なし（コンテキストの上限を記録しない）
+    location: body
+    description: Stop のフックの入力の `context_window`
+    constraints: '`context_window_size` を使用する'
   - name: finished_task_id
     type: str | None
     required: false
@@ -300,6 +313,10 @@ constraints:
       参照できない場合は、`input-watch.json` を書き換えず、失敗をログに記録する。
       `prompt_submit` に `prompt_id` が無ければ、`response` は `null` のままにする。
       `status` を変える場合は、`notifications` を空にする
+  - item: コンテキストの上限の記録
+    constraint: |-
+      `stop` で、`model` と `context_window.context_window_size` がどちらもあれば、`response.json` の `context` に記録する。
+      どちらかが無い場合（2.1.345 より前の Claude Code）・応答の終了を止めた場合・ほかの出来事では、`context` を変更しない
   - item: 今の作業の記録
     constraint: |-
       `prompt_submit` で、次の順に判定し、最初に該当した行のとおり `current_work` を書き換える。
@@ -1120,6 +1137,36 @@ flows:
       - 場合 3 を除き、`last_input.sends` がスレッドの書き込み 1 件を持ち、`last_input.delivered` が偽になる
       - 場合 3 では、`input-watch.json` が作成されない
     test: test_normal_when_first_message_responded
+  - name: 正常系（コンテキストの上限）
+    summary: 応答の終了で受信したコンテキストの上限を記録する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、別のモデルの `context` を持つ `response.json`'
+      - name: 出来事
+        description: '`stop` を 1 件送信する'
+        notes: '`parametrize`: `model` と `context_window` がある / どちらも無い'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        participant ST as 状態のフォルダ
+
+        クライアント->>API: stop・model・context_window
+        API->>ST: response.json の context を記録する
+        API-->>クライアント: 200 recorded: true
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`response.json` の `context` が、送信した値である。どちらも無い場合は、送信する前の値のままである'
+    test: test_normal_when_context_limit_received
   - name: 正常系（今の作業の開始日時）
     summary: 応答の始まり方と終わり方ごとに、今の作業の開始日時を記録する
     setup:

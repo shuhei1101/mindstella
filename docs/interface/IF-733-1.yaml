@@ -95,29 +95,29 @@ response:
     constraints: claude-balancer を経由せずに起動した場合は `null`。画面は `account` のフォルダの名前を表示する
   - name: context
     type: object | None
-    description: コンテキストの使用状況（制約「ステータスラインの値」）。取得できなければ `null`
-  - name: context.used_percentage
-    type: int
-    description: 自動圧縮の範囲に対する使用量の割合（%）。小数は四捨五入する
-    example: '42'
+    description: コンテキストの使用状況（制約「モデルとコンテキスト」）。取得できなければ `null`
   - name: context.used_tokens
     type: int
-    description: 使用中のトークン数
+    description: 最後の応答の時点で使用中のトークン数
     example: '420000'
   - name: context.max_tokens
-    type: int
-    description: モデルのコンテキストの上限のトークン数
+    type: int | None
+    description: モデルのコンテキストの上限のトークン数。取得できなければ `null`
     example: '1000000'
+  - name: context.used_percentage
+    type: int | None
+    description: 上限に対する使用量の割合（%）。小数は四捨五入する。上限が無ければ `null`
+    example: '42'
   - name: model
     type: object | None
-    description: 使用中のモデル（制約「ステータスラインの値」）。取得できなければ `null`
+    description: 最後の応答のモデル（制約「モデルとコンテキスト」）。取得できなければ `null`
   - name: model.name
     type: str
-    description: モデルの表示名
-    example: Haiku 5.5
+    description: モデルの ID
+    example: claude-haiku-5-5
   - name: model.effort
     type: str | None
-    description: エフォート。モデルが対応していないか、取得できなければ `null`
+    description: 最後の応答のエフォート。モデルが対応していないか、取得できなければ `null`
     example: high
   - name: current_work
     type: object | None
@@ -190,15 +190,22 @@ constraints:
 
       4 の「入力を確定してから」は、『MindStella のセッションの停止』の制約「応答の途中の判定」の ② と同じ。
       この要求の中では、ペインの表示を判定に使用しない（表示からの検知は『応答の状態の見回り』が受け持つ）
-  - item: ステータスラインの値
+  - item: モデルとコンテキスト
     constraint: |-
-      `statusline.json`（データ『ステータスラインの入力』）から、使用するキーのみを返却する。
-      作業フォルダと会話の記録のパス・利用額など、ほかのキーは、応答とログに出さない。
-      次の場合は `context` と `model` を `null` にする。
-      - 動作中のペインが無い
-      - ファイルが無いか、JSON のオブジェクトとして読み込めない
+      端末の表示とステータスラインの設定には、依存しない。
+      会話の記録（`session.json` の `claude_session_id` の jsonl。サブエージェントの記録は含めない）の末尾から、最後の assistant の行を検索する。
 
-      `used_percentage` が `null` の場合（会話の最初の応答まで）と、`context` の 3 つの値のどれかが無い場合は、`context` のみを `null` にする
+      | 値 | 求め方 |
+      | --- | --- |
+      | `model.name` | `message.model` |
+      | `model.effort` | `effort` |
+      | `context.used_tokens` | `message.usage` の `input_tokens`・`cache_creation_input_tokens`・`cache_read_input_tokens` の合計 |
+      | `context.max_tokens` | `response.json` の `context.max_tokens`。`response.json` の `context.model` が `model.name` と異なる場合は `null` |
+
+      モデルの比較では、末尾の `[1m]` などの角括弧を除く。`isSidechain` が真の行と、`message.model` が `<synthetic>` の行は対象にしない。
+      末尾の 1 MiB までに見つからない場合・会話の記録が無い場合・動作中のペインが無い場合は、`context` と `model` を `null` にする。
+      `/model`・`/effort` の変更と圧縮は、次の応答から反映される。
+      会話の本文は、応答とログに出さない
   - item: 今の作業
     constraint: |-
       | 条件 | `current_work` |
@@ -500,7 +507,7 @@ flows:
       - '送信で `event: session` が届く'
     test: test_normal_when_input_confirmed
   - name: 正常系（セッションの情報）
-    summary: ステータスラインの値・今の作業・tmux のコマンドを返却する
+    summary: モデルとコンテキスト・今の作業・tmux のコマンドを返却する
     setup:
       - name: Mock
         description: なし
@@ -509,7 +516,8 @@ flows:
       - name: ワークスペース
         description: '`status: running` の `session.json` と、動作中のペイン'
       - name: 記録
-        description: 使用しないキーも持つ `statusline.json` と、`current_work` を持つ `response.json`
+        description: 'assistant の行を持つ会話の記録と、`current_work`・`context` を持つ `response.json`'
+        notes: 末尾に、サブエージェントの行と利用者の行がある
       - name: ソケット
         description: '`parametrize` で分ける'
         notes: '`parametrize`: 既定のソケット / 既定と異なるソケット'
@@ -528,7 +536,7 @@ flows:
       <!-- /map -->
     expected:
       - '`context`・`model`・`current_work` が、記録の値である'
-      - 本文に、作業フォルダ・会話の記録のパス・利用額が無い
+      - 本文に、会話の本文と、会話の記録のパスが無い
       - '`tmux.attach_command` が、既定のソケットでは `-S` を持たず、異なるソケットでは `-S` を持つ'
       - '`balancer_account` が `session.json` の値である'
     test: test_normal_when_session_info_available
@@ -543,7 +551,7 @@ flows:
         description: '`status: running` の `session.json` と、動作中のペイン'
       - name: 記録
         description: '`parametrize` で分ける'
-        notes: '`statusline.json` が無い / 壊れている / `used_percentage` が `null` / `effort` が無い'
+        notes: '会話の記録が無い / assistant の行が無い / `context` が無い / モデルが異なる / `effort` が無い'
       - name: 記録の補足
         description: 作業中で、`response.json` に `current_work` が無い場合も含める
     flow: |-
@@ -560,7 +568,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - ステータスが 200 で、取得できない値のみが、制約「ステータスラインの値」「今の作業」のとおり `null` になる
+      - ステータスが 200 で、取得できない値のみが、制約「モデルとコンテキスト」「今の作業」のとおり `null` になる
     test: test_normal_when_info_missing
   - name: 正常系（動作中のセッションが無い）
     summary: 前のセッションの値を返却しない
@@ -570,7 +578,7 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
-        description: '`status: stopped` の `session.json` と、前のセッションの `statusline.json`'
+        description: '`status: stopped` の `session.json` と、前のセッションの会話の記録'
         notes: '`parametrize` に、セッションを一度も作成していない場合を含める'
     flow: |-
       <!-- map -->
@@ -604,9 +612,9 @@ refs:
   - to: DATA-1121-43
     type: references
     when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
-  - to: DATA-1149-1
+  - to: LIB-489-4
     type: references
-    when: ステータスラインの値のキーを確認する場合
+    when: 会話の記録の行と、フックの入力の値を確認する場合
   - to: IF-601-1
     type: references
     when: 『ワークスペースの再オープン』の入出力とフローを確認する場合

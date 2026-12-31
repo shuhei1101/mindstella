@@ -6,7 +6,6 @@ entry:
 lead: ワークスペースの MindStella のセッションを tmux のペインの中で起動し、SessionStart のフックが状態に登録するのを待ってから、MindStella のセッションの ID・tmux のペイン・画面の URL を返す
 idempotent: false
 side_effects: |-
-  ペインを作る前に、`workspaces/{id}/statusline.json` と残った一時ファイルを削除する。
   tmux のセッションを 1 つ立て、その中で Claude Code を起動する（claude-balancer がある端末は `claude-balancer exec` で借りる）。
   claude-balancer が無い端末は、起動の前に起動するアカウントの `.claude.json` の `projects.{フォルダ}` へ作業フォルダの信頼と取り込みの承認の 3 つのキーを `true` で書き込む。
   端末の設定に `repository.path` があれば、起動の前に、ワークスペースの直下の `CLAUDE.md` を、ワークスペースルールの原本へのシンボリックリンクとして配置する。
@@ -134,7 +133,6 @@ constraints:
     constraint: |-
       `launch.json` の `mcp_config` が空でなければ一時ファイルに書いて `--mcp-config {ファイル}`、`plugin_dirs` の各フォルダに `--plugin-dir {フォルダ}`。
       「システムプロンプトを重ねる」で書き出した `system-prompt.md` を、どの起動でも `--append-system-prompt-file {ファイル}` で 1 つだけ指定する。
-      `--settings` に、制約「ステータスラインの受け取り」の `statusLine` のみを持つ JSON を指定する。
       起動の指示は SessionStart の注入（『MindStella のセッションのフック』）で渡す。引数ごとに分けて渡し、シェルで解釈させない
   - item: 指定する環境変数
     constraint: |-
@@ -245,17 +243,6 @@ constraints:
       次の作成は、戻した値で「前の会話の引き継ぎ」を判定する。
       ステータスコードの表に無い予期しない例外（tmux を実行できないなど）でも、戻してから再送出し、API の共通の 500（`stage: internal`）を返却する。
       配信を始められない 503（`stage: registration`）は、起動に成功した後のため戻さない
-  - item: ステータスラインの受け取り
-    constraint: |-
-      `statusLine.command` を『ステータスラインの入力の記録』のコマンドにし、記録のファイルを `workspaces/{id}/statusline.json` にする。
-      `command` はシェルで実行されるため、スクリプト・記録のファイル・ワークスペースのフォルダのパスを、それぞれ引用符で囲む（`shlex.quote`）。
-      利用者が `statusLine` を設定していない場合も指定する。この場合は、フッターに空白の行が 1 行増える（LIB-489-4 の `statusLine`）。
-      `command` と `type` 以外の項目（`padding` など）は、起動の時点の利用者の設定の値を引き継ぐ。
-      検索するファイルと順は、『ステータスラインの入力の記録』の制約「利用者のコマンドの検索」と同じ。
-      アカウントの設定のフォルダは `specified_account` で、無ければ既定のフォルダ（`CLAUDE_CONFIG_DIR`、無ければ `~/.claude`）を参照する。
-      claude-balancer が選ぶアカウントは、起動するまで決まらないため。
-      ペインを作る前に、前回の `statusline.json` と、残った一時ファイル（`statusline.json.*`）を削除する。
-      利用者の設定のファイルは書き換えない
 flows:
   - name: 正常系
     summary: claude-balancer exec で起動し、フックの登録の後に ID・ペイン・URL を返す
@@ -920,44 +907,6 @@ flows:
       - '`account.json` の `specified_account` がアカウント A のままである'
       - 再起動の後の `session.json` の `status` が `running` で、`session` が変わらず、Mock の claude-balancer が受けた `exec` が 2 回のみである
     test: test_error_when_restarting
-  - name: 正常系（ステータスラインを受け取る）
-    summary: 利用者の設定の項目を引き継いだステータスラインを指定して起動する
-    setup:
-      - name: Mock
-        description: 正常系と同じ。Claude Code は、受けた引数を記録する
-      - name: 常駐サーバー
-        description: 正常系と同じ
-      - name: 利用者の設定
-        description: アカウントの設定のフォルダの `settings.json`
-        notes: '`parametrize`: `statusLine` が `padding: 1` を持つ / `statusLine` が無い / ファイルが壊れている'
-      - name: 以前の記録
-        description: 前回の `statusline.json` と、一時ファイル 1 件
-      - name: ワークスペースのフォルダ
-        description: 空白・`$`・`(`・`'` を名前に含むフォルダ
-    flow: |-
-      <!-- map -->
-
-      ```mermaid
-      sequenceDiagram
-        participant クライアント
-        participant API as POST /workspaces/{id}/sessions
-        participant ST as 状態のフォルダ
-        participant CC as Claude Code（Mock）
-
-        クライアント->>API: 作成する
-        API->>ST: 前回の記録と一時ファイルを削除する
-        API->>CC: --settings を指定して起動する
-        API-->>クライアント: 201
-      ```
-
-      <!-- /map -->
-    expected:
-      - '`--settings` の JSON のキーが `statusLine` のみで、`command` が記録のコマンドである'
-      - '`command` をシェルで実行すると、ワークスペースのフォルダのパスが 1 つの引数として届き、入力が記録される'
-      - '`padding` を持つ設定では、同じ値の `padding` を持つ。ほかの場合は `type` と `command` のみを持つ'
-      - 前回の `statusline.json` と一時ファイルが無い
-      - 利用者の設定のファイルの内容が変わらない
-    test: test_normal_when_statusline_received
 refs:
   - to: IF-531-6
     type: references

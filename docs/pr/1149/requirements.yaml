@@ -27,12 +27,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-531-1.yaml
     impact: run_only
-    detail: 流れは変わらない。セッションの起動の指定にステータスラインが加わる
-    depends_on: []
-  - kind: single
-    scenario: docs/scenario/SC-489-41.yaml
-    impact: run_only
-    detail: 流れは変わらない。端末で開いたセッションのステータスラインの表示が、利用者の設定のままであることを確認する
+    detail: 流れは変わらない。応答の終了のフックが送信する項目が加わる
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-582-1.yaml
@@ -42,12 +37,12 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-1086-1.yaml
     impact: run_only
-    detail: 流れは変わらない。端末の表示から状態を判定するため、ステータスラインの中継で判定が変わらないことを確認する
+    detail: 流れは変わらない。応答の状態の見回りが加わっても、入力のやり直しの判定が変わらないことを確認する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-1118-1.yaml
     impact: run_only
-    detail: 流れは変わらない。端末の表示から確認画面を判定するため、ステータスラインの中継で判定が変わらないことを確認する
+    detail: 流れは変わらない。応答の状態の見回りが加わっても、確認画面への対応が変わらないことを確認する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-9.yaml
@@ -79,7 +74,7 @@ docs:
     updated_at: '2026-12-31T15:45:35.675439+00:00'
   - page: docs/library/LIB-489-4.yaml
     new: false
-    change: ステータスラインの入力の項目・更新の契機・起動の引数での指定と、PoC で確認した動作を追加
+    change: 選択を求める画面・待ち行列の応答と、フックの入力・会話の記録の値の動作確認を追加
     status: done
     updated_by: planner
     updated_at: '2026-12-31T15:30:45.527955+00:00'
@@ -110,6 +105,3 @@ scope_out:
   - item: 狭い幅のトップバーで、絞り込み・保存待ち・コメントの件数の札の上側が切れる不具合の修正
     reason: 規約『表示の安定』の「文字が他の要素に隠れたり、枠からはみ出したりしない」を満たしていないが、変更前からの不具合で、要望に含まれない
     plan: '#1151'
-  - item: 配信元の設定への、データフローの種類の追加
-    reason: 要望に含まれない。ステータスラインの入力の流れは、インターフェース定義のシーケンス図で記載できる
-    plan: none

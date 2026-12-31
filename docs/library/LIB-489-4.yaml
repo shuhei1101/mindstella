@@ -240,25 +240,6 @@ catalogs:
           - to: SC-1086-1
             type: references
             when: 『動いていないセッションを見回りで動かす』のシナリオの流れを確認する場合
-      - kind: 設定
-        name: statusLine
-        purpose: コンテキスト・モデル・エフォートの値を、表示を維持したまま受け取る
-        description: |-
-          `{"type": "command", "command": "...", "padding": 1}` の形式。コマンドの標準入力に JSON が渡り、標準出力が入力欄の下に出る。
-          起動の引数 `--settings '{"statusLine": {...}}'` で指定すると、利用者の設定の `statusLine` より優先される。
-          使用するキーは次のとおり。
-
-          | キー | 内容 |
-          | --- | --- |
-          | `model.display_name` | モデルの表示名 |
-          | `effort.level` | エフォート |
-          | `context_window.used_percentage` | 自動圧縮の範囲に対する使用量の割合。自動圧縮が無効の場合は、上限に対する割合。会話の最初の応答までは `null` |
-          | `context_window.total_input_tokens` | 使用量。会話の最初の応答までは 0 |
-          | `context_window.context_window_size` | モデルの上限 |
-
-          応答ごとと、`/model`・`/effort`・`/clear` の直後に呼ばれる。待機中は値が変わらない。
-          `statusLine` を設定していない利用者に、何も出力しないコマンドを指定すると、フッターに空白の行が 1 行増える。
-          割合の意味は公式の資料（https://code.claude.com/docs/en/statusline ）、ほかは 2.1.358 での確認による
   - name: スキル
     version: 2.1.287
     entries:
@@ -429,18 +410,8 @@ verification:
     フックを記録した 4 回では、UserPromptSubmit は全て届いた。
     Interrupt は、Enter の 0.3 秒後に止めた 1 回では届かず、0.6 秒・1.0 秒・1.5 秒後に止めた 3 回では届いた。
     止めた入力は、会話の記録に user の行が残らない場合があった
-    2026-12-31 に 2.1.358 で、claude-balancer で借りたアカウントの対話の Claude Code（Haiku 5.5・80x24）を専用のソケットの tmux で動かし、`statusLine` を確認した。
-    出典: [PoC](https://github.com/shuhei1101/mindstella/pull/1150)
-    `--settings` で指定した中継のコマンドが、入力を記録し、同じ入力を利用者のコマンドへ渡した。
-    - 標準出力・終了コード・環境変数（`COLUMNS`・`LINES`・`CLAUDE_CONFIG_DIR`）が、利用者のコマンドの直接の実行と一致した
-    - 応答の終了の直後と 60 秒後で、値は変わらなかった。`/effort` と `/model` の変更は、約 0.05 秒で反映された
-    - 中継を途中で終了させても、読み込めない記録は残らなかった。置き換え前の一時ファイルは残る場合があった
-
-    2027-01-01 に同じ方法で `/clear` を 1 回実行した。
-    SessionStart のフックの約 0.3 秒後に、フックと同じ `session_id` の入力が届き、使用率は `null`、使用量は 0 に戻った。
-    `/compact` の後の入力と、端末の管理者の設定（managed settings）が `statusLine` を持つ場合は確認していない
-
-    同日に 2.1.358 で、claude-balancer で借りたアカウントの対話の Claude Code（Haiku 5.5・100x40）を専用のソケットの tmux で動かし、応答の途中の画面を確認した（各 1 回）。
+    2027-01-01 に 2.1.358 で、claude-balancer で借りたアカウントの対話の Claude Code（Haiku 5.5・100x40）を専用のソケットの tmux で動かした。
+    応答の途中の画面について、各 1 回、次のことを確認した。
     - 質問の選択（`AskUserQuestion`）と計画の承認（`ExitPlanMode`）は、カーソルを隠し、入力欄を持たなかった。開いている間、Stop も Interrupt も届かなかった
     - 質問に回答すると、入力欄と応答中の行に戻り、応答が続いた
     - 応答の途中に入力を待ち行列に入れて Esc で止めると、応答中の表示は途切れず、Interrupt の後に UserPromptSubmit が届かないまま応答が始まり、別の `prompt_id` で Stop が届いた
@@ -451,6 +422,18 @@ verification:
     `/model` の最後の行も `esc to cancel` で終わる
 
     `AskUserQuestion` は、設定の `permissions.deny` にあると使用できないため、`--setting-sources project` で確認した
+
+    同日に、フックの入力と会話の記録の値を、2 回の応答で確認した。
+    - PreToolUse と Stop の入力は、`model`（モデルの ID）・`effort.level`・`context_window.context_window_size` を持つ
+    - UserPromptSubmit の入力は、どれも持たない
+    - 会話の記録の assistant の行は、`message.model`・`message.usage`・`effort` を持つ
+    - `message.usage` の `input_tokens`・`cache_creation_input_tokens`・`cache_read_input_tokens` の合計は、Claude Code が示す使用量と一致した
+    - `/effort` の変更は、次の応答の行から反映された
+    - この端末の直近の会話の記録 400 件のうち 396 件で、最後の assistant の行が末尾の 320 KiB 以内にあった。
+      読み込みは最大 2.7 ミリ秒だった。
+      残る 4 件は、末尾の 16 MiB までに無かった
+
+    対話の画面の `/effort` は、選んだ値を `settings.json` の `modelSettings` に保存する。動作確認では使用しない
 license: 独自の利用規約（npm のライセンス欄は `SEE LICENSE IN README.md`）。このプラグインは同梱せず、利用者が入れたものを使用する
 docs_url: https://code.claude.com/docs/en/plugins/marketplace-reference
 visibility: internal
@@ -465,4 +448,3 @@ tags:
   - name: topic:会話ログ
   - name: topic:設定
   - name: action:起動
-  - name: topic:ステータスライン
