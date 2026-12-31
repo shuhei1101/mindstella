@@ -1894,6 +1894,7 @@ def test_claude_md_pending_narrow(open_story: OpenStory, page: Page) -> None:
     # 実行
     open_story("shared-topbar--claude-md-pending-narrow")
     # 検証
-    expect(page.locator(CLAUDE_MD_TAB)).to_be_in_viewport(ratio=1)
+    # スクロールの位置は整数で指定するため、タブの幅が小数の場合に 1px 未満だけ外へ出る
+    expect(page.locator(CLAUDE_MD_TAB)).to_be_in_viewport(ratio=0.99)
     assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth")) is True
     assert cast("object", page.get_by_role("banner").evaluate("(element) => element.scrollWidth <= element.clientWidth")) is True
