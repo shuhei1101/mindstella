@@ -317,7 +317,7 @@ documents:
   - id: files_mock
     title: 画面のモックの目次
     paths: ["docs/mock/files.yml"]
-    exclude: ["*.html", "*.css", "*.js", "*.png", "docs/mock/pages/*/*/**", "docs/mock/refs/*/**"]
+    exclude: ["*.html", "*.css", "*.js", "*.png"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml

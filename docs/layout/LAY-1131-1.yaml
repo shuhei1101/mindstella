@@ -271,7 +271,7 @@ entries:
     - guide
   - type: folder
     name: mock
-    contents: 画面・部品・デザインスタイルのモックと、Issue / PR ごとのモックへのリンク
+    contents: 画面全体のデザインスタイルの見本
     content_types:
     - mock
     children:
@@ -283,21 +283,6 @@ entries:
     - type: file
       name: index.md
       contents: モックの配置場所の一覧
-      content_types:
-      - mock
-    - type: folder
-      name: components
-      contents: 部品のモック
-      content_types:
-      - mock
-    - type: folder
-      name: pages
-      contents: 画面のモック
-      content_types:
-      - mock
-    - type: folder
-      name: refs
-      contents: Issue / PR ごとのモックへのリンク
       content_types:
       - mock
     - type: folder
