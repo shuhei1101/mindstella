@@ -293,6 +293,9 @@ layers:
         tests:
           - tests/integration/server/test_migrate.py
           - tests/integration/server/test_startup_reconcile.py
+      - source: plugins/mindstella/content/prompts/mcp/**
+        tests:
+          - tests/integration/server/test_mcp_server.py
       - source: plugins/mindstella/content/prompts/**
         tests:
           - tests/integration/server/test_resume.py
