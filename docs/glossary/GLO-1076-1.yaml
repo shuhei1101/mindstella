@@ -97,3 +97,6 @@ terms:
   - name: 起動メッセージ
     description: MindStella のセッションの作成と再起動の後に、常駐サーバーが端末に入力する 1 行の文。確定されると、起動後の作業が始まる。
     id: first-message
+  - name: 許可の一覧
+    description: 利用者が以後も許可すると指示した操作を、適用する場所とともに並べた、端末に 1 つのファイル。救助エージェントの判断に使用する。
+    id: permission-allowlist
