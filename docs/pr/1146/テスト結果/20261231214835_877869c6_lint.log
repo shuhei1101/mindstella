@@ -1,0 +1,70 @@
+# lint（違反なし）
+commit: 877869c6
+$ TP-489-1 の TL-7 の run_all（検査ごとに分けて並列で実行）
+
+==> ruff check plugins tests --no-cache
+All checks passed!
+rc=0
+
+==> basedpyright --writebaseline（ベースラインのコピー）と diff
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+rc=0
+diff=0
+
+==> lint-imports --no-cache
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 121 files, 506 dependencies.
+-------------------------------------
+
+パッケージの層 KEPT (2 ignored imports)
+機能の層 KEPT
+連携の層 KEPT
+共通のモジュールの層 KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+rc=0
+
+==> npm run typecheck・npm run lint
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+rc=0
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+rc=0
+
+==> npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+rc=0
+
+==> actionlint
+rc=0
+
+==> uses のバージョンの確認
+actions/cache@v6: ok
+actions/checkout@v7: ok
+actions/setup-node@v7: ok
+actions/upload-artifact@v7: ok
+astral-sh/setup-uv@v10.4.2: ok
+rc=0
