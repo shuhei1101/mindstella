@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-31T14:34:05.557676+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-31T14:36:25.967994+00:00'
   - process: モック作成
     status: todo
     note: '#1144 のアイコンの配置と情報の表示。利用枠を取得できない場合とスマートフォンの幅を含める。コピーの失敗時の表示では、入力欄を押しても外側の情報が閉じないことと、Esc で内側のみが閉じることを確認する'
