@@ -37,7 +37,7 @@ FAILED_DETAIL = "文字起こしできませんでした。もう一度お試し
 SHORT_WAIT = wait_overrides(transcriber__progress=1.0)
 
 # 録音の大きさの上限を 1,000 バイトにする差し替え
-SMALL_AUDIO_LIMIT = {"serve": {"MAX_AUDIO_BYTES": 1000}}
+SMALL_AUDIO_LIMIT = {"mindstella.features.preview.serve": {"MAX_AUDIO_BYTES": 1000}}
 
 
 def _preview_url(server: McpServer, root: Path) -> str:

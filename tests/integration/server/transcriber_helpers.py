@@ -10,7 +10,11 @@ from email.parser import BytesParser
 from email.policy import HTTP
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Literal, override
+
+# 常駐サーバーのソースコードのフォルダ
+SOURCE_DIR = Path(__file__).resolve().parents[3] / "plugins" / "mindstella" / "src"
 
 # 偽のサーバーの待ち受けのホスト
 FAKE_HOST = "127.0.0.1"
@@ -84,14 +88,17 @@ def override_sitecustomize(overrides: dict[str, dict[str, object]]) -> str:
     """モジュール名 → 定数名 → 値を、読み込んだ後に差し替える sitecustomize の中身を返却する。
 
     辞書の定数は、指定したキーのみを差し替える。関数の名前に辞書を指定すると、戻り値のデータクラスの、辞書の項目のうち指定したキーのみを差し替える。
+    モジュール名は `mindstella.` から指定する。存在しない名前は、差し替えが適用されないまま動くため、受け付けない。
     """
+    unknown = [name for name in overrides if not (SOURCE_DIR / f"{name.replace('.', '/')}.py").is_file()]
+    assert unknown == [], f"差し替えるモジュールがありません: {unknown}"
     return OVERRIDE_TEMPLATE.format(overrides=json.dumps(overrides, ensure_ascii=False))
 
 
 def wait_overrides(**limits: float) -> dict[str, dict[str, object]]:
     """待ちの上限の既定値を差し替える指定を返却する。名前の `.` は `__` で指定する（設定では受け付けない短い値にする）。"""
     waits = {name.replace("__", "."): value for name, value in limits.items()}
-    return {"config_defaults": {"load_defaults": {"waits": waits}}}
+    return {"mindstella.shared.config_defaults": {"load_defaults": {"waits": waits}}}
 
 
 @dataclass

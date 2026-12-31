@@ -163,7 +163,10 @@ def start_mdmark_ref_server(start_server: StartServer, tmp_path: Path) -> StartM
         hook_dir = tmp_path / "mdmark-ref-overrides"
         hook_dir.mkdir(exist_ok=True)
         overrides: dict[str, dict[str, object]] = {
-            "mdmark_ref": {"NPM_REGISTRY_BASE_URL": npm_registry_url, "JSDELIVR_BASE_URL": jsdelivr_url},
+            "mindstella.integrations.mdmark.mdmark_ref": {
+                "NPM_REGISTRY_BASE_URL": npm_registry_url,
+                "JSDELIVR_BASE_URL": jsdelivr_url,
+            },
             **(extra_overrides or {}),
         }
         (hook_dir / "sitecustomize.py").write_text(override_sitecustomize(overrides), encoding="utf-8")

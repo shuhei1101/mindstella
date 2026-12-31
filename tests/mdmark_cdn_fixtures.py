@@ -141,7 +141,7 @@ class FakeMdmarkCdn:
         """mdmark_ref.py の 2 つの基点をこのサーバーへ向け、本文の点検を待つ上限を延ばす sitecustomize と、CLI の取得に使用する偽の npm を hook_dir に配置し、常駐サーバーへ指定する環境変数を返却する。"""
         hook_dir.mkdir(parents=True, exist_ok=True)
         overrides: dict[str, dict[str, object]] = {
-            "mdmark_ref": {
+            "mindstella.integrations.mdmark.mdmark_ref": {
                 "NPM_REGISTRY_BASE_URL": self.base_url,
                 "JSDELIVR_BASE_URL": self.base_url,
             },

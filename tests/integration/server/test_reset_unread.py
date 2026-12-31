@@ -177,7 +177,7 @@ def test_normal_when_total_limit_exceeded(
         fcntl.flock(held_a, fcntl.LOCK_EX)
         fcntl.flock(held_b, fcntl.LOCK_EX)
         # 実行
-        result = _run_hook(cwd, override_env(tmp_path, {"wait_limits": {"HOOK_TOTAL_SEC": 1.0}}))
+        result = _run_hook(cwd, override_env(tmp_path, {"mindstella.shared.wait_limits": {"HOOK_TOTAL_SEC": 1.0}}))
     # 検証
     assert result.returncode == 0
     assert result.stdout == ""
