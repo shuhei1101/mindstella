@@ -42,10 +42,14 @@ const numberFormat = new Intl.NumberFormat("ja-JP");
 
 const ActivityIcon = ({ activity }: { activity: SessionActivity }) => <Icon name={ACTIVITIES[activity].icon} className={activity === "working" ? classes.spin : undefined} />;
 
+/** 状態を取得できない間の情報。直前に取得した値を残すと、今の値と誤認するため、どの値も出さない */
+const UNKNOWN_INFO: SessionInfoData = { context: null, usage: { fiveHour: null, weekly: null }, model: null, effort: null, account: null, workStartedAt: null, tmux: null };
+
 /** 値の代わりに出す文 */
 const Absent = ({ children }: { children: ReactNode }) => <span className={classes.absent}>{children}</span>;
 
-const UNAVAILABLE = <Absent>取得できません</Absent>;
+const UNAVAILABLE_TEXT = "取得できません";
+const UNAVAILABLE = <Absent>{UNAVAILABLE_TEXT}</Absent>;
 
 /** 割合のバーを持つ値。割合が `null` のときは、バーと補足の代わりに `absent` を出す */
 const Meter = ({ label, percent, prefix = "", detail, absent = UNAVAILABLE }: { label: string; percent: number | null; prefix?: string; detail: string; absent?: ReactNode }) => (
@@ -54,7 +58,7 @@ const Meter = ({ label, percent, prefix = "", detail, absent = UNAVAILABLE }: { 
     <dd className={classes.meterValue}>{percent === null ? absent : <>{prefix}<span className={classes.percent}>{percent}%</span></>}</dd>
     <dd className={classes.meterBody}>
       {/* 値が無い間も高さを保ち、取得した後に下の行を動かさない */}
-      <Progress value={percent ?? 0} size="sm" color="var(--mantine-color-mark)" aria-label={`${label}の使用率`} aria-hidden={percent === null || undefined} />
+      <Progress value={percent ?? 0} size="sm" transitionDuration={0} color="var(--mantine-color-mark)" aria-label={`${label}の使用率`} aria-hidden={percent === null || undefined} />
       <span className={classes.detail}>{percent === null ? "" : detail}</span>
     </dd>
   </div>
@@ -81,7 +85,8 @@ type SessionInfoProps = {
 
 /** 情報の中身。開閉は `SessionInfoControl` が持つ */
 export const SessionInfo = ({ activity, info, now }: SessionInfoProps) => {
-  const { context, usage, tmux } = info;
+  const unknown = activity === "unknown";
+  const { context, usage, model, effort, account, workStartedAt, tmux } = unknown ? UNKNOWN_INFO : info;
   return (
     <div className={classes.info}>
       <p className={classes.heading}>
@@ -89,12 +94,12 @@ export const SessionInfo = ({ activity, info, now }: SessionInfoProps) => {
         {ACTIVITIES[activity].label}
       </p>
       <dl className={classes.list}>
-        <Row label="今の作業">{info.workStartedAt === null ? <Absent>作業していません</Absent> : `${formatJst(info.workStartedAt)} 開始・${formatElapsedMinutes({ from: info.workStartedAt, now })}`}</Row>
-        <Row label="モデル">{info.model ?? UNAVAILABLE}</Row>
-        <Row label="エフォート">{info.effort ?? UNAVAILABLE}</Row>
-        <Row label="アカウント">{info.account ?? UNAVAILABLE}</Row>
+        <Row label="今の作業">{workStartedAt === null ? <Absent>{unknown ? UNAVAILABLE_TEXT : "作業していません"}</Absent> : `${formatJst(workStartedAt)} 開始・${formatElapsedMinutes({ from: workStartedAt, now })}`}</Row>
+        <Row label="モデル">{model ?? UNAVAILABLE}</Row>
+        <Row label="エフォート">{effort ?? UNAVAILABLE}</Row>
+        <Row label="アカウント">{account ?? UNAVAILABLE}</Row>
         <Row label="tmux">
-          {tmux === null ? <Absent>動作中のセッションはありません</Absent> : (
+          {tmux === null ? <Absent>{unknown ? UNAVAILABLE_TEXT : "動作中のセッションはありません"}</Absent> : (
             <>
               <span className={classes.tmuxName}>{tmux.name}</span>
               <CopyPathButton path={tmux.command} label="tmux のコマンドをコピー" failedText={COPY_FAILED_TEXT} nested className={classes.copy} />

@@ -1,5 +1,7 @@
 // セッションの情報のストーリー
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { CircleEllipsis, CirclePause, CircleQuestionMark, CircleStop, Hourglass, Keyboard, LoaderCircle, PowerOff } from "lucide-react";
+import { Fragment } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { ModalFrame } from "@/shared/components/modal-frame";
@@ -73,8 +75,11 @@ export const UsageUnavailable: Story = { args: { info: { ...INFO, usage: { fiveH
 /** 5 時間の利用枠のみを取得できない */
 export const FiveHourUnavailable: Story = { args: { info: { ...INFO, usage: { fiveHour: null, weekly: { percent: 27, resetsAt: "2027-01-04T00:00:00+00:00" } } } } };
 
-/** 起動した直後で、ステータスラインの入力が一度も届いていない（Empty） */
-export const Empty: Story = { args: { activity: "idle", info: { context: null, usage: { fiveHour: null, weekly: null }, model: null, effort: null, account: null, workStartedAt: null, tmux: null } } };
+/** 起動した直後で、ステータスラインの入力が一度も届いていない。コンテキスト・モデル・エフォートのみを取得できない */
+export const JustStarted: Story = { args: { activity: "idle", info: { ...INFO, context: null, model: null, effort: null, workStartedAt: null } } };
+
+/** セッションを一度も作成していない。全ての値が無い（Empty） */
+export const Empty: Story = { args: { activity: "stopped", info: { context: null, usage: { fiveHour: null, weekly: null }, model: null, effort: null, account: null, workStartedAt: null, tmux: null } } };
 
 /** 値が長い。折り返して全文を出し、コピーのボタンを押し出さない */
 export const LongText: Story = { args: { info: LONG_INFO } };
@@ -138,6 +143,16 @@ export const OpenedDark: Story = {
   play: async ({ canvasElement }) => { await openInfo(canvasElement); },
 };
 
+/** サーバーにつながらず、状態を取得できない間に開いた。取得済みの値を渡しても、どの値も「取得できません」にする */
+export const OpenedUnknown: Story = {
+  ...topbarStory,
+  args: { activity: "unknown" },
+  play: async ({ canvasElement }) => {
+    const dialog = await openInfo(canvasElement);
+    await expect(within(dialog).getAllByText("取得できません")).toHaveLength(8);
+  },
+};
+
 /** 長い値で開いた */
 export const OpenedLongText: Story = { ...topbarStory, args: { info: LONG_INFO }, play: async ({ canvasElement }) => { await openInfo(canvasElement); } };
 
@@ -166,8 +181,32 @@ export const OptionModal: Story = {
     <>
       <InTopbar {...args} />
       <ModalFrame title="セッションの情報" closeLabel="セッションの情報を閉じる" onClose={() => undefined}>
-        <SessionInfo {...args} />
+        <div className={classes.modalBody}>
+          <SessionInfo {...args} />
+        </div>
       </ModalFrame>
     </>
+  ),
+};
+
+/** 状態のアイコンの形状の案。A は今のモック */
+const ICON_OPTIONS = [
+  { name: "A", icons: [LoaderCircle, Hourglass, Keyboard, PowerOff, CircleQuestionMark] },
+  { name: "B", icons: [LoaderCircle, CircleEllipsis, CirclePause, CircleStop, CircleQuestionMark] },
+];
+
+/** 比較のための、状態のアイコンの形状の案。トップバーと同じ背景と大きさで並べる */
+export const OptionIcons: Story = {
+  render: () => (
+    <div className={classes.icons}>
+      <span>案</span>
+      {["作業中", "バックグラウンド待ち", "待機", "停止", "取得できない"].map((label) => <span key={label}>{label}</span>)}
+      {ICON_OPTIONS.map(({ name, icons }) => (
+        <Fragment key={name}>
+          <span>{name}</span>
+          {icons.map((Glyph, index) => <Glyph key={Glyph.displayName} size={16} strokeWidth={1.75} data-working={index === 0 || undefined} aria-hidden="true" />)}
+        </Fragment>
+      ))}
+    </div>
   ),
 };

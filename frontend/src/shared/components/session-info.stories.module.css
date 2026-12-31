@@ -6,3 +6,25 @@
 .page {
   padding: rem(20px);
 }
+
+/* 見出しの行の文字と、左右の端を合わせる */
+.modalBody {
+  padding: rem(16px) rem(12px) rem(8px);
+}
+
+.icons {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  place-items: center;
+  gap: rem(16px) rem(8px);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-topbar-bg);
+  padding: rem(16px) rem(8px);
+  font-size: var(--mantine-font-size-xs);
+  text-align: center;
+  color: var(--mantine-color-topbar-fg-2);
+
+  & [data-working] {
+    color: var(--mantine-color-topbar-unread);
+  }
+}
