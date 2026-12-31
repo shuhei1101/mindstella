@@ -953,6 +953,37 @@ scenarios:
       - スクリプトが 0 以外の終了コードで終わり、出力に `failed` と、更新のコマンドの失敗の理由か、変更を含まないプラグインのフォルダの名前がある
       - Mock の `systemctl --user` が `restart` を受けておらず、常駐サーバーが変更前のフォルダのコードで待ち受けたままである
     test: test_error_when_reflection_plugin_not_updated
+  - name: 異常シナリオ（MCP の説明文を読み込めない）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 説明文の欠けたプラグイン
+        description: プラグインのフォルダのコピーから、MCP の説明文のファイルを削除する
+      - name: 落ちている常駐サーバー
+        description: 待ち受けのポートで待ち受けているプロセスが無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CC as Claude Code
+        participant HK as SessionStart のフック
+        participant SV as 常駐サーバー
+
+        U->>CC: Claude Code を立ち上げる
+        CC->>HK: SessionStart
+        HK->>SV: systemd --user のユニットを起動する
+        SV->>SV: MCP の説明文を読み込めない
+        SV-->>HK: 待ち受けずに終わる
+        HK-->>CC: 起動の途中で終わったことと理由を示し、立ち上げを止めない
+      ```
+
+      <!-- /map -->
+    expected:
+      - フックが 0 の終了コードで終わり、出力に、読み込めなかった説明文のファイルのパスがある
+      - '`MINDSTELLA_PORT` のポートで待ち受けているプロセスが無い'
+    test: test_error_when_mcp_prompt_unreadable
 lead: Claude Code を立ち上げたときに、落ちていた端末に 1 つの mindstella の常駐サーバーが systemd --user で起動し、並行する複数のセッションが 1 つの常駐サーバーを共有する単一ユースケース
 primary_actor: 利用者
 stakeholders:
@@ -976,7 +1007,8 @@ success_guarantee: |-
   反映作業・検証のスクリプトが使用する一時の常駐サーバーは、本番の常駐サーバーと別のポート・状態のフォルダ・設定のフォルダで待ち受け、スクリプトが終わると止まる。
   常駐サーバーを再起動する反映作業は、手での更新を挟まずに、プラグインの更新から再起動まで進む。ログのファイルは、稼働を続けても決めた上限の容量に収まり、起動・停止・通知・失敗の行を残す。
 minimal_guarantee: |-
-  待ち受けのポートが使われているときは、使われているポートを示して終わり、Claude Code の立ち上げは止めない。再起動が終わらないときも、フックはユニットを書き換えず、Claude Code の立ち上げを止めない。
+  待ち受けのポートが使われているときは、使われているポートを示して終わり、Claude Code の立ち上げは止めない。
+  MCP の説明文を読み込めない場合は、説明の無いツールを提供せずに、理由を示して終わる。再起動が終わらないときも、フックはユニットを書き換えず、Claude Code の立ち上げを止めない。
   起動・再起動の途中の書き換えを修復しきれない場合は、成功と示さずに理由を示し、起動のコマンドは 0 以外の終了コードで終わり、フックは Claude Code の立ち上げを止めない。
   古いコードの常駐サーバーは、並行するほかのセッションが使っているため、フックも反映作業の疎通確認も再起動しない。
   常駐サーバーを再起動する反映作業は、プラグインを更新できない場合と、更新しても変更を含まない場合に、常駐サーバーを再起動せずに止まる。
@@ -1042,3 +1074,5 @@ tags:
   - name: action:起動
   - name: action:停止
   - name: action:再起動
+  - name: tool:mcp
+  - name: topic:プロンプト
