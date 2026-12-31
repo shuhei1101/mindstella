@@ -1,10 +1,7 @@
 // セッションの情報のストーリー
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CircleEllipsis, CirclePause, CircleQuestionMark, CircleStop, Hourglass, Keyboard, LoaderCircle, PowerOff } from "lucide-react";
-import { Fragment } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { ModalFrame } from "@/shared/components/modal-frame";
 import { SessionInfo, type SessionInfoData } from "@/shared/components/session-info";
 import { Topbar } from "@/shared/components/topbar";
 import { useThemeStore } from "@/shared/stores/theme-store";
@@ -172,41 +169,4 @@ export const CopyFailed: Story = {
     await userEvent.click(copy);
     await within(dialog).findByRole("alert");
   },
-};
-
-/** 比較のための案 B。画面の中央にモーダルで重ねる */
-export const OptionModal: Story = {
-  ...topbarStory,
-  render: (args) => (
-    <>
-      <InTopbar {...args} />
-      <ModalFrame title="セッションの情報" closeLabel="セッションの情報を閉じる" onClose={() => undefined}>
-        <div className={classes.modalBody}>
-          <SessionInfo {...args} />
-        </div>
-      </ModalFrame>
-    </>
-  ),
-};
-
-/** 状態のアイコンの形状の案。A は今のモック */
-const ICON_OPTIONS = [
-  { name: "A", icons: [LoaderCircle, Hourglass, Keyboard, PowerOff, CircleQuestionMark] },
-  { name: "B", icons: [LoaderCircle, CircleEllipsis, CirclePause, CircleStop, CircleQuestionMark] },
-];
-
-/** 比較のための、状態のアイコンの形状の案。トップバーと同じ背景と大きさで並べる */
-export const OptionIcons: Story = {
-  render: () => (
-    <div className={classes.icons}>
-      <span>案</span>
-      {["作業中", "バックグラウンド待ち", "待機", "停止", "取得できない"].map((label) => <span key={label}>{label}</span>)}
-      {ICON_OPTIONS.map(({ name, icons }) => (
-        <Fragment key={name}>
-          <span>{name}</span>
-          {icons.map((Glyph, index) => <Glyph key={Glyph.displayName} size={16} strokeWidth={1.75} data-working={index === 0 || undefined} aria-hidden="true" />)}
-        </Fragment>
-      ))}
-    </div>
-  ),
 };
