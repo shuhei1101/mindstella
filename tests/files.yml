@@ -1116,7 +1116,7 @@ files:
   - topic:ヘルパー
 - path: preview_clock_helpers.py
   name: ブラウザの時刻を止めるテストの補助
-  description: プレビューのテストが共有する、ブラウザの時刻を止めるスクリプト。テストの準備や共有の操作を追加・変更するときに読む。
+  description: プレビューのテストが共有する、ブラウザの時刻を止めるスクリプトと、固定する日時。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:playwright
   - tool:pytest

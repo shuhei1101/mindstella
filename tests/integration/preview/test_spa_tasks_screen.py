@@ -58,6 +58,7 @@ from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_describ
 from preview_spa_helpers import open_spa
 
 from json_values import as_str_or_none, as_strs
+from preview_clock_helpers import DATED_ITEMS_TODAY
 
 if TYPE_CHECKING:
     from preview_fixture_types import WritePreview, WriteReviewPreview
@@ -590,6 +591,7 @@ def _column_ids(page: Page) -> list[str]:
 def test_board_card_sort_default(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
     """ボードは開いた直後は連番の順で、「並べ替え」の「連番」が押された見た目になる。カードに作成日時・更新日時を出す（正常系）。"""
     # 準備・実行
+    page.clock.set_fixed_time(DATED_ITEMS_TODAY)
     open_spa(page, write_preview(*_dated_items(make_item)), "?tab=tasks")
     # 検証
     expect(page.get_by_role("group", name="並べ替え").get_by_role("button", name="連番")).to_have_attribute("aria-pressed", "true")
@@ -612,6 +614,7 @@ def test_board_card_sort_updated(page: Page, write_preview: WritePreview, make_i
 def test_table_date_columns(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
     """表に作成日時・更新日時の列があり、セルは `time` で JST の日時を出す（正常系）。"""
     # 準備・実行
+    page.clock.set_fixed_time(DATED_ITEMS_TODAY)
     open_spa(page, write_preview(*_dated_items(make_item)), "?tab=tasks&view=table")
     row = page.get_by_role("row").filter(has_text="二つ目")
     # 検証

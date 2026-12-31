@@ -47,6 +47,8 @@ from preview_pager_helpers import (
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 
+from preview_clock_helpers import DATED_ITEMS_TODAY
+
 if TYPE_CHECKING:
     from preview_fixture_types import WritePreview, WriteReviewPreview
 
@@ -240,6 +242,7 @@ def test_date_columns(page: Page, write_preview: WritePreview, make_item: MakeIt
     # 準備
     prefix = {"research": "R", "terms": "G", "notes": "N", "logs": "L"}[kind]
     item = make_item(f"{prefix}-1", created="2026-11-02T01:15:00+00:00", updated="2026-11-20T09:40:00+00:00")
+    page.clock.set_fixed_time(DATED_ITEMS_TODAY)
     # 実行
     open_spa(page, write_preview(item), f"?tab={kind}")
     # 検証
