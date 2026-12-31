@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import random
 import subprocess
 import sys
@@ -28,16 +27,15 @@ POLL_SEC = 60
 
 
 def gh(*args: str, retry: bool = True) -> str:
-    """ユーザー自身の認証で gh を実行し、標準出力を返却する。失敗した場合は間隔を空けて再試行し、最後まで失敗すれば `RuntimeError`。
+    """gh を実行し、標準出力を返却する。失敗した場合は間隔を空けて再試行し、最後まで失敗すれば `RuntimeError`。
 
     `retry` が偽の場合は、1 回のみ実行する（workflow の起動は、応答が無くても受け付けられている場合がある）。
     """
-    env = {name: value for name, value in os.environ.items() if name not in {"GH_TOKEN", "GH_CONFIG_DIR"}}
     last = ""
     attempts = ATTEMPTS if retry else 1
     for attempt in range(attempts):
         try:
-            result = subprocess.run(["gh", *args], env=env, capture_output=True, text=True, encoding="utf-8", timeout=TIMEOUT_SEC, check=False)
+            result = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", timeout=TIMEOUT_SEC, check=False)
         except subprocess.TimeoutExpired as error:
             last = str(error)
         else:
@@ -53,6 +51,15 @@ def workflow_exists() -> bool:
     """develop に workflow のファイルがあるか。ほかのブランチへの push でも登録されるため、workflow の一覧では判定しない。"""
     names = gh("api", f"repos/{REPO}/git/trees/{BRANCH}?recursive=1", "--jq", '.tree[].path | select(startswith(".github/workflows/"))')
     return f".github/workflows/{WORKFLOW}" in names.split()
+
+
+def can_dispatch() -> bool:
+    """workflow を起動する権限があるか。無いブランチを指定した起動は、権限があれば 422、無ければ 403 で断られ、実行は作成されない。"""
+    try:
+        gh("api", "--method", "POST", f"repos/{REPO}/actions/workflows/{WORKFLOW}/dispatches", "-f", "ref=no-such-branch/pr1131", retry=False)
+    except RuntimeError as error:
+        return "HTTP 422" in str(error)
+    return False
 
 
 def runs() -> dict[str, str]:

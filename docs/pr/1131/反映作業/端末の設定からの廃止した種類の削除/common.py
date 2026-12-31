@@ -75,7 +75,7 @@ def _send(method: str, path: str, body: object | None = None) -> tuple[int, obje
     data = None if body is None else json.dumps(body).encode()
     connection = http.client.HTTPConnection(API_HOST, API_PORT, timeout=_remaining())
     try:
-        connection.request(method, path, body=data, headers={"Content-Type": "application/json"})
+        connection.request(method, path, body=data, headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream"})
         response = connection.getresponse()
         status = response.status
         text = response.read().decode(errors="replace")
@@ -222,6 +222,27 @@ def latest_backup() -> Path | None:
     """自分の作業 PR のバックアップのうち、廃止した種類を全て持つ最新のものを返却する。"""
     paths = sorted(path for path in BACKUP_DIR.glob("*") if BACKUP_NAME.fullmatch(path.name))
     return next((path for path in reversed(paths) if set(REMOVED) <= set(file_kinds(path))), None)
+
+
+def violations() -> list[object]:
+    """管理の MCP の `check_project` を呼び、配信元の設定の違反を返却する。呼べなければ `RuntimeError`。"""
+    arguments = {"path": str(CONFIG), "format": "json"}
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "check_project", "arguments": arguments}}
+    status, answer = _send("POST", "/_admin/mcp", body)
+    result = answer.get("result") if is_object(answer) else None
+    content = result.get("content") if is_object(result) else None
+    first = content[0] if is_array(content) and content else None
+    text = str(first["text"]) if is_object(first) else str(answer)
+    if status != HTTP_OK or not is_object(result) or result.get("isError"):
+        message = f"check_project: {status} {text}"
+        raise RuntimeError(message)
+    checked = cast("object", json.loads(text))
+    if not is_object(checked) or checked.get("registered_id") != TARGET:
+        message = f"check_project: {TARGET} の結果ではありません: {text[:500]}"
+        raise RuntimeError(message)
+    # 違反が無い場合、応答は violations を持たない
+    found = checked.get("violations")
+    return found if is_array(found) else []
 
 
 def fail(step: str, detail: str) -> int:

@@ -1,4 +1,4 @@
-"""ユーザー自身の gh の認証で、Actions の workflow を参照でき、起動に必要な権限があるかを確認する。
+"""Actions の workflow を参照でき、起動に必要な権限があるかを確認する。
 
 Usage:
 # リポジトリの直下で実行する
@@ -20,13 +20,12 @@ def main() -> int:
     """対象ごとに 1 行の結果を出し、`failed` があれば 1 を返却する。"""
     try:
         exists = common.workflow_exists()
-        push = common.gh("api", f"repos/{common.REPO}", "--jq", ".permissions.push")
     except RuntimeError as error:
         return common.fail("GitHub の API", str(error))
     print("GitHub の API: ok")
     print(f"workflow の登録: {'ok' if exists else 'missing（マージで満たされる）'}")
-    if push != "true":
-        return common.fail("起動の権限", f"permissions.push が {push} です")
+    if not common.can_dispatch():
+        return common.fail("起動の権限", "無いブランチを指定した起動が、422 以外で終わりました")
     print("起動の権限: ok")
     return 0
 
