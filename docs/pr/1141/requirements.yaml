@@ -135,6 +135,10 @@ docs:
     new: false
     change: 追加・削除するテストの行を更新する
     status: todo
+  - page: frontend/files.yml
+    new: false
+    change: 削除する書体の候補のストーリーとスタイルシートの行を削除する
+    status: todo
 scope_out:
   - item: 文字起こしのサービスの応答の上限（90 秒）の変更
     reason: 公開仕様の 66 秒から導いた値で、応答に時間のかかる音声の依頼を打ち切らないために維持する
@@ -144,9 +148,6 @@ scope_out:
     plan: none
   - item: tests/nfr/ の Google Fonts への通信の除去
     reason: 実際の構成での所要時間を計測するため、本物の通信を維持する
-    plan: none
-  - item: モックの HTML と書体の候補を比較するストーリーの書体の指定
-    reason: 製品の画面の表示に影響しない。ストーリーの通信は、結合テストの差し替えの対象に含まれる
     plan: none
   - item: モックの、削除済みのスタイルシートへのリンク切れ
     reason: 要望に含まれない
@@ -159,4 +160,7 @@ scope_out:
     plan: none
   - item: 精度評価の設計書
     reason: '#656 で対象外と指示されている'
+    plan: none
+  - item: モックの HTML の書体の指定
+    reason: 製品の画面の表示と結合テストに影響しない
     plan: none
