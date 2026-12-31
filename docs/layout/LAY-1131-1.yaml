@@ -72,6 +72,17 @@ entries:
     content_types:
     - config
 - type: folder
+  name: .github
+  contents: GitHub Actions の workflow
+  content_types:
+  - config
+  children:
+  - type: folder
+    name: workflows
+    contents: テストをランナーで実行する workflow
+    content_types:
+    - config
+- type: folder
   name: .storybook-react
   contents: Storybook の設定と共通の描画
   content_types:
