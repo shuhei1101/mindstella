@@ -28,6 +28,8 @@ entry:
     - 定期の起動 `schedule` の `cron: '0 18 * * 0,3'`（UTC の日曜と水曜）
 lead: テスト実行方法の層の全件か、指定した結合テストを GitHub Actions のランナーで実行する workflow の入力とフローを定め、テストの workflow を修正する際に参照する。
 test_file: tests/e2e/workflow/test_test_yml.py
+impl_files:
+  - .github/workflows/test.yml
 permissions: '`contents: read`'
 side_effects: テストの出力を成果物 `test-log` に保存する。キーに一致するキャッシュが無い場合は、依存を Actions のキャッシュに保存する。リポジトリには書き込まない
 exclusivity: |-
@@ -137,7 +139,7 @@ constraints:
 
       - 復元できた場合は、step「依存をインストールする」を実行しない
       - 2 つのジョブで同じパス・キー・コマンドにする
-      - 両方のジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定する。ランナーのイメージの Python を使用すると、保存する Python のフォルダが作成されない
+      - workflow の `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定する。ランナーのイメージの Python を使用すると、保存する Python のフォルダが作成されない
   - item: OS のパッケージ
     constraint: tmux と zsh、Chromium と WebKit が必要とするライブラリ（`playwright install-deps`）を、apt で毎回インストールする。`/usr` の下はキャッシュしない
   - item: 定期の起動の間隔
