@@ -1,0 +1,212 @@
+$ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=600 pytest tests/nfr/test_list_render_time.py -v --timeout 120
+Running as unit: run-u11452.service; invocation ID: bfd34a5162d54d3f8e8fc04f4e542114
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/ms1131-v1So/venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/docs-design-docs-mdmark-migration-bundle
+configfile: pytest.ini
+plugins: timeout-2.4.0, xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+timeout: 120.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 4 items
+
+tests/nfr/test_list_render_time.py::test_list_render_time[chromium-docs] PASSED [ 25%]
+tests/nfr/test_list_render_time.py::test_list_render_time[chromium-tasks] PASSED [ 50%]
+tests/nfr/test_list_render_time.py::test_list_render_time[chromium-research] PASSED [ 75%]
+tests/nfr/test_list_render_time.py::test_list_render_time[chromium-threads] PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e7cca75c-6f9e-4351-b0c2-98ed241b5df7'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-745d35ac-02c2-468b-9fd7-03b1d89ee19a'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0d8f5771-b5c3-476d-af32-fdda38b3ae6d'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-72cb652b-3b18-4725-ab49-24ea1e385575'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c8991e25-d5ea-4b40-89bc-8e64989ebf45'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /tmp/ms1131-v1So/venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6ec75963-eed7-4c8b-a483-327caa0502b7'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 4 passed, 36 warnings in 35.04s ========================
+Finished with result: success
+Main processes terminated with: code=exited/status=0
+Service runtime: 35.591s
+CPU time consumed: 25.536s
+Memory peak: 878.3M
+Memory swap peak: 0B
+終了コード: 0
+
+$ uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.12.0.1 actionlint
+終了コード: 0
+
