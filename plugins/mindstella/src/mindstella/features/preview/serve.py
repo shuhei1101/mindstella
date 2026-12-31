@@ -159,6 +159,7 @@ if TYPE_CHECKING:
     from mindstella.features.claude_md.claude_md import ClaudeMdFile
     from mindstella.integrations import notify
     from mindstella.shared.record_types import Item, Settings, TranscriptionSettings
+    from mindstella.shared.state import SessionState
 
 logger = logging.getLogger("serve")
 
@@ -457,8 +458,8 @@ class SessionAccess:
     reopen: Callable[[str], dict[str, object]]
     # ワークスペースの ID から、使用中のアカウントの利用枠の応答を返却する（ApiError を送出する。None なら利用枠は全て null）
     usage: Callable[[str], dict[str, object]] | None = None
-    # ワークスペースの ID とフォルダから、状態のフォルダの書き換えでは分からない変化のマーカーを返却する（None なら通知の契機に加えない）
-    mark: Callable[[str, Path], str] | None = None
+    # セッションの記録とワークスペースのフォルダから、状態のフォルダの書き換えでは分からない変化のマーカーを返却する（None なら通知の契機に加えない）
+    mark: Callable[[SessionState | None, Path], str] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1673,10 +1674,34 @@ def _session_signature(context: ServeContext) -> Callable[[], str] | None:
     session_mark = None if context.sessions is None else context.sessions.mark
     paths = [folder / name for name in (state.SESSION_FILE, state.RESPONSE_FILE, state.INPUT_WATCH_FILE)]
 
+    state_root = context.state_root
+    # 最後に参照できたセッションの記録と、参照した時点の `session.json` のマーカー
+    current: SessionState | None = None
+    read_mark: str | None = None
+
+    def _read_current(mark: str) -> SessionState | None:
+        """セッションの記録を返却する。`session.json` が変わった場合のみ参照し直し、参照できなければ前回の値のままにする。"""
+        nonlocal current, read_mark
+        if mark == read_mark:
+            return current
+        read_mark = mark
+        try:
+            current = state.read_session(state_root, context.workspace_id)
+        except (KeyError, OSError, TypeError, ValueError) as error:
+            # 記録が壊れているか、参照できない: 送出すると接続中の書き換えの通知が全て止まるため、記録して続ける
+            logger.warning(
+                "mindstella.serve.session_unreadable workspace=%s reason=%r",
+                context.workspace_id,
+                error,
+                extra={"workspace": context.workspace_id, "reason": repr(error)},
+            )
+        return current
+
     def _signature() -> str:
-        """状態のバーが参照するファイルのマーカー。"""
-        marks = "|".join(_file_mark(path) for path in paths)
-        info = "" if session_mark is None else session_mark(context.workspace_id, context.root)
+        """状態のバーとセッションの情報が参照する値のマーカー。"""
+        file_marks = [_file_mark(path) for path in paths]
+        marks = "|".join(file_marks)
+        info = "" if session_mark is None else session_mark(_read_current(file_marks[0]), context.root)
         return f"{marks}|reopen:{context.session_revision.current()}|info:{info}"
 
     return _signature

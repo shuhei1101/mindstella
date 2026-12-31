@@ -365,9 +365,7 @@ def main(
             ),
             reopen=lambda workspace_id: workspaces.reopen_workspace(workspace_id, context),
             usage=lambda workspace_id: account_usage.screen_account_usage(workspace_id, context),
-            mark=lambda workspace_id, folder: session_info.info_mark(
-                state.read_session(state_root, workspace_id), folder, input_targets.responses
-            ),
+            mark=lambda current, folder: session_info.info_mark(current, folder, input_targets.responses),
         ),
     )
     started_at = datetime.now(UTC).isoformat(timespec="seconds")

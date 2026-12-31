@@ -122,8 +122,8 @@ def info_mark(current: SessionState | None, folder: Path, responses: ResponseTra
         return "-"
     marks = [responses.is_awaiting_start(current.session), responses.is_waiting_for_choice(current.session)]
     # 応答の途中は、会話の記録が書き換わり続けるため含めない
-    transcript = None if current.responding else _transcript_of(current, folder)
-    return "|".join([*(str(int(mark)) for mark in marks), _file_mark(transcript)])
+    transcript = "-" if current.responding else _transcript_mark(current, folder)
+    return "|".join([*(str(int(mark)) for mark in marks), transcript])
 
 
 def _transcript_of(current: SessionState, folder: Path) -> Path | None:
@@ -138,11 +138,12 @@ def _transcript_of(current: SessionState, folder: Path) -> Path | None:
     )
 
 
-def _file_mark(path: Path | None) -> str:
-    """ファイルの更新日時と大きさを返却する。参照できなければ `-`。"""
-    if path is None:
-        return "-"
+def _transcript_mark(current: SessionState, folder: Path) -> str:
+    """会話の記録の更新日時と大きさを返却する。無いか、参照できなければ `-`。"""
     try:
+        path = _transcript_of(current, folder)
+        if path is None:
+            return "-"
         stat = path.stat()
     except OSError:
         return "-"
