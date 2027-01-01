@@ -17,7 +17,6 @@ from mindstella.features.claude_input import (
     claude_screen,
     first_message_records,
     input_records,
-    response_failure_records,
     response_records,
 )
 from mindstella.features.sessions import api_error_policy, sessions
@@ -565,18 +564,12 @@ def _notice_box(screen: PaneScreen, record: InputRecord) -> claude_screen.BoxSta
     """通知の見回りで扱う、入力欄の状態を返却する。"""
     box = claude_input.classify_input(screen, record)
     # 確定に失敗して残った再開の文は、書きかけの文と扱わない
-    if box == "draft" and _is_resume_message_remaining(screen):
+    if box == "draft" and claude_input.is_resume_message_remaining(
+        screen, api_error_policy.resume_message()
+    ):
         return "resume_message"
     # 割り込みの後に別の応答が失敗し、入力欄に戻ったままの起動メッセージは、書きかけの文と同じく確定しない
     return "draft" if box == "first_message" else box
-
-
-def _is_resume_message_remaining(screen: PaneScreen) -> bool:
-    """入力欄に、確定されなかった再開の文のみが残っているかを返却する。"""
-    box = claude_screen.input_box(screen)
-    return box is not None and response_failure_records.is_resume_message(
-        claude_screen.typed_text(screen, box), api_error_policy.resume_message()
-    )
 
 
 def watch_interval(environ: Mapping[str, str]) -> float:

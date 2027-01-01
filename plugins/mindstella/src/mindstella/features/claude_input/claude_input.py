@@ -985,6 +985,14 @@ def read_screen(
         return str(error)
 
 
+def is_resume_message_remaining(screen: PaneScreen, resume_message: str) -> bool:
+    """入力欄に、確定されなかった再開の文のみが残っているかを返却する。"""
+    box = claude_screen.input_box(screen)
+    return box is not None and response_failure_records.is_resume_message(
+        claude_screen.typed_text(screen, box), resume_message
+    )
+
+
 def classify_input(screen: PaneScreen, record: InputRecord | None) -> BoxState:
     """画面の入力欄を、空・前の通知が残っている・起動メッセージが残っている・利用者の書きかけの文がある・入力欄が無いに分ける。"""
     box = claude_screen.input_box(screen)
@@ -1178,7 +1186,7 @@ def enter_to_claude(
         if planned.confirms_first_message_only and box != "first_message":
             return "skipped"
         # 残っている再開の文は、書きかけの文と区別する
-        if is_resume_message_delivered is not None and box == "draft" and _is_remaining(screen, planned.text):
+        if is_resume_message_delivered is not None and box == "draft" and is_resume_message_remaining(screen, planned.text):
             box = "resume_message"
         # 再開の文の確定のみをする: 残っていなければ入力しない
         if planned.confirms_resume_message_only and box != "resume_message":
@@ -1245,14 +1253,6 @@ def enter_to_claude(
             clock=clock,
             sleep=sleep,
         )
-
-
-def _is_remaining(screen: PaneScreen, resume_message: str) -> bool:
-    """入力欄に、再開の文のみが残っているかを返却する。"""
-    box = claude_screen.input_box(screen)
-    return box is not None and response_failure_records.is_resume_message(
-        claude_screen.typed_text(screen, box), resume_message
-    )
 
 
 def _with_limit(reason: str, name: str) -> str:

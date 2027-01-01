@@ -12,6 +12,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, assert_never
 
 from mindstella.features.claude_input import (
+    claude_input,
     claude_screen,
     input_records,
     response_failure_records,
@@ -105,11 +106,8 @@ class ApiErrorResumer:
         self, workspace_id: str, folder: Path, current: SessionState, screen: PaneScreen
     ) -> bool:
         """入力欄に再開の文のみが残っていれば、Enter のみで確定して真を返却する。"""
-        box = claude_screen.input_box(screen)
         message = api_error_policy.resume_message()
-        if box is None or not response_failure_records.is_resume_message(
-            claude_screen.typed_text(screen, box), message
-        ):
+        if not claude_input.is_resume_message_remaining(screen, message):
             return False
         record = self._read(workspace_id, current)
         outcome = self._ctx.input_targets.enter_resume_message(
@@ -268,6 +266,8 @@ class ApiErrorResumer:
             # 受信の記録が無い（常駐サーバーが起動し直した）: 最初に見つけた時点から測定する
             self._restart_measure(session_id, event_at)
         elif event_at is not None and event_at > measured[0]:
+            # 前の失敗の間に見つけた、入力できない状態の時刻も引き継がない
+            self.forget(session_id)
             self._restart_measure(session_id, event_at)
         return self._waiting_since[session_id]
 
