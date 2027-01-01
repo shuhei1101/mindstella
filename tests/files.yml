@@ -3248,6 +3248,77 @@ files:
   related:
   - to: CMP-489-50
     type: see_also
+- path: integration/storybook_react/test_detail_review_comments_stories.py
+  name: 部品設計『レビュー中のコメントの一覧.tsx』の状態の結合テスト
+  description: 部品設計『レビュー中のコメントの一覧.tsx』の状態を Storybook のストーリーで確認する結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  - topic:コメント
+  - topic:詳細
+  related:
+  - to: CMP-1167-5
+    type: see_also
+- path: integration/storybook_react/test_detail_tab_switch_stories.py
+  name: 部品設計『詳細の見出しのタブの切り替え.tsx』の状態の結合テスト
+  description: 部品設計『詳細の見出しのタブの切り替え.tsx』の状態を Storybook のストーリーで確認する結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  - topic:タブ
+  - topic:切り替え
+  - topic:ボタン
+  related:
+  - to: CMP-1167-3
+    type: see_also
+- path: integration/storybook_react/test_history_nav_stories.py
+  name: 部品設計『詳細の履歴の戻る・進む.tsx』の状態の結合テスト
+  description: 部品設計『詳細の履歴の戻る・進む.tsx』の状態を Storybook のストーリーで確認する結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  - topic:履歴
+  - topic:ボタン
+  related:
+  - to: CMP-1167-2
+    type: see_also
+- path: integration/storybook_react/test_reason_button_stories.py
+  name: 部品設計『押せない理由を出すボタン.tsx』の状態の結合テスト
+  description: 部品設計『押せない理由を出すボタン.tsx』の状態を Storybook のストーリーで確認する結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  - topic:ボタン
+  - topic:ツールチップ
+  related:
+  - to: CMP-1167-1
+    type: see_also
+- path: integration/storybook_react/test_review_edit_form_stories.py
+  name: 部品設計『書き込みの修正の入力.tsx』の状態の結合テスト
+  description: 部品設計『書き込みの修正の入力.tsx』の状態を Storybook のストーリーで確認する結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  - topic:入力
+  - topic:コメント
+  related:
+  - to: CMP-1167-4
+    type: see_also
 - path: integration/storybook_react/test_sibling_nav_stories.py
   name: 部品設計『一覧の並びの前後.tsx』の状態の結合テスト
   description: 部品設計『一覧の並びの前後.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
