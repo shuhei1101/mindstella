@@ -128,7 +128,7 @@ states:
     description: 空白のみで「修正」を押した。「コメントを入れてから修正してください。」を出す
     args:
       - name: body
-        value: ''
+        value: '（空文字列）'
       - name: voice
         value: idle
   - name: Saving
