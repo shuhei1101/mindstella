@@ -31,7 +31,7 @@ request:
     required: true
     location: argument
     description: 許可する操作。操作の種類と対象を含む、利用者の言葉に沿った文
-    constraints: 前後の空白を除いて 1〜400 文字。改行と制御文字を含まない
+    constraints: 前後の空白を除いて 1〜400 文字。改行・制御文字・UTF-8 にできない文字を含まない
     example: origin への git push（--force は含まない）
   - name: places
     type: list[object]
