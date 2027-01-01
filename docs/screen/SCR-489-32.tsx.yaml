@@ -425,6 +425,9 @@ elements:
       unbounded: true
     visible_when: サーバーの配信で開いた場合
     status: planned
+    count_limit:
+      type: wrap
+      max_count: 1
   - name: レビュー中のコメントの並びの切り替え
     kind: button
     position: レビュー中のコメント > 見出しの行 > 右

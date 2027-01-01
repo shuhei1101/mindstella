@@ -331,6 +331,9 @@ elements:
       type: wrap
       unbounded: true
     visible_when: 「コメント」のタブを選んだ場合
+    count_limit:
+      type: wrap
+      max_count: 1
   - name: コメントの入力
     kind: textarea
     component: CMP-489-8#
