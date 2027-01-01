@@ -70,15 +70,21 @@ docs:
   - page: plugins/mindstella/content/prompts/session-resume.yaml
     new: true
     change: エラーで途切れたことを伝え、実行済みの作業の確認と継続を求める再開の文を新設
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T05:37:48.511163+00:00'
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: 自動では再開しない旨の記載・応答がエラーで終わった場合は届かない旨の記載・API のサーバーのエラーの対応を、自動の再開と上限の通知に合わせて修正
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T05:37:48.511163+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: API のエラーで応答が止まった場合の動きを、自動の再開に合わせて修正
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T05:37:48.511163+00:00'
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: 用語「再開の文」を追加
