@@ -450,7 +450,8 @@ verification:
       `CLAUDE_CODE_NATIVE_CURSOR=1` を指定すると、入力欄に表示された
 
     2027-01-01 に 2.1.358 で、`claude-balancer exec` から `claude -p` を起動し、SessionStart と Stop のフックの環境変数を各 1 回確認した。
-    フックは `--settings` で登録した。対話の起動では確認していない。
+    フックは `--settings` で登録した。
+    同じ日に、対話の起動でも、プラグインの SessionStart のフックが `/proc/{PID}/environ` からアカウント名を取得できることを 1 回確認した。
     出典: [PR #1161](https://github.com/shuhei1101/mindstella/pull/1161)
     - フックの環境変数に、`OTEL_` で始まるものは無かった。`CLAUDE_CONFIG_DIR` と `TMUX` はあった
     - フックから親をたどると、`sh` の次のプロセスの名前が `claude` だった。
