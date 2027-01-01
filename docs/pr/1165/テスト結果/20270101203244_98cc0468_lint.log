@@ -1,0 +1,108 @@
+# テストコードの commit: 98cc0468。違反は、全て実装の commit で解消する（移動先のモジュールが無いことと、定義のみのコードの本体が未変更であることによる）
+
+$ ruff check plugins tests --no-cache
+plugins/mindstella/src/mindstella/features/change_detection/change_detection.py:24:72: unused-import: [*] `mindstella.features.claude_input.claude_input.InputTargets` imported but unused
+plugins/mindstella/src/mindstella/features/change_detection/change_detection.py:201:25: undefined-name: Undefined name `targets`
+plugins/mindstella/src/mindstella/features/change_detection/change_detection.py:758:14: undefined-name: Undefined name `targets`
+plugins/mindstella/src/mindstella/features/change_detection/change_detection.py:763:15: undefined-name: Undefined name `targets`
+plugins/mindstella/src/mindstella/features/external_docs.py:15:48: unused-import: [*] `mindstella.features.checks.checker.find_referrers` imported but unused
+plugins/mindstella/src/mindstella/features/external_docs.py:79:32: undefined-name: Undefined name `Workspace`
+plugins/mindstella/src/mindstella/features/external_docs.py:592:34: redefined-while-unused: Redefinition of unused `find_referrers` from line 15: `find_referrers` redefined here
+plugins/mindstella/src/mindstella/features/preview/types.py:5:29: typing-only-standard-library-import: Move standard library import `collections.abc.Callable` into a type-checking block
+plugins/mindstella/src/mindstella/features/preview/types.py:7:21: typing-only-standard-library-import: Move standard library import `pathlib.Path` into a type-checking block
+plugins/mindstella/src/mindstella/features/preview/types.py:9:37: typing-only-first-party-import: Move application import `mindstella.shared.store.Workspace` into a type-checking block
+plugins/mindstella/src/mindstella/features/records/doc_completion.py:36:33: unused-import: [*] `collections.abc.Callable` imported but unused
+plugins/mindstella/src/mindstella/server/server.py:105:52: runtime-import-in-type-checking-block: Move import `mindstella.features.sessions.types.CommitRecords` out of type-checking block. Import is used for more than type hinting.
+plugins/mindstella/src/mindstella/server/server.py:106:48: runtime-import-in-type-checking-block: Move import `mindstella.features.workspaces.RecordMigration` out of type-checking block. Import is used for more than type hinting.
+plugins/mindstella/src/mindstella/server/server.py:106:65: runtime-import-in-type-checking-block: Move import `mindstella.features.workspaces.SessionControl` out of type-checking block. Import is used for more than type hinting.
+plugins/mindstella/src/mindstella/shared/server_context.py:14:33: unused-import: [*] `collections.abc.Callable` imported but unused
+tests/unit/mindstella/context_fixtures.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/dialog_helpers.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/change_detection/test_change_detection.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/checks/test_body_check.py:28:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/dialogs/test_dialog_rescue.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/dialogs/test_dialog_rescue.py:29:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/dialogs/test_dialog_run.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/dialogs/test_dialog_run.py:43:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/preview/test_builder.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/claude_input/test_claude_input.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/claude_input/test_first_message_records.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/claude_input/test_input_records.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/claude_input/test_input_records.py:23:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/claude_input/test_mcp_reconnect.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/claude_input/test_response_failure_records.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/claude_input/test_response_records.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/claude_input/test_response_state.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/claude_input/test_transcript_reply.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_account_usage.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_activity_watch.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_api_error_resume.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_input_watch.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_resume.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_session_info.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_sessions.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_sessions.py:69:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_stop_guard.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/sessions/test_usage_watch.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/features/test_workspaces.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/integrations/claude_code/test_claude_pane.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/integrations/claude_code/test_claude_screen.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/integrations/test_claude_balancer.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/record_helpers.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/server/test_api.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/server/test_commands.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/server/test_commands.py:41:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/server/test_serve.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/server/test_server.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/server/test_wiring.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/server/test_wiring.py:28:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/claude_md/test_claude_md.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/claude_md/test_claude_md_imports.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/history/test_history.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/history/test_history.py:17:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/history/test_read_point.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/records/test_doc_completion.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/records/test_ids.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/records/test_open_tasks.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/records/test_settings_update.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/records/test_staging.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/mindstella/shared/records/test_staging.py:16:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+Found 66 errors.
+[*] 55 fixable with `--fix` (6 unsafe fixes available with `--fix --unsafe-fixes`).
+終了コード: 1
+
+$ basedpyright
+# 6,010 件の出力は、規則ごとの件数のみを記載する
+   2445 (reportUnknownMemberType)
+   1590 (reportUnknownVariableType)
+   1223 (reportUnknownArgumentType)
+    386 (reportUnknownParameterType)
+    125 (reportUnknownLambdaType)
+    100 (reportAttributeAccessIssue)
+     83 (reportMissingImports)
+     16 (reportCallIssue)
+     15 (reportArgumentType)
+     11 (reportGeneralTypeIssues)
+      8 (reportUntypedBaseClass)
+      4 (reportUnusedImport)
+      4 (reportUndefinedVariable)
+6010 errors, 0 warnings, 0 notes
+終了コード: 1
+
+$ PYTHONPATH=plugins/mindstella/src lint-imports --no-cache
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+No matches for ignored import mindstella.shared.server_context -> 
+mindstella.features.claude_input.response_state.
+No matches for ignored import mindstella.shared.server_context -> 
+mindstella.features.claude_input.input_records.
+終了コード: 1
