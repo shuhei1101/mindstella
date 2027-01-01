@@ -8,4 +8,3 @@ $ python3 "docs/pr/1161/反映作業/確認用のワークスペースの削除/
 確認用のフォルダ: ok（/home/shuhei2441/repo/tmp/mindstella-pr1161-check は無い）
 確認用のワークスペース: failed（/home/shuhei2441/.local/state/mindstella/reflection/pr1161-確認用のワークスペース.json が無い）
 終了コード: 1
-

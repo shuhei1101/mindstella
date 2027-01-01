@@ -26,11 +26,11 @@ def find_account() -> tuple[str, dict[str, object]] | None:
     """セッションの記録のアカウント名が、claude-balancer のアカウント名であることを確認し、名前と作成の記録を返却する。"""
     step = "借りたアカウント名"
     try:
-        rows = common.request("GET", f"{common.BALANCER_URL}/accounts")["accounts"]
+        rows = common.get(f"{common.BALANCER_URL}/accounts")["accounts"]
         names = [str(row["account"]) for row in rows]
         common.show("アカウントの一覧の読み取り", "ok", f"{len(names)} 件")
         record = common.read_record()
-        if record is None:
+        if record is None or not record.get("id"):
             common.show(step, "failed", "確認用のワークスペースが無い")
             return None
         session = common.read_session(str(record["id"]))
@@ -48,8 +48,8 @@ def check_usage(account: str, record: dict[str, object]) -> bool:
     step = "利用枠"
     try:
         for _attempt in range(USAGE_ATTEMPTS):
-            usage = common.request("GET", f"{common.SERVER_URL}{common.preview_path(record)}/api/session/usage")
-            rows = common.request("GET", f"{common.BALANCER_URL}/accounts")["accounts"]
+            usage = common.get(f"{common.SERVER_URL}{common.preview_path(record)}/api/session/usage")
+            rows = common.get(f"{common.BALANCER_URL}/accounts")["accounts"]
             row = next(row for row in rows if row["account"] == account)
             shown = [(usage[key] or {}).get("used_percentage") for key in ("five_hour", "seven_day")]
             actual = [(row[key] or {}).get("utilization") for key in ("fiveHour", "sevenDay")]
@@ -70,7 +70,7 @@ def check_screen(account: str, record: dict[str, object]) -> bool:
     values: dict[str, object] = {}
     try:
         while time.monotonic() < deadline:
-            values = common.request("GET", f"{common.SERVER_URL}{common.preview_path(record)}/api/session")
+            values = common.get(f"{common.SERVER_URL}{common.preview_path(record)}/api/session")
             context = values.get("context") or {}
             if values.get("balancer_account") != account or values.get("activity") == "stopped":
                 break

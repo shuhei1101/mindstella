@@ -20,9 +20,10 @@ import common
 def main() -> int:
     """一覧・フォルダ・ほかの ID を確認する。"""
     try:
-        ids = common.list_ids()
+        ids = common.list_workspaces()
         common.show("一覧の読み取り", "ok", f"{len(ids)} 件")
         record = common.read_record()
+        workspace = common.find_workspace(record) if record else None
     except Exception as error:
         common.show("一覧の読み取り", "failed", f"{type(error).__name__}: {error}")
         return 1
@@ -31,8 +32,8 @@ def main() -> int:
     if record is None:
         common.show("確認用のワークスペース", "failed", f"{common.RECORD} が無い")
         return 1
-    deleted = record["id"] not in ids
-    common.show("確認用のワークスペース", "ok" if deleted else "failed", f"{record['id']} は一覧に{'無い' if deleted else 'ある'}")
+    deleted = workspace is None
+    common.show("確認用のワークスペース", "ok" if deleted else "failed", f"{workspace['id'] if workspace else record.get('id') or 'ID の記録なし'} は一覧に{'無い' if deleted else 'ある'}")
     # 確認の間に利用者が追加したワークスペースは、判定に影響させない
     lost = sorted(set(record["others"]) - set(ids))
     common.show("ほかのワークスペース", "ok" if not lost else "failed", f"作成の前の {len(record['others'])} 件のうち、無くなった ID: {lost}")

@@ -17,7 +17,7 @@ import common
 
 def judge_server() -> str:
     """常駐サーバーのワークスペースの一覧を読み取れる。"""
-    return f"{len(common.list_ids())} 件"
+    return f"{len(common.list_workspaces())} 件"
 
 
 def judge_change() -> str:
@@ -29,7 +29,7 @@ def judge_change() -> str:
 
 def judge_balancer() -> str:
     """MindStella へ貸せるアカウントがある。"""
-    rows = common.request("GET", f"{common.BALANCER_URL}/accounts?client=mindstella&kind=long")["accounts"]
+    rows = common.get(f"{common.BALANCER_URL}/accounts?client=mindstella&kind=long")["accounts"]
     count = sum(1 for row in rows if (row.get("lease") or {}).get("available") is True)
     if count == 0:
         raise LookupError("貸せるアカウントが無い")

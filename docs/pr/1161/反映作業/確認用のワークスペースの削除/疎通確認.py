@@ -20,16 +20,17 @@ import common
 def main() -> int:
     """一覧の読み取りと、記録した ID の有無を確認する。"""
     try:
-        ids = common.list_ids()
+        ids = common.list_workspaces()
         common.show("常駐サーバー", "ok", f"{len(ids)} 件")
         record = common.read_record()
+        workspace = common.find_workspace(record) if record else None
     except Exception as error:
         common.show("常駐サーバー", "failed", f"{type(error).__name__}: {error}")
         return 1
     if record is None:
         common.show("作成の記録", "failed", f"{common.RECORD} が無い")
         return 1
-    common.show("作成の記録", "ok", f"{record['id']}、一覧に{'ある' if record['id'] in ids else '無い'}")
+    common.show("作成の記録", "ok", f"{workspace['id'] if workspace else record.get('id') or 'ID の記録なし'}、一覧に{'ある' if workspace else '無い'}")
     return 0
 
 

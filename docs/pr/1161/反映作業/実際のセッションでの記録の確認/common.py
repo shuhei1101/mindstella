@@ -6,9 +6,17 @@
 from __future__ import annotations
 
 import json
+import random
+import re
+import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
+from http.client import HTTPException
 from pathlib import Path
+from typing import TypeVar
+
+T = TypeVar("T")
 
 # 確認用のワークスペースのフォルダ（作成と削除の対象は、このフォルダのワークスペースのみ）
 FOLDER = Path("/home/shuhei2441/repo/tmp/mindstella-pr1161-check")
@@ -28,6 +36,18 @@ CREATE_OPTIONS: dict[str, object] = {}
 REQUEST_TIMEOUT_SEC = 60
 CREATE_TIMEOUT_SEC = 300
 
+# 一時的な通信エラーで要求を送信する回数と、間隔の基準の秒数（2 倍ずつ増やし、0〜50% のジッターを加える）
+ATTEMPTS = 3
+RETRY_BASE_SEC = 2.0
+RETRY_JITTER = 0.5
+
+# 再試行を含む、全ての要求の合計の上限の秒数（起動する側の上限の 600 秒に、後の処理の余裕の 60 秒を残す）
+TOTAL_TIMEOUT_SEC = 540
+DEADLINE = time.monotonic() + TOTAL_TIMEOUT_SEC
+
+# HTTP のサーバーの側のエラーの下限
+SERVER_ERROR = 500
+
 
 class RequestError(Exception):
     """要求の失敗。"""
@@ -37,12 +57,61 @@ class RequestError(Exception):
         self.status = status
 
 
-def request(method: str, url: str, body: dict[str, object] | None = None, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str, object]:
-    """JSON の応答を返却する。2xx 以外は RequestError。"""
+def is_transient(error: Exception) -> bool:
+    """再試行で解消する可能性がある失敗（接続の失敗・タイムアウト・HTTP 5xx）か。"""
+    if isinstance(error, RequestError):
+        return error.status >= SERVER_ERROR
+    return isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError, HTTPException))
+
+
+def pause(attempt: int) -> None:
+    """次の再試行までの間隔を空ける。"""
+    time.sleep(RETRY_BASE_SEC * 2**attempt * (1 + random.uniform(0, RETRY_JITTER)))
+
+
+def get(url: str) -> dict[str, object]:
+    """読み取りの応答を返却する。一時的な通信エラーは上限まで再試行する。"""
+    for attempt in range(ATTEMPTS - 1):
+        try:
+            return send("GET", url)
+        except Exception as error:
+            if not is_transient(error):
+                raise
+        pause(attempt)
+    return send("GET", url)
+
+
+def write_once(applied: Callable[[], T | None], write: Callable[[], T]) -> tuple[T, bool]:
+    """書き込みの結果と、書き込みを送信したかを返却する。送信の前に毎回、適用済みかを判定する。"""
+    for attempt in range(ATTEMPTS):
+        found = applied()
+        # 適用済み: 送信しない（2 回目以降は、応答を受け取れなかった書き込みが適用されている）
+        if found is not None:
+            return found, attempt > 0
+        try:
+            return write(), True
+        except Exception as error:
+            if not is_transient(error):
+                raise
+            last = error
+        if attempt < ATTEMPTS - 1:
+            pause(attempt)
+    # 最後の送信も、応答を受け取れないまま適用された場合がある
+    found = applied()
+    if found is None:
+        raise last
+    return found, True
+
+
+def send(method: str, url: str, body: dict[str, object] | None = None, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str, object]:
+    """要求を 1 回送信し、JSON の応答を返却する。2xx 以外は RequestError。"""
+    remaining = DEADLINE - time.monotonic()
+    if remaining <= 0:
+        raise RuntimeError(f"全ての要求の合計の上限 {TOTAL_TIMEOUT_SEC} 秒を超えた: {method} {url}")
     data = None if body is None else json.dumps(body).encode()
     sent = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(sent, timeout=timeout) as response:
+        with urllib.request.urlopen(sent, timeout=min(timeout, remaining)) as response:
             return json.loads(response.read())
     except urllib.error.HTTPError as error:
         raise RequestError(method, url, error.code, error.read().decode("utf-8", errors="replace")[:500]) from error
@@ -65,15 +134,27 @@ def read_session(workspace_id: str) -> dict[str, object]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
-def list_ids() -> list[str]:
-    """クローズ済みを含む、全てのワークスペースの ID を返却する。"""
-    rows = request("GET", f"{SERVER_URL}/workspaces?include_closed=true")["workspaces"]
-    return sorted(str(row["id"]) for row in rows)
+def list_workspaces() -> dict[str, dict[str, object]]:
+    """クローズ済みを含む、全てのワークスペースの一覧の行を、ID をキーにして返却する。"""
+    rows = get(f"{SERVER_URL}/workspaces?include_closed=true")["workspaces"]
+    return {str(row["id"]): row for row in rows}
+
+
+def find_workspace(record: dict[str, object]) -> dict[str, object] | None:
+    """確認用のワークスペースの一覧の行を返却する。無ければ None。
+
+    記録に ID が無い場合は、確認用のフォルダの名前から作られる ID（mindstella-{フォルダ名}-{6 桁のハッシュ}）で検索し、作成の前からある ID を除外する。
+    """
+    rows = list_workspaces()
+    if record.get("id"):
+        return rows.get(str(record["id"]))
+    pattern = re.compile(rf"mindstella-{re.escape(FOLDER.name)}-[0-9a-f]{{6}}")
+    return next((row for name, row in rows.items() if pattern.fullmatch(name) and name not in record["others"]), None)
 
 
 def has_change() -> bool:
     """稼働中の常駐サーバーのプラグインが、この作業 PR の変更を含むか。"""
-    root = Path(str(request("GET", f"{SERVER_URL}/_admin/status")["plugin_root"]))
+    root = Path(str(get(f"{SERVER_URL}/_admin/status")["plugin_root"]))
     return "def borrowed_account(" in (root / "src" / "mindstella" / "launch" / "session_hook.py").read_text(encoding="utf-8")
 
 
