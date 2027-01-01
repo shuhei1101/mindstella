@@ -3783,7 +3783,7 @@ def test_choice_constraints(page: Page, choice_preview: tuple[str, Path]) -> Non
 
 
 def test_review_comments_when_choice(page: Page, choice_preview: tuple[str, Path]) -> None:
-    """レビュー中のコメントは案の選択を除いて並べ、件数にも数えない（正常系）。"""
+    """レビュー中のコメントは案の選択を除いて並べる（正常系）。"""
     # 準備
     url, _ = choice_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
