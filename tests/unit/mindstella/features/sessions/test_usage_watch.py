@@ -64,11 +64,22 @@ def _session(workspace: str, **changes: object) -> SessionState:
     return session.replace(**changes)
 
 
-def _accounts(a_reason: str | None, b_reason: str | None) -> list[dict[str, object]]:
+# 貸せる・貸せないアカウントの lease
+AVAILABLE: dict[str, object] = {"available": True, "blockReason": None}
+BLOCKED: dict[str, object] = {"available": False, "blockReason": "five_hour_over_long_threshold"}
+
+
+def _accounts(
+    a_reason: str | None,
+    b_reason: str | None,
+    *,
+    a_lease: dict[str, object] = BLOCKED,
+    b_lease: dict[str, object] | None = AVAILABLE,
+) -> list[dict[str, object]]:
     """アカウント A・B の行を作る。"""
     return [
-        {"account": "A", "unavailableReason": a_reason},
-        {"account": "B", "unavailableReason": b_reason},
+        {"account": "A", "unavailableReason": a_reason, "lease": a_lease},
+        {"account": "B", "unavailableReason": b_reason, "lease": b_lease},
     ]
 
 
@@ -87,7 +98,7 @@ def test_fetch_accounts(monkeypatch: pytest.MonkeyPatch) -> None:
     result = usage_watch.fetch_accounts(BASE_URL)
     # 検証
     assert result == [{"account": "a"}]
-    assert called == [(f"{BASE_URL}/accounts", wait_limits.sec("claude_balancer.query"))]
+    assert called == [(f"{BASE_URL}/accounts?client=mindstella&kind=long", wait_limits.sec("claude_balancer.query"))]
 
 
 def _raise_url_error(_url: str, timeout: float) -> FakeResponse:
@@ -155,10 +166,41 @@ def test_fetch_accounts_when_unavailable(urlopen: object, monkeypatch: pytest.Mo
         ),
         pytest.param(
             _session("w"),
-            _accounts("five_hour_over_threshold", "seven_day_over_threshold"),
+            _accounts("five_hour_over_threshold", "seven_day_over_threshold", b_lease=BLOCKED),
             True,
             [],
             id="no-other-account",
+        ),
+        pytest.param(
+            _session("w"),
+            _accounts("five_hour_over_threshold", None, b_lease=BLOCKED),
+            True,
+            [],
+            id="lease-blocked",
+        ),
+        pytest.param(
+            _session("w"),
+            _accounts("five_hour_over_threshold", None, b_lease=None),
+            True,
+            [],
+            id="lease-null",
+        ),
+        pytest.param(
+            _session("w"),
+            [
+                {"account": "A", "unavailableReason": "five_hour_over_threshold"},
+                {"account": "B", "unavailableReason": None},
+            ],
+            True,
+            [],
+            id="lease-missing",
+        ),
+        pytest.param(
+            _session("w"),
+            _accounts("five_hour_over_threshold", None, a_lease=AVAILABLE, b_lease=BLOCKED),
+            True,
+            [],
+            id="only-current-account",
         ),
         pytest.param(_session("w"), _accounts("quota_unknown", None), True, [], id="quota-unknown"),
         pytest.param(_session("w"), _accounts(None, None), True, [], id="under-threshold"),

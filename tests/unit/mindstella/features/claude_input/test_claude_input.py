@@ -2519,6 +2519,41 @@ def test_mindstella_session_target(
 
 
 @pytest.mark.parametrize(
+    ("environ", "expected"),
+    [
+        pytest.param(b"HOME=/h\0CLAUDE_CONFIG_DIR=/c/a\0", Path("/c/a"), id="set"),
+        pytest.param(b"HOME=/h\0", claude_input.DEFAULT_CONFIG_DIR, id="not-set"),
+        pytest.param(None, claude_input.DEFAULT_CONFIG_DIR, id="unreadable"),
+    ],
+)
+def test_mindstella_session_target_when_config_dir(
+    tmp_path: Path, environ: bytes | None, expected: Path
+) -> None:
+    """宛先の設定のフォルダは、プロセスの CLAUDE_CONFIG_DIR か既定のフォルダ（正常系）。"""
+    # 準備
+    proc_dir = tmp_path / "proc"
+    if environ is not None:
+        (proc_dir / str(CLAUDE_PID)).mkdir(parents=True)
+        (proc_dir / str(CLAUDE_PID) / "environ").write_bytes(environ)
+    written = SessionState(
+        session="S-0123456789ab",
+        status="running",
+        pane=f"{MINDSTELLA_WORKSPACE}:0.0",
+        pid=CLAUDE_PID,
+        pid_started_at=STARTED_AT,
+        started_at="2026-11-15T00:00:00+00:00",
+    )
+    state.update_session(tmp_path, MINDSTELLA_WORKSPACE, lambda _current: written)
+    # 実行
+    target = claude_input.mindstella_session_target(
+        tmp_path, MINDSTELLA_WORKSPACE, cwd=tmp_path, proc_dir=proc_dir
+    )
+    # 検証
+    assert isinstance(target, claude_input.InputTarget)
+    assert target.config_dir == expected
+
+
+@pytest.mark.parametrize(
     ("status", "close_pending", "restarted_ok", "waiter_ok", "expected", "restarter_calls"),
     [
         pytest.param("running", False, True, False, (True, False), 0, id="running"),
