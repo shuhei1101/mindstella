@@ -1,0 +1,374 @@
+[
+ {
+  "case": 1,
+  "run": 1,
+  "folder": "/tmp/poc1159-1-1-c8of0x3h",
+  "empty_boxes": 1,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true,
+   "reproduced": true,
+   "resumed": true,
+   "continued": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Connection lost mid-response. The response above may be incomplete."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 2,
+   "stop": 1,
+   "stop_failure": 1
+  },
+  "actions": [
+   "cut",
+   "ok"
+  ],
+  "seconds_to_failure": 0.5,
+  "request_gaps": [
+   1.3
+  ]
+ },
+ {
+  "case": 2,
+  "run": 1,
+  "folder": "/tmp/poc1159-2-1-0yawx1ik",
+  "empty_boxes": 1,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true,
+   "reproduced": true,
+   "resumed": true,
+   "continued": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Connection lost mid-response. The response above may be incomplete."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 2,
+   "stop": 1,
+   "stop_failure": 1
+  },
+  "actions": [
+   "tool",
+   "cut",
+   "ok"
+  ],
+  "seconds_to_failure": 0.9,
+  "request_gaps": [
+   0.3,
+   1.4
+  ]
+ },
+ {
+  "case": 4,
+  "run": 1,
+  "folder": "/tmp/poc1159-4-1-6js11u29",
+  "empty_boxes": 2,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true,
+   "reproduced": true,
+   "resumed": true,
+   "continued": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Connection lost mid-response. The response above may be incomplete.",
+   "API Error: Connection lost mid-response. The response above may be incomplete."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   },
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 3,
+   "stop": 1,
+   "stop_failure": 2
+  },
+  "actions": [
+   "cut",
+   "cut",
+   "ok"
+  ],
+  "seconds_to_failure": 0.6,
+  "request_gaps": [
+   1.3,
+   1.3
+  ]
+ },
+ {
+  "case": 1,
+  "run": 2,
+  "folder": "/tmp/poc1159-1-2-yv3e2icu",
+  "empty_boxes": 1,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true,
+   "reproduced": true,
+   "resumed": true,
+   "continued": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Connection lost mid-response. The response above may be incomplete."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 2,
+   "stop": 1,
+   "stop_failure": 1
+  },
+  "actions": [
+   "cut",
+   "ok"
+  ],
+  "seconds_to_failure": 0.7,
+  "request_gaps": [
+   1.5
+  ]
+ },
+ {
+  "case": 2,
+  "run": 2,
+  "folder": "/tmp/poc1159-2-2-cqfre4y7",
+  "empty_boxes": 1,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true,
+   "reproduced": true,
+   "resumed": true,
+   "continued": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Connection lost mid-response. The response above may be incomplete."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 2,
+   "stop": 1,
+   "stop_failure": 1
+  },
+  "actions": [
+   "tool",
+   "cut",
+   "ok"
+  ],
+  "seconds_to_failure": 0.7,
+  "request_gaps": [
+   0.1,
+   1.2
+  ]
+ },
+ {
+  "case": 4,
+  "run": 2,
+  "folder": "/tmp/poc1159-4-2-o3udfotj",
+  "empty_boxes": 2,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true,
+   "reproduced": true,
+   "resumed": true,
+   "continued": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Connection lost mid-response. The response above may be incomplete.",
+   "API Error: Connection lost mid-response. The response above may be incomplete."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   },
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 3,
+   "stop": 1,
+   "stop_failure": 2
+  },
+  "actions": [
+   "cut",
+   "cut",
+   "ok"
+  ],
+  "seconds_to_failure": 0.7,
+  "request_gaps": [
+   1.3,
+   1.1
+  ]
+ },
+ {
+  "case": 1,
+  "run": 3,
+  "folder": "/tmp/poc1159-1-3-b74tyf4h",
+  "empty_boxes": 1,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true,
+   "reproduced": true,
+   "resumed": true,
+   "continued": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Connection lost mid-response. The response above may be incomplete."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 2,
+   "stop": 1,
+   "stop_failure": 1
+  },
+  "actions": [
+   "cut",
+   "ok"
+  ],
+  "seconds_to_failure": 0.6,
+  "request_gaps": [
+   1.2
+  ]
+ },
+ {
+  "case": 2,
+  "run": 3,
+  "folder": "/tmp/poc1159-2-3-8qolzg_f",
+  "empty_boxes": 1,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true,
+   "reproduced": true,
+   "resumed": true,
+   "continued": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Connection lost mid-response. The response above may be incomplete."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 2,
+   "stop": 1,
+   "stop_failure": 1
+  },
+  "actions": [
+   "tool",
+   "cut",
+   "ok"
+  ],
+  "seconds_to_failure": 0.7,
+  "request_gaps": [
+   0.1,
+   1.1
+  ]
+ },
+ {
+  "case": 4,
+  "run": 3,
+  "folder": "/tmp/poc1159-4-3-wwq8ny3c",
+  "empty_boxes": 2,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true,
+   "reproduced": true,
+   "resumed": true,
+   "continued": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Connection lost mid-response. The response above may be incomplete.",
+   "API Error: Connection lost mid-response. The response above may be incomplete."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   },
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Connection lost mid-response. The response above may be incomplete."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 3,
+   "stop": 1,
+   "stop_failure": 2
+  },
+  "actions": [
+   "cut",
+   "cut",
+   "ok"
+  ],
+  "seconds_to_failure": 0.5,
+  "request_gaps": [
+   1.2,
+   1.1
+  ]
+ }
+]

@@ -1,0 +1,113 @@
+[
+ {
+  "case": 3,
+  "run": 1,
+  "folder": "/tmp/poc1159-3-1-dlt0mfe6",
+  "empty_boxes": 1,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Repeated 529 Overloaded errors. The API is at capacity — this is usually temporary. Try again in a moment. If it persists, check your inference gateway (127.0.0.1:32499)."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Repeated 529 Overloaded errors. The API is at capacity — this is usually temporary. Try again in a moment. If it persists, check your inference gateway (127.0.0.1:32499)."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 1,
+   "stop": 0,
+   "stop_failure": 1
+  },
+  "actions": [
+   "529",
+   "529",
+   "529"
+  ],
+  "seconds_to_failure": 1.7,
+  "request_gaps": [
+   0.6,
+   1.1
+  ]
+ },
+ {
+  "case": 3,
+  "run": 2,
+  "folder": "/tmp/poc1159-3-2-d1az6vit",
+  "empty_boxes": 1,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Repeated 529 Overloaded errors. The API is at capacity — this is usually temporary. Try again in a moment. If it persists, check your inference gateway (127.0.0.1:32169)."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Repeated 529 Overloaded errors. The API is at capacity — this is usually temporary. Try again in a moment. If it persists, check your inference gateway (127.0.0.1:32169)."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 1,
+   "stop": 0,
+   "stop_failure": 1
+  },
+  "actions": [
+   "529",
+   "529",
+   "529"
+  ],
+  "seconds_to_failure": 1.7,
+  "request_gaps": [
+   0.6,
+   1.0
+  ]
+ },
+ {
+  "case": 3,
+  "run": 3,
+  "folder": "/tmp/poc1159-3-3-j6x8x6_i",
+  "empty_boxes": 1,
+  "error": null,
+  "checks": {
+   "detected": true,
+   "input_box": true
+  },
+  "passed": true,
+  "transcript_errors": [
+   "API Error: Repeated 529 Overloaded errors. The API is at capacity — this is usually temporary. Try again in a moment. If it persists, check your inference gateway (127.0.0.1:32495)."
+  ],
+  "stop_failures": [
+   {
+    "error": "server_error",
+    "error_details": null,
+    "last_assistant_message": "API Error: Repeated 529 Overloaded errors. The API is at capacity — this is usually temporary. Try again in a moment. If it persists, check your inference gateway (127.0.0.1:32495)."
+   }
+  ],
+  "hook_counts": {
+   "prompt": 1,
+   "stop": 0,
+   "stop_failure": 1
+  },
+  "actions": [
+   "529",
+   "529",
+   "529"
+  ],
+  "seconds_to_failure": 2.0,
+  "request_gaps": [
+   0.7,
+   1.2
+  ]
+ }
+]
