@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast, override
 
 import pytest
 
+from allowlist_helpers import invalid, item, valid
 from context_fixtures import FakeContext
 from dialog_helpers import (
     CLAUDE_SESSION,
@@ -23,12 +24,15 @@ from dialog_helpers import (
 from mindstella.features.claude_input import claude_input
 from mindstella.features.dialogs import dialog_judge, dialog_records, dialog_run, tool_calls
 from mindstella.features.dialogs.dialog_guard import GuardScope
-from mindstella.features.dialogs.dialog_judge import JudgeFailure, Judgement
+from mindstella.features.dialogs.dialog_judge import AllowedPart, JudgeFailure, Judgement
 from mindstella.features.dialogs.dialog_records import (
+    AllowlistMatched,
+    AllowlistNotice,
     DialogId,
     DialogNotice,
     DialogRecord,
     JudgeProcess,
+    MatchedOperation,
 )
 from mindstella.features.dialogs.dialog_run import DialogCase, DialogRun, ObservedDialog
 from mindstella.integrations import notify
@@ -39,6 +43,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
 
+    from mindstella.features.allowlist.allowlist import Allowlist
     from mindstella.features.claude_input.claude_screen import PaneScreen
     from mindstella.features.dialogs.dialog_judge import Verdict
     from mindstella.features.dialogs.dialog_records import DialogStatus
@@ -112,10 +117,21 @@ class _Pane:
     folders: list[Path] = field(default_factory=list)
     statuses: list[DialogStatus | None] = field(default_factory=list)
     judge: _Judge = field(default_factory=_Judge)
+    # 読み込むたびに返却する許可の一覧（最後の一覧は、続けて返却する）と、救助エージェントへの指定・通知に加えた行
+    allowlists: list[Allowlist | Exception] = field(default_factory=lambda: [valid()])
+    given: list[tuple[bool, str]] = field(default_factory=list)
+    extra_lines: list[tuple[str, ...]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         """常駐サーバーの文脈を作る。"""
         self.ctx = FakeContext(state_root=self.root, tmux=_Tmux(self), proc=_Proc())
+
+    def load_allowlist(self) -> Allowlist:
+        """決めた許可の一覧を順に返却するか、例外を送出する。"""
+        loaded = self.allowlists.pop(0) if len(self.allowlists) > 1 else self.allowlists[0]
+        if isinstance(loaded, Exception):
+            raise loaded
+        return loaded
 
     def record(self) -> DialogRecord | None:
         """今の記録を返却する。"""
@@ -148,13 +164,20 @@ class _Pane:
             self.transcript(), user_row(), call_row(call_id, "Bash", {"command": COMMAND}, cwd=self.folder)
         )
 
-    def safe(self, *targets: str, verdict: Verdict = "safe", resolved: bool = True) -> Judgement:
+    def safe(
+        self,
+        *targets: str,
+        verdict: Verdict = "safe",
+        resolved: bool = True,
+        allowed: tuple[AllowedPart, ...] = (),
+    ) -> Judgement:
         """判断の結果を作る。対象を省くと、ワークスペースの中にする。"""
         return Judgement(
             verdict=verdict,
             reason="作業中に作成したファイル",
             targets=targets or (f"{self.folder}/check/*",),
             all_targets_resolved=resolved,
+            allowed=allowed,
         )
 
 
@@ -175,6 +198,8 @@ def pane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _limits: None) -> _Pan
     prepared = _Pane(root=tmp_path.resolve(), folder=folder, screens=[OPEN])
     prepared.write_call("toolu_1")
 
+    started: list[bool] = []
+
     def read_screen(*_args: object, **_kwargs: object) -> PaneScreen | str:
         """決めた画面を順に返却する。最後の画面は、続けて返却する。"""
         return prepared.screens.pop(0) if len(prepared.screens) > 1 else prepared.screens[0]
@@ -183,16 +208,21 @@ def pane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _limits: None) -> _Pan
         """ペインの有無を返却する。"""
         return "ペイン %1 が無い" if prepared.is_gone else None
 
-    def start_judge(folder: Path, *, config_dir: Path) -> object:
+    def start_judge(folder: Path, *, config_dir: Path, has_allowlist: bool) -> object:
         """起動したことを記録する。"""
+        started.append(has_allowlist)
         assert config_dir == prepared.root / "config"
         prepared.order.append("start")
         prepared.folders.append(folder)
         prepared.on_judge()
         return prepared.judge
 
-    def wait_judgement(*_args: object, limit: float, **_kwargs: object) -> Judgement | JudgeFailure | None:
+    def wait_judgement(
+        _process: object, request: str, *, limit: float, has_allowlist: bool, **_kwargs: object
+    ) -> Judgement | JudgeFailure | None:
         """決めた結果を返却する。"""
+        assert started[-1] is has_allowlist
+        prepared.given.append((has_allowlist, request))
         prepared.limits.append(limit)
         prepared.judge.is_running = not isinstance(prepared.outcome, Judgement)
         if isinstance(prepared.outcome, Exception):
@@ -207,13 +237,20 @@ def pane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _limits: None) -> _Pan
         prepared.judge.is_running = False
 
     def notify_dialog(
-        _workspace_id: str, kind: str, operation: str, reason: str, _describe: object
+        _workspace_id: str,
+        kind: str,
+        operation: str,
+        reason: str,
+        _describe: object,
+        *,
+        extra_lines: tuple[str, ...],
     ) -> bool:
         """通知と、その時点の記録を保存する。"""
         record = prepared.record()
         prepared.order.append("notify")
         prepared.statuses.append(None if record is None else record.status)
         prepared.notices.append((kind, operation, reason))
+        prepared.extra_lines.append(tuple(extra_lines))
         return True
 
     monkeypatch.setattr(claude_input, "read_screen", read_screen)
@@ -362,7 +399,7 @@ def test_judge_dialog(pane: _Pane) -> None:
     pane.outcome = pane.safe()
     pane.on_key = lambda: pane.screens.__setitem__(slice(None), [CLOSED])
     # 実行
-    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event())
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
     # 検証
     assert pane.keys == ["1"]
     assert [(kind, reason) for kind, _, reason in pane.notices] == [("allowed", "作業中に作成したファイル")]
@@ -392,7 +429,7 @@ def test_judge_dialog_when_not_allowed(pane: _Pane, kind: str, expected: str) ->
         "error": ValueError("x"),
     }[kind]
     # 実行
-    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event())
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
     # 検証
     record = pane.record()
     assert pane.keys == []
@@ -402,6 +439,142 @@ def test_judge_dialog_when_not_allowed(pane: _Pane, kind: str, expected: str) ->
     assert record.status == "confirmation_requested"
     assert record.notice is not None
     assert record.notice.finished is True
+
+
+ADDABLE = "以後も許可する場合: 会話で「この操作を許可の一覧に追加して」と指示してください"
+PUSH = item(1, "origin への git push", "/opt/repo")
+PUSHED = AllowedPart(id="AO-00000001", targets=(), folder="/opt/repo")
+
+
+def test_judge_dialog_when_allowlisted(pane: _Pane) -> None:
+    """一覧に該当する操作を許可し、項目を通知する（正常系）。"""
+    # 準備
+    pane.allowlists = [valid(PUSH)]
+    pane.outcome = pane.safe(allowed=(PUSHED,))
+    pane.on_key = lambda: pane.screens.__setitem__(slice(None), [CLOSED])
+    # 実行
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
+    # 検証
+    assert pane.keys == ["1"]
+    assert pane.given[0][0] is True
+    assert pane.given[0][1].startswith("<allowed_operations>")
+    assert pane.extra_lines == [("許可の一覧: AO-00000001（origin への git push）",)]
+
+
+@pytest.mark.parametrize(
+    "allowlist", [pytest.param(valid(), id="empty"), pytest.param(invalid(), id="invalid")]
+)
+def test_judge_dialog_when_allowlist_empty(pane: _Pane, allowlist: Allowlist) -> None:
+    """使用できる項目が無ければ、一覧が無い場合と同じ依頼にする（正常系）。"""
+    # 準備
+    pane.allowlists = [allowlist]
+    pane.outcome = pane.safe()
+    pane.on_key = lambda: pane.screens.__setitem__(slice(None), [CLOSED])
+    # 実行
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
+    # 検証
+    assert pane.given[0][0] is False
+    assert pane.given[0][1].startswith("<materials>")
+    assert pane.keys == ["1"]
+    assert pane.extra_lines == [()]
+
+
+def test_judge_dialog_when_allowlist_changed(pane: _Pane) -> None:
+    """判断の途中に削除された項目では許可しない（正常系）。"""
+    # 準備
+    pane.allowlists = [valid(PUSH), valid()]
+    pane.outcome = pane.safe(allowed=(PUSHED,))
+    # 実行
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
+    # 検証
+    assert pane.keys == []
+    assert [notice[0] for notice in pane.notices] == ["confirmation"]
+    assert pane.extra_lines == [(ADDABLE,)]
+
+
+@pytest.mark.parametrize(
+    ("allowlists", "judged"),
+    [
+        pytest.param([OSError("読み込めない")], 0, id="before-judge"),
+        pytest.param([valid(PUSH), OSError("読み込めない")], 1, id="after-judge"),
+    ],
+)
+def test_judge_dialog_when_allowlist_failed(
+    pane: _Pane, allowlists: list[Allowlist | Exception], judged: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """許可の一覧を読み込む処理の想定外の例外でも、確認を求める（異常系）。"""
+    # 準備
+    pane.allowlists = allowlists
+    pane.outcome = pane.safe(allowed=(PUSHED,))
+    # 実行
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
+    # 検証
+    assert pane.keys == []
+    assert len(pane.given) == judged
+    assert [(notice[0], notice[2]) for notice in pane.notices] == [
+        ("confirmation", "許可の一覧を読み込む処理でエラーが発生した")
+    ]
+    assert pane.extra_lines == [()]
+    record = pane.record()
+    assert record is not None
+    assert record.status == "confirmation_requested"
+    assert "mindstella.dialog_run.allowlist_failed" in [entry.message for entry in caplog.records]
+
+
+@pytest.mark.parametrize(
+    ("kind", "allowlist", "expected"),
+    [
+        pytest.param("dangerous", valid(), (ADDABLE,), id="addable"),
+        pytest.param("unresolved", valid(), (), id="unresolved"),
+        pytest.param("failure", invalid(), (), id="failure"),
+        pytest.param("not-closed", valid(), (), id="not-closed"),
+    ],
+)
+def test_judge_dialog_when_confirmation_line(
+    pane: _Pane, kind: str, allowlist: Allowlist, expected: tuple[str, ...]
+) -> None:
+    """追加すると許可される場合のみ、追加の方法を通知する（正常系）。"""
+    # 準備
+    pane.allowlists = [allowlist]
+    pane.outcome = {
+        "dangerous": pane.safe(verdict="dangerous"),
+        "unresolved": pane.safe(resolved=False),
+        "failure": JudgeFailure(reason="時間切れ"),
+        "not-closed": pane.safe(),
+    }[kind]
+    # 実行
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
+    # 検証
+    assert pane.extra_lines == [expected]
+
+
+def test_judge_dialog_when_allowlist_invalid(pane: _Pane, monkeypatch: pytest.MonkeyPatch) -> None:
+    """確認を求める通知に、一覧を使用できないことを加える（正常系）。"""
+    # 準備
+    monkeypatch.setenv("XDG_CONFIG_HOME", "/c")
+    pane.allowlists = [invalid()]
+    pane.outcome = pane.safe(verdict="dangerous")
+    # 実行
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
+    # 検証
+    assert pane.extra_lines == [
+        ("許可の一覧を使用できません: /c/mindstella/allowed-operations.yaml を修正してください",)
+    ]
+
+
+def test_send_notice_when_allowlist_recorded(pane: _Pane) -> None:
+    """再起動の後も、記録から同じ行を送信する（正常系）。"""
+    # 準備
+    matched = AllowlistMatched(operations=(MatchedOperation(id="AO-00000001", operation="停止"),))
+    notice = DialogNotice(
+        operation="操作", reason="理由", finished=False, allowlist=AllowlistNotice(type="matched", matched=matched)
+    )
+    record = replace(_record("selected", pane.case()), notice=notice)
+    dialog_records.write_dialog_record(pane.root, WORKSPACE, record)
+    # 実行
+    dialog_run.send_notice(pane.ctx, WORKSPACE, record)
+    # 検証
+    assert pane.extra_lines == [("許可の一覧: AO-00000001（停止）",)]
 
 
 @pytest.mark.parametrize("moment", ["before", "during", "cancelled", "call-changed"])
@@ -417,7 +590,7 @@ def test_judge_dialog_when_changed(pane: _Pane, moment: str) -> None:
         "call-changed": lambda: pane.write_call("toolu_2"),
     }.get(moment, lambda: None)
     # 実行
-    dialog_run.judge_dialog(pane.ctx, case, cancelled)
+    dialog_run.judge_dialog(pane.ctx, case, cancelled, load_allowlist=pane.load_allowlist)
     # 検証
     assert (pane.keys, pane.notices) == ([], [])
     assert pane.record() is None
@@ -432,7 +605,7 @@ def test_judge_dialog_when_record_replaced(pane: _Pane) -> None:
     pane.outcome = pane.safe()
     pane.on_judge = lambda: dialog_records.write_dialog_record(pane.root, WORKSPACE, other)
     # 実行
-    dialog_run.judge_dialog(pane.ctx, case, threading.Event())
+    dialog_run.judge_dialog(pane.ctx, case, threading.Event(), load_allowlist=pane.load_allowlist)
     # 検証
     assert pane.terminated == [70]
     assert (pane.keys, pane.notices) == ([], [])
@@ -445,7 +618,7 @@ def test_judge_dialog_when_leftover(pane: _Pane) -> None:
     # 準備
     pane.outcome = pane.safe(verdict="dangerous")
     # 実行
-    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), leftover=LEFTOVER)
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist, leftover=LEFTOVER)
     # 検証
     assert pane.terminated == [50]
     assert pane.order == ["terminate", "start", "notify"]
@@ -465,7 +638,7 @@ def test_judge_dialog_when_limit(pane: _Pane, reason: tuple[str, ...], expected:
     pane.outcome = JudgeFailure(reason="時間切れ")
     pane.screens = [screen_of(*bash_rows(COMMAND, reason=reason))]
     # 実行
-    dialog_run.judge_dialog(pane.ctx, pane.case(cast("PaneScreen", pane.screens[0])), threading.Event())
+    dialog_run.judge_dialog(pane.ctx, pane.case(cast("PaneScreen", pane.screens[0])), threading.Event(), load_allowlist=pane.load_allowlist)
     # 検証
     assert pane.limits == [expected]
 
@@ -483,7 +656,7 @@ def test_judge_dialog_when_timeout(pane: _Pane) -> None:
 
     pane.on_terminate = wait_notice
     # 実行
-    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event())
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
     # 検証
     assert pane.order == ["start", "notify", "terminate"]
 
@@ -510,7 +683,7 @@ def test_select_yes_when_failed(
     pane.outcome, pane.key_code, pane.is_gone = pane.safe(), key_code, is_gone
     pane.on_key = lambda: pane.screens.__setitem__(slice(None), [after_key])
     # 実行
-    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event())
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
     # 検証
     assert pane.keys == ["1"]
     assert [notice[0] for notice in pane.notices] == kinds
@@ -524,7 +697,7 @@ def test_select_yes_when_recorded(pane: _Pane) -> None:
     seen: list[DialogRecord | None] = []
     pane.on_key = lambda: seen.append(pane.record())
     # 実行
-    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event())
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
     # 検証
     record = seen[0]
     assert record is not None
@@ -627,7 +800,7 @@ def test_send_notice(
     dialog_records.write_dialog_record(pane.root, WORKSPACE, record)
     kinds: list[object] = []
 
-    def notify_dialog(*args: object) -> bool:
+    def notify_dialog(*args: object, **_kwargs: object) -> bool:
         """種類を記録し、決めた結果を返却する。"""
         kinds.append(args[1])
         return is_sent

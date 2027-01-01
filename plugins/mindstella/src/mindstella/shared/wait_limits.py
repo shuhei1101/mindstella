@@ -47,6 +47,7 @@ OVERRIDE_ENVS = {
     "MINDSTELLA_MCP_RECONNECT_TIMEOUT": "mcp_reconnect.result",
     "MINDSTELLA_RESPONSE_START_TIMEOUT": "claude_input.response_start",
     "MINDSTELLA_INPUT_STALL_TIMEOUT": "claude_input.stall",
+    "MINDSTELLA_PERMISSION_DIALOG_UNANSWERED_TIMEOUT": "permission_dialog.unanswered",
     "MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT": "permission_dialog.judge",
 }
 

@@ -1,0 +1,346 @@
+id: SC-1155-1
+title: 許可の一覧に操作を登録する
+visibility: internal
+lead: 利用者が会話で操作の許可を指示し、Claude Code が許可の一覧に項目を追加・参照・削除する単一ユースケースで、一覧の変更の流れを確認する際に参照する。
+tags:
+  - name: topic:許可
+    main: true
+  - name: topic:確認画面
+  - name: topic:通知
+  - name: topic:常駐サーバー
+  - name: tool:mcp
+  - name: action:登録
+  - name: action:削除
+primary_actor: 利用者
+stakeholders:
+  - name: 利用者
+    interest: |-
+      一度伝えた許可が、以後の全ての確認画面に適用される。同じ操作で作業が止まらない。
+      自身が指示していない項目が追加された場合に気付き、削除できる
+  - name: Claude Code のセッション
+    interest: MindStella のセッションかによらず、会話の指示を受けた時点で項目を追加できる。追加できない場合は、理由と修正方法が分かる
+  - name: 常駐サーバー
+    interest: 書式の正しい項目のみを、確認画面の判断に使用できる
+trigger: 利用者が会話で、操作を以後も許可すること・許可した操作を確認すること・許可を取り消すことのどれかを指示する
+preconditions:
+  - 常駐サーバーが起動している
+  - Claude Code のセッションが mindstella の MCP のツールを呼べる
+success_guarantee: |-
+  指示した操作が、許可する操作・適用する場所・理由・追加日を持つ 1 件の項目として、端末に 1 つの許可の一覧に残る。
+  追加と削除は、常駐サーバーを再起動せずに、次の確認画面の判断から適用される。
+  一覧の変更の内容が、利用者の Discord に通知される。
+minimal_guarantee: |-
+  追加・削除に失敗した場合は、一覧が変わらない。書式の誤ったファイルを、上書きも削除もしない。
+  同時に追加しても、どの項目も失われない。
+  一覧に項目があっても、必ず利用者に確認する操作は許可されない。
+frequency: 利用者が指示した場合のみ
+priority: 高
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
+      - name: Mockの補足
+        description: テストが MCP のクライアントとして、Claude Code のセッションの代わりにツールを呼ぶ
+        notes: '呼び出し元: MindStella のセッション / ほかのセッション。`parametrize` で 2 つを分ける'
+      - name: 常駐サーバー
+        description: 起動している。設定のフォルダ（`XDG_CONFIG_HOME`）と状態のフォルダは、テストごとの一時フォルダ
+        notes: 見回る間隔は、テストの間に見回る長さに短くする
+      - name: 許可の一覧
+        description: ファイルが無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CC as Claude Code のセッション
+        participant SV as 常駐サーバー
+        participant AL as 許可の一覧
+        participant DC as Discord
+        U->>CC: 「このリポジトリの push は許可しておいて」と指示する
+        CC->>SV: 操作・適用する場所・理由を指定して追加する
+        SV->>SV: 書式と場所を確認し、ID と追加日を付ける
+        SV->>AL: 項目を保存し、通知する内容を記録する
+        SV-->>CC: 追加した項目
+        CC-->>U: 追加した操作と場所を伝える
+        SV->>DC: 追加した項目の内容と、変更した経路を通知する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 呼び出しが、ID・許可する操作・適用する場所・理由・追加日を持つ項目を返却する
+      - 許可の一覧のファイルに、同じ内容の項目が 1 件ある
+      - Webhook の Mock が、追加した項目の ID・操作・場所と、変更した経路を含む通知を 1 件のみ受けている
+      - 見回りが 2 回以上実行されても、通知が増えない
+    test: test_normal
+  - name: 正常シナリオ（一覧を参照して削除する）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: 許可の一覧
+        description: 項目 2 件。どちらも通知済み
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CC as Claude Code のセッション
+        participant SV as 常駐サーバー
+        participant AL as 許可の一覧
+        participant DC as Discord
+        U->>CC: 許可した操作の確認と、1 件の取り消しを指示する
+        CC->>SV: 一覧を参照する
+        SV-->>CC: 項目 2 件と、一覧のファイルの場所
+        CC->>SV: ID を指定して削除する
+        SV->>AL: 項目を削除し、通知する内容を記録する
+        SV-->>CC: 削除した項目
+        SV->>DC: 削除した項目の内容を通知する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 参照の呼び出しが、2 件の項目の全ての値と、一覧のファイルの絶対パスを返却する
+      - 許可の一覧に、指定しなかった項目のみが、元の内容のまま残る
+      - Webhook の Mock が、削除した項目の内容を含む通知を 1 件のみ受けている
+    test: test_normal_when_removed
+  - name: 正常シナリオ（同じ内容の項目がある）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: 許可の一覧
+        description: 追加する項目と、許可する操作と適用する場所が同じ、通知済みの項目 1 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code のセッション
+        participant SV as 常駐サーバー
+        CC->>SV: 同じ操作と場所を指定して追加する
+        SV-->>CC: 既にある項目
+      ```
+
+      <!-- /map -->
+    expected:
+      - 呼び出しがエラーにならず、既にある項目を返却する
+      - 許可の一覧が 1 件のまま変わらず、Webhook の Mock が通知を受けていない
+    test: test_normal_when_already_registered
+  - name: 正常シナリオ（複数のセッションが同時に追加する）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: 許可の一覧
+        description: ファイルが無い
+        notes: 2 つのクライアントが、異なる項目を 10 件ずつ同時に追加する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C1 as セッション 1
+        participant C2 as セッション 2
+        participant SV as 常駐サーバー
+        participant AL as 許可の一覧
+        C1->>SV: 項目を追加する
+        C2->>SV: 別の項目を追加する
+        SV->>AL: 1 件ずつ順に保存する
+        SV-->>C1: 追加した項目
+        SV-->>C2: 追加した項目
+      ```
+
+      <!-- /map -->
+    expected:
+      - 許可の一覧に 20 件の項目があり、ID が全て異なる
+    test: test_normal_when_added_concurrently
+  - name: 正常シナリオ（追加した直後に削除する）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+        notes: 見回る間隔は、追加から削除までの間に見回らない長さにする
+      - name: 許可の一覧
+        description: ファイルが無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code のセッション
+        participant SV as 常駐サーバー
+        participant DC as Discord
+        CC->>SV: 項目を追加する
+        SV-->>CC: 追加した項目
+        CC->>SV: 同じ項目を、次の見回りより前に削除する
+        SV-->>CC: 削除した項目
+        SV->>DC: 追加と削除の、それぞれの内容を通知する
+      ```
+
+      <!-- /map -->
+    expected:
+      - Webhook の Mock が、追加した内容と、削除した内容の両方を受けている
+      - 見回りが 2 回以上実行されても、同じ変更の通知が増えない
+    test: test_normal_when_removed_right_after_added
+  - name: 正常シナリオ（ファイルが直接変更される）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+        notes: '変更する時点: 起動中 / 停止中（変更の後に起動する）。`parametrize` で 2 つを分ける'
+      - name: 許可の一覧
+        description: 通知済みの項目 1 件。テストがファイルを直接編集し、既にある項目の場所を変更して、項目を 1 件追加する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant ED as ファイルの編集
+        participant AL as 許可の一覧
+        participant SV as 常駐サーバー
+        participant DC as Discord
+        ED->>AL: 項目を直接変更・追加する
+        SV->>AL: 見回りで変更を見つける
+        SV->>DC: 変更した項目と、追加した項目の内容を通知する
+      ```
+
+      <!-- /map -->
+    expected:
+      - Webhook の Mock が、変更した項目の変更後の内容・追加した項目の内容・ファイルの直接の変更であることを含む通知を 1 件のみ受けている
+      - 参照の呼び出しが、常駐サーバーを再起動せずに、変更後の内容を返却する
+    test: test_normal_when_file_edited
+  - name: 異常シナリオ（適用する場所が広すぎる）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+        notes: '場所の場合: `/` / ホーム自体 / マウントされたドライブ自体。`parametrize` で 3 つを分ける'
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: 許可の一覧
+        description: 通知済みの項目 1 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code のセッション
+        participant SV as 常駐サーバー
+        CC->>SV: 広すぎる場所を指定して追加する
+        SV-->>CC: 指定できない場所と、修正方法を示すエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 呼び出しが、指定できない場所と理由を示すエラーを返却する
+      - 許可の一覧が変わらず、Webhook の Mock が通知を受けていない
+    test: test_error_when_place_too_broad
+  - name: 異常シナリオ（一覧に無い項目を削除する）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: 許可の一覧
+        description: 通知済みの項目 1 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code のセッション
+        participant SV as 常駐サーバー
+        CC->>SV: 一覧に無い ID を指定して削除する
+        SV-->>CC: ID が一覧に無いエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 呼び出しが、指定した ID が一覧に無いことを示すエラーを返却する
+      - 許可の一覧が変わらない
+    test: test_error_when_item_missing
+  - name: 異常シナリオ（一覧の書式が誤っている）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+        notes: 呼び出しは、追加 / 参照 / 削除。`parametrize` で 3 つを分ける
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: 許可の一覧
+        description: 直接の編集で、誤りが入ったファイル。項目 1 件は正しい
+        notes: '誤りの場合: YAML として誤っている / 場所が `/` の項目がある。`parametrize` で分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CC as Claude Code のセッション
+        participant SV as 常駐サーバー
+        participant DC as Discord
+        CC->>SV: 追加・参照・削除のどれかを呼ぶ
+        SV-->>CC: ファイルの場所と、誤っている箇所を示すエラー
+        CC-->>U: ファイルの修正が必要なことを伝える
+        SV->>DC: 一覧を使用できないことを 1 件通知する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 呼び出しが、一覧のファイルの絶対パスと、誤っている箇所（YAML の行か、項目の ID と値）を示すエラーを返却する
+      - 一覧のファイルの中身が、1 バイトも変わらない
+      - Webhook の Mock が、一覧を使用できないことの通知を 1 件のみ受けている
+    test: test_error_when_file_broken
+refs:
+  - to: SC-1118-1
+    type: change_together
+    when: 項目の構成か該当の条件を変える場合に、確認画面の判断での適用を確認する
+  - to: SC-570-1
+    type: references
+    when: Webhook の設定と、設定が無い場合の扱いを確認する場合
+notes:
+  項目の構成: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 値 | 内容 |
+    | --- | --- |
+    | ID | 常駐サーバーが付ける。削除した項目の ID は、再使用しない |
+    | 許可する操作 | 利用者の言葉に沿った文。操作の種類と対象（プロセスの名前・送信先など）を含める |
+    | 適用する場所 | 絶対パス 1 件以上。中のフォルダにも適用する |
+    | 理由 | 利用者が許可した理由 |
+    | 追加日 | 常駐サーバーが付ける |
+
+    <!-- /table -->
+
+    場所に、`/`・ホーム自体・マウントされたドライブ自体と、それらの親のフォルダは指定できない。意図より広い範囲に適用されることを防ぐ。
+
+    ファイルの直接の編集で、項目の決まりに違反する値（指定できない場所・相対パス・必須の値が無い・ID の重複）が入った場合も、書式の誤りとする。
+    書式の誤りがある間は、正しい項目も含めて、一覧による許可をしない。
+  適用する場所の意味: |-
+    - ファイルを変更する操作: 変更の対象のファイルが、場所の中にある場合に適用する
+    - ファイルを変更しない操作（プロセスの停止・`git push` など）: 操作を実行するフォルダが、場所の中にある場合に適用する
+  変更の通知: |-
+    - 一覧の変更は防がず、利用者へ通知する。どのセッションも利用者と同じ権限で動作し、直接の書き換えを防ぐ手段が無いため
+    - 通知の内容は、項目ごとの種類（追加・変更・削除）・ID・許可する操作・適用する場所・変更した経路と、一覧のファイルの場所とする
+    - Webhook の設定が無い場合は、常駐サーバーのログにのみ記録する
+
+    | 経路 | 通知の契機 | 経路の記載 |
+    | --- | --- | --- |
+    | ツール | 変更の時点で内容を記録し、全ての変更を通知する | 呼び出したセッションを特定できる値。取得できない場合は、特定できないこと |
+    | ファイルの直接の変更 | 見回りで、前回の内容との差分を見つけて通知する | ファイルの直接の変更であること |
+
+    残る範囲は、次のとおりとする。
+
+    - 通知に気付いて削除するまでの間、追加された操作が許可される
+    - 直接の変更が、次の見回りより前に元に戻された場合は、変更が通知されない。その間に許可した操作は、許可した通知に該当した項目が表示される
+    - 直接の変更と同時に、常駐サーバーが持つ変更の記録も書き換えられた場合は、変更が通知されない。許可した操作は、許可した通知に該当した項目が表示される
+  補足: |-
+    - 会話の記録にある利用者の発言のみでは、以後の操作を許可しない。一覧への追加を、以後も許可する唯一の手段とする
+    - E2E の範囲: MCP のツールの呼び出しから、一覧のファイルと通知までを確認する。会話のどの指示で追加するかの判断は確認しない
+    - 対応テストファイル: E2E テスト作成でファイルを作成した場合に `test_file` を追加する

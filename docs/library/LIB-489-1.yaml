@@ -24,6 +24,12 @@ catalogs:
         kind: クラス
         purpose: libyaml の C 実装で、`safe_dump` と同じ safe の範囲で書き出す
         description: '`yaml.dump(data, Dumper=yaml.CSafeDumper, ...)`。PyYAML が libyaml を持たずに入った場合は無い'
+      - name: yaml.SafeLoader.add_constructor
+        kind: メソッド
+        purpose: 許可の一覧の、引用符の無い日付を、記載のとおりの文字列で読み込む
+        description: |-
+          `yaml.SafeLoader` の子クラスに、`tag:yaml.org,2002:timestamp` の変換の関数を登録する。
+          登録は子クラスのみに適用され、`yaml.safe_load` の結果は変わらない
 lead: Python で YAML を入出力するライブラリ PyYAML の利用方法を定め、記録の読み込みと書き込みを変更する際に参照する。
 purl: pkg:pypi/PyYAML
 dependency_scope: 必須
@@ -31,13 +37,15 @@ adoption: 採用
 upstream: yaml/pyyaml
 verification:
   state: 済
-  date: '2026-11-11'
+  date: '2027-01-01'
   detail: |-
     PoC（https://github.com/shuhei1101/mindmap/pull/12）で 6.0.3 を動かした。
     `safe_dump(allow_unicode=True, sort_keys=False)` で日本語がそのまま残り、キーの並びも読み込んだ場合のままだった。行のコメント・行末のコメントは反映で消える。
     2026-11-11 に、スキル専用の仮想環境の 6.0.3 で `CSafeLoader`・`CSafeDumper` を、資料 136 件・検討事項 392 件・スレッド 787 件のワークスペースの YAML 6 ファイルで動かした。
     読み込んだ値は `SafeLoader` と同じで、`CSafeDumper` の出力は再読み込みすると同じ値になった。
     `!!python/object/apply` のタグは `CSafeLoader` でも読み込まずに `yaml.YAMLError` になった。
+    2027-01-01 に、6.0.3 の `SafeLoader` の子クラスへ、`add_constructor` で日付の変換を登録した。
+    引用符の無い `2027-01-01` が文字列で読み込まれた（許可の一覧の単体テスト）。
     参照: https://github.com/shuhei1101/mindstella/pull/492
 license: MIT（商用利用可）
 official_url: https://pyyaml.org/

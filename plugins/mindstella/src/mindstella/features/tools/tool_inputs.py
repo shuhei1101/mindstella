@@ -23,6 +23,12 @@ class AdoptItem(_ToolItem):
     key: str
 
 
+class PlaceItem(_ToolItem):
+    """`add_allowed_operation` の `places` の 1 件。"""
+
+    path: str
+
+
 class FeedbackItem(_ToolItem):
     """`reply`・`set_thread_status`・`update_thread` の件の `feedback`。"""
 

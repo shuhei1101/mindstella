@@ -50,6 +50,9 @@ FIRST_MESSAGE_FILE = "first-message.json"
 # `workspaces/{ID}/` の下の、許可の確認画面についての判断の記録
 PERMISSION_DIALOG_FILE = "permission-dialog.json"
 
+# 許可の一覧の前回の内容と、通知待ちの変更
+ALLOWLIST_RECORD_FILE = "allowed-operations.json"
+
 # `workspaces/{ID}/` の下の、最後の応答の終わりと待っている作業
 RESPONSE_FILE = "response.json"
 
@@ -371,6 +374,23 @@ def _update_file(
             return None
         _replace_text(path, json.dumps(updated, ensure_ascii=False, indent=2))
         return updated
+
+
+@contextlib.contextmanager
+def allowlist_lock(root: Path) -> Generator[None]:
+    """許可の一覧と変更の記録を書き換える間の排他ロックを取り、抜けるときに放す。"""
+    with _file_lock(root / ALLOWLIST_RECORD_FILE):
+        yield
+
+
+def read_allowlist_record(root: Path) -> dict[str, object] | None:
+    """`allowed-operations.json` を読み込む。無ければ `None`。"""
+    return _read_json(root / ALLOWLIST_RECORD_FILE)
+
+
+def write_allowlist_record(root: Path, data: dict[str, object]) -> None:
+    """`allowed-operations.json` を置き換える。"""
+    _replace_text(root / ALLOWLIST_RECORD_FILE, json.dumps(data, ensure_ascii=False, indent=2))
 
 
 def read_specified_account(root: Path, workspace_id: str) -> str | None:

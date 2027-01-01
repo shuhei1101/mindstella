@@ -116,6 +116,9 @@ TOOL_NAMES = [
     "reopen_workspace",
     "delete_workspace",
     "update_workspace",
+    "add_allowed_operation",
+    "allowed_operations",
+    "remove_allowed_operation",
     "server_status",
     "server_stop",
 ]
@@ -242,6 +245,9 @@ def test_normal(start_server: StartServer) -> None:
         "reopen_workspace",
         "delete_workspace",
         "update_workspace",
+        "add_allowed_operation",
+        "allowed_operations",
+        "remove_allowed_operation",
         "server_status",
         "server_stop",
     ]
@@ -458,6 +464,7 @@ def test_normal_when_read_only_tools_called_concurrently(
         ("workspaces", {}),
         ("workspace", {"workspace_id": workspace_id}),
         ("sessions", {"workspace_id": workspace_id}),
+        ("allowed_operations", {}),
         ("server_status", {}),
     ]
     next_id: tuple[str, dict[str, object]] = ("next_id", {"workspace": str(root), "kind": "decisions"})

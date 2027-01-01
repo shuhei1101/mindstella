@@ -1,0 +1,360 @@
+id: IF-1155-4
+visibility: internal
+title: 許可の一覧の変更の通知
+tags:
+  - name: topic:許可
+    main: true
+  - name: topic:通知
+  - name: topic:差分
+  - name: topic:常駐サーバー
+  - name: tool:discord
+entry:
+  kind: trigger
+  value: 『動いていないセッションの見回り』の 1 回ごとの始め。起動中の MindStella のセッションが無い場合も実行する
+lead: 許可の一覧の直接の変更と書式の誤りを見つけて記録し、まだ通知していない変更を、利用者の Discord の Webhook へ送信する。
+test_file: tests/integration/server/test_allowlist_notify.py
+idempotent: false
+side_effects: |-
+  変更の記録（`allowed-operations.json`）を書き換える。Discord の Webhook へ `POST` する。
+  送信の結果と、通知せずに削除した内容を標準エラーに記録する（Webhook の URL を含めない）。許可の一覧は書き換えない
+callers:
+  - IF-1086-1#
+  - SC-1155-1#
+exclusivity: |-
+  差分の記録は見回りのスレッドで実行し、『許可の一覧への追加』と同じ排他ロックを取る。
+  送信は、常駐サーバーの中で同時に 1 つのみの `daemon` のスレッドで実行し、見回りを待たせない。
+  送信を待つ間はロックを持たない。送信の後にロックを取り、送信した要素と同じ値の要素を、記録から 1 件ずつ削除する
+exceptions:
+  - name: なし（正常終了）
+    condition: |-
+      読み込み・記録・送信のどれに失敗しても、例外を送出しない。
+      標準エラーに記録し、次の見回りで続ける。セッションの見回りは止めない
+constraints:
+  - item: 差分の記録
+    constraint: |-
+      データ『許可の一覧の変更の記録』の「差分の記録」のとおり。一覧のファイルを参照できない場合（権限が無いなど）は、書式の誤りと同じ扱いにする。
+      一覧の内容と状態が前回と同じ場合は、記録を書き換えない
+  - item: 通知のまとめ方
+    constraint: |-
+      同じ記録の「通知へのまとめ方」のとおり。上限を超えた分は、前の送信が成功した後に、間隔を空けずに次の通知として送信する。
+      送信の間に追加された要素は、次の見回りで送信する
+  - item: 通知の本文
+    constraint: |-
+      1 行目の見出し・要素ごとの 1 行・`ファイル: {一覧のファイルの絶対パス}` の順に並べる。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 行 | 条件 | 文 |
+      | --- | --- | --- |
+      | 見出し | 項目の変更を 1 件以上含む | `許可の一覧が変更されました` |
+      | 見出し | 書式の誤りのみ | `許可の一覧を使用できません` |
+      | 要素 | 項目の変更 | `- {種類}: {許可する操作}（{ID}） 場所: {場所} 経路: {経路}` |
+      | 要素 | 書式の誤り | `- 書式の誤り: {誤りの内容}。修正するまで、一覧による許可をしません` |
+
+      <!-- /table -->
+
+      種類は、`追加`・`変更`・`削除` のどれか。
+      経路は次のどれか。
+      - `MCP のツール（{作業フォルダ}、セッション {claude_session_id}）`。片方が無い場合は、ある方のみ
+      - `MCP のツール（呼び出したセッションを特定できません）`
+      - `ファイルの直接の変更`
+  - item: 1 要素の長さ
+    constraint: |-
+      1 要素で本文の上限（2000 文字）を超えないように、次のとおり省略する。省略した場合は、省略したことが分かる表示にする。
+      - 場所は 3 件まで。残りは `ほか {件数} 件`
+      - パスは 1 件 200 文字まで、誤りの内容は 400 文字まで。超えた分は `…`
+      - 改行と制御文字は、空白に置き換える
+  - item: 送信の方法
+    constraint: '送信の方法・待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。`"allowed_mentions": {"parse": []}` を加える'
+  - item: 再送信
+    constraint: |-
+      送信に失敗した要素は残し、見回る間隔の 2 倍・4 倍と、失敗のたびに 2 倍にした時間が過ぎた後の見回りで再送信する。
+      間隔の上限は、非機能要件『許可の一覧の通知を再送信する間隔の上限』の値とする。
+      `429` の場合は、応答の本文の `retry_after` の秒数と、計算した間隔の長い方を待つ。`retry_after` を参照できない場合は、計算した間隔を待つ。
+
+      回数の上限は設けない。成功したら間隔を戻す。
+      間隔はメモリに持ち、常駐サーバーの再起動の後は、最初の見回りで送信する。
+
+      `429` のほかは、失敗の種類を区別しない。`404` などの場合も、Webhook の URL を修正すれば、間隔の上限までに届くためである。
+      送信元は 1 つのみのため、間隔のばらつき（ジッター）は加えない
+    decided_by: NFR-489-1#requirements[許可の一覧の通知を再送信する間隔の上限]
+  - item: 通知待ちの件数の上限
+    constraint: |-
+      非機能要件『許可の一覧の通知待ちの件数の上限』の件数。
+      超えた場合は、記録する時点で、先に起きた要素から、内容を標準エラーに記録して削除する
+    decided_by: NFR-489-1#requirements[許可の一覧の通知待ちの件数の上限]
+  - item: Webhook の設定が無い場合
+    constraint: 送信せずに、全ての要素の内容を標準エラーに 1 件 1 行で記録し、記録から削除する
+refs:
+  - to: DATA-1155-1
+    type: references
+    when: 『許可の一覧』のキーと、書式の誤りを確認する場合
+  - to: DATA-1155-2
+    type: references
+    when: 『許可の一覧の変更の記録』のキーと、差分の記録・通知へのまとめ方を確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の送信の方法を確認する場合
+  - to: IF-1155-1
+    type: references
+    when: 経路が `tool` の要素を記録する処理を確認する場合
+  - to: API-568-1
+    type: references
+    when: 『Discord』のエンドポイントと制約を確認する場合
+  - to: NFR-489-1
+    type: references
+    when: 『非機能要件』の件数と間隔の値を確認する場合
+flows:
+  - name: 正常系
+    summary: 残っている変更を 1 件の通知にまとめて送信する
+    setup:
+      - name: Mock
+        description: Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+      - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_CONFIG_HOME`・`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_INPUT_WATCH_INTERVAL` は短い秒数'
+      - name: 常駐サーバーの補足 3
+        description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
+      - name: 許可の一覧
+        description: 項目 1 件。変更の記録の前回の内容と同じ
+      - name: 変更の記録
+        description: 起動の前に配置した、同じ項目の追加と削除の、通知待ちの要素 2 件
+        notes: '経路は `tool`。`parametrize`: `cwd` と `claude_session_id` がある / 無い'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        participant DC as Discord（Mock）
+        WT->>AL: 読み込む（前回と同じ内容）
+        ST-->>WT: 通知待ち 2 件
+        WT->>DC: POST（追加と削除）
+        DC-->>WT: 200
+        WT->>ST: 送信した要素を削除する
+      ```
+
+      <!-- /map -->
+    expected:
+      - Webhook の Mock が 1 件のみ受け、本文に、追加と削除の 2 行・項目の ID・操作・場所・経路と、ファイルの場所がある
+      - '`allowed_mentions.parse` が空である'
+      - 変更の記録の `notices[]` が空になり、見回りが 2 回以上実行されても通知が増えない
+    test: test_normal
+  - name: 正常系（ファイルが直接変更される）
+    summary: 見回りで差分を見つけて通知する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 項目 3 件。直接の編集で、1 件の場所を変更し、1 件を削除し、1 件を追加する
+      - name: 変更する時点
+        description: '`parametrize`: 起動中 / 停止中（変更の後に起動する）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        participant DC as Discord（Mock）
+        WT->>AL: 読み込む
+        WT->>ST: 差分と今の内容を記録する
+        WT->>DC: POST（変更・削除・追加）
+        WT->>ST: 送信した要素を削除する
+      ```
+
+      <!-- /map -->
+    expected:
+      - Webhook の Mock が 1 件のみ受け、本文に、変更後の場所・削除した項目・追加した項目と、ファイルの直接の変更であることがある
+      - 並び順のみを変更した場合は、通知が増えない
+    test: test_normal_when_file_edited
+  - name: 正常系（書式の誤りが修正される）
+    summary: 誤りを 1 回のみ通知し、修正の後に差分を通知する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 項目 1 件。直接の編集で `path` を `/` にし、次に YAML として誤った中身にし、最後に別の正しい場所にする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        participant DC as Discord（Mock）
+        WT->>AL: 読み込む（書式の誤り）
+        WT->>ST: invalid と誤りを記録する
+        WT->>DC: POST（使用できない）
+        WT->>AL: 読み込む（修正の後）
+        WT->>ST: valid と差分を記録する
+        WT->>DC: POST（変更）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 誤りの通知が 1 件のみで、本文に誤っている項目の ID と値がある
+      - 修正の後に、場所の変更の通知を 1 件受ける
+    test: test_normal_when_invalid_file_fixed
+  - name: 正常系（本文の上限を超える）
+    summary: 複数の通知に分けて、全ての要素を送信する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: ファイルが無い状態から、400 文字の操作と 5 件の場所を持つ項目を、直接の編集で 20 件追加する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        participant DC as Discord（Mock）
+        WT->>ST: 差分を記録する
+        WT->>DC: POST（前の要素）
+        DC-->>WT: 200
+        WT->>DC: POST（続きの要素）
+        DC-->>WT: 200
+      ```
+
+      <!-- /map -->
+    expected:
+      - 受けた全ての本文が 2000 文字以内で、20 件の ID が 1 回ずつある
+      - 場所が 3 件と `ほか 2 件` で表示される
+    test: test_normal_when_content_exceeds_limit
+  - name: 正常系（変更の記録が無い）
+    summary: 今の全ての項目を、直接の変更として通知する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 項目 2 件
+      - name: 変更の記録
+        description: '`parametrize`: ファイルが無い / JSON として読み込めない'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        participant DC as Discord（Mock）
+        WT->>AL: 読み込む
+        ST-->>WT: 前回の内容が無い
+        WT->>ST: 2 件の追加を記録する
+        WT->>DC: POST（追加 2 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - Webhook の Mock が 1 件のみ受け、本文に 2 件の項目の追加がある
+    test: test_normal_when_record_missing
+  - name: 異常系（送信に失敗する・なし）
+    summary: 要素を残し、間隔を延長して再送信する
+    setup:
+      - name: Mock
+        description: Webhook は、3 回目までの要求に失敗し、4 回目から 200 を返却する
+        notes: '`parametrize`: 500 / 429（`retry_after` は計算した間隔より長い）/ 接続できない'
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: ツールで項目を 1 件追加し、最初の失敗の後に、もう 1 件追加する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        participant DC as Discord（Mock）
+        WT->>DC: POST（1 件目）
+        DC--xWT: 失敗
+        WT->>ST: 要素を残す
+        WT->>DC: 間隔を延長して POST（2 件）
+        DC-->>WT: 200
+        WT->>ST: 送信した要素を削除する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 成功した要求が 1 件のみで、本文に 2 件の追加がある
+      - 失敗の後の要求の間隔が、失敗のたびに長くなる
+      - '`429` では、応答の `retry_after` の秒数が過ぎるまで、次の要求を受けない'
+      - 標準エラーに、エンドポイントの URL が無い
+    test: test_error_when_send_failed
+  - name: 異常系（通知待ちが上限を超える・なし）
+    summary: 先に起きた要素をログに記録して削除する
+    setup:
+      - name: Mock
+        description: Webhook は、全ての要求に 404 を返却する
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 変更の記録
+        description: 通知待ちの要素 100 件
+      - name: 許可の一覧
+        description: ツールで項目を 1 件追加する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        participant DC as Discord（Mock）
+        WT->>DC: POST
+        DC--xWT: 404
+        Note over ST: 101 件目の変更
+        ST->>ST: 最初の要素をログに記録して削除する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 通知待ちが 100 件のままで、最後の要素が追加した項目である
+      - 標準エラーに、削除した要素の ID と操作の行が 1 行ある
+    test: test_error_when_pending_exceeds_limit
+  - name: 異常系（Webhook の設定が無い・なし）
+    summary: 通知せずに、内容をログに記録する
+    setup:
+      - name: Mock
+        description: Discord の Webhook は起動しない
+      - name: 常駐サーバー
+        description: 正常系と同じ。`MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+      - name: 許可の一覧
+        description: ツールで項目を 1 件追加する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant ST as 変更の記録
+        ST-->>WT: 通知待ち 1 件
+        WT->>WT: 内容を標準エラーに記録する
+        WT->>ST: 要素を削除する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準エラーに、項目の ID・操作・経路の行が 1 行のみある
+      - 変更の記録の `notices[]` が空になる
+    test: test_error_when_webhook_not_configured

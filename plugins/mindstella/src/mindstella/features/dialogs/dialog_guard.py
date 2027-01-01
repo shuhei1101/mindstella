@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from mindstella.features.dialogs.ask_rules import has_edit_ask_rule
+from mindstella.shared.path_scope import is_drive_or_child, is_inside, normalized_path
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -74,12 +75,6 @@ _WILDCARD = re.compile(r"[*?\[]")
 
 # 末尾に続く、`*` のみの要素
 _TRAILING_STARS = re.compile(r"(?:/+\*+)+/*$")
-
-# マウントされたドライブのパスと、その直下のフォルダ
-_MOUNTED_PATH = re.compile(
-    r"^(?:/Volumes(?:/[^/]+){1,2}|/System/Volumes(?:/[^/]+){0,2}|/media(?:/[^/]+){1,3}"
-    r"|/run/media(?:/[^/]+){0,3}|/mnt/[^/]+|/mnt/[A-Za-z]/[^/]+)$"
-)
 
 # 変更しても残らない出力先
 _NULL_DEVICE = "/dev/null"
@@ -171,12 +166,12 @@ def is_critical_path(path: str, scope: GuardScope) -> bool:
     folder = _TRAILING_STARS.sub("", path) or "/"
     kept = [str(root) for root in (scope.home, scope.workspace)]
     kept += [os.path.realpath(root) for root in kept]
-    for shape in (_normalized(folder), os.path.realpath(folder)):
+    for shape in (normalized_path(folder), os.path.realpath(folder)):
         # `/` とその直下のフォルダ・マウントされたドライブ
-        if shape.count("/") <= 1 or _MOUNTED_PATH.match(shape):
+        if shape.count("/") <= 1 or is_drive_or_child(shape):
             return True
         # ホームとワークスペース自体と、それらの親のフォルダ
-        if any(_is_inside(_normalized(root), shape) for root in kept):
+        if any(is_inside(normalized_path(root), shape) for root in kept):
             return True
     return False
 
@@ -222,9 +217,9 @@ def target_rejection(judged: tuple[str, ...], targets: CallTargets, scope: Guard
     """救助エージェントが返却した対象と、機械的に特定した対象のどれかを許可できなければ、理由を返却する。"""
     if not targets.resolved and not judged:
         return "削除の対象を確認できない"
-    kinds: dict[str, TargetKind] = {_normalized(item.path): item.kind for item in targets.paths}
+    kinds: dict[str, TargetKind] = {normalized_path(item.path): item.kind for item in targets.paths}
     # 機械的に特定した対象と同じパスは、その種類で判定する
-    items = [TargetPath(path=path, kind=kinds.get(_normalized(path), "unknown")) for path in judged]
+    items = [TargetPath(path=path, kind=kinds.get(normalized_path(path), "unknown")) for path in judged]
     for item in (*items, *targets.paths):
         if not os.path.isabs(item.path):
             return f"対象が絶対パスではない: {item.path}"
@@ -377,7 +372,7 @@ def _collect_removed(walk: _Walk, arguments: Sequence[str]) -> None:
         joined = _joined(walk.here or "/", path)
         # 末尾の `/` は、リンク先を対象にする
         kind: TargetKind = "unknown" if joined.endswith("/") else "delete"
-        walk.paths.append(TargetPath(path=_normalized(joined), kind=kind))
+        walk.paths.append(TargetPath(path=normalized_path(joined), kind=kind))
 
 
 def _joined(folder: str, path: str) -> str:
@@ -408,18 +403,6 @@ def _expanded(word: str, home: str) -> str:
     return re.sub(r"^(?:~|\$HOME|\$\{HOME\})(?=/|$)", lambda _found: home, word)
 
 
-def _normalized(path: str) -> str:
-    """重なった `/` と `.`・`..` を除く。"""
-    normalized = os.path.normpath(path)
-    # POSIX は先頭の `//` を残す
-    return normalized[1:] if normalized.startswith("//") else normalized
-
-
-def _is_inside(path: str, folder: str) -> bool:
-    """パスがフォルダ自体か、その中にあるか。"""
-    return path == folder or path.startswith(f"{folder.rstrip('/')}/")
-
-
 def _is_allowed(path: str, kind: TargetKind, roots: Sequence[str]) -> bool:
     """1 つのパスが、種類ごとに解決した場所で、どれかのフォルダの中にあるか。"""
     places: list[str] = []
@@ -431,7 +414,7 @@ def _is_allowed(path: str, kind: TargetKind, roots: Sequence[str]) -> bool:
     except OSError:
         # リンクの循環・権限の不足: 場所を確認できない
         return False
-    return all(any(_is_inside(place, root) for root in roots) for place in places)
+    return all(any(is_inside(place, root) for root in roots) for place in places)
 
 
 def _resolved(path: str) -> str:

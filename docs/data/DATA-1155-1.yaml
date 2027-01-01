@@ -1,0 +1,113 @@
+id: DATA-1155-1
+title: 許可の一覧
+lead: 利用者が以後も許可すると指示した操作の、端末に 1 つの一覧。確認画面の判断が参照し、MCP のツールと利用者の編集が更新する
+visibility: internal
+tags:
+  - name: topic:許可
+    main: true
+  - name: topic:確認画面
+  - name: topic:救助
+  - name: topic:設定
+  - name: topic:データ
+datastore: |-
+  YAML。ホームの設定のフォルダの `${XDG_CONFIG_HOME:-~/.config}/mindstella/allowed-operations.yaml`。
+  読み込み方: 全件。判断・ツールの呼び出し・見回りのたびに読み込み、メモリに保持しない
+fields:
+  - key: operations[]
+    title: 項目
+    type: array
+    required: true
+    description: 許可する操作 1 件 = 1 要素。追加した順に並ぶ
+  - key: operations[].id
+    title: ID
+    type: string
+    required: true
+    description: 項目を指す値。`AO-` と 16 進数 8 桁の乱数
+    example: AO-3f2a9c1e
+    unique: 全体
+  - key: operations[].operation
+    title: 許可する操作
+    type: string
+    required: true
+    description: 操作の種類と対象を含む、利用者の言葉に沿った 1 行の文。1〜400 文字
+    example: origin への git push（--force は含まない）
+  - key: operations[].places[]
+    title: 適用する場所
+    type: array
+    required: true
+    description: 操作を許可する場所。1 件以上
+  - key: operations[].places[].path
+    title: フォルダのパス
+    type: string
+    required: true
+    description: 絶対パス。中のフォルダにも適用する
+    example: /home/user/repo/household
+  - key: operations[].reason
+    title: 理由
+    type: string
+    required: true
+    description: 利用者が許可した理由の 1 行の文。1〜400 文字
+    example: 公開前の確認は、プルリクエストで実施するため
+  - key: operations[].added_on
+    title: 追加日
+    type: string
+    required: true
+    description: 項目を追加した日。端末のタイムゾーンの `YYYY-MM-DD`
+    example: '2027-01-01'
+keys:
+  - fields:
+      - operations[].operation
+      - operations[].places[].path
+    where: ツールで追加する場合のみ。場所の並び順は区別しない
+    used_by: 許可の一覧への追加
+lifecycle:
+  - key: operations[]
+    growth: 利用者が指示した場合のみ増える。端末に数件〜数十件
+    retention: 無期限
+    deletion: 利用者の指示で、ツールか直接の編集で物理削除する。0 件になってもファイルは残す
+refs:
+  - to: SC-1155-1
+    type: references
+    when: 一覧の追加・参照・削除と、変更の通知の流れを確認する場合
+  - to: DATA-1155-2
+    type: change_together
+    when: 項目のキーを変える場合に、前回の内容と通知待ちの変更が持つ項目の構造を確認する
+  - to: DATA-1121-44
+    type: change_together
+    when: 項目の `id` か `operation` を変える場合に、許可した通知に保存する項目の構造を確認する
+notes:
+  記載例: |-
+    ```yaml
+    operations:
+      - id: AO-3f2a9c1e
+        operation: origin への git push（--force は含まない）
+        places:
+          - path: /home/user/repo/household
+        reason: 公開前の確認は、プルリクエストで実施するため
+        added_on: 2027-01-01
+    ```
+  書式の誤り: |-
+    次のどれかに該当する場合は、一覧の全体を使用しない。正しい項目も、許可の根拠にしない。
+
+    - YAML として読み込めないか、最上位が `operations` を持つマッピングでない
+    - 必須のキーが無いか、型・形式・文字数が違う
+    - この設計書に無いキーがある。許可の範囲を狭めるつもりの記載を無視すると、意図より広く許可するため
+    - `id` が重複している
+    - `path` が相対パスか、指定できない場所（記載のとおりのパスと、シンボリックリンクを解決したパスの両方で判定する）
+
+    次の場合は、誤りにしない。
+
+    - ファイルが無い・中身が空・`operations` の値が無い: 項目が 0 件として扱う
+    - `added_on` に引用符が無い: YAML の日付として読み込まれるため、`YYYY-MM-DD` の文字列に変換する
+  指定できない場所: |-
+    `/`・ホーム自体・マウントされたドライブ自体と、それらの親のフォルダ（`/home`・`/mnt` など）。
+    ドライブ自体の範囲は、[許可の確認画面への対応](id:IF-1118-1#constraints[重要なパス])に記載したもののうち、ドライブ自体のみとする。
+    ドライブの直下のフォルダ（`/mnt/c/work` など）は指定できる。
+
+    存在しないパスは、誤りにしない。作業ツリーのように、削除と再作成を繰り返すフォルダがあるため。
+  補足: |-
+    - settings.yaml に含めない理由: `settings.yaml` は利用者のみが書き込み、常駐サーバーが起動時に 1 回のみ読み込む
+    - `places[]` をオブジェクトにする理由: 場所ごとの条件を、後からキーとして追加できるようにする
+    - ID を乱数にする理由: 連番では、直接の編集で末尾の項目を削除した場合に、削除した ID を再使用する
+    - 同じ内容の項目: ツールでの追加は、既にある項目を返却する。直接の編集で重複しても、誤りにしない
+    - コメント: 直接の編集で記載した YAML のコメントは、ツールでの追加・削除の際に失われる

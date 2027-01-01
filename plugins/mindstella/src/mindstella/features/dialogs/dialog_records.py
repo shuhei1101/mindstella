@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
 from mindstella.shared import state
-from mindstella.shared.store import as_dict, as_int, as_list, as_str
+from mindstella.shared.store import as_dict, as_dicts, as_int, as_list, as_str
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,6 +37,32 @@ class JudgeProcess:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MatchedOperation:
+    """許可の根拠にした、許可の一覧の項目。"""
+
+    id: str
+    operation: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AllowlistMatched:
+    """許可した通知に記載する項目。"""
+
+    # 1 件以上
+    operations: tuple[MatchedOperation, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AllowlistNotice:
+    """通知に記載する、許可の一覧についての内容。"""
+
+    # 該当した項目・追加の方法・書式の誤り
+    type: Literal["matched", "addable", "file_invalid"]
+    # type が matched の場合のみ持つ
+    matched: AllowlistMatched | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class DialogNotice:
     """利用者への通知。"""
 
@@ -45,6 +71,8 @@ class DialogNotice:
     reason: str
     # 送信を終えたか
     finished: bool
+    # 許可の一覧についての記載（無ければ None）
+    allowlist: AllowlistNotice | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -120,4 +148,22 @@ def _notice_of(data: dict[str, object]) -> DialogNotice:
         operation=as_str(data["operation"]),
         reason=as_str(data["reason"]),
         finished=data["finished"] is True,
+        allowlist=None if data.get("allowlist") is None else _allowlist_of(as_dict(data["allowlist"])),
+    )
+
+
+def _allowlist_of(data: dict[str, object]) -> AllowlistNotice:
+    """`allowlist` の辞書を、許可の一覧についての記載にする。"""
+    matched = data.get("matched")
+    return AllowlistNotice(
+        # 書き込むのはこのモジュールのみで、値は種類のどれかになる
+        type=cast('Literal["matched", "addable", "file_invalid"]', data["type"]),
+        matched=None
+        if matched is None
+        else AllowlistMatched(
+            operations=tuple(
+                MatchedOperation(id=as_str(row["id"]), operation=as_str(row["operation"]))
+                for row in as_dicts(as_dict(matched)["operations"])
+            )
+        ),
     )

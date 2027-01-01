@@ -68,6 +68,38 @@ fields:
     type: string
     required: true
     description: 通知の本文に使用する、許可した理由か、確認を求める理由。通知で送信する文のみを保存する
+  - key: notice.allowlist
+    title: 許可の一覧についての記載
+    type: object
+    description: 通知の本文に加える、許可の一覧についての内容。加えない場合は `null`
+  - key: notice.allowlist.type
+    title: 記載の種類
+    type: enum
+    required: true
+    description: '`matched`（該当した項目）/ `addable`（追加の方法）/ `file_invalid`（書式の誤り）'
+  - key: notice.allowlist.matched
+    title: 該当した項目
+    type: object
+    required: true
+    condition: 'notice.allowlist.type: matched'
+    description: 許可の根拠にした、許可の一覧の項目
+  - key: notice.allowlist.matched.operations[]
+    title: 項目
+    type: array
+    required: true
+    description: 判断した時点の項目。1 件以上
+  - key: notice.allowlist.matched.operations[].id
+    title: 項目の ID
+    type: string
+    required: true
+    description: 『許可の一覧』の `operations[].id` の値
+    example: AO-3f2a9c1e
+  - key: notice.allowlist.matched.operations[].operation
+    title: 許可する操作
+    type: string
+    required: true
+    description: 『許可の一覧』の `operations[].operation` の値
+    example: origin への git push（--force は含まない）
   - key: notice.finished
     title: 送信を終えたか
     type: bool
@@ -139,4 +171,9 @@ notes:
     | `notice` | `selected` では自動で許可したことの通知、`confirmation_requested` では確認を求める通知に使用する。`judging` では `null`。`null` を許す |
     | `notice.operation` | 通知で送信する範囲（ツールの種類・確認画面が示す理由・対象のファイルのパス）のみを保存し、画面の全文・ツールの入力の全体・ファイルの中身は保存しない。機密: 機密 |
     | `notice.reason` | 機密: 機密 |
+    | `notice.allowlist` | `matched` は `selected`、ほかは `confirmation_requested` のみで持つ。再起動の後も同じ本文を送信するために保存する。キーが無ければ `null` とする |
     | `notice.finished` | 常駐サーバーが再起動した後に偽なら、送信し直す |
+refs:
+  - to: DATA-1155-1
+    type: change_together
+    when: '`notice.allowlist.matched.operations[]` のキーを変える場合に、許可の一覧の項目の構造を確認する'

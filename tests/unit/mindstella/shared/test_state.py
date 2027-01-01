@@ -686,3 +686,39 @@ def test_write_response(tmp_path: Path, data: dict[str, object] | None) -> None:
     # 検証
     assert not writing.is_alive()
     assert state.read_response(tmp_path, WORKSPACE_ID) == data
+
+
+def test_allowlist_lock(tmp_path: Path) -> None:
+    """鍵を放すまで、ほかのスレッドを待たせる（正常系）。"""
+    # 準備
+    order: list[str] = []
+    entered = threading.Event()
+
+    def other() -> None:
+        """鍵を取って記録する。"""
+        entered.set()
+        with state.allowlist_lock(tmp_path):
+            order.append("other")
+
+    thread = threading.Thread(target=other)
+    # 実行
+    with state.allowlist_lock(tmp_path):
+        thread.start()
+        entered.wait(timeout=10)
+        thread.join(timeout=0.2)
+        order.append("first")
+    thread.join(timeout=10)
+    # 検証
+    assert order == ["first", "other"]
+    assert (tmp_path / "allowed-operations.json.lock").exists()
+
+
+def test_read_allowlist_record(tmp_path: Path) -> None:
+    """書き込んだ値を読み込み、無ければ None（正常系）。"""
+    # 実行
+    before = state.read_allowlist_record(tmp_path / "s")
+    state.write_allowlist_record(tmp_path / "s", {"status": "valid", "理由": "あ"})
+    # 検証
+    assert before is None
+    assert state.read_allowlist_record(tmp_path / "s") == {"status": "valid", "理由": "あ"}
+    assert "あ" in (tmp_path / "s" / "allowed-operations.json").read_text(encoding="utf-8")

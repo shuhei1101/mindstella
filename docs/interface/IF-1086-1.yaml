@@ -24,6 +24,8 @@ exceptions:
       1 つのワークスペースの見回りに失敗しても。
       標準エラーに 1 行記録して次のワークスペースへ進む。見回りのスレッドは止めない
 constraints:
+  - item: 許可の一覧の確認
+    constraint: 見回りの始めに、『許可の一覧の変更の通知』を 1 回実行する。失敗しても、ワークスペースの見回りを続ける
   - item: 見回る間隔
     constraint: 非機能要件『動いていないセッションを見回る間隔』の秒数。環境変数 `MINDSTELLA_INPUT_WATCH_INTERVAL` で上書きできる
     decided_by: NFR-489-1#requirements[動いていないセッションを見回る間隔]
@@ -847,6 +849,7 @@ flows:
         description: 正常系と同じ。入力欄の代わりに許可の確認画面を表示し、救助エージェントとして起動された場合は、テストが指示するまで判断を返却しない
       - name: 常駐サーバー
         description: 正常系と同じ
+        notes: '`MINDSTELLA_PERMISSION_DIALOG_UNANSWERED_TIMEOUT` は短い秒数'
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
         notes: '`parametrize`: 応答の途中 / 割り込みの後 / `last_end.type` が `stop_failure`'

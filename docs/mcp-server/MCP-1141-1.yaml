@@ -80,6 +80,12 @@ tools:
     interface: IF-601-2#
   - name: update_workspace
     interface: IF-604-1#
+  - name: add_allowed_operation
+    interface: IF-1155-1#
+  - name: allowed_operations
+    interface: IF-1155-2#
+  - name: remove_allowed_operation
+    interface: IF-1155-3#
   - name: server_status
     interface: IF-489-37#
   - name: server_stop
@@ -94,6 +100,7 @@ notes:
   呼び出せるセッションの制限: |-
     `commit`・`new_thread`・`reply`・`set_thread_status`・`update_thread` は、そのワークスペースの MindStella のセッションの呼び出しのみを受け付ける。
     ほかのツールは、どのセッションからも呼べる。
+    `add_allowed_operation`・`remove_allowed_operation` は、利用者の指示があったかを確認せずに受け付け、変更を利用者の Discord へ通知する。
   引数 session: 全てのツールが持ち、PreToolUse のフックが値を入れる（[セッションの値の注入](id:IF-489-15)）。エージェントは指定しない。
 refs:
   - to: IF-489-1

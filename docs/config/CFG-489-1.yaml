@@ -682,9 +682,7 @@ settings:
     type: str
     required: false
     description: 応答が止まってから、届いていない通知か起動メッセージの確定と、止まった理由の特定を始めるまでの秒数を上書きする
-    missing: |-
-      `claude_input.stall.timeout_sec` の値を使用する。
-      許可の確認画面が開いてから、判断を始めるまでの秒数にも使用する
+    missing: '`claude_input.stall.timeout_sec` の値を使用する'
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     refs:
       - to: IF-1086-1
@@ -693,9 +691,6 @@ settings:
       - to: IF-531-4
         type: references
         when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
-      - to: IF-1118-1
-        type: references
-        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
     reload: restart
     visibility: developer
     reason: 結合テストが短くするために使用する。利用者は `claude_input.stall.timeout_sec` で指定する
@@ -1314,7 +1309,6 @@ settings:
     type: float
     required: false
     description: 応答が止まってから、届いていない通知か起動メッセージの確定と、止まった理由の特定を始めるまでの秒数
-    missing: 許可の確認画面（自動の拒否の秒読みがあるものを除く）が開いてから、判断を始めるまでの秒数にも使用する
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」と「入れ子の待ち」
@@ -1326,9 +1320,6 @@ settings:
       - to: IF-531-4
         type: references
         when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
-      - to: IF-1118-1
-        type: references
-        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
   - key: hook.post.timeout_sec
     title: フックの出来事の送信の上限の秒数
     file: plugins/mindstella/config/defaults.yaml
@@ -1435,6 +1426,37 @@ settings:
         type: references
         when: 『許可の確認画面への対応』の入出力とフローを確認する場合
     reason: 結合テストが短くするために使用する。利用者は `permission_dialog.judge.timeout_sec` で指定する
+  - key: MINDSTELLA_PERMISSION_DIALOG_UNANSWERED_TIMEOUT
+    title: 確認画面の判断を始めるまでの秒数（テスト用）
+    file: 環境変数
+    type: str
+    required: false
+    description: 許可の確認画面を見つけてから、判断を始めるまでの秒数を上書きする
+    missing: '`permission_dialog.unanswered.timeout_sec` の値を使用する'
+    env_var: MINDSTELLA_PERMISSION_DIALOG_UNANSWERED_TIMEOUT
+    reload: restart
+    visibility: developer
+    refs:
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
+    reason: 結合テストが短くするために使用する。利用者は `permission_dialog.unanswered.timeout_sec` で指定する
+  - key: permission_dialog.unanswered.timeout_sec
+    title: 確認画面の判断を始めるまでの秒数
+    file: plugins/mindstella/config/defaults.yaml
+    type: float
+    required: false
+    description: 許可の確認画面を見つけてから、利用者が回答していないものとして、判断を始めるまでの秒数
+    missing: 自動の拒否の秒読みがある画面では使用せず、待たずに判断を始める
+    env_var: MINDSTELLA_PERMISSION_DIALOG_UNANSWERED_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    reason: 端末で回答する時間をどの程度残すかが、利用者によって異なるため、ホームの設定に配置する
+    visibility: user
+    refs:
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
   - key: permission_dialog.judge.timeout_sec
     title: 確認画面の判断を待つ上限の秒数
     file: plugins/mindstella/config/defaults.yaml
@@ -1446,6 +1468,21 @@ settings:
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する。自動の拒否の秒読みがある画面での上限は、補足「入れ子の待ち」に従う
+    visibility: user
+    refs:
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
+  - key: permission_dialog.search.timeout_sec
+    title: 確認画面の判断の、検索 1 回の上限の秒数
+    file: plugins/mindstella/config/defaults.yaml
+    type: float
+    required: false
+    description: 救助エージェントが、判断の途中にファイルを検索する 1 回の上限の秒数
+    missing: 過ぎた検索は、エラーになるか、結果が未完了であることの注記を付けて途中までの結果を返却する。救助エージェントは、範囲を狭めるか、検索せずに判断を続ける
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」。小数は、整数の秒数に切り上げて使用する
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する
     visibility: user
     refs:
       - to: IF-1118-1
@@ -1540,6 +1577,11 @@ files:
       なし（前のバージョンの、毎回守らせるルールのファイル。使用しない）。
       常駐サーバーは、起動時に有無と中身のみを確認し、`rules` が空の並びか中身の無いファイルを除いて、使用しないルールが残っていることと、2 つのプロンプトのファイルに記載する案内をログに 1 行残す。
       YAML として読み込めない場合も、ルールが残っているものとして扱う。書き換えず、削除しない
+  - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/allowed-operations.yaml
+    manages: |-
+      利用者が以後も許可すると指示した操作の一覧。キーと書式の誤りの扱いは、[許可の一覧](id:DATA-1155-1) に記載する。
+      判断・ツールの呼び出し・見回りのたびに読み込む（書き換えたら次の判断から適用される）。
+      常駐サーバーが、最初の項目の追加で作成する。利用者が直接編集してもよい。Git の外に配置する
   - file: 環境変数
     manages: |-
       プロセスの起動時に引き渡す値。ファイルを持たない。
@@ -1568,13 +1610,8 @@ notes:
     | 常駐サーバー（ホームの設定） | 起動時に InvalidSettingsError で終わる |
     | フックと起動スクリプト（環境変数・`unread.lock.timeout_sec`） | 標準エラーにキーと範囲を記録し、終了コード 1 で終わる。既定値へは切り替えない。フックの終了コード 1 では会話は止まらない |
 
-    結合テスト用の次の 6 件の環境変数は、ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。
-    - `MINDSTELLA_SESSION_READY_TIMEOUT`
-    - `MINDSTELLA_STOP_WAIT_TIMEOUT`
-    - `MINDSTELLA_MCP_RECONNECT_TIMEOUT`
-    - `MINDSTELLA_RESPONSE_START_TIMEOUT`
-    - `MINDSTELLA_INPUT_STALL_TIMEOUT`
-    - `MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT`
+    結合テスト用の環境変数（`visibility` が `developer` で、`timeout_sec` で終わるキーの値を上書きするもの）は、ホームの設定より優先する。フックの 3 件は含まない。
+    範囲と「入れ子の待ち」は検証しない。
 
     `MINDSTELLA_HOOK_POST_TIMEOUT` などのフックの 3 件は、常駐サーバーがホームの設定の値を引き渡し、フックが範囲を検証する。
   待ちの上限の配置先: |-

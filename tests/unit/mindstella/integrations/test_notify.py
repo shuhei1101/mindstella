@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 import threading
@@ -234,6 +235,122 @@ def test_send_webhook_when_unreachable(
     assert result is False
     assert "example.invalid" not in caplog.text
     assert "secret-token" not in caplog.text
+
+
+def test_post_webhook() -> None:
+    """200 を成功とし、メンションを無効にする（正常系）。"""
+    # 準備
+    calls: list[tuple[urllib.request.Request, float]] = []
+    # 実行
+    result = notify.post_webhook(
+        WEBHOOK_URL, "本文", timeout=3.0, disable_mentions=True, opener=_opener_returning(200, calls)
+    )
+    # 検証
+    assert result == notify.WebhookResult(is_sent=True)
+    request, timeout = calls[0]
+    assert (request.full_url, timeout) == (f"{WEBHOOK_URL}?wait=true", 3.0)
+    assert isinstance(request.data, bytes)
+    assert json.loads(request.data) == {"content": "本文", "allowed_mentions": {"parse": []}}
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        pytest.param(429, b'{"retry_after": 1.5}', 1.5, id="limited"),
+        pytest.param(429, b'{"retry_after": 64}', 64.0, id="integer"),
+        pytest.param(429, b'{"retry_after": true}', None, id="bool"),
+        pytest.param(429, b'{"retry_after": -1}', None, id="negative"),
+        pytest.param(429, b'{"retry_after": NaN}', None, id="nan"),
+        pytest.param(429, b"[]", None, id="not-object"),
+        pytest.param(429, b"<html>", None, id="not-json"),
+        pytest.param(500, b'{"retry_after": 1.5}', None, id="other-status"),
+    ],
+)
+def test_post_webhook_when_http_error(
+    caplog: pytest.LogCaptureFixture, status: int, body: bytes, expected: float | None
+) -> None:
+    """429 の応答から、待つ秒数を取り出す（正常系）。"""
+    # 準備
+    error = urllib.error.HTTPError(WEBHOOK_URL, status, "error", Message(), io.BytesIO(body))
+    caplog.set_level(logging.DEBUG)
+    # 実行
+    result = notify.post_webhook(WEBHOOK_URL, "本文", opener=_opener_raising(error, []))
+    # 検証
+    assert result == notify.WebhookResult(is_sent=False, retry_after=expected)
+    assert str(status) in caplog.text
+    assert "secret-token" not in caplog.text
+
+
+def test_post_webhook_when_unreachable(caplog: pytest.LogCaptureFixture) -> None:
+    """接続できなければ失敗にし、URL を記録しない（正常系）。"""
+    # 準備
+    error = urllib.error.URLError(f"unreachable {WEBHOOK_URL}")
+    caplog.set_level(logging.DEBUG)
+    # 実行
+    result = notify.post_webhook(WEBHOOK_URL, "本文", opener=_opener_raising(error, []))
+    # 検証
+    assert result == notify.WebhookResult(is_sent=False)
+    assert "secret-token" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("text", "limit", "expected"),
+    [
+        pytest.param("a\r\nb", 10, "a b", id="control"),
+        pytest.param("abcde", 5, "abcde", id="limit"),
+        pytest.param("abcdef", 5, "abcd…", id="over"),
+    ],
+)
+def test_fit_line(text: str, limit: int, expected: str) -> None:
+    """1 行にして、指定した上限に収める（正常系）。"""
+    # 実行・検証
+    assert notify.fit_line(text, limit) == expected
+
+
+def test_build_dialog_content_when_extra_lines() -> None:
+    """理由と URL の間に行を加える（正常系）。"""
+    # 実行
+    content = notify.build_dialog_content(
+        "家計簿", "allowed", "a", "r", PAGE_URL, extra_lines=("許可の一覧: AO-1（b）", "2 行目")
+    )
+    # 検証
+    assert content.split("\n")[1:] == ["操作: a", "理由: r", "許可の一覧: AO-1（b）", "2 行目", PAGE_URL]
+
+
+def test_build_dialog_content_when_all_lines_long() -> None:
+    """全ての行が上限の長さでも、本文の上限に収めて行を残す（正常系）。"""
+    # 準備
+    lines = tuple(f"許可の一覧: AO-0000000{index}（{'い' * 100}）" for index in range(3))
+    # 実行
+    content = notify.build_dialog_content("あ" * 2000, "confirmation_countdown", "z" * 500, "y" * 500, PAGE_URL, extra_lines=lines)
+    # 検証
+    assert len(content) <= 2000
+    assert content.endswith("\n".join([*lines, PAGE_URL]))
+
+
+def test_notify_dialog_when_extra_lines(webhook_file: Path) -> None:
+    """加える行を本文に含める（正常系）。"""
+    # 準備
+    contents: list[str] = []
+
+    def send(_url: str, content: str, *, disable_mentions: bool) -> bool:
+        """本文を記録する。"""
+        contents.append(content)
+        return disable_mentions
+
+    # 実行
+    notify.notify_dialog(
+        WORKSPACE_ID,
+        "allowed",
+        "操作",
+        "理由",
+        lambda: ("家計簿", None),
+        extra_lines=("加える行",),
+        environ={"MINDSTELLA_DISCORD_WEBHOOK_FILE": str(webhook_file)},
+        send=send,
+    )
+    # 検証
+    assert contents[0].endswith("\n加える行")
 
 
 def test_notify_work_done(webhook_file: Path) -> None:

@@ -26,7 +26,7 @@ from mindstella.shared import config_defaults, state
 from mindstella.shared.store import is_dict
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
     from pathlib import Path
 
     from mindstella.features.claude_input.claude_screen import PaneScreen
@@ -70,11 +70,13 @@ class InputWatcher:
         ctx: ResidentContext,
         *,
         dialogs: DialogHandler,
+        before_round: Callable[[], None],
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        """常駐サーバーの文脈・確認画面への対応・時計を受ける。"""
+        """常駐サーバーの文脈・確認画面への対応・見回りの始めに呼ぶ処理・時計を受ける。"""
         self._ctx = ctx
         self._dialogs = dialogs
+        self._before_round = before_round
         self._clock = clock
         # MindStella のセッションの ID → 動いていない時間の測定を始めた時刻
         self._stalled_since: dict[str, float] = {}
@@ -82,7 +84,8 @@ class InputWatcher:
         self._blocked_since: dict[tuple[str, BlockedReason], float] = {}
 
     def watch_once(self) -> None:
-        """ID の一覧のワークスペースを順に見回る。1 つの失敗は記録して次へ進む。"""
+        """見回りの始めの処理を呼び、ID の一覧のワークスペースを順に見回る。1 つの失敗は記録して次へ進む。"""
+        self._before_round()
         workspace_ids = state.read_ids(self._ctx.state_root)
         # ワークスペースが無い: 配信元の行を参照しない
         if not workspace_ids:
@@ -501,15 +504,24 @@ class InputWatcher:
             del self._blocked_since[key]
 
 
-def start_input_watch(
-    ctx: ResidentContext, stop: threading.Event, *, dialogs: DialogHandler
-) -> threading.Thread:
-    """間隔ごとに見回る daemon のスレッドを始める。`stop` が立つまで繰り返す。"""
-    interval = float(
-        os.environ.get(_INPUT_WATCH_INTERVAL_ENV)
+def watch_interval(environ: Mapping[str, str]) -> float:
+    """見回る間隔の秒数を返却する。環境変数があればその値、無ければ既定値にする。"""
+    return float(
+        environ.get(_INPUT_WATCH_INTERVAL_ENV)
         or config_defaults.defaults().watch_intervals[_INPUT_WATCH_INTERVAL_ENV]
     )
-    watcher = InputWatcher(ctx, dialogs=dialogs)
+
+
+def start_input_watch(
+    ctx: ResidentContext,
+    stop: threading.Event,
+    *,
+    dialogs: DialogHandler,
+    before_round: Callable[[], None],
+) -> threading.Thread:
+    """間隔ごとに見回る daemon のスレッドを始める。`stop` が立つまで繰り返す。"""
+    interval = watch_interval(os.environ)
+    watcher = InputWatcher(ctx, dialogs=dialogs, before_round=before_round)
 
     def loop() -> None:
         """stop が立つまで見回る。"""

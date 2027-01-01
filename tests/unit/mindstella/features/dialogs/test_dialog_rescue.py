@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from allowlist_helpers import valid
 from context_fixtures import FakeContext
 from dialog_helpers import COUNTDOWN, bash_rows, dialog_of, screen_of
 from mindstella.features.claude_input.claude_input import InputTargets
@@ -22,11 +23,13 @@ from mindstella.features.dialogs.dialog_rescue import DialogRescuer
 from mindstella.features.dialogs.dialog_run import ObservedDialog
 from mindstella.shared import state
 from mindstella.shared.state import SessionState
+from wait_helpers import set_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from mindstella.features.allowlist.allowlist import Allowlist
     from mindstella.features.claude_input.claude_screen import PaneScreen
     from mindstella.features.dialogs.dialog_records import DialogStatus
 
@@ -86,13 +89,21 @@ class _Rescue:
     observed: ObservedDialog | None = FIRST
     reason: str | None = None
     works: list[tuple[str, object]] = field(default_factory=list)
+    # 判断に指定された、許可の一覧を読み込む関数
+    loaders: list[object] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         """確認画面への対応を作る。"""
         targets = InputTargets()
         targets.responses = ResponseTracker(stall_timeout=70.0, clock=lambda: self.now)
         ctx = FakeContext(state_root=self.root, input_targets=targets)
-        self.rescuer = DialogRescuer(ctx, clock=lambda: self.now, home=self.root / "home")
+        self.rescuer = DialogRescuer(
+            ctx, load_allowlist=self.load_allowlist, clock=lambda: self.now, home=self.root / "home"
+        )
+
+    def load_allowlist(self) -> Allowlist:
+        """空の許可の一覧を返却する。"""
+        return valid()
 
     def handle(self, observed: ObservedDialog | None, now: float = 0.0) -> bool:
         """画面と時刻を決めて、1 回見回る。"""
@@ -134,6 +145,7 @@ class _Rescue:
 def rescue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Rescue:
     """処理を始めずに記録する、確認画面への対応。"""
     _Run.started = []
+    set_waits(monkeypatch, {"permission_dialog.unanswered": 30.0})
     prepared = _Rescue(root=tmp_path)
     prepared.write("judging")
     prepared.delete()
@@ -153,6 +165,7 @@ def rescue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Rescue:
             """引数のうち、残っているプロセスを記録する。"""
             del args
             prepared.works.append((name, kwargs.get("leftover")))
+            prepared.loaders += filter(None, [kwargs.get("load_allowlist")])
 
         return called
 
@@ -169,10 +182,10 @@ def rescue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Rescue:
     ("steps", "expected"),
     [
         pytest.param([(0.0, COUNTED)], ["judge_dialog"], id="countdown"),
-        pytest.param([(0.0, FIRST), (60.0, FIRST)], [], id="before"),
-        pytest.param([(0.0, FIRST), (70.0, FIRST)], ["judge_dialog"], id="after"),
-        pytest.param([(0.0, FIRST), (60.0, OTHER), (90.0, OTHER)], [], id="changed"),
-        pytest.param([(0.0, FIRST), (60.0, OTHER), (130.0, OTHER)], ["judge_dialog"], id="changed-after"),
+        pytest.param([(0.0, FIRST), (29.0, FIRST)], [], id="before"),
+        pytest.param([(0.0, FIRST), (30.0, FIRST)], ["judge_dialog"], id="after"),
+        pytest.param([(0.0, FIRST), (20.0, OTHER), (49.0, OTHER)], [], id="changed"),
+        pytest.param([(0.0, FIRST), (20.0, OTHER), (50.0, OTHER)], ["judge_dialog"], id="changed-after"),
     ],
 )
 def test_handle_when_due(
@@ -184,6 +197,7 @@ def test_handle_when_due(
     # 検証
     assert all(results)
     assert rescue.kinds() == expected
+    assert rescue.loaders == [rescue.load_allowlist] * len(expected)
 
 
 @pytest.mark.parametrize(

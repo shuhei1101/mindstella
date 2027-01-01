@@ -1,0 +1,372 @@
+id: IF-1155-1
+visibility: internal
+title: 許可の一覧への追加
+tags:
+  - name: topic:許可
+    main: true
+  - name: topic:確認画面
+  - name: topic:常駐サーバー
+  - name: tool:mcp
+  - name: action:追加
+entry:
+  kind: mcp_tool
+  value: |-
+    `add_allowed_operation`。MCP サーバー `mindstella` のツール。
+    Claude Code からは `mcp__plugin_mindstella_mindstella__add_allowed_operation`。
+    結果とエラーの返却方法は『MCP サーバーの起動』
+lead: 利用者が以後も許可すると指示した操作を、許可の一覧に 1 件追加する。次の確認画面の判断から適用される。
+test_file: tests/integration/server/test_add_allowed_operation.py
+idempotent: true
+read_only: false
+destructive: false
+side_effects: 許可の一覧（`allowed-operations.yaml`）と、変更の記録（`allowed-operations.json`）を書き換える。Discord へは送信しない（『許可の一覧の変更の通知』が送信する）
+callers:
+  - SC-1155-1#
+exclusivity: |-
+  一覧と変更の記録で 1 つの排他ロック（状態のフォルダの `allowed-operations.json.lock` の `fcntl.flock`）を取ってから、読み込みと書き込みをする。
+  ロックは取れるまで待つ。ワークスペースのロックは取らない
+request:
+  - name: operation
+    type: str
+    required: true
+    location: argument
+    description: 許可する操作。操作の種類と対象を含む、利用者の言葉に沿った文
+    constraints: 前後の空白を除いて 1〜400 文字。改行・制御文字・UTF-8 にできない文字を含まない
+    example: origin への git push（--force は含まない）
+  - name: places
+    type: list[object]
+    required: true
+    location: argument
+    description: 操作を許可する場所
+    constraints: 1 件以上
+  - name: places[].path
+    type: str
+    required: true
+    location: argument
+    description: 場所のフォルダの絶対パス。中のフォルダにも適用する
+    constraints: データ『許可の一覧』の「指定できない場所」に該当しない。`~` は展開しない
+    example: /home/user/repo/household
+  - name: reason
+    type: str
+    required: true
+    location: argument
+    description: 利用者が許可した理由
+    constraints: '`operation` と同じ'
+    example: 公開前の確認は、プルリクエストで実施するため
+  - name: session
+    type: object | None
+    required: false
+    location: argument
+    description: ツールを呼んだセッションの値。PreToolUse のフックが入れる
+    default: なし（呼び出したセッションを特定できない変更として通知する）
+    constraints: 『MCP サーバーの起動』の `session` と同じ
+request_example: |-
+  ```json
+  {
+    "operation": "origin への git push（--force は含まない）",
+    "places": [{"path": "/home/user/repo/household"}],
+    "reason": "公開前の確認は、プルリクエストで実施するため"
+  }
+  ```
+response:
+  - name: item.id
+    type: str
+    description: 項目の ID
+    example: AO-3f2a9c1e
+  - name: item.operation
+    type: str
+    description: 許可する操作
+  - name: item.places[].path
+    type: str
+    description: 適用する場所の絶対パス
+  - name: item.reason
+    type: str
+    description: 許可した理由
+  - name: item.added_on
+    type: str
+    description: 追加日（`YYYY-MM-DD`）
+    example: '2027-01-01'
+  - name: changed
+    type: bool
+    description: 一覧に追加したか。同じ内容の項目があった場合は偽
+  - name: path
+    type: str
+    description: 許可の一覧のファイルの絶対パス
+exceptions:
+  - name: なし（正常終了）
+    condition: |-
+      追加した。同じ内容の項目が既にある場合も含む。
+      結果を返却する
+  - name: InvalidAllowedOperationError
+    condition: |-
+      引数が制限に反している。
+      ツールのエラー。本文に、引数の名前・値・理由と、修正方法（場所が広すぎる場合は、操作を許可する個々のフォルダを指定すること）。何も書き込まない
+  - name: AllowlistInvalidError
+    condition: |-
+      一覧の書式が誤っている（データ『許可の一覧』の「書式の誤り」）。
+      ツールのエラー。本文に、ファイルの絶対パスと、誤っている箇所（YAML の行か、項目の ID と値）。一覧を書き換えない
+  - name: WriteFailedError
+    condition: |-
+      一時ファイルの書き込みか置き換えに失敗したか、制約「直接の編集との競合」で 2 回続けて中身が変わった。
+      ツールのエラー。一覧は前の中身のまま
+constraints:
+  - item: 結果とエラーの返却方法
+    constraint: 『お気に入りの登録・解除』と同じ
+  - item: ワークスペース
+    constraint: 引数 `workspace` を持たない。一覧は端末に 1 つで、MindStella のセッションでない Claude Code からも呼べる
+  - item: 保存する値
+    constraint: |-
+      `id` と `added_on` は常駐サーバーが付ける。`id` は、今の一覧と、変更の記録の前回の内容・通知待ちのどれとも重ならない値にする。
+      `path` は、末尾の `/`・重なった `/`・`.`・`..` を除いた形で保存する。シンボリックリンクは解決せずに保存する。
+      同じ `path` を 2 件以上受けた場合は、1 件にまとめる
+  - item: 同じ内容の項目
+    constraint: |-
+      `operation` が同じで、`places[].path` の集まりが同じ項目があれば、書き込まずにその項目を返却する。`reason` の違いは区別しない。
+      文の意味が同じかは判定しない
+  - item: 書き込みの順
+    constraint: |-
+      ロックの中で、次の順に実行する。
+
+      1. 一覧を読み込み、書式を検査する
+      2. 直接の変更を、データ『許可の一覧の変更の記録』の「差分の記録」のとおり記録する
+      3. 一覧を一時ファイルに書き、`os.replace` で置き換える。一覧がシンボリックリンクの場合は、リンク先のファイルを置き換える
+      4. 変更の記録に、`route.type` が `tool` の要素と、変更後の内容を 1 回で書き込む
+
+      1 で誤りを見つけた場合は、誤りを記録してエラーを返却する。
+      4 に失敗した場合は、ログに記録して成功の結果を返却する。次の見回りが、同じ変更を直接の変更として通知する
+  - item: 直接の編集との競合
+    constraint: 利用者の編集はロックを取らない。置き換える直前に一覧を再度読み込み、始めに読み込んだ中身と違えば、1 から 1 回のみやり直す
+  - item: 呼び出してよいかの判断
+    constraint: 利用者の指示があったかは確認しない。どのセッションからの追加も受け付け、変更として通知する
+refs:
+  - to: DATA-1155-1
+    type: references
+    when: 『許可の一覧』のキーと、書式の誤りを確認する場合
+  - to: DATA-1155-2
+    type: references
+    when: 『許可の一覧の変更の記録』のキーと、書き込みの順を確認する場合
+  - to: IF-489-1
+    type: references
+    when: ツールの引数 `session` と、結果とエラーの返却方法を確認する場合
+  - to: IF-1118-1
+    type: references
+    when: 項目が確認画面の判断に適用される条件を確認する場合
+flows:
+  - name: 正常系
+    summary: 項目を追加し、変更を記録する
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+      - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_CONFIG_HOME`・`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 許可の一覧
+        description: ファイルが無い
+      - name: 呼び出し
+        description: '`path` の末尾に `/` を付け、`session` を指定する'
+        notes: '`parametrize`: `session` がある / 無い'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as add_allowed_operation
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        クライアント->>IF: operation・places・reason
+        IF->>AL: 読み込んで検査する
+        IF->>AL: 項目を追加する
+        IF->>ST: 変更と今の内容を記録する
+        IF-->>クライアント: 項目・changed true・path
+      ```
+
+      <!-- /map -->
+    expected:
+      - 結果の `changed` が真で、`id` が `AO-` と 16 進数 8 桁、`added_on` が今日の日付である
+      - 一覧のファイルに同じ値の項目が 1 件あり、`path` の末尾に `/` が無い
+      - 変更の記録の `notices[]` に、`added` と、経路が `tool` の要素が 1 件ある。`session` が無い場合は、`cwd` と `claude_session_id` が `null` である
+    test: test_normal
+  - name: 正常系（同じ内容の項目がある）
+    summary: 書き込まずに、既にある項目を返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 場所 2 件を持つ項目 1 件
+      - name: 呼び出し
+        description: 同じ操作と、並び順が逆の同じ場所 2 件。理由は異なる
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as add_allowed_operation
+        participant AL as 許可の一覧
+        クライアント->>IF: 同じ操作と場所
+        IF->>AL: 読み込む
+        IF-->>クライアント: 既にある項目・changed false
+      ```
+
+      <!-- /map -->
+    expected:
+      - 結果の `changed` が偽で、`id` と `reason` が既にある項目の値である
+      - 一覧のファイルの中身が、呼ぶ前と同じである
+    test: test_normal_when_already_registered
+  - name: 正常系（同時に追加する）
+    summary: どの追加も失われない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: ファイルが無い
+      - name: 呼び出し
+        description: 2 つのクライアントが、異なる項目を 10 件ずつ同時に追加する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C1 as クライアント 1
+        participant C2 as クライアント 2
+        participant IF as add_allowed_operation
+        C1->>IF: 項目
+        C2->>IF: 別の項目
+        IF->>IF: ロックを取って 1 件ずつ処理する
+        IF-->>C1: 項目
+        IF-->>C2: 項目
+      ```
+
+      <!-- /map -->
+    expected:
+      - 一覧に 20 件の項目があり、`id` が全て異なる
+      - 変更の記録に 20 件の変更がある
+    test: test_normal_when_called_concurrently
+  - name: 正常系（直接の変更が残っている）
+    summary: 直接の変更を、ツールの変更と分けて記録する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 変更の記録に無い項目 1 件を、直接の編集で追加した一覧
+        notes: 一覧のファイルは、別のフォルダのファイルを指すシンボリックリンク
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as add_allowed_operation
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        クライアント->>IF: 別の項目
+        IF->>AL: 読み込む
+        IF->>ST: 直接の変更を記録する
+        IF->>AL: 項目を追加する
+        IF->>ST: ツールの変更を記録する
+        IF-->>クライアント: 項目
+      ```
+
+      <!-- /map -->
+    expected:
+      - 変更の記録に、経路が `file_edit` の要素と `tool` の要素が、この順に 1 件ずつある
+      - 一覧のファイルがシンボリックリンクのままで、リンク先に 2 件の項目がある
+    test: test_normal_when_file_edited_before
+  - name: 異常系（引数の誤り・InvalidAllowedOperationError）
+    summary: 制限に反する引数を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 項目 1 件
+      - name: 呼び出し
+        description: '`parametrize` の場合: `operation` が空 / 401 文字 / 改行を含む / `reason` が空'
+      - name: 呼び出しの補足
+        description: '`parametrize` の場合: `places` が空 / `path` が相対パス / `~/repo`'
+      - name: 呼び出しの補足 2
+        description: '`parametrize` の場合: `path` が `/` / ホーム自体 / ホームの親 / `/mnt/c` / `/mnt`'
+      - name: 呼び出しの補足 3
+        description: '`parametrize` の場合: `path` がホームを指すシンボリックリンク'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as add_allowed_operation
+        クライアント->>IF: 制限に反する引数
+        IF-->>クライアント: ツールのエラー（InvalidAllowedOperationError）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーで、本文に引数の名前と理由がある
+      - 一覧のファイルの中身が呼ぶ前と同じで、変更の記録の `notices[]` が空である
+    test: test_error_when_argument_invalid
+  - name: 異常系（一覧の書式の誤り・AllowlistInvalidError）
+    summary: 誤りのある一覧を書き換えない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: '`parametrize` の場合: YAML として誤っている / `operations` が文字列 / 必須のキーが無い'
+      - name: 許可の一覧の補足
+        description: '`parametrize` の場合: 設計書に無いキーがある / `id` が重複している / `path` が `/`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as add_allowed_operation
+        participant AL as 許可の一覧
+        クライアント->>IF: 正しい項目
+        IF->>AL: 読み込む
+        IF-->>クライアント: ツールのエラー（AllowlistInvalidError）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーで、本文にファイルの絶対パスと、誤っている箇所がある
+      - 一覧のファイルの中身が、1 バイトも変わらない
+      - 2 回呼んでも、変更の記録の `file_invalid` の要素は 1 件である
+    test: test_error_when_allowlist_invalid
+  - name: 異常系（書き込みの失敗・WriteFailedError）
+    summary: 一覧を前の中身のままにする
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 項目 1 件。ファイルのフォルダに書き込みの権限が無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as add_allowed_operation
+        participant AL as 許可の一覧
+        クライアント->>IF: 正しい項目
+        IF-xAL: 書き込めない
+        IF-->>クライアント: ツールのエラー（WriteFailedError）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーで、一覧のファイルの中身が呼ぶ前と同じである
+      - 変更の記録に、`tool` の要素が無い
+    test: test_error_when_write_failed

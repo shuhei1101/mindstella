@@ -4,19 +4,21 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import threading
 import time
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
     from http.client import HTTPResponse
 
 logger = logging.getLogger("mindstella.notify")
@@ -127,6 +129,10 @@ USER_AGENT = "DiscordBot (https://github.com/shuhei1101/mindstella, 1.0)"
 # Discord の content の上限の文字数
 CONTENT_LIMIT = 2000
 
+# 送信の回数の制限を受けた応答のステータスコードと、読み込む本文の上限のバイト数
+_TOO_MANY_REQUESTS = 429
+_RETRY_BODY_BYTES = 65536
+
 # 本文の 1 行目の名前の後ろの文言
 DONE_TEXT = "作業が完了しました"
 
@@ -186,19 +192,35 @@ def build_blocked_content(
     return _fit_content(name, f": {BLOCKED_TEXT if has_sends else START_BLOCKED_TEXT}（{text}）", url)
 
 
+def fit_line(text: str, limit: int) -> str:
+    """改行と制御文字を空白に置き換え、上限の文字数を超えた分を省略する。"""
+    line = _CONTROL_CHARS.sub(" ", text)
+    if len(line) <= limit:
+        return line
+    return f"{line[: limit - len(_ELLIPSIS)]}{_ELLIPSIS}"
+
+
 def fit_dialog_text(text: str) -> str:
     """操作の内容か理由を 1 行にし、上限を超えた分を省略する。"""
-    line = _CONTROL_CHARS.sub(" ", text)
-    if len(line) <= DIALOG_TEXT_LIMIT:
-        return line
-    return f"{line[: DIALOG_TEXT_LIMIT - len(_ELLIPSIS)]}{_ELLIPSIS}"
+    return fit_line(text, DIALOG_TEXT_LIMIT)
 
 
 def build_dialog_content(
-    name: str, kind: DialogNoticeKind, operation: str, reason: str, url: str | None
+    name: str,
+    kind: DialogNoticeKind,
+    operation: str,
+    reason: str,
+    url: str | None,
+    *,
+    extra_lines: Sequence[str] = (),
 ) -> str:
-    """確認画面の通知の本文（種類・操作・理由・画面の URL の行）を組み立てる。"""
-    lines = (DIALOG_TEXTS[kind], f"操作: {fit_dialog_text(operation)}", f"理由: {fit_dialog_text(reason)}")
+    """確認画面の通知の本文（種類・操作・理由・加える行・画面の URL の行）を組み立てる。"""
+    lines = (
+        DIALOG_TEXTS[kind],
+        f"操作: {fit_dialog_text(operation)}",
+        f"理由: {fit_dialog_text(reason)}",
+        *extra_lines,
+    )
     return _fit_content(name, ": " + "\n".join(lines), url)
 
 
@@ -237,15 +259,24 @@ def _fit_content(name: str, head_tail: str, url: str | None) -> str:
     return f"{name[:keep]}{_ELLIPSIS}{tail}"
 
 
-def send_webhook(
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WebhookResult:
+    """Webhook への送信の結果。"""
+
+    is_sent: bool
+    # 429 の応答で、次の送信まで待つように指定された秒数（無いか参照できなければ None）
+    retry_after: float | None = None
+
+
+def post_webhook(
     url: str,
     content: str,
     *,
     timeout: float | None = None,
     disable_mentions: bool = False,
     opener: Callable[..., Any] = urllib.request.urlopen,  # pyright: ignore[reportExplicitAny] urllib.request.urlopen を差し替える引数で、urlopen の戻り値の型が標準ライブラリの型定義で固定されていない
-) -> bool:
-    """`POST {url}?wait=true` に `{"content": 本文}` を送信し、結果を URL を含めずに記録する。例外を送出しない。"""
+) -> WebhookResult:
+    """本文を 1 回送信し、再送信の判断に使用する結果を返却する。URL を含めずに記録し、例外を送出しない。"""
     separator = "&" if "?" in url else "?"
     body: dict[str, object] = {"content": content}
     # 本文に入る `@everyone` などを、メンションとして扱わせない
@@ -265,21 +296,50 @@ def send_webhook(
     except urllib.error.HTTPError as error:
         # 4xx・5xx の応答: ステータスコードだけを記録する
         logger.warning("Webhook への送信が失敗した: %s", error.code)
-        return False
+        retry_after = _read_retry_after(error) if error.code == _TOO_MANY_REQUESTS else None
+        return WebhookResult(is_sent=False, retry_after=retry_after)
     except OSError as error:
         # 上限を過ぎた: 秒数と設定のキーを記録する
         if isinstance(getattr(error, "reason", None) or error, TimeoutError):
             logger.warning("Webhook への送信が失敗した: 時間切れ: %g 秒（設定のキー: discord.send.timeout_sec）", limit)
-            return False
+            return WebhookResult(is_sent=False)
         # 接続できない: 例外の文字列は URL を含むため種類だけを記録する
         logger.warning("Webhook への送信が失敗した: %s", type(error).__name__)
-        return False
+        return WebhookResult(is_sent=False)
     # 200 だけを成功とする（wait=true は投稿したメッセージを 200 で返却する）
     if status != 200:  # noqa: PLR2004
         logger.warning("Webhook への送信が失敗した: %s", status)
-        return False
+        return WebhookResult(is_sent=False)
     logger.info("Webhook への送信が成功した: %s（%.2f 秒）", status, time.monotonic() - started)
-    return True
+    return WebhookResult(is_sent=True)
+
+
+def send_webhook(
+    url: str,
+    content: str,
+    *,
+    timeout: float | None = None,
+    disable_mentions: bool = False,
+    opener: Callable[..., Any] = urllib.request.urlopen,  # pyright: ignore[reportExplicitAny] urllib.request.urlopen を差し替える引数で、urlopen の戻り値の型が標準ライブラリの型定義で固定されていない
+) -> bool:
+    """`POST {url}?wait=true` に `{"content": 本文}` を送信し、結果を URL を含めずに記録する。例外を送出しない。"""
+    result = post_webhook(
+        url, content, timeout=timeout, disable_mentions=disable_mentions, opener=opener
+    )
+    return result.is_sent
+
+
+def _read_retry_after(error: urllib.error.HTTPError) -> float | None:
+    """429 の応答の本文から、次の送信まで待つ秒数を取り出す。参照できなければ None。"""
+    try:
+        data = cast("object", json.loads(error.read(_RETRY_BODY_BYTES)))
+    except (OSError, ValueError):
+        return None
+    value = cast("dict[str, object]", data).get("retry_after") if isinstance(data, dict) else None
+    # bool は int の仲間なので除く。無限大と NaN は、待つ時間にできない
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value < math.inf:
+        return None
+    return float(value)
 
 
 def notify_work_done(
@@ -351,6 +411,7 @@ def notify_dialog(
     reason: str,
     describe: Callable[[], tuple[str, str | None] | None],
     *,
+    extra_lines: Sequence[str] = (),
     environ: Mapping[str, str] = os.environ,
     send: Callable[..., bool] = send_webhook,
 ) -> bool:
@@ -372,7 +433,7 @@ def notify_dialog(
         if described is None:
             return False
         name, page_url = described
-        content = build_dialog_content(name, kind, operation, reason, page_url)
+        content = build_dialog_content(name, kind, operation, reason, page_url, extra_lines=extra_lines)
         return send(url, content, disable_mentions=True)
     except Exception as error:  # noqa: BLE001
         # 想定していない例外: 選択と記録の処理に影響させず、種類だけを記録する

@@ -200,3 +200,11 @@ items:
     summary: 'GET /w/{workspace}/api/session/usage: 使用中のアカウントの 5 時間と週間の利用枠を返却する'
   - page: IF-1149-3.yaml
     summary: 利用者の選択を待って止まっていることと、待ち行列の入力で始まった応答を、ペインの表示から検知する
+  - page: IF-1155-1.yaml
+    summary: 'add_allowed_operation: 利用者が以後も許可すると指示した操作を、許可の一覧に追加する'
+  - page: IF-1155-2.yaml
+    summary: 'allowed_operations: 許可の一覧の全ての項目と、ファイルの場所を返却する'
+  - page: IF-1155-3.yaml
+    summary: 'remove_allowed_operation: ID で指した項目を、許可の一覧から削除する'
+  - page: IF-1155-4.yaml
+    summary: '許可の一覧の直接の変更と書式の誤りを見つけ、まだ通知していない変更を Discord へ送信する'
