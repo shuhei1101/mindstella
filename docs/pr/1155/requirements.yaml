@@ -59,11 +59,15 @@ docs:
   - page: plugins/mindstella/content/prompts/dialog-rescue.yaml
     new: false
     change: 許可の一覧に該当する操作を、dangerous の基準より優先する手順と、該当した項目の返却を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T02:08:20.046869+00:00'
   - page: plugins/mindstella/content/prompts/dialog-rescue-request.yaml
     new: false
     change: 判断の材料と区別した、許可の一覧の区画を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T02:08:20.046869+00:00'
   - page: plugins/mindstella/content/prompts/mcp/mindstella.yaml
     new: false
     change: 許可の一覧を操作するツールの説明文と、使用する場面を追加
@@ -94,6 +98,10 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2027-01-01T01:23:00.183482+00:00'
+  - page: docs/library/LIB-489-1.yaml
+    new: false
+    change: 許可の一覧の日付を文字列で読み込むために使用する add_constructor と、動作確認の記録を追加
+    status: todo
 scope_out:
   - item: 環境変数で確認画面を無効にする設定
     reason: Claude Code 2.1.358 で has no effect と表示され、機能しないため（起点 Issue で見送り済み）

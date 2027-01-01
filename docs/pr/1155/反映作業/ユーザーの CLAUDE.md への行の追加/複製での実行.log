@@ -1,0 +1,39 @@
+==> 置き換えた箇所
+16:TARGET = Path("/tmp/pr1155-dup.EKQd/home/CLAUDE.md")
+18:BACKUP_DIR = Path("/tmp/pr1155-dup.EKQd/home")
+==> 複製に加えた別の作業のバックアップ
+CLAUDE.md.bak-20990101-000000-pr9999
+==> 実行
+前提確認: ok
+--- /tmp/pr1155-dup.EKQd/home/CLAUDE.md
++++ /tmp/pr1155-dup.EKQd/home/CLAUDE.md
+@@ -27,0 +28 @@
++| 作業の進め方 | ユーザーが、確認画面で止まる操作を以後も許可すると指示した場合は、MindStella の MCP ツール `add_allowed_operation` で許可の一覧に追加する。1 回のみの許可では追加しない | 一覧は `~/.config/mindstella/allowed-operations.yaml`。確認は `allowed_operations`、取り消しは `remove_allowed_operation` |
+検証: ok
+バックアップ: ok（/tmp/pr1155-dup.EKQd/home/CLAUDE.md.bak-20270101-110330-pr1155）
+行の追加: changed
+終了コード: 0
+==> 確認
+追加した行: ok（1 件）
+終了コード: 0
+==> 実行
+前提確認: ok
+行の追加: skipped
+終了コード: 0
+==> 切り戻し
+バックアップ: ok（/tmp/pr1155-dup.EKQd/home/CLAUDE.md.bak-20270101-110330-pr1155）
+追加した行の削除: changed
+終了コード: 0
+==> 切り戻しの後の比較
+元の内容との一致: ok
+==> 反映作業の外の編集を維持した切り戻し
+行の追加: changed
+追加した行の削除: changed
+63c63
+< ## 暫定ルール
+---
+> ## 暫定ルール（編集）
+==> 実行後の片付け
+/tmp/pr1155-dup.EKQd: 削除済み
+本物の CLAUDE.md の MD5: 184ee86b01a3e87c4e19a71b4335d603  -（実行の前は 184ee86b01a3e87c4e19a71b4335d603）
+本物のフォルダの pr1155 のバックアップ: 0 件

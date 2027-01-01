@@ -1,0 +1,110 @@
+# lint（単体テスト作成。型検査の違反は全て、実装が無いことによるものか、テストの型の誤り。テストの型の誤りは 08b0e726 で修正した）
+commit: fdb2fca7
+$ TP-489-1 の TL-7 の run_all のうち、Python の検査（ruff・basedpyright・import-linter）
+補足: 画面側と workflow のファイルは変更していないため、画面側と workflow の検査は実装の lint でのみ実行した
+
+All checks passed!
+updated undefined with 88 errors (went up by 47)
+plugins/mindstella/src/mindstella/features/dialogs/dialog_judge.py
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_judge.py:258:13 - error: Argument missing for parameter "has_allowlist" (reportCallIssue)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_judge.py:298:16 - error: Argument missing for parameter "has_allowlist" (reportCallIssue)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_judge.py:298:16 - error: Return type is unknown (reportUnknownVariableType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_judge.py:414:12 - error: Argument missing for parameter "allowed" (reportCallIssue)
+plugins/mindstella/src/mindstella/features/dialogs/dialog_rescue.py
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_rescue.py:141:13 - error: Argument missing for parameter "load_allowlist" (reportCallIssue)
+plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:293:9 - error: Argument missing for parameter "allowed_operations" (reportCallIssue)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:302:5 - error: Type of "process" is unknown (reportUnknownVariableType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:302:15 - error: Argument missing for parameter "has_allowlist" (reportCallIssue)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:305:30 - error: Type of "pid" is unknown (reportUnknownMemberType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:305:30 - error: Argument type is unknown
+    Argument corresponds to parameter "pid" in function "__init__" (reportUnknownArgumentType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:305:78 - error: Type of "pid" is unknown (reportUnknownMemberType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:305:78 - error: Argument type is unknown
+    Argument corresponds to parameter "pid" in function "started_at" (reportUnknownArgumentType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:309:82 - error: Type of "poll" is unknown (reportUnknownMemberType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:309:82 - error: Argument type is unknown
+    Argument corresponds to parameter "reap" in function "terminate_judge" (reportUnknownArgumentType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:310:13 - error: Type of "stream" is unknown (reportUnknownVariableType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:310:24 - error: Type of "stdin" is unknown (reportUnknownMemberType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:310:39 - error: Type of "stdout" is unknown (reportUnknownMemberType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:313:21 - error: Type of "close" is unknown (reportUnknownMemberType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:322:16 - error: Argument missing for parameter "has_allowlist" (reportCallIssue)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:322:16 - error: Return type is unknown (reportUnknownVariableType)
+  plugins/mindstella/src/mindstella/features/dialogs/dialog_run.py:324:12 - error: Type of "poll" is unknown (reportUnknownMemberType)
+plugins/mindstella/src/mindstella/features/sessions/input_watch.py
+  plugins/mindstella/src/mindstella/features/sessions/input_watch.py:522:15 - error: Argument missing for parameter "before_round" (reportCallIssue)
+plugins/mindstella/src/mindstella/server/server.py
+  plugins/mindstella/src/mindstella/server/server.py:438:5 - error: Argument missing for parameter "before_round" (reportCallIssue)
+  plugins/mindstella/src/mindstella/server/server.py:439:38 - error: Argument missing for parameter "load_allowlist" (reportCallIssue)
+tests/unit/mindstella/features/allowlist/test_allowlist_edit.py
+  tests/unit/mindstella/features/allowlist/test_allowlist_edit.py:99:30 - error: "__getitem__" method not defined on type "object" (reportIndexIssue)
+  tests/unit/mindstella/features/allowlist/test_allowlist_edit.py:163:23 - error: Argument of type "str" cannot be assigned to parameter "new_id" of type "() -> str" in function "_add"
+    Type "str" is not assignable to type "() -> str" (reportArgumentType)
+  tests/unit/mindstella/features/allowlist/test_allowlist_edit.py:309:31 - error: "__getitem__" method not defined on type "object" (reportIndexIssue)
+tests/unit/mindstella/features/allowlist/test_allowlist_notify.py
+  tests/unit/mindstella/features/allowlist/test_allowlist_notify.py:256:5 - error: Type of "body" is Any (reportAny)
+  tests/unit/mindstella/features/allowlist/test_allowlist_notify.py:258:12 - error: Type of "startswith" is Any (reportAny)
+tests/unit/mindstella/features/allowlist/test_allowlist_records.py
+  tests/unit/mindstella/features/allowlist/test_allowlist_records.py:99:5 - error: Type of "data" is Any (reportAny)
+  tests/unit/mindstella/features/allowlist/test_allowlist_records.py:100:16 - error: Argument type is Any
+    Argument corresponds to parameter "iterable" in function "__init__" (reportAny)
+  tests/unit/mindstella/features/allowlist/test_allowlist_records.py:189:35 - error: Argument of type "str" cannot be assigned to parameter "action" of type "Literal['added', 'removed']" in function "with_tool_change"
+    Type "str" is not assignable to type "Literal['added', 'removed']"
+      "str" is not assignable to type "Literal['added']"
+      "str" is not assignable to type "Literal['removed']" (reportArgumentType)
+  tests/unit/mindstella/features/allowlist/test_allowlist_records.py:193:54 - error: Argument of type "str" cannot be assigned to parameter "action" of type "ChangeAction" in function "notice"
+    Type "str" is not assignable to type "ChangeAction"
+      "str" is not assignable to type "Literal['added']"
+      "str" is not assignable to type "Literal['updated']"
+      "str" is not assignable to type "Literal['removed']" (reportArgumentType)
+tests/unit/mindstella/features/dialogs/test_dialog_judge.py
+  tests/unit/mindstella/features/dialogs/test_dialog_judge.py:435:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "dict[str, list[dict[str, str | list[Unknown]]]]" (reportUnknownArgumentType)
+  tests/unit/mindstella/features/dialogs/test_dialog_judge.py:437:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "dict[str, list[dict[str, int | str | list[Unknown]]]]" (reportUnknownArgumentType)
+tests/unit/mindstella/server/test_server.py
+  tests/unit/mindstella/server/test_server.py:1287:28 - error: Type of "structured_content" is Any (reportAny)
+  tests/unit/mindstella/server/test_server.py:1287:28 - error: Argument type is Any
+    Argument corresponds to parameter "value" in function "as_dict" (reportAny)
+  tests/unit/mindstella/server/test_server.py:1291:20 - error: Type of "structured_content" is Any (reportAny)
+  tests/unit/mindstella/server/test_server.py:1291:20 - error: Argument type is Any
+    Argument corresponds to parameter "value" in function "as_dict" (reportAny)
+  tests/unit/mindstella/server/test_server.py:1292:20 - error: Type of "structured_content" is Any (reportAny)
+  tests/unit/mindstella/server/test_server.py:1292:20 - error: Argument type is Any
+    Argument corresponds to parameter "value" in function "as_dict" (reportAny)
+  tests/unit/mindstella/server/test_server.py:1295:84 - error: Argument type is Any
+    Argument corresponds to parameter "value" in function "as_dict" (reportAny)
+  tests/unit/mindstella/server/test_server.py:1332:13 - error: Type of "id" is unknown (reportUnknownMemberType)
+  tests/unit/mindstella/server/test_server.py:1332:30 - error: Type of "operation" is unknown (reportUnknownVariableType)
+  tests/unit/mindstella/server/test_server.py:1332:43 - error: Type of "_load_allowlist" is unknown (reportUnknownMemberType)
+  tests/unit/mindstella/server/test_server.py:1332:43 - error: Type of "operations" is unknown (reportUnknownMemberType)
+  tests/unit/mindstella/server/test_server.py:1332:51 - error: Cannot access attribute "_load_allowlist" for class "DialogRescuer"
+    Attribute "_load_allowlist" is unknown (reportAttributeAccessIssue)
+47 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 132 files, 540 dependencies.
+-------------------------------------
+
+パッケージの層 KEPT (2 ignored imports)
+機能の層 KEPT
+連携の層 KEPT
+共通のモジュールの層 KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
