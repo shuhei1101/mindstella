@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, TextIO, cast
 
 from mindstella.launch.check_env import default_venv_dir, venv_python_path
 from mindstella.shared import wait_limits
-from mindstella.shared.inject_session import find_claude_process
+from mindstella.shared.inject_session import find_claude_process, process_env_value
 from mindstella.shared.plugin_paths import ENTRYPOINTS_DIR
 from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
 
@@ -412,6 +412,11 @@ def balancer_account_from(environ: Mapping[str, str]) -> str | None:
         if key.strip() == _BALANCER_ACCOUNT_KEY:
             return value.strip() or None
     return None
+
+
+def borrowed_account(pid: int, *, read_env: Callable[[int, str], str | None] = process_env_value) -> str | None:
+    """Claude Code のプロセスの環境変数から、claude-balancer が貸したアカウント名のみを取り出す。読み込めなければ標準エラーに 1 行出力して None。"""
+    raise NotImplementedError
 
 
 def _read_port(environ: Mapping[str, str]) -> int:

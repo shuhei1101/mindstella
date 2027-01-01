@@ -171,3 +171,8 @@ def process_started_at(
     )
     started = " ".join((result.stdout or "").split())
     return started if result.returncode == 0 and started else None
+
+
+def process_env_value(pid: int, name: str, *, proc_dir: Path = PROC_DIR) -> str | None:
+    """プロセスの環境変数のうち、指定した 1 つの値のみを返却する。無いか空なら None、読み込めなければ OSError。"""
+    raise NotImplementedError
