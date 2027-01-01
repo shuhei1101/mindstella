@@ -101,11 +101,11 @@ EXPECTED_TOOL_NAMES = (
     "reopen_workspace",
     "delete_workspace",
     "update_workspace",
-    "server_status",
-    "server_stop",
     "add_allowed_operation",
     "allowed_operations",
     "remove_allowed_operation",
+    "server_status",
+    "server_stop",
 )
 
 # リポジトリの直下（tests/unit/mindstella/server の 4 つ上）
@@ -130,11 +130,11 @@ API_TOOL_NAMES = (
 # workspace を受けないツール
 ADMIN_TOOL_NAMES = (
     *API_TOOL_NAMES,
-    "server_status",
-    "server_stop",
     "add_allowed_operation",
     "allowed_operations",
     "remove_allowed_operation",
+    "server_status",
+    "server_stop",
 )
 
 
@@ -1274,6 +1274,12 @@ def test_build_server_when_set_favorite(
     assert discarded == [root]
 
 
+def _payload(result: object) -> dict[str, object]:
+    """ツールの構造化の結果を返却する。"""
+    assert isinstance(result, CallToolResult)
+    return as_dict(cast("object", result.structured_content))
+
+
 def test_build_server_when_allowed_operations(tmp_path: Path) -> None:
     """許可の一覧の項目を追加・参照・削除し、呼び出したセッションを記録する（正常系）。"""
     # 準備
@@ -1284,16 +1290,16 @@ def test_build_server_when_allowed_operations(tmp_path: Path) -> None:
         mcp_server.call_tool("add_allowed_operation", {**given, "session": _session_of(tmp_path)})
     )
     listed = _run_async(mcp_server.call_tool("allowed_operations", {}))
-    item = as_dict(as_dict(cast("CallToolResult", added).structured_content)["item"])
+    item = as_dict(_payload(added)["item"])
     removed = _run_async(mcp_server.call_tool("remove_allowed_operation", {"id": item["id"]}))
     missing = _run_async(mcp_server.call_tool("remove_allowed_operation", {"id": item["id"]}))
     # 検証
-    assert as_dict(cast("CallToolResult", listed).structured_content)["operations"] == [item]
-    assert as_dict(cast("CallToolResult", removed).structured_content)["item"] == item
+    assert _payload(listed)["operations"] == [item]
+    assert _payload(removed)["item"] == item
     assert cast("CallToolResult", missing).is_error is True
     record = (tmp_path / "state" / "allowed-operations.json").read_text(encoding="utf-8")
-    callers = [as_dict(change)["operation_changed"] for change in as_dicts(as_dict(json.loads(record))["notices"])]
-    assert [as_dict(as_dict(as_dict(change)["route"])["tool"])["cwd"] for change in callers] == [str(tmp_path), None]
+    callers = [as_dict(change["operation_changed"]) for change in as_dicts(as_dict(cast("object", json.loads(record)))["notices"])]
+    assert [as_dict(as_dict(change["route"])["tool"])["cwd"] for change in callers] == [str(tmp_path), None]
 
 
 def test_main_when_allowlist_connected(

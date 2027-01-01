@@ -96,7 +96,7 @@ def test_add_allowed_operation_when_already_registered(tmp_path: Path) -> None:
     result = _add(files, "/work/b", "/work/a", operation="origin への git push")
     # 検証
     assert result["changed"] is False
-    assert result["item"] == allowlist.dump_operations([item(1, "origin への git push", "/work/a", "/work/b")])["operations"][0]
+    assert result["item"] == allowlist.dump_operation(item(1, "origin への git push", "/work/a", "/work/b"))
     assert files.path.read_text(encoding="utf-8") == text
 
 
@@ -143,16 +143,16 @@ def test_add_allowed_operation_when_link(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("given", "argument"),
+    ("operation", "reason", "argument"),
     [
-        pytest.param({"operation": ""}, "operation", id="empty"),
-        pytest.param({"operation": "あ" * 401}, "operation", id="too-long"),
-        pytest.param({"operation": "a\nb"}, "operation", id="newline"),
-        pytest.param({"reason": " "}, "reason", id="reason"),
+        pytest.param("", "検証のため", "operation", id="empty"),
+        pytest.param("あ" * 401, "検証のため", "operation", id="too-long"),
+        pytest.param("a\nb", "検証のため", "operation", id="newline"),
+        pytest.param("停止", " ", "reason", id="reason"),
     ],
 )
 def test_add_allowed_operation_when_text_invalid(
-    tmp_path: Path, given: dict[str, str], argument: str
+    tmp_path: Path, operation: str, reason: str, argument: str
 ) -> None:
     """文の決まりに反する引数を断る（異常系）。"""
     # 準備
@@ -160,7 +160,7 @@ def test_add_allowed_operation_when_text_invalid(
     _remember(files)
     # 実行・検証
     with pytest.raises(InvalidAllowedOperationError, match=argument):
-        _add(files, **given)
+        _add(files, operation=operation, reason=reason)
     assert files.path.read_text(encoding="utf-8") == ONE
     assert allowlist_records.read_record(files.state_root).notices == ()
 
@@ -306,7 +306,7 @@ def test_remove_allowed_operation(tmp_path: Path) -> None:
         files, operation_id="AO-00000002", caller=CALLER, now=lambda: NOW
     )
     # 検証
-    assert result == {"item": allowlist.dump_operations([item()])["operations"][0], "path": str(files.path)}
+    assert result == {"item": allowlist.dump_operation(item()), "path": str(files.path)}
     assert left == (item(2),)
     assert files.path.read_text(encoding="utf-8") == "operations: []\n"
     assert allowlist_records.read_record(files.state_root).notices == (

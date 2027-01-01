@@ -8,7 +8,7 @@ import threading
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -24,6 +24,7 @@ from mindstella.features.allowlist.allowlist_records import (
 )
 from mindstella.integrations import notify
 from mindstella.integrations.notify import WebhookResult
+from mindstella.shared.store import as_dict
 
 if TYPE_CHECKING:
     import urllib.request
@@ -253,9 +254,9 @@ def test_check_when_sent_by_webhook(discord: _Discord) -> None:
     notifier.check()
     discord.join()
     # 検証
-    body = json.loads(bodies[0])
+    body = as_dict(cast("object", json.loads(bodies[0])))
     assert body["allowed_mentions"] == {"parse": []}
-    assert body["content"].startswith("許可の一覧が変更されました\n")
+    assert str(body["content"]).startswith("許可の一覧が変更されました\n")
     assert discord.pending() == ()
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, cast
 
 import pytest
 
@@ -17,6 +17,7 @@ from mindstella.features.allowlist.allowlist_records import (
     PendingNotice,
     ToolCaller,
 )
+from mindstella.shared.store import as_dict, as_dicts
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -96,10 +97,11 @@ def test_write_record(tmp_path: Path) -> None:
     # 実行
     allowlist_records.write_record(tmp_path, record)
     # 検証
-    data = json.loads((tmp_path / FILE).read_text(encoding="utf-8"))
+    data = as_dict(cast("object", json.loads((tmp_path / FILE).read_text(encoding="utf-8"))))
     assert set(data) == {"status", "operations", "notices"}
-    assert data["notices"][0]["operation_changed"]["action"] == "added"
-    assert data["notices"][0]["operation_changed"]["route"] == {
+    change = as_dict(as_dicts(data["notices"])[0]["operation_changed"])
+    assert change["action"] == "added"
+    assert change["route"] == {
         "type": "tool",
         "tool": {"cwd": "/work/repo", "claude_session_id": "540c"},
     }
@@ -180,13 +182,13 @@ def test_with_file_edits_when_fixed() -> None:
 
 
 @pytest.mark.parametrize("action", ["added", "removed"])
-def test_with_tool_change(action: str) -> None:
+def test_with_tool_change(action: Literal["added", "removed"]) -> None:
     """ツールの変更と変更後の内容を加える（正常系）。"""
     # 準備
     before = replace(INITIAL, notices=(INVALID_NOTICE,))
     # 実行
     result = allowlist_records.with_tool_change(
-        before, [item(5)], action={"added": "added", "removed": "removed"}[action], item=item(), caller=CALLER, now=NOW
+        before, [item(5)], action=action, item=item(), caller=CALLER, now=NOW
     )
     # 検証
     assert result.operations == (item(5),)

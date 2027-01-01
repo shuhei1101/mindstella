@@ -432,9 +432,9 @@ def test_parse_judgement_when_allowlist() -> None:
         pytest.param({}, True, id="missing"),
         pytest.param({"allowed": "AO-1"}, True, id="not-list"),
         pytest.param({"allowed": ["AO-1"]}, True, id="item-type"),
-        pytest.param({"allowed": [{"id": "AO-1", "targets": []}]}, True, id="no-folder"),
+        pytest.param({"allowed": [{"id": "AO-1", "targets": ["/a"]}]}, True, id="no-folder"),
         pytest.param({"allowed": [{"id": "AO-1", "targets": [1], "folder": "/"}]}, True, id="target-type"),
-        pytest.param({"allowed": [{"id": 1, "targets": [], "folder": "/"}]}, True, id="id-type"),
+        pytest.param({"allowed": [{"id": 1, "targets": ["/a"], "folder": "/"}]}, True, id="id-type"),
         pytest.param({"allowed": ALLOWED}, False, id="not-given"),
     ],
 )
