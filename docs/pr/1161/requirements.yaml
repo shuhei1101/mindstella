@@ -69,6 +69,12 @@ docs:
     new: false
     change: lefthook.yml の行の説明を、ビルドの出力の確認のみの内容に修正
     status: todo
+  - page: docs/guide/動作環境.mark.md
+    new: false
+    change: 利用枠のしきい値で切り替える場合に必要な claude-balancer のバージョンの条件を追加
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T07:58:02.619718+00:00'
 scope_out:
   - item: claude-balancer が OTEL_ 以外の名前の環境変数でアカウント名を渡す変更
     reason: MindStella の側の変更のみで取得できる
