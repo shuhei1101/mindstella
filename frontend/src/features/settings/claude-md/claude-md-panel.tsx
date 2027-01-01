@@ -4,13 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type Ref } from "react";
 
-import { DetailComments, DetailReviewComments } from "@/features/detail/detail-panel/components/detail-comments";
-import { HistoryButton, TabSwitch } from "@/features/detail/detail-panel/components/detail-header";
 import { ClaudeMdInfo } from "@/features/settings/claude-md/components/claude-md-info";
 import { ClaudeMdField } from "@/features/settings/claude-md/components/claude-md-field";
 import { useClaudeMdFile } from "@/features/settings/claude-md/use-claude-md-file";
 import { useConfirmDialog } from "@/shared/components/confirm-dialog";
 import { CopyPathButton } from "@/shared/components/copy-path-button";
+import { DetailComments, DetailReviewComments } from "@/shared/components/detail-comments";
+import { DetailTabSwitch } from "@/shared/components/detail-tab-switch";
+import { HistoryNav } from "@/shared/components/history-nav";
 import { Icon } from "@/shared/components/icon";
 import { ModalFrame } from "@/shared/components/modal-frame";
 import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
@@ -24,6 +25,7 @@ import { useRecords } from "@/shared/hooks/use-records";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
+import pressedStyles from "@/shared/styles/pressed-icon.module.css";
 
 import classes from "./claude-md-panel.module.css";
 
@@ -85,11 +87,11 @@ const ClaudeMdHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleFu
         {pending === null ? null : <PendingMark kind={pending} compact />}
         {/* 閉じるボタンを除くボタンの並び。収まらないときはこの中だけを横にスクロールさせる（詳細パネルの見出しと同じ） */}
         <div className={classes.headerActions}>
-          {editing ? null : <TabSwitch tab={tab} onTab={(next) => { if (next !== "related") onTab(next); }} comments commentCount={commentCount} keys={CLAUDE_MD_TABS} />}
+          {editing ? null : <DetailTabSwitch tab={tab} onTab={(next) => { if (next !== "related") onTab(next); }} comments commentCount={commentCount} keys={CLAUDE_MD_TABS} />}
           {editable ? (
             <ActionIcon
               variant="subtle"
-              className={classes.editToggle}
+              className={pressedStyles.pressedIcon}
               aria-pressed={editing}
               aria-label="編集する"
               data-tooltip={editing ? "編集を終える" : "編集する"}
@@ -102,12 +104,7 @@ const ClaudeMdHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleFu
             </ActionIcon>
           ) : null}
           {path === null ? null : <CopyPathButton path={path} label="パスをコピー" />}
-          <HistoryButton label="前の項目へ戻る" disabledTitle="前の項目はありません" enabled={canBack} onMove={backItem}>
-            ←
-          </HistoryButton>
-          <HistoryButton label="次の項目へ進む" disabledTitle="次の項目はありません" enabled={canForward} onMove={forwardItem}>
-            →
-          </HistoryButton>
+          <HistoryNav canBack={canBack} canForward={canForward} onBack={backItem} onForward={forwardItem} />
           {full ? null : (
             <ActionIcon variant="subtle" aria-label="全画面表示" data-tooltip="全画面表示" className={classes.fullToggle} onClick={onToggleFull}>
               <Icon name="expand" />

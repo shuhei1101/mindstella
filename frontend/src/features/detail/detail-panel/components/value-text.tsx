@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
-import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
+import { CommentScope } from "@/shared/components/comment-scope";
 import { MarkdownBody } from "@/shared/components/markdown-body";
 import { blockMedia, bodyReferenceKey, destroyMarkdown, linkBody, renderMarkdown, withHardBreaks } from "@/shared/core/body-links";
 import { decorateMarkdown } from "@/shared/core/markdown-decorate";

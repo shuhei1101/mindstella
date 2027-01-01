@@ -1,0 +1,12 @@
+/* アイコンのみの切り替えのボタン: 押した状態はタブの選択の面 */
+.pressedIcon {
+  flex: none;
+
+  &[aria-pressed="true"] {
+    background-color: var(--mantine-color-tab-selected);
+
+    @mixin hover {
+      background-color: var(--mantine-color-default-hover);
+    }
+  }
+}

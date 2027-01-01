@@ -1,0 +1,32 @@
+.tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+}
+
+/* 件数のバッジの位置の基準にする */
+.tab {
+  position: relative;
+}
+
+.count {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-grid;
+  height: rem(16px);
+  min-width: rem(16px);
+  place-items: center;
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-mark);
+  padding-inline: rem(4px);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: .6875rem;
+  line-height: 1;
+  color: var(--mantine-color-on-mark);
+}

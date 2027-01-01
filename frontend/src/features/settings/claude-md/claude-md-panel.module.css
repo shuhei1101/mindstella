@@ -131,19 +131,6 @@
   }
 }
 
-/* 編集のボタン: 編集中はタブの選択の面 */
-.editToggle {
-  flex: none;
-
-  &[aria-pressed="true"] {
-    background-color: var(--mantine-color-tab-selected);
-
-    @mixin hover {
-      background-color: var(--mantine-color-default-hover);
-    }
-  }
-}
-
 /* 全画面: 窓の 90% の高さで、中身を縦に並べる */
 .fullContent {
   display: flex;

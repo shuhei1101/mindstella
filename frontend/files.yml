@@ -3060,8 +3060,8 @@ files:
   related:
   - to: CMP-489-56
     type: implements
-- path: src/features/comments/shared/review-edit-form.test.tsx
-  name: レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」の単体テスト
+- path: src/shared/components/review-edit-form.test.tsx
+  name: 書き込みの修正の入力の単体テスト
   description: レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:react
@@ -3069,15 +3069,18 @@ files:
   - topic:単体テスト
   - topic:入力
   related:
-  - to: frontend/src/features/comments/shared/review-edit-form.tsx
+  - to: frontend/src/shared/components/review-edit-form.tsx
     type: tests
-- path: src/features/comments/shared/review-edit-form.tsx
-  name: レビュー中の書き込みの本文をその場で書き換える入力欄と「
+- path: src/shared/components/review-edit-form.tsx
+  name: 書き込みの修正の入力
   description: レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」（スレッドの書き込みとレビュー中の書き込みの画面と詳細のコメントが使う）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
   - topic:入力
   - topic:詳細
+  related:
+  - to: CMP-1167-4
+    type: implements
 - path: src/features/comments/shared/thread-post.stories.tsx
   name: スレッドの書き込みのストーリー
   description: スレッドの書き込みのストーリー（部品設計『スレッドの書き込み.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
@@ -3172,7 +3175,7 @@ files:
   related:
   - to: SCR-489-4
     type: implements
-- path: src/features/detail/detail-panel/components/detail-comments.test.tsx
+- path: src/shared/components/detail-comments.test.tsx
   name: 詳細のコメントの単体テスト
   description: 詳細のコメントの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
@@ -3181,15 +3184,17 @@ files:
   - topic:単体テスト
   - topic:詳細
   related:
-  - to: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
+  - to: frontend/src/shared/components/detail-comments.tsx
     type: tests
-- path: src/features/detail/detail-panel/components/detail-comments.tsx
+- path: src/shared/components/detail-comments.tsx
   name: 詳細のコメント
   description: 詳細のコメント。この部品・処理を変更するときに読む。
   tags:
   - tool:react
   - topic:詳細
   related:
+  - to: CMP-1167-5
+    type: implements
   - to: SCR-489-32
     type: implements
 - path: src/features/detail/detail-panel/components/option-list.stories.tsx
@@ -5455,7 +5460,7 @@ files:
   related:
   - to: frontend/src/features/detail/detail-panel/components/body-view.tsx
     type: see_also
-- path: src/features/detail/detail-panel/components/detail-comments.module.css
+- path: src/shared/components/detail-comments.module.css
   name: 詳細のコメントのスタイル
   description: 詳細のコメントの見た目を CSS Modules で持つ。詳細のコメントの見た目を変更するときに参照する。
   tags:
@@ -5464,7 +5469,7 @@ files:
   - topic:スタイル
   - topic:詳細
   related:
-  - to: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
+  - to: frontend/src/shared/components/detail-comments.tsx
     type: see_also
 - path: src/features/detail/detail-panel/components/detail-editor.module.css
   name: 詳細の編集の表示のスタイル
@@ -5593,16 +5598,16 @@ files:
   related:
   - to: frontend/src/features/comments/shared/reply-form.tsx
     type: see_also
-- path: src/features/comments/shared/review-edit-form.module.css
-  name: レビュー中の書き込みの本文をその場で書き換える入力欄と「のスタイル
-  description: レビュー中の書き込みの本文をその場で書き換える入力欄と「の見た目を CSS Modules で持つ。レビュー中の書き込みの本文をその場で書き換える入力欄と「の見た目を変更するときに参照する。
+- path: src/shared/components/review-edit-form.module.css
+  name: 書き込みの修正の入力のスタイル
+  description: 書き込みの修正の入力の見た目を CSS Modules で持つ。書き込みの修正の入力の見た目を変更するときに参照する。
   tags:
   - tool:css
   - tool:mantine
   - topic:スタイル
   - topic:入力
   related:
-  - to: frontend/src/features/comments/shared/review-edit-form.tsx
+  - to: frontend/src/shared/components/review-edit-form.tsx
     type: see_also
 - path: src/features/comments/shared/thread-post.module.css
   name: スレッドの書き込みのスタイル
@@ -5870,7 +5875,7 @@ files:
   related:
   - to: frontend/src/shared/core/html-frame.ts
     type: tests
-- path: src/features/detail/detail-panel/components/comment-scope.tsx
+- path: src/shared/components/comment-scope.tsx
   name: 選んだ箇所にコメントする範囲
   description: 描いた本文と値を mdmark のコメント部品で包み、選んだ箇所をコメントの入力欄へ引き渡す部品で、コメントできる範囲と付いたコメントの表示を変更する際に参照する。
   tags:
@@ -5888,7 +5893,7 @@ files:
   tags:
   - tool:orval
   - topic:api
-- path: src/features/detail/detail-panel/components/comment-scope.test.tsx
+- path: src/shared/components/comment-scope.test.tsx
   name: 選んだ箇所にコメントする範囲の単体テスト
   description: 指定した箇所のコメントとスレッドのみを部品へ指定することと、描画のライブラリを読み込み終えるまで包まないことを確認し、テストの期待値や準備を修正する際に参照する。
   tags:
@@ -5898,7 +5903,7 @@ files:
   - topic:コメント
   - topic:箇所
   related:
-  - to: frontend/src/features/detail/detail-panel/components/comment-scope.tsx
+  - to: frontend/src/shared/components/comment-scope.tsx
     type: tests
 - path: src/shared/core/status-marks.test.ts
   name: 状態のマーカーの形状の単体テスト
@@ -5992,6 +5997,155 @@ files:
   - topic:単体テスト
   related:
   - to: frontend/src/shared/components/list-pager.tsx
+    type: tests
+- path: src/shared/components/reason-button.stories.tsx
+  name: 押せない理由を出すボタンのストーリー
+  description: 押せない理由を出すボタンの状態ごとのストーリーを持ち、ストーリーの状態を追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  - topic:ボタン
+  - topic:ツールチップ
+  related:
+  - to: frontend/src/shared/components/reason-button.tsx
+    type: see_also
+- path: src/shared/components/history-nav.stories.tsx
+  name: 詳細の履歴を戻る・進むボタンのストーリー
+  description: 詳細の履歴を戻る・進むボタンの状態ごとのストーリーを持ち、ストーリーの状態を追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  - topic:詳細
+  - topic:履歴
+  - topic:ボタン
+  related:
+  - to: frontend/src/shared/components/history-nav.tsx
+    type: see_also
+- path: src/shared/components/detail-tab-switch.stories.tsx
+  name: 詳細の見出しのタブの切り替えのストーリー
+  description: 詳細の見出しのタブの切り替えの状態ごとのストーリーを持ち、ストーリーの状態を追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  - topic:詳細
+  - topic:タブ
+  - topic:切り替え
+  - topic:ボタン
+  related:
+  - to: frontend/src/shared/components/detail-tab-switch.tsx
+    type: see_also
+- path: src/shared/components/review-edit-form.stories.tsx
+  name: 書き込みの修正の入力のストーリー
+  description: 書き込みの修正の入力の状態ごとのストーリーを持ち、ストーリーの状態を追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  - topic:入力
+  - topic:コメント
+  related:
+  - to: frontend/src/shared/components/review-edit-form.tsx
+    type: see_also
+- path: src/shared/components/detail-comments.stories.tsx
+  name: レビュー中のコメントの一覧のストーリー
+  description: レビュー中のコメントの一覧の状態ごとのストーリーを持ち、ストーリーの状態を追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  - topic:詳細
+  - topic:コメント
+  related:
+  - to: frontend/src/shared/components/detail-comments.tsx
+    type: see_also
+- path: src/shared/components/reason-button.test.tsx
+  name: 押せない理由を出すボタンの単体テスト
+  description: 押せない理由を出すボタンの振る舞いを確認する単体テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:ボタン
+  - topic:ツールチップ
+  related:
+  - to: frontend/src/shared/components/reason-button.tsx
+    type: tests
+- path: src/shared/components/history-nav.test.tsx
+  name: 詳細の履歴を戻る・進むボタンの単体テスト
+  description: 詳細の履歴を戻る・進むボタンの振る舞いを確認する単体テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:詳細
+  - topic:履歴
+  - topic:ボタン
+  related:
+  - to: frontend/src/shared/components/history-nav.tsx
+    type: tests
+- path: src/shared/components/detail-tab-switch.test.tsx
+  name: 詳細の見出しのタブの切り替えの単体テスト
+  description: 詳細の見出しのタブの切り替えの振る舞いを確認する単体テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:詳細
+  - topic:タブ
+  - topic:切り替え
+  - topic:ボタン
+  related:
+  - to: frontend/src/shared/components/detail-tab-switch.tsx
+    type: tests
+- path: src/shared/components/reason-button.module.css
+  name: 押せない理由を出すボタンのスタイル
+  description: 押せない理由を出すボタンの見た目を CSS Modules で持ち、見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  - topic:ボタン
+  - topic:ツールチップ
+  related:
+  - to: frontend/src/shared/components/reason-button.tsx
+    type: see_also
+- path: src/shared/components/detail-tab-switch.module.css
+  name: 詳細の見出しのタブの切り替えのスタイル
+  description: 詳細の見出しのタブの切り替えの見た目を CSS Modules で持ち、見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  - topic:詳細
+  - topic:タブ
+  - topic:切り替え
+  - topic:ボタン
+  related:
+  - to: frontend/src/shared/components/detail-tab-switch.tsx
+    type: see_also
+- path: src/shared/styles/pressed-icon.module.css
+  name: 切り替えのボタンの押した状態のスタイル
+  description: アイコンのみの切り替えのボタンの、押した状態の見た目を持つ共通のクラスで、詳細の見出しのタブや「編集する」の見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  - topic:ボタン
+  - topic:切り替え
+- path: src/shared/core/feature-boundaries.lint.test.ts
+  name: 機能同士の依存の検出のテスト
+  description: ESLint の設定が、機能のフォルダ同士の直接の import を誤りとして検出することを検証し、import の向きの規則を変更する際に参照する。
+  tags:
+  - scope:typescript
+  - action:依存
+  - topic:lint
+  - tool:vitest
+  - tool:eslint
+  related:
+  - to: eslint.config.js
     type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b

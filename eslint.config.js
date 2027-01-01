@@ -86,7 +86,7 @@ export default tseslint.config(
       "boundaries/elements": [
         { type: "app", pattern: "frontend/src/app/**" },
         { type: "routes", pattern: "frontend/src/routes/**" },
-        { type: "features", pattern: "frontend/src/features/**" },
+        { type: "features", pattern: "frontend/src/features/*/**", capture: ["feature"] },
         { type: "shared", pattern: "frontend/src/shared/**" },
       ],
     },
@@ -110,7 +110,9 @@ export default tseslint.config(
           policies: [
             { from: { element: { type: "app" } }, allow: { to: { element: { types: ["app", "routes", "features", "shared"] } } } },
             { from: { element: { type: "routes" } }, allow: { to: { element: { types: ["app", "routes", "features", "shared"] } } } },
-            { from: { element: { type: "features" } }, allow: { to: { element: { types: ["features", "shared"] } } } },
+            { from: { element: { type: "features" } }, allow: { to: { element: { types: ["shared"] } } } },
+            // 機能のフォルダは、同じ機能の中だけを import できる
+            { from: { element: { type: "features" } }, allow: { to: { element: { type: "features", captured: { feature: "{{ from.element.captured.feature }}" } } } } },
             { from: { element: { type: "shared" } }, allow: { to: { element: { types: ["shared"] } } } },
           ],
         },
