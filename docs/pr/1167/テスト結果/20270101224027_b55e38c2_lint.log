@@ -1,0 +1,42 @@
+# lint の全件実行（commit: b55e38c2。実行場所: 手元、Python 3.14 の仮想環境）
+$ （TP-489-1 の TL-7 の run_all）
+All checks passed!
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 148 files, 628 dependencies.
+-------------------------------------
+
+パッケージの層 KEPT
+features の独立 KEPT
+連携の層 KEPT
+共通のモジュールの層 KEPT
+
+Contracts: 4 kept, 0 broken.
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了の状態: 0

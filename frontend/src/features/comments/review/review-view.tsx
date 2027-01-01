@@ -3,7 +3,7 @@ import { ActionIcon, Button, Checkbox } from "@mantine/core";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 
-import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
+import { ReviewEditForm } from "@/shared/components/review-edit-form";
 import { ThreadState } from "@/features/comments/shared/thread-state";
 import type { CommentData } from "@/features/comments/shared/use-comment-data";
 import { Icon } from "@/shared/components/icon";

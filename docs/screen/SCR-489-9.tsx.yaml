@@ -245,6 +245,20 @@ elements:
     status: planned
   - name: 本文の書き換え
     kind: textarea
+    component: CMP-1167-4#
+    args:
+      - name: id
+        value: レビュー中のコメントの読み取り.items[].id
+      - name: label
+        value: 行のスクリーンリーダー向けの名前の頭（要素「修正」の名前から「を修正」を除いたもの）
+      - name: body
+        value: 書き換えている本文（始めた時点は、レビュー中のコメントの読み取り.items[].body か、残した入力中の文字）
+      - name: error
+        value: レビュー中のコメントの修正を送信できなかった理由
+      - name: saving
+        value: レビュー中のコメントの修正の応答を待っているか
+      - name: voice
+        value: 修正の入力で、コメントの入力の voice と同じく決める
     position: 書き込みの行 > 本文
     description: '本文の入力欄と「キャンセル」「修正」'
     action: |-

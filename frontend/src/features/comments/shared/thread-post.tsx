@@ -2,7 +2,7 @@
 import { ActionIcon } from "@mantine/core";
 import { useState, type ComponentProps } from "react";
 
-import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
+import { ReviewEditForm } from "@/shared/components/review-edit-form";
 import { AUTHOR_LABELS, PendingMark } from "@/features/comments/shared/thread-state";
 import { Icon, type IconName } from "@/shared/components/icon";
 import { PostBody } from "@/shared/components/post-body";

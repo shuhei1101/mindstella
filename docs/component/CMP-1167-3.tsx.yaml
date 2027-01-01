@@ -1,0 +1,110 @@
+id: CMP-1167-3
+title: 詳細の見出しのタブの切り替え
+lead: 本文・関連・コメントのアイコンのみのボタンを並べ、詳細の中身を切り替える組。詳細の見出しに配置する。
+implementation: frontend/src/shared/components/detail-tab-switch.tsx#DetailTabSwitch
+story: Shared/DetailTabSwitch
+test_file: tests/integration/storybook_react/test_detail_tab_switch_stories.py
+args:
+  - name: tab
+    type: enum
+    required: true
+    choices: main・related・comments
+    description: 今のタブ。main は本文、related は関連、comments はコメント
+  - name: comments
+    type: boolean
+    required: true
+    description: コメントのボタンを出すか。配る書き出しでは偽にする
+  - name: commentCount
+    type: integer
+    required: true
+    choices: 0 以上
+    enabled_when: '`comments` が真の場合'
+    description: コメントのボタンに重ねるバッジの件数。0 の場合はバッジを出さない
+  - name: keys
+    type: array
+    required: false
+    default: 本文・関連・コメントの全て
+    description: 出すタブ（`tab` の値の並び）。ボタンの並びは変わらない
+events:
+  - name: タブを選ぶ
+    when: ボタンを押した場合（今のタブのボタンを押した場合も通知する）
+    value: '`onTab(tab)`（押したボタンの `tab` の値）'
+    description: 使用する側が、詳細の中身を選んだタブに切り替える
+states:
+  - name: Main
+    description: 本文を選んでいる。コメントは 0 件で、バッジを出さない
+    args:
+      - name: tab
+        value: main
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '0'
+  - name: CommentCount
+    description: コメントを選んでいる。アイコンの右上の内側に「3」のバッジを重ねる
+    args:
+      - name: tab
+        value: comments
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+  - name: MaxCount
+    description: バッジに出す最大の件数（99 件）
+    args:
+      - name: tab
+        value: main
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '99'
+  - name: OverCount
+    description: 100 件以上。バッジを「99+」にする
+    args:
+      - name: tab
+        value: main
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '100'
+  - name: WithoutComments
+    description: 配る書き出し。コメントのボタンを出さない
+    args:
+      - name: tab
+        value: related
+      - name: comments
+        value: 'false'
+      - name: commentCount
+        value: '0'
+  - name: TwoTabs
+    description: CLAUDE.md のペイン。関連のボタンを出さない
+    args:
+      - name: tab
+        value: main
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '1'
+      - name: keys
+        value: '["main", "comments"]'
+uses:
+  - component: CMP-923-1#
+    how: '`name` に、本文は doc、関連は chain、コメントは comment を指定する'
+  - component: CMP-1001-1#
+    how: ボタンに `data-tooltip` を付け、「本文」「関連」「コメント」を出す
+accessibility:
+  keyboard: Tab で各ボタンに移り、Enter と Space で押す
+  rules:
+    - 全体を `role="group"` にし、読み上げの名前を「詳細の表示」にする
+    - 今のタブのボタンを `aria-pressed="true"` で伝える
+    - ボタンの読み上げの名前は「本文」「関連」「コメント」にし、コメントが 1 件以上ある場合は「コメント（{件数} 件）」にする。100 件以上も実数で読み上げる
+    - バッジは読み上げから除外し、ボタンの押せる領域を広げない
+tags:
+  - name: topic:切り替え
+    main: true
+  - name: topic:タブ
+  - name: topic:詳細
+  - name: topic:ボタン
+  - name: topic:部品
+  - name: tool:react
+visibility: internal

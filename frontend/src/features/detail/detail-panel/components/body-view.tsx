@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { getLibrary, useLibrary, useLibraryWait, type LibraryName } from "@/shared/adapters/libraries";
-import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
+import { CommentScope } from "@/shared/components/comment-scope";
 import { BodyDiffViewSwitch, type BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { LibraryLoading } from "@/shared/components/library-loading";
 import { DomHost } from "@/shared/components/dom-host";

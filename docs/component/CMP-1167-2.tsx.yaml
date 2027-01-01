@@ -1,0 +1,69 @@
+id: CMP-1167-2
+title: 詳細の履歴の戻る・進む
+lead: 詳細の履歴の 1 つ前・後へ移る 2 つのボタン。詳細パネル・詳細の全画面・CLAUDE.md のペインの見出しに配置する。
+implementation: frontend/src/shared/components/history-nav.tsx#HistoryNav
+story: Shared/HistoryNav
+test_file: tests/integration/storybook_react/test_history_nav_stories.py
+args:
+  - name: canBack
+    type: boolean
+    required: true
+    description: 履歴の前に項目か CLAUDE.md があるか。無ければ「前の項目へ戻る」を押せなくする
+  - name: canForward
+    type: boolean
+    required: true
+    description: 履歴の次に項目か CLAUDE.md があるか。無ければ「次の項目へ進む」を押せなくする
+events:
+  - name: 戻る
+    when: 「前の項目へ戻る」を押した場合（`canBack` が偽の間は発火しない）
+    value: '`onBack()`'
+    description: 使用する側が、詳細の履歴の 1 つ前を開く
+  - name: 進む
+    when: 「次の項目へ進む」を押した場合（`canForward` が偽の間は発火しない）
+    value: '`onForward()`'
+    description: 使用する側が、詳細の履歴の 1 つ後を開く
+states:
+  - name: Both
+    description: 前後のどちらにも移れる
+    args:
+      - name: canBack
+        value: 'true'
+      - name: canForward
+        value: 'true'
+  - name: First
+    description: 履歴の先頭。「前の項目へ戻る」を押せない見た目にする
+    args:
+      - name: canBack
+        value: 'false'
+      - name: canForward
+        value: 'true'
+  - name: Last
+    description: 履歴の末尾。「次の項目へ進む」を押せない見た目にする
+    args:
+      - name: canBack
+        value: 'true'
+      - name: canForward
+        value: 'false'
+  - name: Single
+    description: 履歴が 1 件のみ。どちらも押せない見た目にする
+    args:
+      - name: canBack
+        value: 'false'
+      - name: canForward
+        value: 'false'
+uses:
+  - component: CMP-1167-1#
+    how: 2 つのボタンに使用し、`←` と `→` を差し込む。`label` は「前の項目へ戻る」「次の項目へ進む」、`reason` は「前の項目はありません」「次の項目はありません」
+accessibility:
+  keyboard: Tab で各ボタンに移り、Enter と Space で押す
+  rules:
+    - 読み上げの名前を「前の項目へ戻る」「次の項目へ進む」にし、矢印のみで伝えない
+    - 見出しのボタンの並びの間隔をそのまま適用するため、2 つのボタンを囲む要素を持たない
+tags:
+  - name: topic:履歴
+    main: true
+  - name: topic:詳細
+  - name: topic:ボタン
+  - name: topic:部品
+  - name: tool:react
+visibility: internal

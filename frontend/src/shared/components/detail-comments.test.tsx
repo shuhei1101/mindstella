@@ -1,13 +1,17 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { DetailReviewComments } from "@/shared/components/detail-comments";
 import { FRAME_SELECTION_EVENT } from "@/shared/core/html-frame";
+import { buildIndex } from "@/shared/core/records";
 import { readVoiceState, resetVoiceStore } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { stubRecords } from "@/testing/msw/fixtures";
+import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
@@ -389,6 +393,37 @@ describe("DetailReviewComments", () => {
     const bodiesInOrder = within(panel).getAllByText(/^(古い|新しい)$/).map((element) => element.textContent);
     expect(bodiesInOrder).toEqual(["古い", "新しい"]);
     expect((JSON.parse(localStorage.getItem("mindmap-preview") ?? "{}") as Record<string, unknown>)["reviewOrder"]).toBe("oldest");
+  });
+
+  // 本文の項目の ID とまとまりのリンクを押すと、その ID を使用する側へ通知する（正常系）
+  test("detail_review_comments_when_link", async () => {
+    // 準備
+    server.use(
+      http.get("/api/comments", () =>
+        HttpResponse.json({ items: [{ id: "C-1", target: "D-1", loc: null, thread: null, body: '<p>T-1 と <a href="#diff=CS-1">前回の変更</a> を確認</p>', created: "2026-11-01T00:00:00+00:00" }], drafts: [] }),
+      ),
+    );
+    const onOpenItem = vi.fn();
+    const onOpenChangeSet = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DetailReviewComments
+          id="D-1"
+          view="panel"
+          index={buildIndex(RECORDS)}
+          titles={(id) => (id === "T-1" ? "タスクの題" : null)}
+          changeSets={(id) => (id === "CS-1" ? "前回の変更の説明" : null)}
+          onOpenItem={onOpenItem}
+          onOpenChangeSet={onOpenChangeSet}
+        />
+      </QueryClientProvider>,
+    );
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: "T-1" }));
+    await userEvent.click(screen.getByRole("link", { name: "前回の変更" }));
+    // 検証
+    expect(onOpenItem).toHaveBeenCalledExactlyOnceWith("T-1");
+    expect(onOpenChangeSet).toHaveBeenCalledExactlyOnceWith("CS-1");
   });
 
   // 案の選択はレビュー中のコメントの一覧に出さない（正常系）

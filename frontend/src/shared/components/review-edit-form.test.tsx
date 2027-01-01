@@ -1,14 +1,76 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
-import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
+import { ReviewEditForm } from "@/shared/components/review-edit-form";
 import { ModalFrame } from "@/shared/components/modal-frame";
 
 /** 修正の入力の共通の props */
 const base = { id: "C-1", label: "TH-1 への返信", body: "確認: ", onBodyChange: vi.fn(), onSubmit: vi.fn(), onCancel: vi.fn() };
 
 describe("ReviewEditForm", () => {
+  // 入力した中身と、「修正」・Ctrl+Enter で確定した本文を使用する側へ通知する（正常系）
+  test("review_edit_form", async () => {
+    // 準備
+    const user = userEvent.setup();
+    const onBodyChange = vi.fn();
+    const onSubmit = vi.fn();
+    render(<ReviewEditForm {...base} id="C-1" body="案 A" onBodyChange={onBodyChange} onSubmit={onSubmit} />);
+    // 実行
+    await user.type(screen.getByRole("textbox"), "で");
+    await user.click(screen.getByRole("button", { name: "修正" }));
+    await user.type(screen.getByRole("textbox"), "{Control>}{Enter}{/Control}");
+    // 検証
+    expect(onBodyChange).toHaveBeenCalledExactlyOnceWith("案 Aで");
+    expect(onSubmit.mock.calls).toEqual([[{ id: "C-1", body: "案 A" }], [{ id: "C-1", body: "案 A" }]]);
+  });
+
+  // 「キャンセル」を押すと、修正をやめたことを使用する側へ通知する（正常系）
+  test("review_edit_form_when_cancel", async () => {
+    // 準備
+    const onCancel = vi.fn();
+    render(<ReviewEditForm {...base} id="C-1" onCancel={onCancel} />);
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    // 検証
+    expect(onCancel).toHaveBeenCalledExactlyOnceWith("C-1");
+  });
+
+  // 変換を確定する Enter では通知しない（正常系）
+  test("review_edit_form_when_composing", () => {
+    // 準備
+    const onSubmit = vi.fn();
+    render(<ReviewEditForm {...base} body="案 A" onSubmit={onSubmit} />);
+    // 実行
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter", ctrlKey: true, isComposing: true });
+    // 検証
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  // 応答を待つ間は、Ctrl+Enter を押しても通知しない（正常系）
+  test("review_edit_form_when_saving", async () => {
+    // 準備
+    const onSubmit = vi.fn();
+    render(<ReviewEditForm {...base} body="案 A" saving onSubmit={onSubmit} />);
+    // 実行
+    await userEvent.type(screen.getByRole("textbox"), "{Control>}{Enter}{/Control}");
+    // 検証
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  // 押せないマイクを押すと、録音を始めずに使用する側へ通知する（正常系）
+  test("review_edit_form_when_voice_disabled", async () => {
+    // 準備
+    const onVoiceStart = vi.fn();
+    const onVoiceBlocked = vi.fn();
+    render(<ReviewEditForm {...base} voice="disabled" voiceReason="理由" onVoiceStart={onVoiceStart} onVoiceBlocked={onVoiceBlocked} />);
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "音声で入力" }));
+    // 検証
+    expect(onVoiceBlocked).toHaveBeenCalledTimes(1);
+    expect(onVoiceStart).not.toHaveBeenCalled();
+  });
+
   // マイクのボタンと録音中の切り替え（正常系）
   test("review_edit_form_voice", async () => {
     // 準備

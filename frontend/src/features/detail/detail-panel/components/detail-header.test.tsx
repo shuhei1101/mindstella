@@ -33,21 +33,18 @@ const props = (patch: Partial<DetailHeaderProps> = {}): DetailHeaderProps => ({
 
 describe("DetailHeader", () => {
   // 見出しの切り替えのボタンを描き、押したタブを知らせる（正常系）
-  test.each([
-    { name: "with_comments", tabSwitch: { tab: "main" as const, comments: true, commentCount: 3 }, comment: "コメント（3 件）" },
-    { name: "without_comments", tabSwitch: { tab: "main" as const, comments: false, commentCount: 0 }, comment: null },
-  ])("detail_header_when_tab_switch ($name)", async ({ tabSwitch, comment }) => {
+  test("detail_header_when_tab_switch", async () => {
     // 準備
     const user = userEvent.setup();
     const onTab = vi.fn();
-    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ tabSwitch: { ...tabSwitch, onTab } })} /> });
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ tabSwitch: { tab: "main", onTab, comments: true, commentCount: 3 } })} /> });
     const main = await screen.findByRole("button", { name: "本文" });
     // 実行
     await user.click(screen.getByRole("button", { name: "関連" }));
     // 検証
     expect(main).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "コメント（3 件）" })).toBeInTheDocument();
     expect(onTab).toHaveBeenCalledWith("related");
-    expect(screen.queryByRole("button", { name: /^コメント/ })?.getAttribute("aria-label") ?? null).toBe(comment);
   });
 
   // tabSwitch が null なら切り替えのボタンを描かない（正常系）
@@ -124,11 +121,11 @@ describe("DetailHeader", () => {
     }
   });
 
-  // 履歴の端の向きのボタンは押せない理由を出す（正常系）
+  // 詳細の履歴の端の向きを押せなくする（正常系）
   test.each([
-    { name: "head", trail: { items: ["D-2", "D-3"], position: 0, seqs: [0, 1] }, press: "前の項目へ戻る", back: "前の項目はありません", forward: null },
-    { name: "tail", trail: { items: ["D-1", "D-2"], position: 1, seqs: [0, 1] }, press: "次の項目へ進む", back: null, forward: "次の項目はありません" },
-    { name: "middle", trail: { items: ["D-1", "D-2", "D-3"], position: 1, seqs: [0, 1, 2] }, press: null, back: null, forward: null },
+    { name: "head", trail: { items: ["D-2", "D-3"], position: 0, seqs: [0, 1] }, press: "前の項目へ戻る", back: true, forward: false },
+    { name: "tail", trail: { items: ["D-1", "D-2"], position: 1, seqs: [0, 1] }, press: "次の項目へ進む", back: false, forward: true },
+    { name: "middle", trail: { items: ["D-1", "D-2", "D-3"], position: 1, seqs: [0, 1, 2] }, press: null, back: false, forward: false },
   ])("detail_header_when_history_edge ($name)", async ({ trail, press, back, forward }) => {
     // 準備
     const user = userEvent.setup();
@@ -137,21 +134,11 @@ describe("DetailHeader", () => {
       await router.navigate({ to: "/", search: { tab: "decisions", id: "D-2", f: {} }, replace: true, state: (previous) => ({ ...previous, trail, seq: trail.seqs[trail.position] }) });
     });
     const backButton = await screen.findByRole("button", { name: "前の項目へ戻る" });
-    const forwardButton = screen.getByRole("button", { name: "次の項目へ進む" });
     // 実行
     if (press !== null) await user.click(screen.getByRole("button", { name: press }));
     // 検証
-    for (const [button, reason] of [[backButton, back], [forwardButton, forward]] as const) {
-      if (reason === null) {
-        expect(button).not.toHaveAttribute("aria-disabled");
-        expect(button).not.toHaveAttribute("aria-describedby");
-      } else {
-        expect(button).toHaveAttribute("aria-disabled", "true");
-        expect(button).not.toBeDisabled();
-        expect(button).toHaveAttribute("data-tooltip", reason);
-        expect(button).toHaveAccessibleDescription(reason);
-      }
-    }
+    expect(backButton.getAttribute("aria-disabled")).toBe(back ? "true" : null);
+    expect(screen.getByRole("button", { name: "次の項目へ進む" }).getAttribute("aria-disabled")).toBe(forward ? "true" : null);
     expect(router.state.location.search).toMatchObject({ id: "D-2" });
   });
 

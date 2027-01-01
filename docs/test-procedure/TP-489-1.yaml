@@ -499,7 +499,7 @@ layers:
       - basedpyright の型検査: ruff と同じ範囲
       - import-linter: `plugins/mindstella/src/mindstella/` の依存の向きと、機能同士の独立
       - tsc の型検査: React の側（`frontend/tsconfig.json`）
-      - ESLint: React の側の `frontend/src/` のみ
+      - ESLint: React の側の `frontend/src/` のみ。依存の向きと、機能同士の独立を含む
       - Stylelint: `frontend/src/` の CSS
       - actionlint: `.github/workflows/` の workflow
       - `gh api`: workflow の `uses:` のバージョンが GitHub に実在するか

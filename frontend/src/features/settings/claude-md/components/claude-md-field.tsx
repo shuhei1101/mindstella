@@ -2,7 +2,7 @@
 import { Button, Textarea } from "@mantine/core";
 import { useId, useState } from "react";
 
-import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
+import { CommentScope } from "@/shared/components/comment-scope";
 import { Icon } from "@/shared/components/icon";
 import { MarkdownBody } from "@/shared/components/markdown-body";
 import { PendingButton } from "@/shared/components/pending-button";

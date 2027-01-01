@@ -1,0 +1,77 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 話し合いの流れは変わらない。画面でのコメントの追加と修正に使用する部品の配置が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: CLAUDE.md の参照と編集の流れは変わらない。ペインの見出し・本文・コメントの部品の配置が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1082-1.yaml
+    impact: run_only
+    detail: 適用されている CLAUDE.md を一覧からペインで開く流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 項目の詳細を参照する流れは変わらない。見出しのタブの切り替えと、戻る・進むの部品の配置が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: run_only
+    detail: 項目へのコメントの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: run_only
+    detail: 選んだ箇所へのコメントの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 音声でのコメントの入力と修正の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: レビュー中の書き込みの修正と送信の流れは変わらない。修正の入力の部品の配置が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドでの返信と修正の流れは変わらない。修正の入力の部品の配置が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しの流れは変わらない。書き出しに含まれる画面のビルドの出力が変わる
+    depends_on: []
+docs:
+  - page: docs/library/LIB-489-6.yaml
+    new: false
+    change: eslint-plugin-boundaries の目的に、機能同士の import の禁止を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T12:20:46.572864+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: lint の層の ESLint の行に、機能同士の独立の検査を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T12:20:46.572864+00:00'
+  - page: frontend/files.yml
+    new: false
+    change: 移動・追加したファイルの行と関連を、変更後の構成に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T12:56:36.474083+00:00'
+scope_out:
+  - item: app・routes から features への import と、shared への import の向きの変更
+    reason: 機能のフォルダ同士の依存ではない。規約『フォルダ構成』が許可する向きである
+    plan: none
+  - item: 「レビュー中のコメント」の見出しの件数の、画面設計と実装の不一致の解消
+    reason: 画面設計『詳細パネル』は見出しに件数を出すと定めるが、実装は出していない。見た目を変えない今回の要望に含まれない
+    plan: '#1168'

@@ -3,7 +3,7 @@ import { act, render, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
+import { CommentScope } from "@/shared/components/comment-scope";
 import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 import { failLibraries, holdLibraries, releaseLibraries } from "@/testing/libraries";
 import { server } from "@/testing/msw/server";

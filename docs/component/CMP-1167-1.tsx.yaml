@@ -1,0 +1,64 @@
+id: CMP-1167-1
+title: 押せない理由を出すボタン
+lead: アイコンのみのボタン。押せない間もフォーカスを受け、押せない理由をツールチップと読み上げの説明で伝える。
+implementation: frontend/src/shared/components/reason-button.tsx#ReasonButton
+story: Shared/ReasonButton
+test_file: tests/integration/storybook_react/test_reason_button_stories.py
+args:
+  - name: label
+    type: string
+    required: true
+    description: 読み上げの名前と、押せる間のツールチップ
+  - name: reason
+    type: string
+    required: true
+    choices: 押せる場合は `null`
+    description: 押せない理由。押せない間のツールチップと読み上げの説明に出す
+slots:
+  - name: default
+    description: ボタンの中に描くアイコンか矢印
+events:
+  - name: 押す
+    when: '`reason` が `null` の間に、ボタンを押した場合'
+    value: '`onPress()`'
+    description: 使用する側がボタンの操作を実行する
+states:
+  - name: Enabled
+    description: 押せる。ツールチップは `label`
+    args:
+      - name: label
+        value: 一覧で場所を表示する
+      - name: reason
+        value: 'null'
+  - name: Disabled
+    description: 押せない。薄くして押せないカーソルにする
+    args:
+      - name: label
+        value: 一覧で場所を表示する
+      - name: reason
+        value: 表示しない種類のため、一覧で場所を表示できません。
+  - name: DisabledFocused
+    description: 押せない間にキーボードで移った。フォーカスの輪と、理由のツールチップを出す
+    args:
+      - name: label
+        value: 一覧で場所を表示する
+      - name: reason
+        value: 絞り込みで一覧から除外されているため、一覧で場所を表示できません。
+uses:
+  - component: CMP-1001-1#
+    how: ボタンに `data-tooltip` を付け、`label` か `reason` を出す
+accessibility:
+  label_display:
+    - icon_only
+  accessible_name_arg: label
+  keyboard: Enter と Space で押す。押せない間も Tab で移れる
+  rules:
+    - 押せない間は、フォーカスを受けるため `disabled` ではなく `aria-disabled` にする
+    - 押せない理由は、画面に出さない要素に持たせ、`aria-describedby` でも伝える
+tags:
+  - name: topic:ボタン
+    main: true
+  - name: topic:ツールチップ
+  - name: topic:部品
+  - name: tool:react
+visibility: internal

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { Icon } from "@/shared/components/icon";
-import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
+import { ReviewEditForm } from "@/shared/components/review-edit-form";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import { SelectionComment } from "@/shared/components/selection-comment";
 import { focusAfterAdded, SendForm, type SendStatus } from "@/shared/components/send-form";

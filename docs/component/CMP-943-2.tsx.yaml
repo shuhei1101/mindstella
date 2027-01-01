@@ -130,3 +130,9 @@ visibility: internal
 uses:
   - component: CMP-923-1#
     how: '`items[].icon` を `name` に指定する'
+tags:
+  - name: topic:切り替え
+    main: true
+  - name: topic:ボタン
+  - name: topic:部品
+  - name: tool:react

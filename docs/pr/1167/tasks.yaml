@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書が既にある
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: eslint-plugin-boundaries 7.4.1 で、機能ごとの区別と、別の機能への import の検出が動作することを、受付で確認済み
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面と画面遷移は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: シナリオが定める動作は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 公開する API と MCP のツールは変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しは変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しは変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T12:17:26.231678+00:00'
+  - process: 部品設計
+    status: done
+    note: 共通の部品になる 5 つの部品の部品設計の作成
+    updated_by: planner
+    updated_at: '2027-01-01T12:32:46.997637+00:00'
+  - process: 画面設計
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T12:32:46.997637+00:00'
+    note: 要素が使用する部品設計の指定のみ。UI 項目と操作は変えない
+  - process: モジュール構成設計
+    status: done
+    note: 依存の解消方法と見出しの部品の分割の決定、定義のみのコード
+    updated_by: planner
+    updated_at: '2027-01-01T12:20:53.034849+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 外部ライブラリの設計書（eslint）とテスト実行方法。管理用の YAML は、実装で修正する
+    updated_by: planner
+    updated_at: '2027-01-01T12:20:53.034849+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: ESLint の設定のテストと、新規の 3 部品のテストの追加、移動した部品のテストの移動
+    updated_by: planner
+    updated_at: '2027-01-01T12:47:35.659702+00:00'
+  - process: 実装
+    status: done
+    note: ESLint の設定・ストーリー・管理用の YAML・ビルドの出力・反映作業のスクリプトを含む
+    updated_by: planner
+    updated_at: '2027-01-01T12:56:38.354943+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 5 つの部品のストーリーのテストを追加し、画面の見た目と動作が変わらないことを既存の結合テストで確認する
+    updated_by: planner
+    updated_at: '2027-01-01T14:10:04.393949+00:00'

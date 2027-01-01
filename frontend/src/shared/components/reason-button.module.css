@@ -1,0 +1,9 @@
+/* 押せない間もフォーカスを受けるボタン（aria-disabled）: 薄くして押せないカーソルにする */
+.unavailable {
+  flex: none;
+
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}

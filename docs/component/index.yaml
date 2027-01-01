@@ -110,3 +110,13 @@ items:
     summary: フォルダの区切りで折り返し、ファイル名を強調できる絶対パスの文字
   - page: CMP-1149-1.tsx.yaml
     summary: トップバーの状態のアイコンと、押すと重ねて開くセッションの 7 種類の情報
+  - page: CMP-1167-5.tsx.yaml
+    summary: 項目か CLAUDE.md へのレビュー中のコメントを並べる一覧
+  - page: CMP-1167-4.tsx.yaml
+    summary: レビュー中の書き込みの本文をその場で書き換える入力欄
+  - page: CMP-1167-3.tsx.yaml
+    summary: 詳細の見出しに配置する、本文・関連・コメントの切り替え
+  - page: CMP-1167-2.tsx.yaml
+    summary: 詳細の見出しに配置する、履歴の戻る・進むのボタン
+  - page: CMP-1167-1.tsx.yaml
+    summary: 押せない理由をツールチップと読み上げで伝える、アイコンのみのボタン

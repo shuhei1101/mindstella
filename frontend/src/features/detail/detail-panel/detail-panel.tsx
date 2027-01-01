@@ -8,7 +8,7 @@ import { BodyView } from "@/features/detail/detail-panel/components/body-view";
 import { DetailSupplements } from "@/features/detail/detail-panel/components/detail-supplements";
 import { ExternalDocInfo } from "@/features/detail/detail-panel/components/external-doc-info";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
-import { DetailComments, DetailReviewComments } from "@/features/detail/detail-panel/components/detail-comments";
+import { DetailComments, DetailReviewComments } from "@/shared/components/detail-comments";
 import { DiffDeadlineContext, KeyDiff, keyDiffs, nextDiffDeadline, valueText, type KeyDiffs } from "@/features/detail/detail-panel/components/key-diff";
 import { OptionList, type OptionChoice } from "@/features/detail/detail-panel/components/option-list";
 import { RelatedList } from "@/features/detail/detail-panel/components/related-list";
