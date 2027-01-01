@@ -10,13 +10,14 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
     from http.client import HTTPResponse
 
 logger = logging.getLogger("mindstella.notify")
@@ -186,6 +187,11 @@ def build_blocked_content(
     return _fit_content(name, f": {BLOCKED_TEXT if has_sends else START_BLOCKED_TEXT}（{text}）", url)
 
 
+def fit_line(text: str, limit: int) -> str:
+    """改行と制御文字を空白に置き換え、上限の文字数を超えた分を省略する。"""
+    raise NotImplementedError
+
+
 def fit_dialog_text(text: str) -> str:
     """操作の内容か理由を 1 行にし、上限を超えた分を省略する。"""
     line = _CONTROL_CHARS.sub(" ", text)
@@ -195,9 +201,15 @@ def fit_dialog_text(text: str) -> str:
 
 
 def build_dialog_content(
-    name: str, kind: DialogNoticeKind, operation: str, reason: str, url: str | None
+    name: str,
+    kind: DialogNoticeKind,
+    operation: str,
+    reason: str,
+    url: str | None,
+    *,
+    extra_lines: Sequence[str] = (),
 ) -> str:
-    """確認画面の通知の本文（種類・操作・理由・画面の URL の行）を組み立てる。"""
+    """確認画面の通知の本文（種類・操作・理由・加える行・画面の URL の行）を組み立てる。"""
     lines = (DIALOG_TEXTS[kind], f"操作: {fit_dialog_text(operation)}", f"理由: {fit_dialog_text(reason)}")
     return _fit_content(name, ": " + "\n".join(lines), url)
 
@@ -235,6 +247,27 @@ def _fit_content(name: str, head_tail: str, url: str | None) -> str:
     # 上限を超える: 名前の末尾を切り詰めて _ELLIPSIS を付ける
     keep = max(CONTENT_LIMIT - len(tail) - len(_ELLIPSIS), 0)
     return f"{name[:keep]}{_ELLIPSIS}{tail}"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WebhookResult:
+    """Webhook への送信の結果。"""
+
+    is_sent: bool
+    # 429 の応答で、次の送信まで待つように指定された秒数（無いか参照できなければ None）
+    retry_after: float | None = None
+
+
+def post_webhook(
+    url: str,
+    content: str,
+    *,
+    timeout: float | None = None,
+    disable_mentions: bool = False,
+    opener: Callable[..., Any] = urllib.request.urlopen,  # pyright: ignore[reportExplicitAny] urllib.request.urlopen を差し替える引数で、urlopen の戻り値の型が標準ライブラリの型定義で固定されていない
+) -> WebhookResult:
+    """本文を 1 回送信し、再送信の判断に使用する結果を返却する。URL を含めずに記録し、例外を送出しない。"""
+    raise NotImplementedError
 
 
 def send_webhook(
@@ -351,6 +384,7 @@ def notify_dialog(
     reason: str,
     describe: Callable[[], tuple[str, str | None] | None],
     *,
+    extra_lines: Sequence[str] = (),
     environ: Mapping[str, str] = os.environ,
     send: Callable[..., bool] = send_webhook,
 ) -> bool:

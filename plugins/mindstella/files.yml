@@ -705,6 +705,66 @@ files:
   - topic:入力
   - topic:セッション
   - topic:通知
+- path: src/mindstella/features/allowlist/allowlist.py
+  name: 許可の一覧の読み込み
+  description: 許可の一覧（allowed-operations.yaml）の項目の型を定め、読み込んで書式と場所を検査する。一覧のキーや、指定できない場所を変更する際に参照する。
+  tags:
+  - topic:許可
+  - topic:確認画面
+  related:
+  - to: DATA-1155-1
+    type: implements
+- path: src/mindstella/features/allowlist/allowlist_records.py
+  name: 許可の一覧の変更の記録
+  description: 許可の一覧の前回の内容と通知待ちの変更（allowed-operations.json）の差分を求めて読み書きする。記録の項目や、残す件数を変更する際に参照する。
+  tags:
+  - topic:許可
+  - topic:確認画面
+  - topic:差分
+  related:
+  - to: DATA-1155-2
+    type: implements
+- path: src/mindstella/features/allowlist/allowlist_edit.py
+  name: 許可の一覧の追加・参照・削除
+  description: MCP のツールからの許可の一覧の追加・参照・削除を、変更の記録と同じ鍵の中で実行する。書き込みの順や、編集との競合の扱いを変更する際に参照する。
+  tags:
+  - topic:許可
+  - topic:確認画面
+  - tool:mcp
+  related:
+  - to: IF-1155-1
+    type: implements
+  - to: IF-1155-2
+    type: implements
+  - to: IF-1155-3
+    type: implements
+- path: src/mindstella/features/allowlist/allowlist_notify.py
+  name: 許可の一覧の変更の通知
+  description: 許可の一覧の直接の変更を見つけて記録し、通知待ちの変更を Discord へ送信する。通知の本文や、再送信の間隔を変更する際に参照する。
+  tags:
+  - topic:許可
+  - topic:確認画面
+  - tool:discord
+  - topic:通知
+  related:
+  - to: IF-1155-4
+    type: implements
+- path: src/mindstella/features/dialogs/dialog_allowance.py
+  name: 許可の一覧との照合
+  description: 救助エージェントが許可の一覧に該当すると判断した部分を一覧と照合し、通知に記載する内容を決める。許可する条件や、一覧についての通知の行を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:許可
+  - topic:確認画面
+  related:
+  - to: IF-1118-1
+    type: implements
+- path: src/mindstella/shared/mounted_drives.py
+  name: マウントされたドライブの判定
+  description: パスが、マウントされたドライブ自体か、その直下のフォルダかを判定する。重要なパスと、許可の一覧に指定できない場所の範囲を変更する際に参照する。
+  tags:
+  - topic:パス
+  - topic:確認画面
 - path: src/mindstella/features/dialogs/dialog_screen.py
   name: 許可の確認画面の解析
   description: ペインの画面が許可の確認画面かを判定し、操作の内容・理由・選択肢・識別値を求める。確認画面の判別の条件を変更する際に参照する。
@@ -1371,6 +1431,12 @@ files:
 - path: src/mindstella/features/__init__.py
   name: features のパッケージの説明
   description: 機能ごとのモジュールを持つパッケージ。features のフォルダが受け持つ範囲を確認するときに読む。
+  tags:
+  - tool:python
+  - topic:パッケージ
+- path: src/mindstella/features/allowlist/__init__.py
+  name: allowlist のパッケージの説明
+  description: 許可の一覧の読み込み・操作・変更の記録・通知を持つパッケージ。allowlist のフォルダが受け持つ範囲を確認するときに読む。
   tags:
   - tool:python
   - topic:パッケージ

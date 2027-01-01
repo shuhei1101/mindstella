@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
+    from mindstella.features.dialogs.dialog_allowance import OperationView
     from mindstella.features.dialogs.dialog_guard import CallTargets
     from mindstella.features.dialogs.dialog_records import JudgeProcess
     from mindstella.features.dialogs.tool_calls import ToolCall
@@ -125,6 +126,20 @@ class JudgeMaterials:
     # 削除先を機械的に特定できたか
     targets_resolved: bool
     existing_files: ExistingFiles
+    # 許可の一覧の項目。空の場合は、一覧の区画を加えない
+    allowed_operations: tuple[OperationView, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AllowedPart:
+    """許可の一覧の項目に該当した、操作の 1 つの部分。"""
+
+    # 該当した項目の ID
+    id: str
+    # その項目で許可した対象の絶対パス（対象のファイルを持たない部分では空）
+    targets: tuple[str, ...]
+    # その部分を実行するフォルダの絶対パス
+    folder: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -135,6 +150,8 @@ class Judgement:
     reason: str
     targets: tuple[str, ...]
     all_targets_resolved: bool
+    # 許可の一覧に該当した部分
+    allowed: tuple[AllowedPart, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -197,7 +214,12 @@ def render_request(materials: JudgeMaterials) -> str:
     return resume.render_context(values, prompt_file=REQUEST_PROMPT_FILE)
 
 
-def build_command(balancer: str | None) -> list[str]:
+def result_schema(*, has_allowlist: bool) -> dict[str, object]:
+    """結果の形式を返却する。許可の一覧を指定する場合のみ、必須の `allowed` を加える。"""
+    raise NotImplementedError
+
+
+def build_command(balancer: str | None, *, has_allowlist: bool = False) -> list[str]:
     """救助エージェントを起動するコマンドと引数を返却する。"""
     system_prompt = resume.render_context(
         {"reason_max_chars": REASON_MAX_CHARS}, prompt_file=JUDGE_PROMPT_FILE
@@ -220,6 +242,7 @@ def start_judge(
     folder: Path,
     *,
     config_dir: Path,
+    has_allowlist: bool = False,
     environ: Mapping[str, str] = os.environ,
     which: Callable[[str], str | None] = shutil.which,
     popen: Callable[..., subprocess.Popen[str]] = subprocess.Popen,
@@ -253,6 +276,7 @@ def wait_judgement(
     *,
     cancelled: threading.Event,
     limit: float,
+    has_allowlist: bool = False,
     clock: Callable[[], float] = time.monotonic,
 ) -> Judgement | JudgeFailure | None:
     """依頼を引き渡し、終了するか、上限を過ぎるか、取り消されるまで待つ。取り消されたら None。プロセスは終了しない。"""
@@ -275,7 +299,9 @@ def wait_judgement(
     return None
 
 
-def parse_judgement(stdout: str, exit_code: int) -> Judgement | JudgeFailure:
+def parse_judgement(
+    stdout: str, exit_code: int, *, has_allowlist: bool = False
+) -> Judgement | JudgeFailure:
     """`stream-json` の出力から判断の結果を取り出す。使用されたモデルを記録する。"""
     if exit_code == NO_ACCOUNT_EXIT:
         return JudgeFailure(reason="安全かの判断に使用するアカウントを借りられない")

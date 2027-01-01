@@ -732,6 +732,13 @@ entries:
             contents: ワークスペースの作成・クローズ・配信元の行
             content_types:
             - code
+          - type: folder
+            name: allowlist
+            contents: 許可の一覧の読み込み・操作・変更の記録・通知
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
           naming:
           - __init__.py
         - type: folder

@@ -38,8 +38,10 @@ if TYPE_CHECKING:
 
     from mindstella.features.claude_input.claude_input import InputTarget
     from mindstella.features.claude_input.claude_screen import PaneScreen
+    from mindstella.features.dialogs.dialog_allowance import LoadAllowlist
     from mindstella.features.dialogs.dialog_guard import GuardScope
     from mindstella.features.dialogs.dialog_judge import Judgement
+    from mindstella.features.dialogs.dialog_records import AllowlistNotice
     from mindstella.features.dialogs.dialog_screen import DialogTool, PermissionDialog
     from mindstella.features.dialogs.tool_calls import ToolCall, TranscriptSignature
     from mindstella.shared.server_context import ResidentContext
@@ -169,6 +171,7 @@ def judge_dialog(
     case: DialogCase,
     cancelled: threading.Event,
     *,
+    load_allowlist: LoadAllowlist,
     leftover: JudgeProcess | None = None,
 ) -> None:
     """救助エージェントに判断させ、許可する条件を満たせば「Yes」を選択し、満たさなければ確認を求める。"""
@@ -199,7 +202,12 @@ def judge_dialog(
 
 
 def request_confirmation(
-    ctx: ResidentContext, case: DialogCase, reason: str, *, previous: DialogRecord | None = None
+    ctx: ResidentContext,
+    case: DialogCase,
+    reason: str,
+    *,
+    allowlist: AllowlistNotice | None = None,
+    previous: DialogRecord | None = None,
 ) -> None:
     """`confirmation_requested` を書き込んでから、利用者に確認を求める通知を送信する。"""
     root, workspace_id = ctx.state_root, case.workspace_id

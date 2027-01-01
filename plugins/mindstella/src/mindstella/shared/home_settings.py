@@ -93,6 +93,11 @@ def home_settings_path(environ: Mapping[str, str]) -> Path:
     return folder / _SETTINGS_DIR / _SETTINGS_FILE
 
 
+def allowlist_path(environ: Mapping[str, str]) -> Path:
+    """許可の一覧のファイルの絶対パスを返却する。ホームの設定と同じフォルダに配置する。"""
+    raise NotImplementedError
+
+
 def load_home_settings(path: Path, *, environ: Mapping[str, str] | None = None) -> HomeSettings:
     """ホームの設定を読み込む。ファイルが無ければ既定値を返却し、知らないキーは記録してスキップする。"""
     data = _read_mapping(path)

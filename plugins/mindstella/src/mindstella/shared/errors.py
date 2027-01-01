@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
 # 外部の資料で見つからないもの → メッセージの呼び名
 _EXTERNAL_MISSING_LABELS = {"source": "配信元", "ref": "ブランチ", "doc": "文書"}
@@ -150,6 +151,30 @@ class ArgumentError(MindmapError):
         """誤った引数の名前と理由を持ち、メッセージを `引数の誤り: {引数の名前}: {理由}` にする。"""
         super().__init__(f"引数の誤り: {argument}: {reason}")
         self.argument = argument
+
+
+class InvalidAllowedOperationError(ArgumentError):
+    """許可の一覧へ追加する項目の引数が、文字数・書式・指定できる場所の決まりに反している。"""
+
+    def __init__(self, argument: str, value: str, reason: str) -> None:
+        """誤った引数の名前・値・理由を持つ。"""
+        raise NotImplementedError
+
+
+class AllowlistInvalidError(MindmapError):
+    """許可の一覧の書式が誤っているため、一覧を使用できない。"""
+
+    def __init__(self, path: Path, detail: str) -> None:
+        """一覧のファイルの絶対パスと、誤っている箇所を持つ。"""
+        raise NotImplementedError
+
+
+class AllowedOperationNotFoundError(MindmapError):
+    """指定した ID の項目が、許可の一覧に無い。"""
+
+    def __init__(self, operation_id: str) -> None:
+        """指定した ID を持つ。"""
+        raise NotImplementedError
 
 
 class HandBackRejectedError(MindmapError):

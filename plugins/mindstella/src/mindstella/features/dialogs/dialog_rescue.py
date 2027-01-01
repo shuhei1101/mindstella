@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from mindstella.features.claude_input.claude_screen import PaneScreen
+    from mindstella.features.dialogs.dialog_allowance import LoadAllowlist
     from mindstella.features.dialogs.dialog_records import DialogId, DialogRecord
     from mindstella.features.dialogs.dialog_run import ObservedDialog
     from mindstella.shared.server_context import ResidentContext
@@ -40,10 +41,11 @@ class DialogRescuer:
         self,
         ctx: ResidentContext,
         *,
+        load_allowlist: LoadAllowlist,
         clock: Callable[[], float] = time.monotonic,
         home: Path | None = None,
     ) -> None:
-        """常駐サーバーの文脈と時計を受ける。"""
+        """常駐サーバーの文脈・許可の一覧を読み込む関数・時計を受ける。"""
         self._ctx = ctx
         self._clock = clock
         self._home = home or Path.home()
