@@ -1,4 +1,4 @@
-# TL-7 の run_all の検査を、コマンドごとに分けて並列に実行した（commit: 221ec6a3。Python 3.14 の仮想環境）
+# TL-7 の run_all の検査を、コマンドごとに分けて並列に実行した（commit: 2590b966。Python 3.14 の仮想環境）
 
 $ ruff check plugins tests --no-cache
 All checks passed!
