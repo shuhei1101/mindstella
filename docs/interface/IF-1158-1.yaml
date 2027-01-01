@@ -388,8 +388,8 @@ refs:
     type: references
     when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
   - to: IF-1086-1
-    type: change_together
-    when: 判定の順か、見回りの対象を変更する場合
+    type: references
+    when: 判定の順か、見回りの対象を確認する場合
   - to: IF-531-6
     type: references
     when: 再開の回数の記録と削除を確認する場合

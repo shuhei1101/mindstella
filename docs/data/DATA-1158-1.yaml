@@ -76,6 +76,9 @@ refs:
   - to: DATA-1121-42
     type: references
     when: 取り込んでいない送信の通知が届いていない場合の記録を確認する場合
+  - to: IF-1158-1
+    type: change_together
+    when: 再開の回数か、通知の記録を変更する場合
 notes:
   書き換える時点: |-
     <!-- table: {"kind": "data"} -->
