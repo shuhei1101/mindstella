@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T11:36:53.163782+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: 動作が変わらないことを、既存の結合テストで確認する
+    updated_by: planner
+    updated_at: '2027-01-01T12:01:45.432218+00:00'
