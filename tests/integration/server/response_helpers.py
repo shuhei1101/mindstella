@@ -1,4 +1,4 @@
-"""応答の記録（状態のフォルダの `response.json`）と、起動メッセージの状況（`first-message.json`）を作る・読み書きする、結合テストの補助。"""
+"""応答の記録（状態のフォルダの `response.json`）と、起動メッセージの状況（`first-message.json`）・途切れた応答の再開の状況（`response-failure.json`）を作る・読み書きする、結合テストの補助。"""
 
 from __future__ import annotations
 
@@ -92,6 +92,38 @@ def read_first_message(session_file: Path) -> dict[str, object]:
 def write_first_message(session_file: Path, record: dict[str, object] | None) -> None:
     """起動メッセージの状況を置き換える。None なら、記録が無い状態にする。"""
     path = first_message_file(session_file)
+    if record is None:
+        path.unlink(missing_ok=True)
+        return
+    replace_json(path, record)
+
+
+def response_failure_record(
+    session_id: str, claude_session_id: object, count: int, *, notified: tuple[dict[str, object], ...] = ()
+) -> dict[str, object]:
+    """途切れた応答の再開の状況を作る。count は、再開の文を届けた回数。"""
+    return {
+        "session": session_id,
+        "failure": {"claude_session_id": claude_session_id},
+        "resume": {"count": count},
+        "notifications": list(notified),
+    }
+
+
+def response_failure_file(session_file: Path) -> Path:
+    """`session.json` と同じフォルダの、途切れた応答の再開の状況のファイルを返却する。"""
+    return session_file.with_name("response-failure.json")
+
+
+def read_response_failure(session_file: Path) -> dict[str, object] | None:
+    """途切れた応答の再開の状況を読み込む（記録が無ければ None）。"""
+    path = response_failure_file(session_file)
+    return as_dict(cast("object", json.loads(path.read_text(encoding="utf-8")))) if path.exists() else None
+
+
+def write_response_failure(session_file: Path, record: dict[str, object] | None) -> None:
+    """途切れた応答の再開の状況を置き換える。None なら、記録が無い状態にする。"""
+    path = response_failure_file(session_file)
     if record is None:
         path.unlink(missing_ok=True)
         return

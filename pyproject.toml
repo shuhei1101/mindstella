@@ -63,6 +63,7 @@ ignore = [
 "plugins/mindstella/src/mindstella/integrations/notify.py" = ["S310"]
 "plugins/mindstella/src/mindstella/reflection/reflection_restart.py" = ["S311", "T20"]
 "plugins/mindstella/src/mindstella/launch/register.py" = ["C901", "T20"]
+"plugins/mindstella/src/mindstella/features/sessions/api_error_resume.py" = ["S311"]
 "plugins/mindstella/src/mindstella/features/sessions/resume.py" = ["S701"]
 "plugins/mindstella/src/mindstella/features/sessions/resume_fallback.py" = ["T20"]
 "plugins/mindstella/src/mindstella/features/preview/serve.py" = ["C901"]

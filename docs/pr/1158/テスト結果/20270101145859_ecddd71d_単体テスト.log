@@ -1,0 +1,297 @@
+# Red の確認（レビューの指摘の修正の前のテストコードの commit: ecddd71d）
+# 追加したテスト 2 件（5 ケース）のみが失敗した。原因は、新しい失敗の後に時刻の記録が残る不具合と、共通の判定の関数が無いこと
+
+Running as unit: run-u70112.service
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/venv-1158/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-session-resume-after-api-error
+configfile: pytest.ini
+plugins: timeout-2.4.0, xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 232 items
+
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_not_failed[responding] PASSED [  0%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_not_failed[stop] PASSED [  0%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_not_failed[interrupt] PASSED [  1%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_waited[first_before] PASSED [  1%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_waited[first] PASSED [  2%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_waited[second_before] PASSED [  2%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_waited[second] PASSED [  3%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_waited[jitter_before] PASSED [  3%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_waited[jitter] PASSED [  3%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_event_received PASSED [  4%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_record_missing PASSED [  4%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_conversation_changed PASSED [  5%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_exhausted[no_sends] PASSED [  5%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_exhausted[sends] PASSED [  6%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_other_error PASSED [  6%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_blocked[draft] PASSED [  6%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_blocked[first_message] PASSED [  7%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_blocked[dialog] PASSED [  7%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_blocked[unreadable] PASSED [  8%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_failed_again_while_blocked FAILED [  8%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_notified_with_sends PASSED [  9%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_message_remains PASSED [  9%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_input_failed PASSED [  9%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_unconfirmed PASSED [ 10%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_changed_before_enter[response_started] PASSED [ 10%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_changed_before_enter[resumed] PASSED [ 11%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_changed_before_enter[new_send] PASSED [ 11%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_changed_before_enter[conversation] PASSED [ 12%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_delivered_send PASSED [ 12%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_confirm_remaining[remains] PASSED [ 12%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_confirm_remaining[draft] PASSED [ 13%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_confirm_remaining[empty] PASSED [ 13%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_confirm_remaining[dialog] PASSED [ 14%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_is_notified[same] PASSED [ 14%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_is_notified[other] PASSED [ 15%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_is_notified[none] PASSED [ 15%]
+tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_forget PASSED [ 15%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_remember PASSED [ 16%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter PASSED [ 16%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_turn_prompt[common] PASSED [ 17%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_turn_prompt[both] PASSED [ 17%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_turn_prompt[session_only] PASSED [ 18%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_pane_lock PASSED [ 18%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_parse_session PASSED [ 18%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_parse_session_when_partial[cwd_only] PASSED [ 19%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_parse_session_when_partial[empty_and_string_pid] PASSED [ 19%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_parse_session_when_partial[bool_pid] PASSED [ 20%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_parse_session_when_invalid[none] PASSED [ 20%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_parse_session_when_invalid[empty] PASSED [ 21%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_parse_session_when_invalid[relative_cwd] PASSED [ 21%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_parse_session_when_invalid[cwd_not_string] PASSED [ 21%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_input_target PASSED [ 22%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_input_target_when_missing[no_tmux] PASSED [ 22%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_input_target_when_missing[no_pane] PASSED [ 23%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_input_target_when_missing[no_pid] PASSED [ 23%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_input_target_when_missing[no_started_at] PASSED [ 24%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_session_alive[descendant] PASSED [ 24%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_session_alive[pane_process] PASSED [ 25%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_session_alive_when_ended[process_missing] PASSED [ 25%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_session_alive_when_ended[pid_reused] PASSED [ 25%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_session_alive_when_ended[pane_missing] PASSED [ 26%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_session_alive_when_ended[reached_init] PASSED [ 26%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_session_alive_when_ended[depth_limit] PASSED [ 27%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_session_alive_when_ended[deadline_passed] PASSED [ 27%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_transcript_dirs[symbols] PASSED [ 28%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_transcript_dirs[japanese] PASSED [ 28%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_transcript_dirs[surrogate_pair] PASSED [ 28%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_transcript_dirs_when_long[prefixed_folders] PASSED [ 29%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_transcript_dirs_when_long[no_projects] PASSED [ 29%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_main_transcript[short] PASSED [ 30%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_main_transcript[long] PASSED [ 30%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_main_transcript_when_missing PASSED [ 31%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_input_text PASSED [ 31%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_input_text_when_choices[mixed] PASSED [ 31%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_input_text_when_choices[choices_only] PASSED [ 32%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_input_text_when_turn_prompt PASSED [ 32%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_snapshot_sizes PASSED [ 33%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_snapshot_sizes_when_missing[missing_folder] PASSED [ 33%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_snapshot_sizes_when_missing[no_folders] PASSED [ 34%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery[user_line_text] PASSED [ 34%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery[user_line_blocks] PASSED [ 34%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery[enqueue] PASSED [ 35%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery[new_file] PASSED [ 35%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery_when_not_found[only_before_snapshot] PASSED [ 36%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery_when_not_found[other_cwd] PASSED [ 36%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery_when_not_found[other_text] PASSED [ 37%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery_when_not_found[dequeue] PASSED [ 37%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery_when_not_found[partial_line] PASSED [ 37%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery_when_not_found[unreadable_line] PASSED [ 38%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_delivery_when_not_found[no_folder] PASSED [ 38%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_new_buffer_name PASSED [ 39%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane PASSED [ 39%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_failed[exit_code] PASSED [ 40%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_failed[timeout] PASSED [ 40%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_failed[os_error] PASSED [ 40%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_failed[deadline_passed] PASSED [ 41%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_deadline_passed_after_paste[deadline_passed] PASSED [ 41%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_deadline_passed_after_paste[paste_timeout] PASSED [ 42%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_delete_failed[exit_code] PASSED [ 42%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_delete_failed[timeout] PASSED [ 43%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_delete_failed[os_error] PASSED [ 43%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_delete_failed[no_time_left] PASSED [ 43%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_paste_to_pane_when_concurrent PASSED [ 44%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_press_enter[success] PASSED [ 44%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_press_enter[exit_code] PASSED [ 45%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_press_enter[timeout] PASSED [ 45%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_read_screen[success] PASSED [ 46%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_read_screen[exit_code] PASSED [ 46%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_read_screen[timeout] PASSED [ 46%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_read_screen[broken] PASSED [ 47%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[empty] PASSED [ 47%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[faint_hint] PASSED [ 48%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[comments] PASSED [ 48%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[choices] PASSED [ 49%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[mixed] PASSED [ 49%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[wrapped] PASSED [ 50%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[notice_with_text] PASSED [ 50%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[first_message] PASSED [ 50%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[first_message_with_text] PASSED [ 51%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[draft] PASSED [ 51%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input[dialog] PASSED [ 52%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input_when_collapsed[no_record] PASSED [ 52%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input_when_collapsed[not_delivered] PASSED [ 53%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input_when_collapsed[interrupted] PASSED [ 53%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input_when_collapsed[delivered] PASSED [ 53%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_classify_input_when_collapsed[other_lines] PASSED [ 54%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_notice_prompt_id[waiting] PASSED [ 54%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_notice_prompt_id[dequeued] PASSED [ 55%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_notice_prompt_id[taken_while_responding] PASSED [ 55%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_notice_prompt_id[queued] PASSED [ 56%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_find_notice_prompt_id[pasted_content] PASSED [ 56%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude PASSED [ 56%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_turn_prompt PASSED [ 57%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_outside_tmux PASSED [ 57%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_session_ended PASSED [ 58%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_paste_failed PASSED [ 58%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_not_delivered PASSED [ 59%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_paste_slow PASSED [ 59%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_concurrent PASSED [ 59%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_in_mode PASSED [ 60%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_notice_remains PASSED [ 60%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_first_message_remains[delivered] PASSED [ 61%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_first_message_remains[unconfirmed] PASSED [ 61%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_first_message_not_accepted PASSED [ 62%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_first_message_only[remains] PASSED [ 62%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_first_message_only[empty] PASSED [ 62%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_first_message_only[notice] PASSED [ 63%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_first_message_only[draft] PASSED [ 63%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_blocked[draft] PASSED [ 64%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_blocked[dialog] PASSED [ 64%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_blocked[unreadable] PASSED [ 65%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_plan_changed PASSED [ 65%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_entering[success] PASSED [ 65%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_entering[exit_code] PASSED [ 66%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_to_claude_when_entering[timeout] PASSED [ 66%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_mindstella_session[managed] PASSED [ 67%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_mindstella_session[remembered] PASSED [ 67%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_records_unreadable[sends] PASSED [ 68%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_records_unreadable[record] PASSED [ 68%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_retry PASSED [ 68%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_retry_when_changed_while_waiting[delivered] PASSED [ 69%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_retry_when_changed_while_waiting[taken] PASSED [ 69%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_retry_when_changed_while_waiting[responding] PASSED [ 70%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_retry_when_changed_while_waiting[confirmed] PASSED [ 70%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_retry_when_changed_while_waiting[closing] PASSED [ 71%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_text[empty] PASSED [ 71%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_text[notice] PASSED [ 71%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_recorded[empty] PASSED [ 72%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_recorded[notice] PASSED [ 72%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_recorded[draft] PASSED [ 73%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_recorded_when_write_failed PASSED [ 73%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_first_message_remains[pending] PASSED [ 74%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_first_message_remains[interrupted] PASSED [ 74%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_first_message_remains[no_record] PASSED [ 75%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_first_message_returned_while_responding[not_showing] PASSED [ 75%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_first_message_returned_while_responding[showing] PASSED [ 75%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_first_message_interrupted[empty] PASSED [ 76%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_first_message_interrupted[dialog] PASSED [ 76%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_first_message_interrupted[draft] PASSED [ 77%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_when_first_message_unwritable PASSED [ 77%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_retry_when_first_message_remains PASSED [ 78%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_confirm_first_message[success] PASSED [ 78%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_confirm_first_message[failed] PASSED [ 78%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_confirm_first_message_when_changed[delivered] PASSED [ 79%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_confirm_first_message_when_changed[responding] PASSED [ 79%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_confirm_first_message_when_changed[confirmed] PASSED [ 80%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_confirm_first_message_when_changed[closing] PASSED [ 80%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_confirm_first_message_when_not_managed PASSED [ 81%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_resume_message_remaining[remains] FAILED [ 81%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_resume_message_remaining[with_text] FAILED [ 81%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_resume_message_remaining[empty] FAILED [ 82%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_resume_message_remaining[dialog] FAILED [ 82%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message[empty] PASSED [ 83%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message[remains] PASSED [ 83%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message[confirms_only] PASSED [ 84%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message[failed] PASSED [ 84%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_blocked[draft] PASSED [ 84%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_blocked[with_text] PASSED [ 85%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_blocked[notice] PASSED [ 85%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_blocked[first_message] PASSED [ 86%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_blocked[dialog] PASSED [ 86%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_blocked[confirms_only_empty] PASSED [ 87%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_changed[responding] PASSED [ 87%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_changed[confirmed] PASSED [ 87%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_changed[closing] PASSED [ 88%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_resume_message_when_changed[refused] PASSED [ 88%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_recorded_when_entering[success] PASSED [ 89%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_recorded_when_entering[exit_code] PASSED [ 89%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_recorded_when_entering[started_while_entering] PASSED [ 90%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_resolve_prompt_id[position] PASSED [ 90%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_resolve_prompt_id[no_position] PASSED [ 90%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_resolve_prompt_id[known] PASSED [ 91%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_resolve_prompt_id_when_not_entered[draft] PASSED [ 91%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_resolve_prompt_id_when_not_entered[dialog] PASSED [ 92%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_resolve_prompt_id_when_not_entered[failed] PASSED [ 92%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_resolve_prompt_id_when_record_changed PASSED [ 93%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_mindstella_session_target[running] PASSED [ 93%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_mindstella_session_target[close_pending] PASSED [ 93%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_mindstella_session_target[stopped] PASSED [ 94%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_mindstella_session_target[no_record] PASSED [ 94%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_or_restart[running] PASSED [ 95%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_or_restart[running-dead] PASSED [ 95%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_or_restart[restarting-ready] PASSED [ 96%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_or_restart[restarting-timeout] PASSED [ 96%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_or_restart[crashed-restarted] PASSED [ 96%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_or_restart[crashed-failed] PASSED [ 97%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_enter_or_restart[close-pending] PASSED [ 97%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_pane_lock PASSED [ 98%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_read_appended PASSED [ 98%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_message_text[text] PASSED [ 99%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_message_text[blocks] PASSED [ 99%]
+tests/unit/mindstella/features/claude_input/test_claude_input.py::test_message_text[no_message] PASSED [100%]
+
+=================================== FAILURES ===================================
+_________________ test_handle_when_failed_again_while_blocked __________________
+tests/unit/mindstella/features/sessions/test_api_error_resume.py:409: in test_handle_when_failed_again_while_blocked
+    assert before == []
+E   AssertionError: assert [('draft', None, 'work')] == []
+E     
+E     Left contains one more item: ('draft', None, 'work')
+E     
+E     Full diff:
+E     - []
+E     + [
+E     +     (...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+------------------------------ Captured log call -------------------------------
+WARNING  mindstella.api_error_resume:api_error_resume.py:314 mindstella.api_error_resume.blocked
+__________________ test_is_resume_message_remaining[remains] ___________________
+tests/unit/mindstella/features/claude_input/test_claude_input.py:2220: in test_is_resume_message_remaining
+    result = claude_input.is_resume_message_remaining(parse_screen(screen), RESUME_MESSAGE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'mindstella.features.claude_input.claude_input' has no attribute 'is_resume_message_remaining'
+_________________ test_is_resume_message_remaining[with_text] __________________
+tests/unit/mindstella/features/claude_input/test_claude_input.py:2220: in test_is_resume_message_remaining
+    result = claude_input.is_resume_message_remaining(parse_screen(screen), RESUME_MESSAGE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'mindstella.features.claude_input.claude_input' has no attribute 'is_resume_message_remaining'
+___________________ test_is_resume_message_remaining[empty] ____________________
+tests/unit/mindstella/features/claude_input/test_claude_input.py:2220: in test_is_resume_message_remaining
+    result = claude_input.is_resume_message_remaining(parse_screen(screen), RESUME_MESSAGE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'mindstella.features.claude_input.claude_input' has no attribute 'is_resume_message_remaining'
+___________________ test_is_resume_message_remaining[dialog] ___________________
+tests/unit/mindstella/features/claude_input/test_claude_input.py:2220: in test_is_resume_message_remaining
+    result = claude_input.is_resume_message_remaining(parse_screen(screen), RESUME_MESSAGE)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'mindstella.features.claude_input.claude_input' has no attribute 'is_resume_message_remaining'
+=========================== short test summary info ============================
+FAILED tests/unit/mindstella/features/sessions/test_api_error_resume.py::test_handle_when_failed_again_while_blocked
+FAILED tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_resume_message_remaining[remains]
+FAILED tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_resume_message_remaining[with_text]
+FAILED tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_resume_message_remaining[empty]
+FAILED tests/unit/mindstella/features/claude_input/test_claude_input.py::test_is_resume_message_remaining[dialog]
+======================== 5 failed, 227 passed in 3.12s =========================
+Finished with result: exit-code
+Main processes terminated with: code=exited/status=1
+Service runtime: 4.361s
+CPU time consumed: 1.913s
+Memory peak: 1.5M
+Memory swap peak: 0B

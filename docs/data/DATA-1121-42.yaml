@@ -108,6 +108,6 @@ notes:
   キーの補足（2）: |-
     | キー | 内容 |
     | --- | --- |
-    | `last_interrupt.prompt_id` | `last_input.prompt_id` と同じなら、通知の応答を利用者が止めたとし、新規の送信が届くまで、入力のやり直しと通知をしない。違う場合は、別の応答を止めたものとする |
-    | `notifications` | `unidentified` は Discord へ送信せず、常駐サーバーのログへの記録とプレビューの表示のみを行う。`reply_missing`・`response_failed` は新しい送信が届いたら、`unidentified` は新しい送信が届くか応答が始まったら、ほかの理由はその状態が解消したら取り除く。前のバージョンが記録した `not_taken` は、読み込む際に無視する |
-    | `notifications[].reason` | 値: 'draft'（入力欄に書きかけの文がある） / 'dialog'（入力できない画面が開いている） / 'input_failed'（端末へ入力できない） / 'reply_missing'（コメントを取り込まずに応答を終えた） / 'response_failed'（API のエラーで応答が止まった） / 'unidentified'（止まった理由を特定できない） |
+    | `last_interrupt.prompt_id` | `last_input.prompt_id` と同じなら、通知の応答を利用者が止めたとし、新規の送信が届くまで、入力のやり直しと通知をしない。ただし、割り込みの後に始まった別の応答が失敗で終わった場合は、『API のエラーで途切れた応答の再開』で再開か通知をする。違う場合は、別の応答を止めたものとする |
+    | `notifications` | `unidentified` は Discord へ送信せず、常駐サーバーのログへの記録とプレビューの表示のみを行う。`reply_missing` は新しい送信が届いたら、`unidentified` は新しい送信が届くか応答が始まったら、ほかの理由はその状態が解消したら取り除く。API のエラーで止まったことの通知は、『途切れた応答の再開の状況』に記録する。前のバージョンが記録した `not_taken`・`response_failed` は、読み込む際に無視する |
+    | `notifications[].reason` | 値: 'draft'（入力欄に書きかけの文がある） / 'dialog'（入力できない画面が開いている） / 'input_failed'（端末へ入力できない） / 'reply_missing'（コメントを取り込まずに応答を終えた） / 'unidentified'（止まった理由を特定できない） |

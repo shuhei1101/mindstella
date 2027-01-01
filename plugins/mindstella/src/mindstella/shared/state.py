@@ -56,6 +56,9 @@ ALLOWLIST_RECORD_FILE = "allowed-operations.json"
 # `workspaces/{ID}/` の下の、最後の応答の終わりと待っている作業
 RESPONSE_FILE = "response.json"
 
+# `workspaces/{ID}/` の下の、途切れた応答の再開の状況
+RESPONSE_FAILURE_FILE = "response-failure.json"
+
 # `workspaces/{ID}/` の下の追加の MCP・プラグイン・追加のシステムプロンプト
 LAUNCH_FILE = "launch.json"
 
@@ -299,6 +302,7 @@ def update_session(
         # 止まった: 終わったプロセスを待っていた作業は残らない
         if updated.status in ("stopped", "crashed"):
             write_response(root, workspace_id, None)
+            write_response_failure(root, workspace_id, None)
         _replace_text(path, json.dumps(dataclasses.asdict(updated), ensure_ascii=False, indent=2))
         return updated
 
@@ -313,11 +317,29 @@ def write_response(root: Path, workspace_id: str, data: dict[str, object] | None
 
     鍵は取らず、`update_session` に指定する関数の中から呼ぶ（同じ鍵を重ねて取ると、待ち続けるため）。
     """
-    path = workspace_dir(root, workspace_id) / RESPONSE_FILE
-    if data is None:
-        path.unlink(missing_ok=True)
-        return
-    _replace_text(path, json.dumps(data, ensure_ascii=False, indent=2))
+    _write_or_remove(workspace_dir(root, workspace_id) / RESPONSE_FILE, data)
+
+
+def read_response_failure(root: Path, workspace_id: str) -> dict[str, object] | None:
+    """`response-failure.json` を読み込む。無ければ `None`。"""
+    return _read_json(workspace_dir(root, workspace_id) / RESPONSE_FAILURE_FILE)
+
+
+def write_response_failure(root: Path, workspace_id: str, data: dict[str, object] | None) -> None:
+    """`response-failure.json` を一時ファイルから置き換える。`None` ならファイルを削除する。
+
+    鍵は取らず、`update_session` に指定する関数の中から呼ぶ（同じ鍵を重ねて取ると、待ち続けるため）。
+    """
+    _write_or_remove(workspace_dir(root, workspace_id) / RESPONSE_FAILURE_FILE, data)
+
+
+def update_response_failure(
+    root: Path,
+    workspace_id: str,
+    change: Callable[[dict[str, object] | None], dict[str, object] | None],
+) -> dict[str, object] | None:
+    """`session.json` の鍵を取り、`response-failure.json` を引き渡した関数で書き換える。`None` が返ればファイルを削除する。"""
+    return _update_file(workspace_dir(root, workspace_id), RESPONSE_FAILURE_FILE, change)
 
 
 def read_input_watch(root: Path, workspace_id: str) -> dict[str, object] | None:
@@ -360,6 +382,14 @@ def update_permission_dialog(
 ) -> dict[str, object] | None:
     """`session.json` の鍵を取り、`permission-dialog.json` を引き渡した関数で書き換える。`None` が返ればファイルを削除する。"""
     return _update_file(workspace_dir(root, workspace_id), PERMISSION_DIALOG_FILE, change)
+
+
+def _write_or_remove(path: Path, data: dict[str, object] | None) -> None:
+    """鍵を取らずにファイルを置き換えるか、`None` なら削除する。"""
+    if data is None:
+        path.unlink(missing_ok=True)
+        return
+    _replace_text(path, json.dumps(data, ensure_ascii=False, indent=2))
 
 
 def _update_file(

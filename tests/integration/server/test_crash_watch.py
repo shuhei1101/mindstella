@@ -10,7 +10,15 @@ import pytest
 from json_values import as_dict
 from session_fixtures import SessionWorld, wait_until
 
-from .response_helpers import STOP, TASK, replace_json, response_file, response_record
+from .response_helpers import (
+    STOP,
+    TASK,
+    replace_json,
+    response_failure_file,
+    response_failure_record,
+    response_file,
+    response_record,
+)
 from .test_work_done_notify import FakeWebhook
 
 if TYPE_CHECKING:
@@ -58,6 +66,7 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     session = world.session_file(workspace_id)
     session.parent.mkdir(parents=True, exist_ok=True)
     replace_json(response_file(session), response_record("S-0123456789ab", STOP, tasks=(TASK,)))
+    replace_json(response_failure_file(session), response_failure_record("S-0123456789ab", "c-1", 1))
     world.write_session(workspace_id, status="running")
     # 実行
     wait_until(lambda: _status(world, workspace_id) == "crashed", timeout=WATCHED_WAIT_SEC + 10)
@@ -67,7 +76,7 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     contents = [str(as_dict(request["body"])["content"]) for request in webhook.requests]
     assert len(contents) == 1
     assert "異常終了" in contents[0]
-    assert response_file(session).exists() is False
+    assert (response_file(session).exists(), response_failure_file(session).exists()) == (False, False)
 
 
 def test_normal_when_restarting(session_world: SessionWorld, webhook: FakeWebhook) -> None:

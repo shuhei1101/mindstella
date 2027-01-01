@@ -28,12 +28,14 @@ from mindstella.features.claude_input import (
     claude_input,
     first_message_records,
     input_records,
+    response_failure_records,
     response_records,
 )
 from mindstella.features.claude_input.claude_input import InputTargets
 from mindstella.features.claude_input.claude_screen import PaneScreen
 from mindstella.features.claude_input.first_message_records import FirstMessageRecord
 from mindstella.features.claude_input.input_records import CommentSend, InputRecord, LastInput
+from mindstella.features.claude_input.response_failure_records import ResponseFailureRecord
 from mindstella.features.claude_input.response_records import (
     BackgroundTask,
     CurrentWork,
@@ -44,7 +46,7 @@ from mindstella.features.claude_input.response_records import (
 from mindstella.features.claude_input.response_state import ResponseTracker
 from mindstella.features.history import read_point
 from mindstella.features.migration.migration_gate import MigrationGate
-from mindstella.features.sessions import resume, sessions, stop_guard
+from mindstella.features.sessions import api_error_policy, resume, sessions, stop_guard
 from mindstella.features.sessions.sessions import ResponseCheck
 from mindstella.features.sessions.stop_guard import StopBlock
 from mindstella.features.threads import threads
@@ -5644,3 +5646,103 @@ def test_check_response_when_end_missed_with_work(
     record = response_records.read_response_record(ctx.state_root, WORKSPACE_ID, _session(ctx))
     assert record is not None
     assert record.current_work == expected
+
+
+# 途切れた作業の開始日時
+INTERRUPTED_WORK = CurrentWork(started_at="2026-12-29T11:10:00+00:00")
+
+
+def _write_failure(ctx: SessionsContext, end: LastEnd | None, count: int | None) -> None:
+    """最後の応答の終わり方と今の作業と、再開の回数（None なら記録なし）を書き込む。"""
+    response_records.write_response_record(
+        ctx.state_root,
+        WORKSPACE_ID,
+        ResponseRecord(
+            session=SESSION_ID, last_end=end, background_tasks=(), session_crons=(), current_work=INTERRUPTED_WORK
+        ),
+    )
+    response_failure_records.write_response_failure_record(
+        ctx.state_root,
+        WORKSPACE_ID,
+        None
+        if count is None
+        else ResponseFailureRecord(
+            session=SESSION_ID, claude_session_id="c1", resume_count=count, notices=frozenset()
+        ),
+    )
+
+
+# `server_error` で終わった応答
+SERVER_ERROR = LastEnd(type="stop_failure", error="server_error")
+
+
+@pytest.mark.parametrize(
+    ("responding", "before", "count", "event", "expected_count", "keeps_work"),
+    [
+        pytest.param(True, None, None, {"event": "stop_failure", "error": "server_error"}, 0, True, id="failed"),
+        pytest.param(True, None, 5, {"event": "stop_failure", "error": "server_error"}, 5, False, id="exhausted"),
+        pytest.param(True, None, None, {"event": "stop_failure", "error": "unknown"}, 0, False, id="other_error"),
+        pytest.param(False, SERVER_ERROR, 1, {"event": "session_start", "source": "clear"}, 1, False, id="clear"),
+        pytest.param(False, SERVER_ERROR, 1, {"event": "session_start", "source": "compact"}, 1, True, id="compact"),
+        pytest.param(
+            True,
+            None,
+            1,
+            {"event": "stop", "background_tasks": [], "session_crons": []},
+            None,
+            False,
+            id="stop",
+        ),
+    ],
+)
+def test_record_event_when_response_failed(
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    before: LastEnd | None,
+    count: int | None,
+    event: dict[str, object],
+    expected_count: int | None,
+    *,
+    responding: bool,
+    keeps_work: bool,
+) -> None:
+    """再開の回数を記録し、再開を待つ間は今の作業を維持する（正常系）。"""
+    # 準備
+    _write_session(ctx, responding=responding)
+    _write_failure(ctx, before, count)
+    monkeypatch.setattr(sessions, "_start_thread", ignoring_args(lambda: None))
+    # 実行
+    sessions.record_event(SESSION_ID, {"claude_session_id": "c1", **event}, ctx)
+    # 検証
+    record = response_failure_records.read_response_failure_record(ctx.state_root, WORKSPACE_ID, _session(ctx))
+    assert (None if record is None else record.resume_count) == expected_count
+    response = _response(ctx)
+    assert response is not None
+    assert response.current_work == {True: INTERRUPTED_WORK, False: None}[keeps_work]
+
+
+@pytest.mark.parametrize(
+    ("prompt_head", "expected_count", "keeps_work"),
+    [
+        pytest.param("resume", 2, True, id="resumed"),
+        pytest.param("user", None, False, id="user_input"),
+    ],
+)
+def test_record_event_when_resumed(
+    ctx: SessionsContext, prompt_head: str, expected_count: int | None, *, keeps_work: bool
+) -> None:
+    """再開の文では回数を加えて今の作業を維持し、利用者の入力では始め直す（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    _write_failure(ctx, SERVER_ERROR, 1)
+    head = {"resume": api_error_policy.resume_message(), "user": "再開"}[prompt_head]
+    # 実行
+    sessions.record_event(
+        SESSION_ID, {"event": "prompt_submit", "claude_session_id": "c1", "prompt_head": head}, ctx
+    )
+    # 検証
+    record = response_failure_records.read_response_failure_record(ctx.state_root, WORKSPACE_ID, _session(ctx))
+    assert (None if record is None else record.resume_count) == expected_count
+    response = _response(ctx)
+    assert response is not None
+    assert (response.current_work == INTERRUPTED_WORK) is keeps_work

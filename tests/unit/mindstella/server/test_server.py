@@ -35,6 +35,7 @@ from mindstella.features.dialogs.dialog_rescue import DialogRescuer
 from mindstella.features.migration import migrator
 from mindstella.features.preview import serve
 from mindstella.features.sessions import input_watch
+from mindstella.features.sessions.api_error_resume import ApiErrorResumer
 from mindstella.features.tools import commands
 from mindstella.integrations import notify
 from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
@@ -1336,6 +1337,7 @@ def test_main_when_allowlist_connected(
     rescuer = given["dialogs"]
     assert isinstance(rescuer, DialogRescuer)
     assert [operation.id for operation in rescuer._load_allowlist().operations] == ["AO-00000001"]
+    assert isinstance(given["failures"], ApiErrorResumer)
 
 
 def test_build_server_when_relative_without_session() -> None:

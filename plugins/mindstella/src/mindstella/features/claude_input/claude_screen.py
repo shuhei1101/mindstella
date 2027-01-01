@@ -22,8 +22,8 @@ MCP_SCREEN_TITLES = ("MCP servers", "MCP server")
 # 応答中だけ、入力欄より下に出る案内の文
 INTERRUPT_HINT = "esc to interrupt"
 
-# 入力欄の状態（空・前の通知が残っている・起動メッセージが残っている・利用者の書きかけの文がある・入力欄が無い）
-BoxState = Literal["empty", "notice", "first_message", "draft", "dialog"]
+# 入力欄の状態（空・前の通知が残っている・起動メッセージが残っている・再開の文が残っている・利用者の書きかけの文がある・入力欄が無い）
+BoxState = Literal["empty", "notice", "first_message", "resume_message", "draft", "dialog"]
 
 # 選択を求める画面の、最後の行の案内
 _CANCEL_HINT = "esc to cancel"

@@ -24,19 +24,18 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from mindstella.integrations.notify import BlockedReason
     from mindstella.shared.state import SessionState
 
 # 通知か表示をした理由（unidentified は、止まった理由を特定できないことで、画面の表示とログにのみ使用する）
-type NotificationReason = BlockedReason | Literal["unidentified"]
+type NotificationReason = Literal["draft", "dialog", "input_failed", "reply_missing", "unidentified"]
 
 # 新規の送信が届いたときに、再び通知できるように取り除く理由
 _RESPONSE_REASONS: frozenset[NotificationReason] = frozenset(
-    {"reply_missing", "response_failed", "unidentified"}
+    {"reply_missing", "unidentified"}
 )
 
 # 前のバージョンが書き込んだ、今は使用しない理由
-_OLD_REASON = "not_taken"
+_OLD_REASONS = ("not_taken", "response_failed")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -180,7 +179,7 @@ def _record_of(data: dict[str, object] | None, current: SessionState) -> InputRe
             # 書き込むのはこのモジュールだけで、値は動かせない理由のどれかになる
             cast("NotificationReason", as_dict(entry)["reason"])
             for entry in as_list(data["notifications"])
-            if as_dict(entry)["reason"] != _OLD_REASON
+            if as_dict(entry)["reason"] not in _OLD_REASONS
         ),
     )
     # 再起動・/clear・圧縮で会話が変わった: 前の会話へ届いた通知は、今の会話に無い

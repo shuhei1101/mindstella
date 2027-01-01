@@ -74,7 +74,7 @@ constraints:
       ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼る。
       ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信する。
       tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。
-      SessionEnd のフックが届いたかによらず、`kill-session` の後に `response.json` を削除してから `stopped` にする。
+      SessionEnd のフックが届いたかによらず、`kill-session` の後に `response.json` と `response-failure.json` を削除してから `stopped` にする。
       claude-balancer の `exec` は、子プロセスが終わるとアカウントを返す
   - item: まとめていない変更
     constraint: |-
@@ -141,7 +141,8 @@ flows:
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: MindStella のセッションが起動し、応答の途中でない。`background_tasks` が 1 件の `response.json` を持つ
+        description: MindStella のセッションが起動し、応答の途中でない
+        notes: '`background_tasks` が 1 件の `response.json` と、`response-failure.json` を持つ'
     flow: |-
       <!-- map -->
 
@@ -163,7 +164,7 @@ flows:
       <!-- /map -->
     expected:
       - 応答が 202 で、受け付けた直後の状態の `close_pending` が真
-      - 5 秒以内に `session.json` の `status` が `stopped` で、tmux のセッションと `response.json` が無い
+      - 5 秒以内に `session.json` の `status` が `stopped` で、tmux のセッション・`response.json`・`response-failure.json` が無い
     test: test_normal
   - name: 正常系（応答の終わりを待つ）
     summary: 応答の途中なら Stop のフックの後に止める

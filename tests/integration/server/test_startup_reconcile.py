@@ -43,7 +43,15 @@ from workspace_fixtures import (
 
 from .http_helpers import http_request
 from .registration_helpers import prepare_workspaces, screen_path
-from .response_helpers import STOP, TASK, replace_json, response_file, response_record
+from .response_helpers import (
+    STOP,
+    TASK,
+    replace_json,
+    response_failure_file,
+    response_failure_record,
+    response_file,
+    response_record,
+)
 from .test_work_done_notify import FakeWebhook
 
 if TYPE_CHECKING:
@@ -220,6 +228,9 @@ def test_normal_when_stopping_or_restarting_remains(session_world: SessionWorld,
     responses = [response_file(world.session_file(workspace_id)) for workspace_id in ids]
     for response in responses:
         replace_json(response, response_record("S-0123456789ab", STOP, tasks=(TASK,)))
+    failures = [response_failure_file(world.session_file(workspace_id)) for workspace_id in ids]
+    for failure in failures:
+        replace_json(failure, response_failure_record("S-0123456789ab", "c-1", 1))
     # 実行
     server = world.start(_webhook_env(world, webhook))
     sessions = [as_dict(world.read_session(workspace_id)) for workspace_id in ids]
@@ -243,6 +254,7 @@ def test_normal_when_stopping_or_restarting_remains(session_world: SessionWorld,
     option = world.tmux("show-options", "-w", "-v", "-t", f"={alive_id}:", "remain-on-exit")
     assert option.stdout.strip() == "off"
     assert [response.exists() for response in responses] == [True] + [False] * 4
+    assert [failure.exists() for failure in failures] == [True] + [False] * 4
 
 
 def test_normal_when_ids_missing(session_world: SessionWorld) -> None:

@@ -19,7 +19,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from mindstella.features.claude_input import claude_screen, first_message_records, input_records
+from mindstella.features.claude_input import (
+    claude_screen,
+    first_message_records,
+    input_records,
+    response_failure_records,
+)
 from mindstella.features.claude_input.response_state import ResponseTracker
 from mindstella.shared import state, wait_limits
 from mindstella.shared.errors import MindmapError
@@ -149,6 +154,8 @@ class InputPlan:
     record: InputRecord | None
     # 残っている起動メッセージの確定のみをし、残っていなければ入力しないか
     confirms_first_message_only: bool = False
+    # 残っている再開の文の確定のみをし、残っていなければ入力しないか
+    confirms_resume_message_only: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -260,16 +267,10 @@ class InputTargets:
 
         def plan() -> InputPlan | None:
             """確定してよい状況のままなら、起動メッセージの確定のみをする内容を返却する。"""
-            current = state.read_session(state_root, workspace_id)
             # 止める予定か、別の MindStella のセッションに変わった
-            if (
-                current is None
-                or current.session != session_id
-                or current.status != _DELIVERABLE_STATUS
-                or current.close_pending
-            ):
+            if not self._is_deliverable(state_root, workspace_id, session_id):
                 return None
-            record = first_message_records.read_first_message_record(state_root, workspace_id, current)
+            record = first_message_records.read_first_message_record(state_root, workspace_id, first)
             # 届いたか、利用者が止めた
             if record is None or record.status != "pending":
                 return None
@@ -307,6 +308,47 @@ class InputTargets:
             target,
             plan,
             accepts_notice=False,
+            on_entering=lambda _sizes: self.responses.input_confirmed(session_id, "other"),
+            on_enter_failed=lambda: self.responses.input_cancelled(session_id),
+        )
+
+    def enter_resume_message(
+        self,
+        root: Path,
+        text: str,
+        *,
+        can_enter: Callable[[], bool],
+        is_delivered: Callable[[], bool],
+        confirms_only: bool = False,
+    ) -> InputOutcome:
+        """空の入力欄に再開の文を入力するか、残っている再開の文を貼らずに確定する。
+
+        `can_enter` は、鍵を取った後に入力してよいかを、`is_delivered` は、応答の始まりを受信したかを確認する関数。
+        `confirms_only` が真なら、残っている再開の文の確定のみをする。
+        """
+        target = self.target_of(root)
+        managed = self._managed(root)
+        if not isinstance(target, InputTarget) or managed is None:
+            return "ended"
+        state_root, workspace_id, first = managed
+        session_id = first.session
+
+        def plan() -> InputPlan | None:
+            """再開してよい状況のままなら、再開の文を返却する。"""
+            # 止める予定か別の MindStella のセッションに変わったか、応答が始まったか、ほかの状況が変わった
+            if (
+                not self._is_deliverable(state_root, workspace_id, session_id)
+                or self._is_responding(state_root, workspace_id, session_id)
+                or not can_enter()
+            ):
+                return None
+            return InputPlan(text=text, record=None, confirms_resume_message_only=confirms_only)
+
+        return self._enter(
+            target,
+            plan,
+            accepts_notice=False,
+            is_resume_message_delivered=is_delivered,
             on_entering=lambda _sizes: self.responses.input_confirmed(session_id, "other"),
             on_enter_failed=lambda: self.responses.input_cancelled(session_id),
         )
@@ -358,6 +400,7 @@ class InputTargets:
         *,
         accepts_notice: bool = True,
         is_first_message_delivered: Callable[[], bool] | None = None,
+        is_resume_message_delivered: Callable[[], bool] | None = None,
         on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
         on_entering: Callable[[dict[Path, int]], None] | None = None,
         on_enter_failed: Callable[[], None] | None = None,
@@ -369,6 +412,7 @@ class InputTargets:
             pane_lock=None if target is None else self.pane_lock(target.socket, target.pane),
             accepts_notice=accepts_notice,
             is_first_message_delivered=is_first_message_delivered,
+            is_resume_message_delivered=is_resume_message_delivered,
             on_judged=on_judged,
             on_entering=on_entering,
             on_enter_failed=on_enter_failed,
@@ -506,6 +550,17 @@ class InputTargets:
             logger.exception(
                 "mindstella.first_message.write_failed", extra={"workspace_id": workspace_id}
             )
+
+    @staticmethod
+    def _is_deliverable(state_root: Path, workspace_id: str, session_id: str) -> bool:
+        """同じ MindStella のセッションが起動中で、止める予定が無いかを返却する。"""
+        current = state.read_session(state_root, workspace_id)
+        return (
+            current is not None
+            and current.session == session_id
+            and current.status == _DELIVERABLE_STATUS
+            and not current.close_pending
+        )
 
     def _is_responding(self, state_root: Path, workspace_id: str, session_id: str) -> bool:
         """記録と、応答の始まりの待ちから、応答の途中かを返却する（画面は、別に確認する）。"""
@@ -930,6 +985,14 @@ def read_screen(
         return str(error)
 
 
+def is_resume_message_remaining(screen: PaneScreen, resume_message: str) -> bool:
+    """入力欄に、確定されなかった再開の文のみが残っているかを返却する。"""
+    box = claude_screen.input_box(screen)
+    return box is not None and response_failure_records.is_resume_message(
+        claude_screen.typed_text(screen, box), resume_message
+    )
+
+
 def classify_input(screen: PaneScreen, record: InputRecord | None) -> BoxState:
     """画面の入力欄を、空・前の通知が残っている・起動メッセージが残っている・利用者の書きかけの文がある・入力欄が無いに分ける。"""
     box = claude_screen.input_box(screen)
@@ -1076,6 +1139,7 @@ def enter_to_claude(
     pane_lock: threading.Lock | None,
     accepts_notice: bool = True,
     is_first_message_delivered: Callable[[], bool] | None = None,
+    is_resume_message_delivered: Callable[[], bool] | None = None,
     on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
     on_entering: Callable[[dict[Path, int]], None] | None = None,
     on_enter_failed: Callable[[], None] | None = None,
@@ -1088,6 +1152,7 @@ def enter_to_claude(
 
     `plan` は、ペインの入力の鍵を取った後に入力の内容を決める関数で、None を返却したら入力しない。
     `is_first_message_delivered` は、残っている起動メッセージの確定の後に、届いたかを確認する関数で、None なら書きかけの文として扱う。
+    `is_resume_message_delivered` は、入力する文が再開の文の場合に、届いたかを確認する関数。残っている再開の文は、貼らずに確定する。
     `on_judged` は画面を分類した後（分類に使用した画面も引き渡す）、`on_entering` は `Enter` を送信する直前、`on_enter_failed` は `Enter` を送信できなかったことが確かな場合に呼ぶ。
     """
     # 宛先が無い（セッションを受けていないか tmux の外）: ps・tmux を呼ばない
@@ -1120,6 +1185,12 @@ def enter_to_claude(
         # 起動メッセージの確定のみをする: 残っていなければ入力しない
         if planned.confirms_first_message_only and box != "first_message":
             return "skipped"
+        # 残っている再開の文は、書きかけの文と区別する
+        if is_resume_message_delivered is not None and box == "draft" and is_resume_message_remaining(screen, planned.text):
+            box = "resume_message"
+        # 再開の文の確定のみをする: 残っていなければ入力しない
+        if planned.confirms_resume_message_only and box != "resume_message":
+            return "skipped"
         # 届いたことを確認できない入力では、残っている起動メッセージを確定しない
         if box == "first_message" and is_first_message_delivered is None:
             box = "draft"
@@ -1137,8 +1208,8 @@ def enter_to_claude(
             if on_entering is not None:
                 on_entering(sizes)
 
-        # 残っている通知と起動メッセージは、貼らずに確定だけをする
-        if box in ("notice", "first_message"):
+        # 残っている通知・起動メッセージ・再開の文は、貼らずに確定だけをする
+        if box in ("notice", "first_message", "resume_message"):
             entering()
             reason = press_enter(target, run=run)
         else:
@@ -1162,6 +1233,14 @@ def enter_to_claude(
             return _wait_delivery(
                 is_first_message_delivered,
                 missing="起動メッセージが Claude Code に届いたことを確認できません",
+                clock=clock,
+                sleep=sleep,
+            )
+        # 再開の文: 会話の記録を参照せず、応答の始まりの受信で判定する
+        if is_resume_message_delivered is not None:
+            return _wait_delivery(
+                is_resume_message_delivered,
+                missing="再開の文が Claude Code に届いたことを確認できません",
                 clock=clock,
                 sleep=sleep,
             )

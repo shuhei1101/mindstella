@@ -5,7 +5,9 @@ entry:
   value: 常駐サーバーの起動から、非機能要件『落ちたことを見回る間隔』ごと
 lead: 状態が起動中の MindStella のセッションを一定の間隔で見回り、tmux のペインか Claude Code のプロセスが無ければ落ちたことを状態に記録して『停止の通知』を呼ぶ
 idempotent: true
-side_effects: '`running` の `session.json` のうち落ちているものを `crashed` にして `response.json` を削除し、『停止の通知』を止まった理由 `crashed` で呼ぶ。ほかは書かない'
+side_effects: |-
+  `running` の `session.json` のうち落ちているものを `crashed` にして `response.json` と `response-failure.json` を削除する。
+  『停止の通知』を止まった理由 `crashed` で呼ぶ。ほかは書かない
 exclusivity: |-
   常駐サーバーの中の 1 本の `daemon` のスレッドで順に見回る。
   `session.json` ごとの書き込みの鍵を取って書き換える前の `status` を読み、`running` のときだけ書き換える（`stopping`・`restarting` はその処理に任せる）
@@ -46,7 +48,7 @@ flows:
         description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
       - name: 状態
         description: '`status: running` で、`pane` のペインが無い `session.json`'
-        notes: '`background_tasks` が 1 件の `response.json`'
+        notes: '`background_tasks` が 1 件の `response.json` と、`response-failure.json`'
     flow: |-
       <!-- map -->
 
@@ -66,7 +68,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 一覧も停止も呼ばずに、`session.json` の `status` が `crashed` になり、`response.json` が無くなる
+      - 一覧も停止も呼ばずに、`session.json` の `status` が `crashed` になり、`response.json` と `response-failure.json` が無くなる
       - エンドポイントが 1 件だけ要求を受け、止まった理由が異常終了
     test: test_normal
   - name: 正常系（再起動の途中）

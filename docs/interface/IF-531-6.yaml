@@ -9,6 +9,7 @@ side_effects: |-
   `interrupt` と `prompt_submit` で、`input-watch.json` の `last_input`・`last_interrupt`・`notifications` を書き換える。
   `interrupt` と `prompt_submit` で、`first-message.json` の `status`・`response`・`notifications` を書き換える。
   `response.json` を、作成・書き換え・削除する（制約「応答の終わりと待っている作業の記録」）。
+  `response-failure.json` を、作成・書き換え・削除する（制約「再開の状況の記録」）。
   `session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。
   `session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。
   `stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・残す指定・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する。
@@ -138,10 +139,10 @@ request:
   - name: prompt_head
     type: str | None
     required: false
-    default: なし（予約の実行と判定しない）
+    default: なし（予約の実行・起動メッセージ・再開の文のどれとも判定しない）
     location: body
     description: '`prompt_submit` で、入力されたプロンプトの先頭の 1000 文字'
-    constraints: 予約の判定にのみ使用し、状態のフォルダとログに記録しない
+    constraints: 予約の実行・起動メッセージ・再開の文の判定にのみ使用し、状態のフォルダとログに記録しない
 response:
   - name: recorded
     type: bool
@@ -257,12 +258,12 @@ constraints:
       | `stop`（どちらの並びも送信された） | `stop` | 送信された並びで全体を置き換える | 待っている作業が無ければ `null`、あれば変更しない |
       | `stop`（どちらかの並びが送信されない） | `null` | 空にする | `null` |
       | `stop`（応答の終了を止めた） | 変更しない | 変更しない | 変更しない |
-      | `stop_failure` | `stop_failure` と `error`。`error` が無ければ `unknown` | 変更しない | 待っている作業が無ければ `null`、あれば変更しない |
+      | `stop_failure` | `stop_failure` と `error`。`error` が無ければ `unknown` | 変更しない | 再開を待つ失敗なら変更しない。ほかは、待っている作業が無ければ `null`、あれば変更しない |
       | `interrupt`（`source` が `user`） | `interrupt` | 変更しない | 待っている作業が無ければ `null`、あれば変更しない |
       | `interrupt`（ほかの `source`） | `null` | 変更しない | 待っている作業が無ければ `null`、あれば変更しない |
       | `prompt_submit` | `null` | 終了した作業と、実行された 1 回限りの予約を取り除く | 制約「今の作業の記録」 |
       | `session_start`（`source` が `startup`・`resume`） | ファイルを削除する | ファイルを削除する | ファイルを削除する |
-      | `session_start`（ほかの `source`） | 変更しない | 変更しない | 変更しない |
+      | `session_start`（ほかの `source`） | 変更しない | 変更しない | 再開を待つ間の `clear` で、待っている作業が無ければ `null`。ほかは変更しない |
       | `session_end`（`reason` が `clear`・`resume` 以外） | ファイルを削除する | ファイルを削除する | ファイルを削除する |
       | `session_end`（`reason` が `clear`・`resume`） | 変更しない | 変更しない | 変更しない |
 
@@ -313,6 +314,31 @@ constraints:
       参照できない場合は、`input-watch.json` を書き換えず、失敗をログに記録する。
       `prompt_submit` に `prompt_id` が無ければ、`response` は `null` のままにする。
       `status` を変える場合は、`notifications` を空にする
+  - item: 再開の状況の記録
+    constraint: |-
+      `session.json` の鍵の中で、次の表のとおり `response-failure.json` を書き換える。`prompt_submit` は上の行から判定し、最初に該当した行にする。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 出来事 | 書き換え |
+      | --- | --- |
+      | `stop_failure` | 記録が無いか、`failure.claude_session_id` が今の会話と違えば、`resume.count` が 0 の記録を作る。同じなら変更しない |
+      | `prompt_submit`（`prompt_head` が再開の文で始まる） | 記録があれば、`resume.count` に 1 を加える |
+      | `prompt_submit`（`responding` が真） | 変更しない |
+      | `prompt_submit`（制約「完了の通知と予約の実行の判定」に該当） | 変更しない |
+      | `prompt_submit`（`prompt_head` が無い） | 記録があれば、`resume.count` に 1 を加える |
+      | `prompt_submit`（ほか） | 削除する |
+      | `stop`（応答の終了を止めた） | 変更しない |
+      | `stop`（ほか） | 削除する |
+      | `interrupt` | 変更しない |
+      | `session_start`・`session_end` | `response.json` を削除する行では、削除する。ほかは変更しない |
+
+      <!-- /table -->
+
+      `prompt_head` が無い場合は、再開の文かを判定できない。削除すると上限が機能せず、変更しないと入力を繰り返すため、再開の文とみなして数える。
+
+      「再開を待つ失敗」は、`error` が `server_error` で、`resume.count` が再開の上限（非機能要件『自動の再開の回数の上限』）に満たない `stop_failure` を指す。
+      『動いていないセッションの見回り』が参照するため、`session.json` の `responding` より先に書き込む
   - item: コンテキストの上限の記録
     constraint: |-
       `stop` で、`model` と `context_window.context_window_size` がどちらもあれば、`response.json` の `context` に記録する。
@@ -325,9 +351,10 @@ constraints:
       | --- | --- | --- |
       | 1 | `responding` が真（実行中の応答への入力の取り込み） | 変更しない。`null` の場合も、開始日時が分からないため `null` のままにする |
       | 2 | `finished_task_id` があり、`current_work` がある（バックグラウンドタスクの完了） | 変更しない |
-      | 3 | ほか | `started_at` を、受信した日時にする |
+      | 3 | 再開の文で、`current_work` がある | 変更しない |
+      | 4 | ほか | `started_at` を、受信した日時にする |
 
-      予約の実行（制約「完了の通知と予約の実行の判定」の ②）は、応答の途中でなければ 3 に該当する。
+      予約の実行（制約「完了の通知と予約の実行の判定」の ②）は、応答の途中でなければ 4 に該当する。
       始まりのフックが届かない応答は、『応答の状態の見回り』が記録する
 flows:
   - name: 正常系
@@ -1007,7 +1034,7 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`background_tasks` が 1 件の `response.json`'
+        description: '`background_tasks` が 1 件の `response.json` と、`response-failure.json`'
       - name: 出来事
         description: 1 件送信する
         notes: '`session_start` の `source` の場合: `startup` / `resume` / `clear` / `compact`'
@@ -1023,13 +1050,13 @@ flows:
         participant ST as 状態のフォルダ
 
         クライアント->>API: session_start か session_end
-        API->>ST: 起動と終了では response.json を削除する
+        API->>ST: 起動と終了では response.json と response-failure.json を削除する
       ```
 
       <!-- /map -->
     expected:
-      - '`startup`・`resume`・`prompt_input_exit` では `response.json` が無くなる'
-      - '`clear` と `compact` では `response.json` の中身が、送信する前と同じである'
+      - '`startup`・`resume`・`prompt_input_exit` では `response.json` と `response-failure.json` が無くなる'
+      - '`clear` と `compact` では 2 つのファイルの中身が、送信する前と同じである'
     test: test_normal_when_session_boundary
   - name: 正常系（バックグラウンドタスクの動作中に終えた応答）
     summary: 動作中のバックグラウンドタスクがあれば、書き込みは公開し、資料は完成にしない
@@ -1203,6 +1230,37 @@ flows:
       - 終わりの後の `current_work` が、制約「応答の終わりと待っている作業の記録」の表のとおりである
       - 前のバージョンの `response.json`（`current_work` のキーが無い）でも、同じ結果になる
     test: test_normal_when_current_work_recorded
+  - name: 正常系（途切れた応答の再開の状況）
+    summary: 応答の失敗・再開の文・正常な終了などの出来事ごとに、再開の回数の記録を作成・加算・削除する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、`parametrize` で指定した `response-failure.json`'
+        notes: 無い / 今の会話で `resume.count` が 1 / 別の会話で `resume.count` が 1
+      - name: 出来事
+        description: 制約「再開の状況の記録」の表の行ごとに 1 件以上を送信する
+        notes: '`prompt_submit` は、再開の文・応答の途中・作業の完了・予約の実行・`prompt_head` が無い・利用者の入力に分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        participant ST as 状態のフォルダ
+
+        クライアント->>API: 出来事
+        API->>ST: response-failure.json を作成・加算・削除する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`response-failure.json` が、制約「再開の状況の記録」の表のとおりである'
+      - 再開を待つ失敗の後は `current_work` が変わらず、上限に達した失敗と `/clear` の後は `null` になる
+    test: test_normal_when_response_failure_recorded
 refs:
   - to: IF-531-7
     type: references

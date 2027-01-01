@@ -1,0 +1,122 @@
+id: DATA-1158-1
+title: 途切れた応答の再開の状況
+lead: API のエラーで途切れた応答を、常駐サーバーが再開した回数と、再開できないことの通知の記録。見回りが、再開の文を入力するかと、通知を重ねて送信しないかの判定に使用する
+visibility: internal
+tags:
+  - name: topic:応答
+    main: true
+  - name: topic:エラー
+  - name: topic:通知
+  - name: topic:状態
+  - name: topic:データ
+  - name: action:再開
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/response-failure.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: session
+    title: MindStella のセッションの ID
+    type: string
+    required: true
+    description: 記録の対象の MindStella のセッション。`session.json` の `session` と違う場合は、記録が無いものとして扱う
+    example: S-3f2a9c1e8b7d
+  - key: failure
+    title: 応答の失敗
+    type: object
+    required: true
+    description: 続けて失敗する間の、最後の応答の失敗
+  - key: failure.claude_session_id
+    title: 途切れた会話
+    type: string
+    required: true
+    description: 失敗した時点の Claude Code の `session_id`。今の会話と違う場合は、再開も通知もしない
+  - key: resume
+    title: 再開
+    type: object
+    required: true
+    description: 続けて失敗する間の、自動の再開
+  - key: resume.count
+    title: 再開の回数
+    type: int
+    required: true
+    description: 再開の文が届いた回数。上限に達した後に失敗したら、再開しない
+    example: '2'
+  - key: notifications
+    title: 再開できないことの通知
+    type: array
+    required: true
+    description: 送信済みの通知。理由（`response_failed` はエラーの種類も含む）ごとに 1 件まで
+    example: '[{"reason": "response_failed", "response_failed": {"error": "server_error"}}]'
+  - key: notifications[].reason
+    title: 再開できない理由
+    type: enum
+    required: true
+    description: 種類ごとの値は、種類の名前のキーに入れる
+  - key: notifications[].response_failed.error
+    title: エラーの種類
+    type: string
+    required: true
+    condition: 'notifications[].reason: response_failed'
+    description: 通知した時点の StopFailure のフックの `error`
+    example: server_error
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+    deletion: |-
+      次のときに削除する。
+      - 応答の正常な終了（応答の終了を止めた場合を除く）
+      - 利用者の新しい入力による応答の始まり
+      - Claude Code の起動・終了、停止の完了の記録、落ちたことの検知（『応答の終わりとバックグラウンド待ち』と同じ条件）
+
+      『ワークスペースの削除』でも、`workspaces/{ID}/` ごとファイルを削除する
+refs:
+  - to: DATA-1121-43
+    type: change_together
+    when: 最後の応答の終わり方か、今の作業の維持の条件を変更する場合
+  - to: DATA-1121-42
+    type: references
+    when: 取り込んでいない送信の通知が届いていない場合の記録を確認する場合
+  - to: IF-1158-1
+    type: change_together
+    when: 再開の回数か、通知の記録を変更する場合
+notes:
+  書き換える時点: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 時点 | 書き換える内容 |
+    | --- | --- |
+    | 応答の失敗（StopFailure） | 記録が無いか、`failure.claude_session_id` が今の会話と違う場合は、`resume.count` が 0 の記録を作る。同じ場合は変更しない |
+    | 最後の応答の終わり方が `stop_failure` で、記録が無いことを見回りが見つけた | 今の会話の ID と、`resume.count` が 0 の記録を作り、通常の判定を続ける |
+    | 再開の文による応答の始まり（UserPromptSubmit） | `resume.count` に 1 を加える |
+    | 入力の先頭が送信されず、再開の文かを判定できない応答の始まり | `resume.count` に 1 を加える |
+    | バックグラウンドタスクの完了か、予約の実行による応答の始まり | 変更しない |
+    | 応答の途中への入力の取り込み | 変更しない |
+    | 利用者による割り込み | 変更しない。最後の応答の終わり方が割り込みの間は、再開しない |
+    | 再開できないことの通知の送信 | 送信の前に、`notifications` へ理由を加える |
+    | 書きかけの文・画面・端末への入力の失敗が解消した | その理由を `notifications` から取り除く |
+
+    <!-- /table -->
+
+    記録が無いまま失敗で止まっているのは、前のバージョンから切り替えた直後である。止まっているセッションも再開の対象にする。
+    切り替えの前に会話を切り替えたかは判定できないため、今の会話で途切れたものとして扱う。
+    前のバージョンが通知したエラーは、切り替えの後に 1 回のみ重ねて通知する。
+  キーの補足: |-
+    `notifications[].reason` の値:
+
+    | 値 | 意味 |
+    | --- | --- |
+    | `response_failed` | 再開の上限に達したか、再開の対象でない種類のエラーで止まった |
+    | `draft` | 入力欄に書きかけの文がある |
+    | `dialog` | 許可を求めない、入力できない画面が開いている |
+    | `input_failed` | 端末へ入力できない |
+
+    `draft`・`dialog`・`input_failed` は、『取り込んでいない送信の入力の状況』の `notifications` にも同じ理由を記録する。
+    どちらかに記録があれば、通知を重ねて送信しない
+  補足: |-
+    - response.json に含めない理由: `response.json` は、最後の応答の終わり方と待っている作業を持つ。再開の回数と通知は、残す期間が異なる
+    - input-watch.json に含めない理由: `input-watch.json` は、取り込んでいない送信が無くなった時点で削除する。
+      再開は、送信の有無によらず行う
+    - session.json に含めない理由: キーを追加すると、前のバージョンへの切り戻しで、状態を読み込めなくなる
+    - エラーの種類を `failure` に持たない理由: `response.json` の `last_end.stop_failure.error` が持つ
+    - 経過時間を持たない理由: 動いていない時間と同じく常駐サーバーがメモリに持ち、再起動したら測定し直す
+    - 届いた時点で回数を加える理由: 端末への入力の失敗と、書きかけの文で入力しなかった場合を数えないためである

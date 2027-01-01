@@ -648,6 +648,34 @@ settings:
     reload: restart
     visibility: developer
     reason: 結合テストが短くするために使用する
+  - key: api_error_resume.wait.initial_sec
+    title: 自動の再開までの最初の待ち時間の秒数
+    file: plugins/mindstella/config/defaults.yaml
+    type: float
+    required: false
+    description: API のエラーで途切れた応答に、最初の再開の文を入力するまでの秒数
+    env_var: MINDSTELLA_API_ERROR_RESUME_INITIAL_WAIT
+    refs:
+      - to: IF-1158-1
+        type: references
+        when: 『API のエラーで途切れた応答の再開』の入出力とフローを確認する場合
+    reload: restart
+    visibility: developer
+    reason: 結合テストが環境変数で短くする。ホームの設定では受けない
+  - key: api_error_resume.attempts.max
+    title: 自動の再開の回数の上限
+    file: plugins/mindstella/config/defaults.yaml
+    type: int
+    required: false
+    description: 続けて失敗する間に、再開の文を届ける回数の上限
+    env_var: MINDSTELLA_API_ERROR_RESUME_MAX_ATTEMPTS
+    refs:
+      - to: IF-1158-1
+        type: references
+        when: 『API のエラーで途切れた応答の再開』の入出力とフローを確認する場合
+    reload: restart
+    visibility: developer
+    reason: 結合テストが環境変数で短くする。ホームの設定では受けない
   - key: MINDSTELLA_ACTIVITY_WATCH_INTERVAL
     title: 応答の状態を見回る間隔の秒数
     file: plugins/mindstella/config/defaults.yaml

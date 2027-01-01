@@ -1,0 +1,502 @@
+id: SC-1158-1
+title: API のエラーで途切れた作業を再開する
+lead: MindStella のセッションの応答が API の一時的なエラーで途切れた場合に、常駐サーバーが待ち時間を空けて再開の文を入力し、失敗が続けば止めて通知する単一ユースケースで、エラーからの自動の再開の流れを確認する際に参照する。
+visibility: internal
+tags:
+- name: topic:エラー
+  main: true
+- name: topic:セッション
+- name: topic:応答
+- name: topic:api
+- name: topic:通知
+- name: topic:常駐サーバー
+- name: tool:claude-code
+- name: tool:discord
+- name: action:再開
+primary_actor: 常駐サーバー
+stakeholders:
+- name: 利用者
+  interest: 接続の切断などの一時的なエラーで、端末を操作しなくても作業が続く。再開できない場合は、画面を開いていなくても、止まったことと理由が分かる。端末の書きかけの文を勝手に確定されず、再開の繰り返しで利用枠を消費し続けない
+- name: MindStella のセッション
+  interest: 前の応答が途切れたことが分かり、実行済みの作業を重複して実行せずに続けられる
+trigger: MindStella のセッションの応答が、API のエラーで終わる（StopFailure のフック）
+preconditions:
+- MindStella のセッションが、単一ユースケース『外部のアプリから起動する』か『端末から起動する』で起動している
+- ワークスペースがクローズ待ちでもクローズ済みでもない
+success_guarantee: 一時的なエラーで途切れた応答の後に、再開の文が 1 回の入力として入り、同じ会話で作業が続く。取り込んでいない送信の有無と、応答が始まった契機によらない。
+minimal_guarantee: |-
+  続けて失敗しても、再開の文の入力は上限の回数で止まり、利用者に通知が 1 件届く。回数は、常駐サーバーが再起動しても引き継がれる。
+  応答の途中・書きかけの文がある・選択を待つ画面が開いている・利用者が割り込みで止めた場合は、ペインに何も入力しない。
+  途切れる前の会話と、取り込んでいない送信は失われない。
+frequency: 応答が API のエラーで終わった場合のみ
+priority: 高
+scenarios:
+- name: 正常シナリオ
+  setup:
+  - name: Mock
+    description: 'Claude Code: `PATH` の先頭に配置し、Claude Code と同じ入力欄をペインに描画する'
+  - name: Mockの補足
+    description: 'Claude Code: 入力が確定されると、会話の記録に書き込んで UserPromptSubmit のフックを呼ぶ'
+  - name: Mockの補足 2
+    description: 'Claude Code: 応答ごとに、テストが指定した終わり方（Stop か StopFailure）のフックを呼ぶ'
+    notes: 最初の応答は `server_error` で失敗し、再開の文の応答は正常に終わる
+  - name: Mockの補足 3
+    description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+  - name: 途切れる応答
+    description: '契機の場合: 利用者の端末での入力 / 起動メッセージ / バックグラウンドタスクの完了'
+    notes: 3 つの場合を `parametrize` で分ける
+  - name: 常駐サーバー
+    description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、Webhook の設定のファイルは Mock のエンドポイントを指す
+    notes: 見回る間隔と、再開までの待ち時間は、テストの間に見回る長さに短くする
+  - name: tmux
+    description: テストごとに専用のソケットで起動した tmux のサーバー（`TMUX_TMPDIR`）
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant SV as 常駐サーバー
+      CC->>SV: 応答の失敗（サーバーのエラー）
+      SV->>SV: 再開できる種類のエラーのため、待ち時間が過ぎるのを待つ
+      SV->>CC: 応答の途中でなく、入力欄が空であることを確認する
+      SV->>CC: 再開の文を入力して確定する
+      CC->>CC: 実行済みの作業を確認して、途切れた作業を続ける
+      CC->>SV: 応答の終了
+    ```
+
+    <!-- /map -->
+  expected:
+  - 会話の記録に、再開の文が 1 件のみ入り、応答が正常に終わっている
+  - 待ち時間が過ぎるまで、ペインに何も入力されていない
+  - 今の作業の開始時刻が、途切れた応答と再開の文の応答で変わらない
+  - Webhook の Mock が通知を受けていない
+  test: test_normal
+- name: 正常シナリオ（取り込んでいない送信がある）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、件数の通知の応答は、スレッドを取り込む前に `server_error` で失敗する
+    notes: 再開の文の応答で、スレッドを取り込み済みにする
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、通知が届いた取り込み待ちのスレッドを 1 件持つ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant SV as 常駐サーバー
+      participant WS as ワークスペース
+      participant CC as MindStella のセッション
+      SV->>CC: 届いた件数の通知を入力して確定する
+      CC->>SV: 応答の失敗（サーバーのエラー）
+      SV->>CC: 待ち時間の後に、再開の文を入力して確定する
+      CC->>WS: スレッドを取り込む
+    ```
+
+    <!-- /map -->
+  expected:
+  - 会話の記録に、件数の通知と再開の文が、この順に 1 件ずつのみ入っている
+  - 取り込み待ちのスレッドが 0 件になる
+  - Webhook の Mock が通知を受けていない
+  test: test_normal_when_send_remains
+- name: 正常シナリオ（失敗が続いた後に成功する）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、上限より 1 回少ない回数だけ続けて `server_error` で失敗する
+    notes: その後に正常に終わり、次の利用者の入力の応答で、再び 1 回失敗する
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      actor U as 利用者
+      participant SV as 常駐サーバー
+      participant CC as MindStella のセッション
+      CC->>SV: 応答の失敗
+      SV->>CC: 待ち時間の後に、再開の文を入力する
+      CC->>SV: 応答の失敗
+      SV->>CC: 前より長い待ち時間の後に、再開の文を入力する
+      CC->>SV: 応答の終了
+      SV->>SV: 続けて失敗した回数を 0 に戻す
+      U->>CC: 端末で次の作業を依頼する
+      CC->>SV: 応答の失敗
+      SV->>CC: 最初と同じ待ち時間の後に、再開の文を入力する
+    ```
+
+    <!-- /map -->
+  expected:
+  - 失敗が続く間、応答の失敗から再開の文の入力までの時間が、前の回より長い
+  - 正常に終わった後の失敗では、待ち時間が最初の長さに戻り、再開の文が入力される
+  - Webhook の Mock が通知を受けていない
+  test: test_normal_when_succeeded_after_failures
+- name: 異常シナリオ（失敗が上限まで続く）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、テストが指示するまで、全ての応答が `server_error` で失敗する
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中である
+  - name: ワークスペースの補足
+    description: '取り込んでいない送信の場合: 無い / 通知が届いた取り込み待ちのスレッドが 1 件ある'
+    notes: 2 つの場合を `parametrize` で分ける
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      actor U as 利用者
+      participant SV as 常駐サーバー
+      participant CC as MindStella のセッション
+      participant DC as Discord
+      CC->>SV: 応答の失敗（サーバーのエラー）
+      SV->>CC: 待ち時間の後に、再開の文を入力する
+      Note over SV,CC: 失敗と再開を、上限の回数まで繰り返す
+      CC->>SV: 応答の失敗
+      SV->>SV: 上限に達したため、入力しない
+      SV->>DC: 理由を記載した通知を 1 件送信する
+      Note over CC: API のエラーが解消する
+      U->>SV: 新しいコメントを送信する
+      SV->>CC: 届いた件数の通知を入力して確定する
+      CC->>SV: 応答の終了
+    ```
+
+    <!-- /map -->
+  expected:
+  - 再開の文の入力が上限の回数で止まり、見回りが 4 回以上実行されても増えていない
+  - Webhook の Mock が、理由が「API のサーバーのエラーが続いている」の通知を 1 件のみ受けている
+  - 通知の 1 行目が、送信が無い場合は作業が止まっていること、ある場合は送信したコメントを処理できないことを伝えている
+  - 新しいコメントを送信した後に、取り込み待ちのスレッドが 0 件になる
+  test: test_error_when_failures_reached_limit
+- name: 正常シナリオ（再開を待つ間に常駐サーバーが再起動した）
+  setup:
+  - name: Mock
+    description: 異常シナリオ（失敗が上限まで続く）と同じ
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+  - name: 続けて失敗した回数
+    description: '常駐サーバーが停止した時点の場合: 上限の 1 回前 / 上限に達し、通知を送信した後'
+    notes: 2 つの場合を `parametrize` で分ける
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant SV as 常駐サーバー
+      participant CC as MindStella のセッション
+      participant DC as Discord
+      CC->>SV: 応答の失敗
+      SV->>SV: 再起動する
+      SV->>SV: 続けて失敗した回数と、通知したかを、前の起動から引き継ぐ
+      SV->>CC: 待ち時間の後に、上限までの残りの回数だけ、再開の文を入力する
+      CC->>SV: 応答の失敗
+      SV->>DC: 上限に達したため、通知を 1 件送信する
+    ```
+
+    <!-- /map -->
+  expected:
+  - 再起動の前と後を合わせた再開の文の入力が、上限の回数を超えていない
+  - Webhook の Mock が受けた通知が、再起動の前と後を合わせて 1 件のみである
+  test: test_normal_when_server_restarted
+- name: 異常シナリオ（入力できない状態が続く）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、失敗の後に、テストが指示するまで入力できない状態にする
+    notes: '入力欄の場合: 利用者の書きかけの文「あとで書く」がある'
+  - name: Mockの補足
+    description: '入力欄の場合: 許可の確認画面が開いている。救助エージェントは、利用者の確認が必要と判断する'
+  - name: Mockの補足 2
+    description: '入力欄の場合: 許可を求めない、利用者の選択を待つ画面が開いている'
+    notes: 3 つの場合を `parametrize` で分ける
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      actor U as 利用者
+      participant SV as 常駐サーバー
+      participant CC as MindStella のセッション
+      participant DC as Discord
+      CC->>SV: 応答の失敗（サーバーのエラー）
+      SV->>CC: 待ち時間の後に、入力欄を確認する
+      CC-->>SV: 書きかけの文があるか、画面が開いている
+      SV->>SV: 入力しない
+      SV->>DC: 一定の時間が過ぎても入力できないため、理由を記載した通知を 1 件送信する
+      U->>CC: 文を消すか、画面を閉じる
+      SV->>CC: 次の見回りで、再開の文を入力して確定する
+    ```
+
+    <!-- /map -->
+  expected:
+  - 状態が解消するまで、ペインに何も入力されず、書きかけの文が変わらず残っている
+  - 状態が解消した後に、会話の記録に再開の文が 1 件のみ入る
+  - 入力しなかった見回りが、続けて失敗した回数に数えられていない
+  - 書きかけの文と許可を求めない画面では、Webhook の Mock が、作業が止まっていることと理由を記載した通知を 1 件のみ受けている
+  - 許可の確認画面では、Webhook の Mock が、確認を求める通知を 1 件のみ受けている
+  test: test_error_when_input_blocked
+- name: 正常シナリオ（待つ間に次の応答が始まる）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、失敗の後に始まった応答は正常に終わる
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ。ただし、次の応答が始まるまで過ぎない長さの待ち時間にする
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+  - name: 次の応答の契機
+    description: '場合: 利用者がコメントを送信する / 利用者が端末で入力する / バックグラウンドタスクが完了する'
+    notes: 3 つの場合を `parametrize` で分ける
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      actor U as 利用者
+      participant SV as 常駐サーバー
+      participant CC as MindStella のセッション
+      CC->>SV: 応答の失敗（サーバーのエラー）
+      SV->>SV: 待ち時間が過ぎるのを待つ
+      U->>SV: コメントを送信する
+      SV->>CC: 待たずに、届いた件数の通知を入力して確定する
+      CC->>SV: 応答の始まりと終了
+      SV->>SV: 待つのをやめる
+    ```
+
+    <!-- /map -->
+  expected:
+  - 待ち時間が過ぎた後も、会話の記録に再開の文が入っていない
+  - コメントを送信した場合は、件数の通知が 1 件のみ入り、取り込み待ちのスレッドが 0 件になる
+  test: test_normal_when_next_response_started
+- name: 正常シナリオ（利用者が割り込みで止める）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、再開の文の応答は、テストが指示するまで終わらない
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      actor U as 利用者
+      participant SV as 常駐サーバー
+      participant CC as MindStella のセッション
+      CC->>SV: 応答の失敗（サーバーのエラー）
+      SV->>CC: 待ち時間の後に、再開の文を入力して確定する
+      U->>CC: 再開の文の応答を割り込みで止める
+      CC->>SV: 割り込みのフック
+      SV->>SV: 利用者が止めたため、見回りのたびに何もしない
+    ```
+
+    <!-- /map -->
+  expected:
+  - 割り込みの後、待ち時間を過ぎて見回りが 4 回以上実行されても、再開の文の入力が 1 回から増えていない
+  - Webhook の Mock が通知を受けていない
+  test: test_normal_when_interrupted
+- name: 異常シナリオ（利用者の対応が必要なエラー）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、最初の応答は、再開の対象でない種類のエラーで失敗する
+    notes: 認証の失敗（`authentication_failed`）/ 出力の上限（`max_output_tokens`）/ `unknown`
+  - name: Mockの補足
+    description: 3 つの場合を `parametrize` で分ける
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant SV as 常駐サーバー
+      participant CC as MindStella のセッション
+      participant DC as Discord
+      CC->>SV: 応答の失敗（再開の対象でない種類）
+      SV->>SV: 再開の文を入力しない
+      SV->>DC: 一定の時間が過ぎても応答が始まらないため、エラーの種類に対応する理由を記載した通知を 1 件送信する
+    ```
+
+    <!-- /map -->
+  expected:
+  - 見回りが 4 回以上実行されても、ペインに何も入力されていない
+  - Webhook の Mock が、作業が止まっていることと、エラーの種類に対応する理由を記載した通知を 1 件のみ受けている
+  test: test_error_when_user_action_required
+- name: 異常シナリオ（再開の文を入力できない）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。tmux は、テストが指示するまで見回りの入力のコマンドを失敗させる
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant SV as 常駐サーバー
+      participant CC as MindStella のセッション
+      participant DC as Discord
+      CC->>SV: 応答の失敗（サーバーのエラー）
+      SV->>CC: 待ち時間の後に、再開の文を入力する
+      CC--xSV: 入力のコマンドが失敗する
+      SV->>CC: 見回りのたびに、入力をやり直す
+      SV->>DC: 一定の時間が過ぎても入力できないため、理由を記載した通知を 1 件送信する
+      Note over CC: 入力のコマンドが正常に戻る
+      SV->>CC: 次の見回りで、再開の文を入力して確定する
+    ```
+
+    <!-- /map -->
+  expected:
+  - Webhook の Mock が、作業が止まっていることと、理由「端末へ入力できない」を記載した通知を 1 件のみ受けている
+  - 入力のコマンドが正常に戻った後に、会話の記録に再開の文が 1 件のみ入る
+  - 失敗した入力が、続けて失敗した回数に数えられていない
+  test: test_error_when_resume_not_entered
+- name: 正常シナリオ（再開の対象でない）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ
+  - name: Mockの補足
+    description: '場合: 起動元と同じ環境変数を持つ子の Claude が、`server_error` の StopFailure のフックを呼ぶ'
+  - name: Mockの補足 2
+    description: '場合: 起動元の応答が `server_error` で失敗し、ワークスペースがクローズ待ちである'
+    notes: 『Mockの補足 3』までの 3 つの場合を `parametrize` で分ける
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが起動中で、取り込んでいない送信が無い。応答の途中でない
+  - name: Mockの補足 3
+    description: '場合: 起動元の応答が `server_error` で失敗した後、利用者が `/clear` で会話を切り替える'
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant CH as 子の Claude
+      participant SV as 常駐サーバー
+      CC->>CH: Bash から起動する
+      CH->>SV: 応答の失敗（サーバーのエラー）
+      SV->>SV: 起動元の応答の失敗として記録しない
+      Note over SV: 待ち時間が過ぎても、起動元に入力しない
+    ```
+
+    <!-- /map -->
+  expected:
+  - 待ち時間を過ぎて見回りが 4 回以上実行されても、起動元のペインに何も入力されていない
+  - Webhook の Mock が、応答の失敗の通知を受けていない
+  test: test_normal_when_not_target
+refs:
+- to: SC-1086-1
+  type: change_together
+  when: 止まった理由の特定と、取り込んでいない送信がある場合の通知を変更する場合に、判定の順を確認する
+- to: SC-582-1
+  type: references
+  when: 利用上限のエラーで、別のアカウントで再起動する流れを確認する場合
+- to: SC-570-1
+  type: references
+  when: セッションが止まったことの通知との違いを確認する場合
+- to: SC-1118-1
+  type: references
+  when: 許可の確認画面が開いている場合の流れを確認する場合
+- to: SC-1149-1
+  type: references
+  when: 今の作業の範囲と開始時刻を確認する場合
+notes:
+  再開の対象: |-
+    最後の応答が次の種類のエラーで終わった、起動中の MindStella のセッションを対象にする。クローズ待ち・停止・再起動の途中のセッションと、子の Claude の応答は対象にしない。
+
+    <!-- table: {"kind": "data"} -->
+
+    | エラーの種類 | 動作 |
+    | --- | --- |
+    | `server_error`（接続の切断・API のサーバーのエラー・過負荷） | 再開の文を入力する |
+    | `rate_limit` | 単一ユースケース『MindStella のセッションを再起動する』で、別のアカウントで再起動する |
+    | ほかの種類（`unknown`・`max_output_tokens` を含む） | 再開の文を入力せず、利用者に通知する。再実行で進む見込みが無いか、判断できないためである |
+
+    <!-- /table -->
+
+    動作中のバックグラウンドタスクがあっても再開する。
+    割り込みで止めた後に別の応答が始まり、その応答が途切れた場合も再開する。
+    `/clear` で会話を切り替えた後は、途切れた作業の内容が会話に無いため、再開も通知もしない。
+  続けて失敗した回数: |-
+    再開の文の入力ごとに 1 回と数え、次の場合に 0 に戻す。
+
+    - 応答が正常に終わった
+    - 利用者の新しい入力（コメント・案の選択・端末での入力）で応答が始まった
+    - セッションが起動か再起動した
+
+    バックグラウンドタスクの完了か予約の実行で応答が始まったのみでは、0 に戻さない。エラーが続く間に、再開を際限なく繰り返さないためである。
+    書きかけの文などで入力しなかった場合と、端末への入力に失敗した場合は数えない。
+    待ち時間は、回数が増えるたびに延ばす。常駐サーバーが再起動した場合は、待ち時間を測定し直す。
+  件数の通知との関係: |-
+    1 回の見回りで入力するのは、次のどちらか 1 つにする。
+
+    | 取り込んでいない送信 | 入力 |
+    | --- | --- |
+    | 通知が届いていないものがある | 件数の通知のみ。単一ユースケース『動いていないセッションを見回りで動かす』に従う |
+    | 無いか、全て通知が届いている | 再開の文のみ |
+
+    待つ間に利用者がコメントを送信した場合は、待たずに件数の通知を入力する。途切れた作業の内容は会話に残っている。
+  通知の文面: |-
+    単一ユースケース『止まったことを通知する』と同じ Webhook へ送信する。Webhook の設定が無い場合は、常駐サーバーのログにのみ記録する。
+    取り込んでいない送信が無い場合は、次の 2 行にする。送信がある場合の 1 行目は、単一ユースケース『動いていないセッションを見回りで動かす』と同じ。
+
+    ```text
+    {ワークスペースの名前}: 作業が止まっています（{理由}）
+    {プレビューの URL}
+    ```
+
+    | 理由 | 通知する場合 |
+    | --- | --- |
+    | API のサーバーのエラーが続いている | 再開の文の入力が上限の回数に達し、再び `server_error` で失敗した |
+    | エラーの種類に対応する文言（単一ユースケース『動いていないセッションを見回りで動かす』と同じ） | 再開の対象でない種類のエラーで止まり、一定の時間が過ぎても応答が始まらない |
+    | 入力欄に書きかけの文がある・入力できない画面が開いている | 再開の待ち時間の後も、許可を求めない画面か文が残ったまま、一定の時間が過ぎた |
+    | 端末へ入力できない | 再開の文の入力の失敗が続いたまま、一定の時間が過ぎた |
+
+    どの理由も、送信の有無によらず、同じ状態が続く間は 1 件のみ送信する。
+    エラーの理由は、次の応答が正常に終わるか、利用者の新しい入力で応答が始まったら、ほかの理由は、状態が解消したら、再び通知できるようにする。
+    再開を続けている間は、通知せずに常駐サーバーのログに記録する。
+    許可の確認画面の通知は、単一ユースケース『確認画面で止まったセッションを進める』に従う。
+  補足: |-
+    - 再開の文: 利用者の入力と区別できるように `[mindstella]` で始め、次の 3 点を伝える。
+      - 前の応答が API のエラーで途切れたこと
+      - 実行済みの作業を確認し、同じ作業を重複して実行しないこと
+      - 途切れた作業を続けること
+    - 対応テストファイル: E2E テスト作成でファイルを作成した場合に `test_file` を追加する

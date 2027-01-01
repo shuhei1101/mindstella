@@ -59,6 +59,19 @@ BLOCKED_TEXT = "送信したコメントを処理できません"
 # 取り込んでいない送信が無く、起動メッセージを確定できない場合の、本文の 1 行目の名前の後ろの文言
 START_BLOCKED_TEXT = "起動後の作業を始められません"
 
+# 取り込んでいない送信が無く、途切れた応答を再開できない場合の、本文の 1 行目の名前の後ろの文言
+WORK_BLOCKED_TEXT = "作業が止まっています"
+
+# 動かせないことの通知の対象（送信したコメント・起動後の作業・途切れた作業）
+BlockedSubject = Literal["sends", "start", "work"]
+
+# 対象ごとの、本文の 1 行目の名前の後ろの文言
+BLOCKED_SUBJECT_TEXTS: dict[BlockedSubject, str] = {
+    "sends": BLOCKED_TEXT,
+    "start": START_BLOCKED_TEXT,
+    "work": WORK_BLOCKED_TEXT,
+}
+
 # 動かせない理由ごとの本文の括弧の中の文言（response_failed は、下の表に無い種類のエラーに使用する）
 BLOCKED_REASON_TEXTS: dict[BlockedReason, str] = {
     "draft": "入力欄に書きかけの文がある",
@@ -78,7 +91,7 @@ RESPONSE_ERROR_TEXTS = {
     "billing_error": "支払い情報に問題がある",
     "invalid_request": "API が要求を拒否した",
     "model_not_found": "モデルを使用できない",
-    "server_error": "API のサーバーでエラーが発生した",
+    "server_error": "API のサーバーのエラーが続いている",
     "max_output_tokens": "出力の上限に達した",
 }
 
@@ -179,17 +192,14 @@ def build_blocked_content(
     url: str | None,
     *,
     error: str | None = None,
-    has_sends: bool = True,
+    subject: BlockedSubject = "sends",
 ) -> str:
-    """`{名前}: {BLOCKED_TEXT}（{理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。
-
-    取り込んでいない送信が無ければ（`has_sends` が偽）、START_BLOCKED_TEXT にする。
-    """
+    """`{名前}: {対象の文言}（{理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。"""
     text = BLOCKED_REASON_TEXTS[reason]
     # 応答の失敗: エラーの種類ごとの文言にし、知らない種類は値を入れる
     if reason == "response_failed":
         text = RESPONSE_ERROR_TEXTS.get(error or "", text.format(error=error))
-    return _fit_content(name, f": {BLOCKED_TEXT if has_sends else START_BLOCKED_TEXT}（{text}）", url)
+    return _fit_content(name, f": {BLOCKED_SUBJECT_TEXTS[subject]}（{text}）", url)
 
 
 def fit_line(text: str, limit: int) -> str:
@@ -383,7 +393,7 @@ def notify_blocked(
     describe: Callable[[], tuple[str, str | None] | None],
     *,
     error: str | None = None,
-    has_sends: bool = True,
+    subject: BlockedSubject = "sends",
     environ: Mapping[str, str] = os.environ,
     send: Callable[[str, str], bool] = send_webhook,
 ) -> threading.Thread | None:
@@ -398,7 +408,7 @@ def notify_blocked(
         url,
         describe,
         lambda name, page_url: build_blocked_content(
-            name, reason, page_url, error=error, has_sends=has_sends
+            name, reason, page_url, error=error, subject=subject
         ),
         send,
     )

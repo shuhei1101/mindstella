@@ -473,6 +473,35 @@ def test_with_current_work(
     assert result == replace(record, current_work=expected)
 
 
+@pytest.mark.parametrize(
+    ("record", "kind", "event", "expected"),
+    [
+        pytest.param(replace(EMPTY, current_work=WORK), "stop_failure", {}, WORK, id="failure"),
+        pytest.param(replace(EMPTY, current_work=WORK), "prompt_submit", {}, WORK, id="resumed"),
+        pytest.param(EMPTY, "prompt_submit", {}, NEW_WORK, id="resumed_unknown"),
+        pytest.param(
+            replace(EMPTY, current_work=WORK), "session_start", {"source": "clear"}, None, id="clear"
+        ),
+        pytest.param(
+            replace(WAITING, current_work=WORK), "session_start", {"source": "clear"}, WORK, id="clear_waiting"
+        ),
+        pytest.param(
+            replace(EMPTY, current_work=WORK), "session_start", {"source": "compact"}, WORK, id="compact"
+        ),
+    ],
+)
+def test_with_current_work_when_resuming(
+    record: ResponseRecord, kind: str, event: dict[str, object], expected: CurrentWork | None
+) -> None:
+    """再開を待つ失敗と再開の文では維持し、会話を切り替えたら取り除く（正常系）。"""
+    # 実行
+    result = response_records.with_current_work(
+        record, kind, event, responding=False, resuming=True, now=NOW
+    )
+    # 検証
+    assert result == replace(record, current_work=expected)
+
+
 def test_with_current_work_when_deleted() -> None:
     """ファイルを削除する出来事では、削除のままにする（正常系）。"""
     # 実行・検証

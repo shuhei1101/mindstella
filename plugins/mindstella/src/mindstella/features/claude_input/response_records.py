@@ -214,17 +214,27 @@ def with_current_work(
     *,
     responding: bool,
     now: datetime,
+    resuming: bool = False,
 ) -> ResponseRecord | None:
-    """`next_record` の結果へ、今の作業の開始・維持・終了を反映する。`responding` は、出来事の前に応答の途中だったか。"""
+    """`next_record` の結果へ、今の作業の開始・維持・終了を反映する。
+
+    `responding` は、出来事の前に応答の途中だったか。`resuming` は、失敗した応答の自動の再開を待っているか、再開の文による応答の始まりか。
+    """
     if record is None:
         return None
+    # 再開を待つ失敗: 同じ作業が続く
+    if kind == "stop_failure" and resuming:
+        return record
     if kind in _END_KINDS:
+        return without_finished_work(record)
+    # 再開を待つ間の会話の切り替え: 途切れた作業の内容が会話に無いため、再開しない
+    if kind == "session_start" and event.get("source") == "clear" and resuming:
         return without_finished_work(record)
     # 応答の始まりでないか、実行中の応答への入力の取り込み: 開始日時が分からない場合も、推測で記録しない
     if kind != "prompt_submit" or responding:
         return record
-    # 待っていた作業の完了: 同じ作業が続く
-    if event.get("finished_task_id") and record.current_work is not None:
+    # 待っていた作業の完了か、途切れた作業の再開: 同じ作業が続く
+    if (event.get("finished_task_id") or resuming) and record.current_work is not None:
         return record
     return replace(record, current_work=CurrentWork(started_at=now.isoformat()))
 

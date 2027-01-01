@@ -1742,6 +1742,61 @@ requirements:
       - to: IF-1155-4
         type: references
         when: 『許可の一覧の変更の通知』の入出力とフローを確認する場合
+  - id: NFR-76
+    name: 自動の再開までの最初の待ち時間
+    english_name: api_error_resume_initial_wait
+    category: 可用性
+    external_constraint: Claude Code は、応答が始まる前の一時的な失敗を最大 10 回、間隔を延ばしながら再試行し、解消しない場合と、応答の途中で途切れた場合の一部で StopFailure を届ける
+    source_kind: 外部ライブラリの制限
+    source: https://code.claude.com/docs/en/errors#automatic-retries
+    value: '60'
+    unit: 秒（応答の失敗から、最初の再開の文を入力するまで。再開のたびに 2 倍にし、0〜20% のジッターを加える）
+    rationale: |-
+      短い失敗の再試行は Claude Code が済ませているため、見回る間隔 30 秒の 2 回分を空けて、同じ失敗を直ちに繰り返さない値にする。
+      この端末の会話の記録（2026-12-04〜12-31）では、`server_error` の次の応答は 57 件の全てが失敗せず、うち 16 件は 0.3 分以内に始まっていた。1 分を空ければ、多くは 1 回で再開できると見込む。
+      ジッターは、同時に途切れた複数のセッションの入力を分散させる。実測では、最大 5 件が 1 分以内に途切れている。
+      事前確認: 不要（API の状態は、再開した応答の成否で分かるため）
+    measurement: 標準エラーの再開の記録と会話の記録から、再開の回数ごとの成否を集計する。1 回目の成功が半分に満たなければ延長する
+    overflow: 見回りの間隔の分、最大 30 秒遅れて入力する
+    refs:
+      - to: IF-1158-1
+        type: references
+        when: 『API のエラーで途切れた応答の再開』の入出力とフローを確認する場合
+      - to: CFG-489-1
+        type: references
+        when: 『サーバー』の設定のキーを確認する場合
+  - id: NFR-77
+    name: 自動の再開の回数の上限
+    english_name: api_error_resume_max_attempts
+    category: 可用性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '5'
+    unit: 回（続けて失敗する間に、再開の文を届ける回数）
+    rationale: |-
+      再開の文の入力は冪等でなく、1 回ごとに利用枠も消費するため、上限を持つ。
+      待ち時間の合計は 1 + 2 + 4 + 8 + 16 = 31 分（ジッターを含めて最大 約 37 分）で、30 分程度の障害なら利用者の操作なしで再開できる。
+      解消しない場合も、利用者への通知は、見回りの遅れを含めて 1 時間以内に届く。6 回にすると待ち時間の合計が 1 時間を超える。
+      事前確認: 不要（手元に保存した回数で判定するため）
+    measurement: 上限に達した通知の件数と、その後に利用者が再開するまでの時間を確認する
+    overflow: 再開の文を入力せず、利用者に 1 件通知する
+    breakdown:
+      - part: 最初の待ち時間
+        value: 1 分
+        notes: 再開のたびに 2 倍にする
+      - part: 待ち時間の合計
+        value: 31 分
+        notes: 5 回分。ジッターと、見回りの遅れを含まない
+    refs:
+      - to: IF-1158-1
+        type: references
+        when: 『API のエラーで途切れた応答の再開』の入出力とフローを確認する場合
+      - to: IF-531-6
+        type: references
+        when: 『MindStella のセッションの出来事の受け取り』の入出力とフローを確認する場合
+      - to: CFG-489-1
+        type: references
+        when: 『サーバー』の設定のキーを確認する場合
 lead: 応答時間・容量・可用性・互換性など、mindstella の非機能要件の値と導出を定め、性能や上限を変更する際に参照する。
 visibility: internal
 tags:

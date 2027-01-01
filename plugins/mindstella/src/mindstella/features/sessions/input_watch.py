@@ -19,7 +19,7 @@ from mindstella.features.claude_input import (
     input_records,
     response_records,
 )
-from mindstella.features.sessions import sessions
+from mindstella.features.sessions import api_error_policy, sessions
 from mindstella.integrations import notify
 from mindstella.integrations.project_index import project_index
 from mindstella.shared import config_defaults, state
@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from mindstella.features.claude_input.claude_screen import PaneScreen
     from mindstella.features.claude_input.first_message_records import FirstMessageRecord
     from mindstella.features.claude_input.input_records import InputRecord, NotificationReason, Send
+    from mindstella.features.claude_input.response_failure_records import FailureNoticeReason
     from mindstella.features.claude_input.response_records import LastEnd, ResponseRecord
     from mindstella.features.claude_input.response_state import InputOutcome
     from mindstella.features.sessions.sessions import ResponseCheck
@@ -62,6 +63,38 @@ class DialogHandler(Protocol):
         ...
 
 
+class ResponseFailureHandler(Protocol):
+    """見回りが、失敗で終わった応答の再開に求める契約（api_error_resume の ApiErrorResumer が満たす）。"""
+
+    def handle(
+        self,
+        workspace_id: str,
+        folder: Path,
+        current: SessionState,
+        screen: PaneScreen | None,
+        *,
+        has_sends: bool,
+    ) -> bool:
+        """最後の応答が失敗で終わっていれば、再開か通知をして真を返却する。"""
+        ...
+
+    def confirm_remaining(
+        self, workspace_id: str, folder: Path, current: SessionState, screen: PaneScreen
+    ) -> bool:
+        """入力欄に再開の文のみが残っていれば、確定して真を返却する。"""
+        ...
+
+    def is_notified(
+        self, workspace_id: str, current: SessionState, reason: FailureNoticeReason
+    ) -> bool:
+        """送信が無い間に、同じ理由を通知済みかを返却する。"""
+        ...
+
+    def forget(self, session_id: str) -> None:
+        """MindStella のセッションの時刻の記録を削除する。"""
+        ...
+
+
 class InputWatcher:
     """見回りの間で引き継ぐ時刻を持ち、1 回分の見回りをする。見回りのスレッドだけが使用する。"""
 
@@ -70,12 +103,14 @@ class InputWatcher:
         ctx: ResidentContext,
         *,
         dialogs: DialogHandler,
+        failures: ResponseFailureHandler,
         before_round: Callable[[], None],
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        """常駐サーバーの文脈・確認画面への対応・見回りの始めに呼ぶ処理・時計を受ける。"""
+        """常駐サーバーの文脈・確認画面への対応・応答の失敗からの再開・見回りの始めに呼ぶ処理・時計を受ける。"""
         self._ctx = ctx
         self._dialogs = dialogs
+        self._failures = failures
         self._before_round = before_round
         self._clock = clock
         # MindStella のセッションの ID → 動いていない時間の測定を始めた時刻
@@ -146,15 +181,21 @@ class InputWatcher:
     def _watch_without_sends(
         self, workspace_id: str, folder: Path, current: SessionState, check: ResponseCheck
     ) -> None:
-        """取り込んでいない送信が無い間の見回り。入力の状況を削除し、残った起動メッセージのみを扱う。"""
+        """取り込んでいない送信が無い間の見回り。入力の状況を削除し、残った起動メッセージと、失敗で終わった応答を扱う。"""
         input_records.update_input_record(
             self._ctx.state_root, workspace_id, current, lambda _record: None
         )
-        # 応答の途中か、起動メッセージが残っていない: 送信が届いてから測定する
-        if check.phase != "idle" or not self._watch_first_message(
-            workspace_id, folder, current, (), check.screen
-        ):
-            self._forget(current.session)
+        if check.phase == "idle":
+            if self._watch_first_message(workspace_id, folder, current, (), check.screen):
+                return
+            # 終わっている場合は、落ちたことの見回りに任せる
+            if check.alive and self._failures.handle(
+                workspace_id, folder, current, check.screen, has_sends=False
+            ):
+                self._forget_times(current.session)
+                return
+        # 応答の途中か、残っているものが無い: 送信が届いてから測定する
+        self._forget_times(current.session)
 
     def _watch_idle(
         self,
@@ -179,10 +220,13 @@ class InputWatcher:
         screen: PaneScreen | None,
     ) -> None:
         """応答していない間の通知の見回り。入力できる状態で動いていない時間が続いていれば、通知を入力し直す。"""
+        delivered = record.last_input.delivered
+        # 通知が届いた後の応答が失敗で終わった（割り込みの後に始まった別の応答を含む）: 画面によらず、エラーの種類で再開か通知かを決める
+        if delivered and self._failures.handle(workspace_id, folder, current, screen, has_sends=True):
+            return
         # 利用者が通知の応答を割り込みで止めた: 新規の送信が届くまで何もしない
         if input_records.is_interrupted(record):
             return
-        delivered = record.last_input.delivered
         # 出来事の受信は、時刻・応答の記録の順に書き込まれる。逆の順に参照し、書き換えた後の記録を古い時刻で判定しない
         response = (
             response_records.read_response_record(self._ctx.state_root, workspace_id, current)
@@ -191,14 +235,10 @@ class InputWatcher:
         )
         is_stalled = self._is_stalled(current)
         end = None if response is None else response.last_end
-        if end is not None and end.type == "stop_failure":
-            if is_stalled:
-                self._report(workspace_id, current, "response_failed", error=end.error)
-            return
         if screen is None:
             self._report(workspace_id, current, "input_failed")
             return
-        box = claude_input.classify_input(screen, record)
+        box = _notice_box(screen, record)
         self._clear_screens(workspace_id, current, box)
         if box == "dialog":
             self._report(workspace_id, current, "dialog")
@@ -208,6 +248,9 @@ class InputWatcher:
                 self._report_ended(workspace_id, current, response, end)
         elif box == "draft":
             self._report(workspace_id, current, "draft")
+        # 再開の文を確定した後の見回りで、通知を入力する
+        elif is_stalled and box == "resume_message":
+            self._failures.confirm_remaining(workspace_id, folder, current, screen)
         elif is_stalled:
             self._enter_again(workspace_id, folder, current, record)
 
@@ -266,6 +309,10 @@ class InputWatcher:
             )
             entered = self._current_record(workspace_id, current, sends)
         record = first_message_records.read_first_message_record(root, workspace_id, current)
+        # 割り込みの後に、別の応答が失敗で終わった: 止めた状況と扱わない
+        has_failed = self._has_failed(workspace_id, current)
+        if has_failed and (record is None or record.status == "interrupted"):
+            return False
         # 利用者が止めた: 新規の送信が届くまで何もしない。その後に届いた通知があれば、通知の見回りをする
         if record is not None and record.status == "interrupted":
             if entered is not None and entered.last_input.delivered:
@@ -284,6 +331,11 @@ class InputWatcher:
             if self._is_stalled(current):
                 self._confirm_first_message(workspace_id, folder, current, has_sends=bool(sends))
         return True
+
+    def _has_failed(self, workspace_id: str, current: SessionState) -> bool:
+        """最後の応答が、失敗で終わったかを返却する。"""
+        response = response_records.read_response_record(self._ctx.state_root, workspace_id, current)
+        return response is not None and response.last_end is not None and response.last_end.type == "stop_failure"
 
     def _mark_interrupted(self, workspace_id: str, current: SessionState) -> None:
         """届いた後に入力欄へ戻った起動メッセージを、利用者が割り込みで止めたものとして記録する。"""
@@ -343,7 +395,7 @@ class InputWatcher:
             workspace_id,
             "input_failed",
             lambda: sessions.describe_workspace(self._ctx, workspace_id),
-            has_sends=False,
+            subject="start",
         )
 
     def _is_first_message_reported(self, workspace_id: str, current: SessionState) -> bool:
@@ -438,14 +490,16 @@ class InputWatcher:
         workspace_id: str,
         current: SessionState,
         reason: NotificationReason,
-        *,
-        error: str | None = None,
     ) -> None:
         """動かせない状態が続いていて、まだ通知していなければ、記録してから利用者へ通知する。
 
         応答の記録から特定した理由は、呼ぶ側が動いていない時間を判定しているため待たない。
         """
-        if reason in ("dialog", "draft", "input_failed") and not self._is_blocked_long(current, reason):
+        if reason in ("dialog", "draft", "input_failed") and (
+            not self._is_blocked_long(current, reason)
+            # 送信が無い間に、途切れた応答を再開できないことを通知した: 同じ理由の通知を重ねない
+            or self._failures.is_notified(workspace_id, current, reason)
+        ):
             return
         # 送信が無い間に、起動メッセージを確定できないことを通知した: 同じ理由の通知を重ねない
         if reason == "input_failed" and self._is_first_message_reported(workspace_id, current):
@@ -468,10 +522,7 @@ class InputWatcher:
         if reason == "unidentified":
             return
         notify.notify_blocked(
-            workspace_id,
-            reason,
-            lambda: sessions.describe_workspace(self._ctx, workspace_id),
-            error=error,
+            workspace_id, reason, lambda: sessions.describe_workspace(self._ctx, workspace_id)
         )
 
     def _is_blocked_long(self, current: SessionState, reason: BlockedReason) -> bool:
@@ -498,10 +549,27 @@ class InputWatcher:
         )
 
     def _forget(self, session_id: str) -> None:
-        """MindStella のセッションの時刻の記録を削除する。"""
+        """MindStella のセッションの時刻の記録を、応答の失敗からの再開のものを含めて削除する。"""
+        self._failures.forget(session_id)
+        self._forget_times(session_id)
+
+    def _forget_times(self, session_id: str) -> None:
+        """送信と起動メッセージの見回りの、時刻の記録のみを削除する。"""
         self._stalled_since.pop(session_id, None)
         for key in [key for key in self._blocked_since if key[0] == session_id]:
             del self._blocked_since[key]
+
+
+def _notice_box(screen: PaneScreen, record: InputRecord) -> claude_screen.BoxState:
+    """通知の見回りで扱う、入力欄の状態を返却する。"""
+    box = claude_input.classify_input(screen, record)
+    # 確定に失敗して残った再開の文は、書きかけの文と扱わない
+    if box == "draft" and claude_input.is_resume_message_remaining(
+        screen, api_error_policy.resume_message()
+    ):
+        return "resume_message"
+    # 割り込みの後に別の応答が失敗し、入力欄に戻ったままの起動メッセージは、書きかけの文と同じく確定しない
+    return "draft" if box == "first_message" else box
 
 
 def watch_interval(environ: Mapping[str, str]) -> float:
@@ -517,11 +585,12 @@ def start_input_watch(
     stop: threading.Event,
     *,
     dialogs: DialogHandler,
+    failures: ResponseFailureHandler,
     before_round: Callable[[], None],
 ) -> threading.Thread:
     """間隔ごとに見回る daemon のスレッドを始める。`stop` が立つまで繰り返す。"""
     interval = watch_interval(os.environ)
-    watcher = InputWatcher(ctx, dialogs=dialogs, before_round=before_round)
+    watcher = InputWatcher(ctx, dialogs=dialogs, failures=failures, before_round=before_round)
 
     def loop() -> None:
         """stop が立つまで見回る。"""

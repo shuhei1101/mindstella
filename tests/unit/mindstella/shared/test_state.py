@@ -223,13 +223,15 @@ def test_update_session(tmp_path: Path) -> None:
 def test_update_session_deletes_response(
     tmp_path: Path, status: str, expected: dict[str, object] | None
 ) -> None:
-    """止まった状態にすると、応答の記録を削除する（正常系）。"""
+    """止まった状態にすると、応答の記録と再開の状況を削除する（正常系）。"""
     # 準備
     state.write_response(tmp_path, WORKSPACE_ID, {"session": "S-1"})
+    state.write_response_failure(tmp_path, WORKSPACE_ID, {"session": "S-1"})
     # 実行
     state.update_session(tmp_path, WORKSPACE_ID, lambda _current: _session(status=status))
     # 検証
     assert state.read_response(tmp_path, WORKSPACE_ID) == expected
+    assert state.read_response_failure(tmp_path, WORKSPACE_ID) == expected
 
 
 def test_update_session_concurrent(tmp_path: Path) -> None:
@@ -646,6 +648,35 @@ def test_update_first_message(
     assert state.read_input_watch(tmp_path, WORKSPACE_ID) == {"session": "S-1"}
 
 
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        pytest.param(None, {"session": "S-1"}, id="created"),
+        pytest.param({"session": "S-1"}, None, id="removed"),
+    ],
+)
+def test_update_response_failure(
+    tmp_path: Path, before: dict[str, object] | None, after: dict[str, object] | None
+) -> None:
+    """鍵の中で書き換え、None で削除する（正常系）。"""
+    # 準備
+    state.update_response_failure(tmp_path, WORKSPACE_ID, lambda _current: before)
+    seen: list[dict[str, object] | None] = []
+
+    def _change(current: dict[str, object] | None) -> dict[str, object] | None:
+        """今の値を記録し、決めた値を返却する。"""
+        seen.append(current)
+        return after
+
+    # 実行
+    result = state.update_response_failure(tmp_path, WORKSPACE_ID, _change)
+    # 検証
+    assert (seen, result) == ([before], after)
+    assert state.read_response_failure(tmp_path, WORKSPACE_ID) == after
+    path = state.workspace_dir(tmp_path, WORKSPACE_ID) / "response-failure.json"
+    assert path.exists() is (after is not None)
+
+
 def test_update_input_watch_when_concurrent(tmp_path: Path) -> None:
     """同時の書き換えを失わない（正常系）。"""
     # 準備
@@ -686,6 +717,26 @@ def test_write_response(tmp_path: Path, data: dict[str, object] | None) -> None:
     # 検証
     assert not writing.is_alive()
     assert state.read_response(tmp_path, WORKSPACE_ID) == data
+
+
+@pytest.mark.parametrize("data", [pytest.param({"session": "S-1"}, id="written"), pytest.param(None, id="removed")])
+def test_write_response_failure(tmp_path: Path, data: dict[str, object] | None) -> None:
+    """書き換えの関数の中から書き込み、None で削除する（正常系）。"""
+    # 準備
+    state.write_response_failure(tmp_path, WORKSPACE_ID, {"session": "S-0"})
+
+    def _change(_current: SessionState | None) -> SessionState:
+        """session.json の鍵の中で、再開の状況を書き込む。"""
+        state.write_response_failure(tmp_path, WORKSPACE_ID, data)
+        return _session()
+
+    writing = threading.Thread(target=state.update_session, args=(tmp_path, WORKSPACE_ID, _change), daemon=True)
+    # 実行
+    writing.start()
+    writing.join(timeout=10)
+    # 検証
+    assert not writing.is_alive()
+    assert state.read_response_failure(tmp_path, WORKSPACE_ID) == data
 
 
 def test_allowlist_lock(tmp_path: Path) -> None:

@@ -691,12 +691,49 @@ files:
   related:
   - to: IF-531-6
     type: implements
+- path: src/mindstella/features/claude_input/response_failure_records.py
+  name: 途切れた応答の再開の状況の記録
+  description: API のエラーで途切れた応答を再開した回数と、再開できないことの通知を、出来事から求めて読み書きする。response-failure.json の項目や、回数を加える・戻す条件を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:エラー
+  - topic:応答
+  - topic:セッション
+  - topic:状態
+  related:
+  - to: IF-531-6
+    type: implements
+  - to: IF-1158-1
+    type: implements
 - path: src/mindstella/features/claude_input/input_records.py
   name: 入力の状況の記録
   description: 取り込んでいない送信を記録から求め、MindStella のセッションへ通知を入力した状況を読み書きする。入力の状況の項目や、割り込みの判定を変更する際に参照する。
   tags:
   - tool:claude-code
   - topic:入力
+- path: src/mindstella/features/sessions/api_error_policy.py
+  name: API のエラーからの再開の待ち時間と上限
+  description: API のエラーからの自動の再開の、待ち時間・回数の上限・再開の文を定める。待ち時間の計算や、再開の文の描画を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:エラー
+  - topic:セッション
+  - topic:プロンプト
+  related:
+  - to: IF-1158-1
+    type: implements
+- path: src/mindstella/features/sessions/api_error_resume.py
+  name: API のエラーで途切れた応答の再開
+  description: API のエラーで途切れた応答を待ち時間を空けて再開し、再開できない理由を通知する。再開の判定の順や、通知の条件を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:エラー
+  - topic:応答
+  - topic:セッション
+  - topic:通知
+  related:
+  - to: IF-1158-1
+    type: implements
 - path: src/mindstella/features/sessions/input_watch.py
   name: 動いていないセッションの見回り
   description: 取り込んでいない送信か残った起動メッセージがあるのに動いていない MindStella のセッションを見回り、届いていない入力の確定と、応答の記録から特定した、動かせない理由の通知をする。見回りの条件・間隔・通知の理由を変更する際に参照する。

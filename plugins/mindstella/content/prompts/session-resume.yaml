@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/prompt.schema.yaml
+id: session-resume
+name: 途切れた作業の再開を求める文
+kind: hook
+lang: ja
+description: API のエラーで応答が途切れた MindStella のセッションに、実行済みの作業を確認してから続けることを伝える
+tags:
+  - topic:プロンプト
+  - topic:セッション
+  - topic:エラー
+  - action:再開
+x-related:
+  - to: IF-1158-1
+    type: implements
+parts:
+  - id: message
+    texts:
+      - lang: ja
+        text: |-
+          [mindstella] 前の応答が、API のエラーで途中で途切れました。実行済みの作業を確認し、同じ作業を重複して実行せずに、途切れた作業を続けてください。
