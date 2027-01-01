@@ -55,7 +55,7 @@ MISSING_SPA_SERVER_SCRIPT = textwrap.dedent(
     import sys
 
     sys.path.insert(0, {source_dir!r})
-    from mindstella.features.preview import serve
+    from mindstella.server import serve
 
     serve.SPA_DIR = {spa_dir!r}
     from mindstella.server import server
