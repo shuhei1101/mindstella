@@ -8,6 +8,7 @@ from __future__ import annotations
 import glob
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -51,6 +52,9 @@ REASON_MAX_CHARS = 200
 
 # 材料に 1 件ずつ並べるファイルの件数の上限
 EXISTING_FILES_LIMIT = 100
+
+# Claude Code の Glob・Grep の 1 回の検索を打ち切る秒数を指定する環境変数
+_SEARCH_TIMEOUT_ENV = "CLAUDE_CODE_GLOB_TIMEOUT_SECONDS"
 
 # 結果の形式（JSON Schema）。許可の一覧を指定しない場合
 _RESULT_SCHEMA: dict[str, object] = {
@@ -287,6 +291,8 @@ def start_judge(
     """救助エージェントを新規のプロセスグループで起動する。起動できなければ理由を返却する。"""
     balancer = which("claude-balancer")
     env = {key: value for key, value in environ.items() if not key.startswith(_SERVER_ENV_PREFIX)}
+    # 広い範囲の検索で、判断を待つ上限を使い切らないようにする（整数の秒数のみを指定できる）
+    env[_SEARCH_TIMEOUT_ENV] = str(math.ceil(wait_limits.sec("permission_dialog.search")))
     # 借りるアカウントが無い: 止まったセッションと同じアカウントを使用する
     if balancer is None:
         env["CLAUDE_CONFIG_DIR"] = str(config_dir)

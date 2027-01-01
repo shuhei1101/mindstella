@@ -30,6 +30,7 @@ from mindstella.features.dialogs.tool_calls import ToolCall
 from mindstella.shared import wait_limits
 from mindstella.shared.inject_session import process_started_at
 from mindstella.shared.store import as_dict
+from wait_helpers import set_waits
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -238,7 +239,7 @@ def test_build_command(balancer: str | None, head: list[str]) -> None:
     ("balancer", "config_dir"),
     [pytest.param("/bin/claude-balancer", "/server", id="balancer"), pytest.param(None, "/stopped", id="direct")],
 )
-def test_start_judge(tmp_path: Path, balancer: str | None, config_dir: str) -> None:
+def test_start_judge(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, balancer: str | None, config_dir: str) -> None:
     """起動の環境を分ける（正常系）。"""
     # 準備
     given: dict[str, object] = {}
@@ -248,6 +249,7 @@ def test_start_judge(tmp_path: Path, balancer: str | None, config_dir: str) -> N
         given.update(kwargs, command=command)
         return cast("subprocess.Popen[str]", _Process([]))
 
+    set_waits(monkeypatch, {"permission_dialog.search": 4.5})
     environ = {"PATH": "/bin", "CLAUDE_CONFIG_DIR": "/server", "MINDSTELLA_PORT": "8784"}
     # 実行
     dialog_judge.start_judge(
@@ -256,7 +258,12 @@ def test_start_judge(tmp_path: Path, balancer: str | None, config_dir: str) -> N
     # 検証
     assert (given["cwd"], given["start_new_session"]) == (tmp_path, True)
     assert "allowed" in str(given["command"])
-    assert given["env"] == {"PATH": "/bin", "CLAUDE_CONFIG_DIR": config_dir}
+    # 1 回の検索の上限は、整数の秒数に切り上げて指定する
+    assert given["env"] == {
+        "PATH": "/bin",
+        "CLAUDE_CONFIG_DIR": config_dir,
+        "CLAUDE_CODE_GLOB_TIMEOUT_SECONDS": "5",
+    }
 
 
 def test_start_judge_when_missing(tmp_path: Path) -> None:

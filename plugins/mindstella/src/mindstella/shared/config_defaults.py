@@ -47,6 +47,7 @@ WAIT_NAMES = (
     "discord.send",
     "permission_dialog.unanswered",
     "permission_dialog.judge",
+    "permission_dialog.search",
     "permission_dialog.close",
     "permission_dialog.terminate",
     "preview.hook",
