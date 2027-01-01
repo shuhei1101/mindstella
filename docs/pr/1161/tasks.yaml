@@ -1,0 +1,86 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書が既にある
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: '#1154 の取得方法は、受付のレビューで、OTEL_* を除去する代役での 6 件の fail と、変更後の pass を確認済み。#1153 のコマンドは、受付で lefthook 2.2.2 の複製で確認済み'
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と、画面遷移の変更が無い
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: シナリオが定める動作は変わらず、実装を一致させる
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: モック作成
+    status: todo
+    note: '#1151 の狭い幅での、件数の札と未読の点の配置・右隣のボタンとの重なり順・開閉のボタンの広げた範囲。幅 320px・390px・720px と、件数 0 件・1 桁・2 桁・99+ を含める'
+  - process: データ設計
+    status: todo
+    note: '#1154 の balancer_account の取得元（DATA-1121-30）'
+  - process: インターフェース定義設計
+    status: todo
+    note: '#1154 の IF-531-7・IF-616-1・IF-582-1。fetch_accounts を共用する IF-1149-2 への影響も確認する'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しは変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しは変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T06:51:26.958108+00:00'
+  - process: 部品設計
+    status: todo
+    note: '#1151 のトップバー（CMP-489-20）と、スレッドの見出しのタイトル（CMP-695-4）'
+  - process: 画面設計
+    status: todo
+    note: '#1151 の部品を使用するスレッドの画面（SCR-489-4）とトップバーを持つ画面への影響'
+  - process: モジュール構成設計
+    status: todo
+    note: '#1154 の、Claude Code のプロセスの環境変数からアカウント名のみを取り出す関数と、切り替え先の判定の関数'
+  - process: ドキュメント修正
+    status: todo
+    note: 外部ライブラリの設計書（LIB-489-4・LIB-489-10・LIB-531-1）・TP-489-1・files.yml
+  - process: 単体テスト作成
+    status: todo
+    note: '#1154 の環境変数の取得は差し替えられる構造にし、実行元の Claude Code の影響を受けないようにする'
+  - process: 実装
+    status: todo
+    note: '#1153 の lefthook.yml の変更と、反映作業のスクリプトを含む'
+  - process: 結合テスト作成
+    status: todo
+    note: '#1154 の OTEL_* を除去する代役（tests/session_fixtures.py）と、#1151 の 3 箇所の切り取りを検出するテスト'
