@@ -23,6 +23,9 @@ logger = logging.getLogger("mindstella.home_settings")
 _SETTINGS_DIR = "mindstella"
 _SETTINGS_FILE = "settings.yaml"
 
+# 同じフォルダに配置する、許可の一覧のファイル名
+_ALLOWLIST_FILE = "allowed-operations.yaml"
+
 # 待ちの上限のほかに知っているキー（マッピングを持つキーの、ドットでつないだ場所ごとに、その下に持つキー）
 _BASE_KEYS: dict[str, tuple[str, ...]] = {
     "": ("claude_balancer", "account", "preview", "repository"),
@@ -95,7 +98,7 @@ def home_settings_path(environ: Mapping[str, str]) -> Path:
 
 def allowlist_path(environ: Mapping[str, str]) -> Path:
     """許可の一覧のファイルの絶対パスを返却する。ホームの設定と同じフォルダに配置する。"""
-    raise NotImplementedError
+    return home_settings_path(environ).with_name(_ALLOWLIST_FILE)
 
 
 def load_home_settings(path: Path, *, environ: Mapping[str, str] | None = None) -> HomeSettings:

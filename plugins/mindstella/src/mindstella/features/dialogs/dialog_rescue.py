@@ -15,6 +15,7 @@ from mindstella.features.dialogs.dialog_guard import GuardScope, confirmation_re
 from mindstella.features.dialogs.dialog_records import read_dialog_record
 from mindstella.features.dialogs.dialog_run import DialogCase, DialogRun, observe_dialog
 from mindstella.features.dialogs.dialog_screen import parse_dialog
+from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     import threading
@@ -47,6 +48,7 @@ class DialogRescuer:
     ) -> None:
         """常駐サーバーの文脈・許可の一覧を読み込む関数・時計を受ける。"""
         self._ctx = ctx
+        self._load_allowlist = load_allowlist
         self._clock = clock
         self._home = home or Path.home()
         # ワークスペースの ID → 確認画面と、最初に見つけた時刻
@@ -138,7 +140,9 @@ class DialogRescuer:
 
         def judge(cancelled: threading.Event) -> None:
             """救助エージェントに判断させる。"""
-            dialog_run.judge_dialog(ctx, case, cancelled, leftover=leftover)
+            dialog_run.judge_dialog(
+                ctx, case, cancelled, load_allowlist=self._load_allowlist, leftover=leftover
+            )
 
         def confirm(_cancelled: threading.Event) -> None:
             """残っている救助エージェントを終了し、利用者に確認を求める。"""
@@ -170,7 +174,7 @@ class DialogRescuer:
         # 自動で拒否される前に、判断を終える
         if case.observed.dialog.has_countdown:
             return True
-        return now - since >= self._ctx.input_targets.responses.stall_timeout
+        return now - since >= wait_limits.sec("permission_dialog.unanswered")
 
     def _running(self, workspace_id: str) -> DialogRun | None:
         """実行中の処理を返却する。終わっていれば None。"""

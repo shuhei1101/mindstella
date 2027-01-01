@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import os
 import subprocess
 import tempfile
 import threading
@@ -17,7 +18,13 @@ from typing import TYPE_CHECKING, Literal
 
 from mindstella.features.claude_input import claude_input
 from mindstella.features.dialogs import dialog_judge, tool_calls
-from mindstella.features.dialogs.dialog_guard import find_targets, target_rejection
+from mindstella.features.dialogs.dialog_allowance import (
+    confirmation_notice,
+    judgement_rejection,
+    matched_notice,
+    notice_lines,
+)
+from mindstella.features.dialogs.dialog_guard import find_targets
 from mindstella.features.dialogs.dialog_judge import JudgeFailure, JudgeMaterials
 from mindstella.features.dialogs.dialog_records import (
     DialogId,
@@ -32,13 +39,14 @@ from mindstella.features.dialogs.dialog_screen import parse_dialog
 from mindstella.features.sessions import sessions
 from mindstella.integrations import notify
 from mindstella.shared import wait_limits
+from mindstella.shared.home_settings import allowlist_path
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from mindstella.features.claude_input.claude_input import InputTarget
     from mindstella.features.claude_input.claude_screen import PaneScreen
-    from mindstella.features.dialogs.dialog_allowance import LoadAllowlist
+    from mindstella.features.dialogs.dialog_allowance import AllowlistView, LoadAllowlist
     from mindstella.features.dialogs.dialog_guard import GuardScope
     from mindstella.features.dialogs.dialog_judge import Judgement
     from mindstella.features.dialogs.dialog_records import AllowlistNotice
@@ -183,11 +191,12 @@ def judge_dialog(
         change_dialog_record(ctx.state_root, case.workspace_id, record, None)
         return
     write_dialog_record(ctx.state_root, case.workspace_id, record)
+    allowlist = load_allowlist()
     stopping: list[threading.Thread] = []
     # フォルダは、プロセスの終了を待った後に削除する
     with tempfile.TemporaryDirectory(prefix="mindstella-judge-", ignore_cleanup_errors=True) as folder:
         try:
-            outcome = _ask_judge(ctx, case, record, Path(folder), cancelled, stopping)
+            outcome = _ask_judge(ctx, case, record, allowlist, Path(folder), cancelled, stopping)
         except Exception:
             # 想定していない例外: 判断を取得できないものとして扱う
             logger.exception(
@@ -195,7 +204,7 @@ def judge_dialog(
             )
             outcome = JudgeFailure(reason="安全かの判断の処理でエラーが発生した")
         try:
-            _apply_outcome(ctx, case, record, outcome, cancelled)
+            _apply_outcome(ctx, case, record, outcome, cancelled, given=allowlist, load_allowlist=load_allowlist)
         finally:
             for thread in stopping:
                 thread.join()
@@ -215,7 +224,7 @@ def request_confirmation(
         session=case.current.session,
         dialog=case.observed.id,
         status="confirmation_requested",
-        notice=_notice(case, reason, ()),
+        notice=_notice(case, reason, (), allowlist),
     )
     # 画面が変わった: 確認を求める対象が無い
     if _look(case) == "changed":
@@ -256,6 +265,7 @@ def send_notice(
         notice.operation,
         notice.reason,
         lambda: sessions.describe_workspace(ctx, workspace_id),
+        extra_lines=notice_lines(notice.allowlist, allowlist_path(os.environ)),
     )
     finished = replace(record, notice=replace(notice, finished=True))
     change_dialog_record(ctx.state_root, workspace_id, record, finished)
@@ -279,6 +289,7 @@ def _ask_judge(
     ctx: ResidentContext,
     case: DialogCase,
     record: DialogRecord,
+    allowlist: AllowlistView,
     folder: Path,
     cancelled: threading.Event,
     stopping: list[threading.Thread],
@@ -297,9 +308,14 @@ def _ask_judge(
             temp_folders=case.scope.temp_folders,
             targets_resolved=targets.resolved,
             existing_files=dialog_judge.list_existing_files(targets),
+            allowed_operations=tuple(allowlist.operations),
         )
     )
-    process = dialog_judge.start_judge(folder, config_dir=case.target.config_dir)
+    # 項目が無いか、書式が誤っている: 一覧が無い場合と同じ依頼にする
+    has_allowlist = bool(allowlist.operations)
+    process = dialog_judge.start_judge(
+        folder, config_dir=case.target.config_dir, has_allowlist=has_allowlist
+    )
     if isinstance(process, JudgeFailure):
         return process
     judge = JudgeProcess(pid=process.pid, pid_started_at=ctx.proc.started_at(process.pid) or "")
@@ -319,7 +335,9 @@ def _ask_judge(
         limit = wait_limits.sec("permission_dialog.judge")
         if case.observed.dialog.has_countdown:
             limit = min(limit, COUNTDOWN_JUDGE_LIMIT_SEC)
-        return dialog_judge.wait_judgement(process, request, cancelled=cancelled, limit=limit)
+        return dialog_judge.wait_judgement(
+            process, request, cancelled=cancelled, limit=limit, has_allowlist=has_allowlist
+        )
     finally:
         if process.poll() is None:
             thread = threading.Thread(target=stop, name="mindstella-judge-stop", daemon=True)
@@ -333,6 +351,9 @@ def _apply_outcome(
     record: DialogRecord,
     outcome: Judgement | JudgeFailure | None,
     cancelled: threading.Event,
+    *,
+    given: AllowlistView,
+    load_allowlist: LoadAllowlist,
 ) -> None:
     """判断の結果のとおりに、選択するか、確認を求めるか、記録を削除する。"""
     # 取り消された: 画面が閉じている
@@ -342,21 +363,29 @@ def _apply_outcome(
     if isinstance(outcome, JudgeFailure):
         request_confirmation(ctx, case, outcome.reason, previous=record)
         return
-    refused = _refusal_reason(case, outcome)
+    refused = _refusal_reason(case, outcome, given, load_allowlist)
     if refused is not None:
-        request_confirmation(ctx, case, refused, previous=record)
+        targets = find_targets(case.observed.calls[0], home=case.scope.home)
+        allowlist = confirmation_notice(outcome, given, targets, case.scope)
+        request_confirmation(ctx, case, refused, allowlist=allowlist, previous=record)
         return
-    _select_yes(ctx, case, record, outcome, cancelled)
+    _select_yes(ctx, case, record, outcome, cancelled, allowlist=matched_notice(outcome, given.operations))
 
 
-def _refusal_reason(case: DialogCase, judgement: Judgement) -> str | None:
+def _refusal_reason(
+    case: DialogCase, judgement: Judgement, given: AllowlistView, load_allowlist: LoadAllowlist
+) -> str | None:
     """許可する条件を満たさなければ、確認を求める理由を返却する。"""
     if judgement.verdict != "safe":
         return judgement.reason
     if not judgement.all_targets_resolved:
         return f"変更の対象を全て特定できない: {judgement.reason}"
     targets = find_targets(case.observed.calls[0], home=case.scope.home)
-    return target_rejection(judgement.targets, targets, case.scope)
+    # 判断の途中に削除された項目で許可しないように、読み込み直した一覧と照合する
+    current = load_allowlist().operations if judgement.allowed else ()
+    return judgement_rejection(
+        judgement, targets, case.scope, given=given.operations, current=current
+    )
 
 
 def _select_yes(
@@ -365,11 +394,15 @@ def _select_yes(
     record: DialogRecord,
     judgement: Judgement,
     cancelled: threading.Event,
+    *,
+    allowlist: AllowlistNotice | None,
 ) -> None:
     """画面が同じことを確認してから「Yes」を選択し、閉じたことを確認して通知する。"""
     root, workspace_id = ctx.state_root, case.workspace_id
     selected = replace(
-        record, status="selected", notice=_notice(case, judgement.reason, judgement.targets)
+        record,
+        status="selected",
+        notice=_notice(case, judgement.reason, judgement.targets, allowlist),
     )
     with ctx.input_targets.pane_lock(case.target.socket, case.target.pane):
         look = _look(case)
@@ -437,7 +470,9 @@ def _is_pane_gone(case: DialogCase) -> bool:
     return reason is not None and reason != claude_input.TIMEOUT_REASON
 
 
-def _notice(case: DialogCase, reason: str, judged: Sequence[str]) -> DialogNotice:
+def _notice(
+    case: DialogCase, reason: str, judged: Sequence[str], allowlist: AllowlistNotice | None
+) -> DialogNotice:
     """通知の内容を、通知の上限に収めて作る。対象は、救助エージェントが返却したものが無ければ、機械的に特定したものにする。"""
     calls = case.observed.calls
     paths = list(judged)
@@ -447,4 +482,5 @@ def _notice(case: DialogCase, reason: str, judged: Sequence[str]) -> DialogNotic
         operation=notify.fit_dialog_text(describe_operation(case.observed, paths)),
         reason=notify.fit_dialog_text(reason),
         finished=False,
+        allowlist=allowlist,
     )

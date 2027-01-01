@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
 from mindstella.shared import state
-from mindstella.shared.store import as_dict, as_int, as_list, as_str
+from mindstella.shared.store import as_dict, as_dicts, as_int, as_list, as_str
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -148,4 +148,22 @@ def _notice_of(data: dict[str, object]) -> DialogNotice:
         operation=as_str(data["operation"]),
         reason=as_str(data["reason"]),
         finished=data["finished"] is True,
+        allowlist=None if data.get("allowlist") is None else _allowlist_of(as_dict(data["allowlist"])),
+    )
+
+
+def _allowlist_of(data: dict[str, object]) -> AllowlistNotice:
+    """`allowlist` の辞書を、許可の一覧についての記載にする。"""
+    matched = data.get("matched")
+    return AllowlistNotice(
+        # 書き込むのはこのモジュールのみで、値は種類のどれかになる
+        type=cast('Literal["matched", "addable", "file_invalid"]', data["type"]),
+        matched=None
+        if matched is None
+        else AllowlistMatched(
+            operations=tuple(
+                MatchedOperation(id=as_str(row["id"]), operation=as_str(row["operation"]))
+                for row in as_dicts(as_dict(matched)["operations"])
+            )
+        ),
     )

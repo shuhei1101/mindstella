@@ -76,6 +76,7 @@ discord:
   send: { timeout_sec: 60 }
 
 permission_dialog:
+  unanswered: { timeout_sec: 30 } # 利用者が端末で回答する時間。見回りの間隔 30 秒の続けて 2 回で判断を始める
   judge: { timeout_sec: 60 } # 自動の拒否の 120 秒から、見回りの 30 秒と選択の 10 秒を引いた 80 秒に収める値
   close: { timeout_sec: 10 }
   terminate: { timeout_sec: 10 }

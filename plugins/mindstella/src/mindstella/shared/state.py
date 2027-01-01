@@ -379,17 +379,18 @@ def _update_file(
 @contextlib.contextmanager
 def allowlist_lock(root: Path) -> Generator[None]:
     """許可の一覧と変更の記録を書き換える間の排他ロックを取り、抜けるときに放す。"""
-    raise NotImplementedError
+    with _file_lock(root / ALLOWLIST_RECORD_FILE):
+        yield
 
 
 def read_allowlist_record(root: Path) -> dict[str, object] | None:
     """`allowed-operations.json` を読み込む。無ければ `None`。"""
-    raise NotImplementedError
+    return _read_json(root / ALLOWLIST_RECORD_FILE)
 
 
 def write_allowlist_record(root: Path, data: dict[str, object]) -> None:
     """`allowed-operations.json` を置き換える。"""
-    raise NotImplementedError
+    _replace_text(root / ALLOWLIST_RECORD_FILE, json.dumps(data, ensure_ascii=False, indent=2))
 
 
 def read_specified_account(root: Path, workspace_id: str) -> str | None:

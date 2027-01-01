@@ -45,6 +45,7 @@ WAIT_NAMES = (
     "transcriber.request",
     "transcriber.progress",
     "discord.send",
+    "permission_dialog.unanswered",
     "permission_dialog.judge",
     "permission_dialog.close",
     "permission_dialog.terminate",

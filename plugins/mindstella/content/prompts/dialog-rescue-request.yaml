@@ -85,7 +85,25 @@ vars:
     required: true
     description: 全体で最も古い作成時刻。取得できなければ「不明」
     example: '2026-12-30T01:41:10+09:00'
+  allowed_operations:
+    type: array
+    required: true
+    description: 許可の一覧の項目。無ければ空
+    example:
+      - {id: AO-3f2a9c1e, operation: 作業ブランチを git push で origin へ送信する, places: [/home/user/workspace], reason: 作業のたびに確認で止まるため, added_on: '2027-01-01'}
+    items:
+      type: object
+      description: 項目 1 件
+      properties:
+        id: {type: string, required: true, description: 項目の ID}
+        operation: {type: string, required: true, description: 許可する操作}
+        places: {type: array, required: true, description: 適用する場所の絶対パス, items: {type: string, description: 絶対パス 1 件}}
+        reason: {type: string, required: true, description: 許可した理由}
+        added_on: {type: string, required: true, description: 追加日}
 examples:
+  - id: no-allowlist
+    name: 許可の一覧に項目が無い
+    values: {allowed_operations: []}
   - id: no-existing-files
     name: 今あるファイルが無い
     values: {existing_files: [], existing_files_total: 0, oldest_created_at: 不明}
@@ -95,8 +113,23 @@ examples:
   - id: truncated
     name: 上限を超えた分を省略する
     values: {existing_files_total: 2500}
-output: 判断（safe・dangerous・unknown）・理由・対象の絶対パス・全ての対象を特定できたかを、構造化された出力で返却する
+output: 判断（safe・dangerous・unknown）・理由・対象の絶対パス・全ての対象を特定できたか・許可の一覧に該当した部分（一覧を指定した場合のみ）を、構造化された出力で返却する
 parts:
+  - id: allowlist
+    role: user
+    when: '{{ allowed_operations }}'
+    texts:
+      - lang: ja
+        text: |-
+          <allowed_operations>
+
+          {% for item in allowed_operations %}
+
+          - ID: {{ item.id }} / 操作: {{ item.operation }} / 場所: {{ item.places | join('、') }} / 理由: {{ item.reason }} / 追加日: {{ item.added_on }}
+
+          {% endfor %}
+
+          </allowed_operations>
   - id: materials
     role: user
     texts:

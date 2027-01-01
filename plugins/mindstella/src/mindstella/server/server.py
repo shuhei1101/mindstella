@@ -28,6 +28,10 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from mindstella.features import external_docs, favorites, workspaces
+from mindstella.features.allowlist import allowlist_edit
+from mindstella.features.allowlist.allowlist import AllowlistFiles, read_allowlist
+from mindstella.features.allowlist.allowlist_notify import AllowlistNotifier
+from mindstella.features.allowlist.allowlist_records import ToolCaller
 from mindstella.features.claude_input import mcp_reconnect
 from mindstella.features.claude_input.claude_input import InputTargets, Session, parse_session
 from mindstella.features.claude_md.claude_md import FindClaudeMd, claude_md_finder
@@ -51,7 +55,13 @@ from mindstella.features.sessions import (
     usage_watch,
 )
 from mindstella.features.tools import commands
-from mindstella.features.tools.tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
+from mindstella.features.tools.tool_inputs import (
+    AdoptItem,
+    PlaceItem,
+    ReplyItem,
+    StatusItem,
+    UpdateItem,
+)
 from mindstella.integrations import notify
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.transcription.transcriber_registry import (
@@ -70,6 +80,7 @@ from mindstella.shared.errors import (
 from mindstella.shared.home_settings import (
     HomeSettings,
     InvalidSettingsError,
+    allowlist_path,
     home_settings_path,
     load_home_settings,
 )
@@ -131,6 +142,9 @@ TOOL_NAMES = (
     "reopen_workspace",
     "delete_workspace",
     "update_workspace",
+    "add_allowed_operation",
+    "allowed_operations",
+    "remove_allowed_operation",
     "server_status",
     "server_stop",
 )
@@ -435,8 +449,18 @@ def main(
     # 使用中のアカウントの利用枠を見回る（claude-balancer が無ければ始めない）
     usage_watch.start_usage_watch(context, stop_watch)
     # 取り込んでいない送信があるのに動いていない MindStella のセッションを見回る
+    # 見回りの始めに、許可の一覧の直接の変更を確認し、通知待ちの変更を送信する
+    allowlist_files = allowlist_files_of(source, state_root)
     input_watch.start_input_watch(
-        context, stop_watch, dialogs=dialog_rescue.DialogRescuer(context)
+        context,
+        stop_watch,
+        dialogs=dialog_rescue.DialogRescuer(
+            context,
+            load_allowlist=lambda: read_allowlist(allowlist_files.path, home=allowlist_files.home),
+        ),
+        before_round=AllowlistNotifier(
+            allowlist_files, interval=input_watch.watch_interval(source), environ=source
+        ).check,
     )
     # フックでは分からない応答の状態（選択待ち・待ち行列の入力の応答）を、画面へ反映する
     activity_watch.start_activity_watch(
@@ -1154,6 +1178,44 @@ def build_server(
 
         return call_tool(migrated(workspace_id, run), write_lock=write_lock)
 
+    # 許可の一覧は端末に 1 つのため、ワークスペースの鍵を取らずに、一覧の鍵で書き換える
+    allowlist_files = allowlist_files_of(os.environ, context.state_root)
+
+    @register("add_allowed_operation", title="許可の一覧への追加", annotations=ADDITIVE_TOOL)
+    def add_allowed_operation(
+        operation: str,
+        places: list[PlaceItem],
+        reason: str,
+        session: dict[str, object] | None = None,
+    ) -> CallToolResult:
+        return call_tool(
+            lambda: allowlist_edit.add_allowed_operation(
+                allowlist_files,
+                operation=operation,
+                places=[place.path for place in places],
+                reason=reason,
+                caller=tool_caller(session),
+            ),
+            write_lock=write_lock,
+        )
+
+    @register("allowed_operations", title="許可の一覧の参照", annotations=READ_ONLY_TOOL)
+    def list_allowed_operations(session: dict[str, object] | None = None) -> CallToolResult:
+        return call_tool(
+            lambda: allowlist_edit.list_allowed_operations(allowlist_files), write_lock=write_lock
+        )
+
+    @register("remove_allowed_operation", title="許可の一覧からの削除", annotations=DESTRUCTIVE_TOOL)
+    def remove_allowed_operation(
+        id: str, session: dict[str, object] | None = None
+    ) -> CallToolResult:
+        return call_tool(
+            lambda: allowlist_edit.remove_allowed_operation(
+                allowlist_files, operation_id=id, caller=tool_caller(session)
+            ),
+            write_lock=write_lock,
+        )
+
     @register("server_status", title="常駐サーバーの状態", annotations=READ_ONLY_TOOL)
     def server_status(session: dict[str, object] | None = None) -> CallToolResult:
         return call_tool(server_state, write_lock=write_lock)
@@ -1190,6 +1252,19 @@ def build_server(
         return JSONResponse(server_state())
 
     return server
+
+
+def allowlist_files_of(environ: Mapping[str, str], state_root: Path) -> AllowlistFiles:
+    """許可の一覧と変更の記録の場所を返却する。"""
+    return AllowlistFiles(path=allowlist_path(environ), state_root=state_root, home=Path.home())
+
+
+def tool_caller(session: dict[str, object] | None) -> ToolCaller:
+    """ツールの引数 `session` から、許可の一覧の変更の記録に残す、呼び出したセッションの値を取り出す。"""
+    parsed = parse_session(session)
+    if parsed is None:
+        return ToolCaller(cwd=None, claude_session_id=None)
+    return ToolCaller(cwd=str(parsed.cwd), claude_session_id=parsed.claude_session_id)
 
 
 def call_tool(

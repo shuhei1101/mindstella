@@ -158,7 +158,7 @@ class InvalidAllowedOperationError(ArgumentError):
 
     def __init__(self, argument: str, value: str, reason: str) -> None:
         """誤った引数の名前・値・理由を持つ。"""
-        raise NotImplementedError
+        super().__init__(argument, f"{value}（{reason}）")
 
 
 class AllowlistInvalidError(MindmapError):
@@ -166,7 +166,7 @@ class AllowlistInvalidError(MindmapError):
 
     def __init__(self, path: Path, detail: str) -> None:
         """一覧のファイルの絶対パスと、誤っている箇所を持つ。"""
-        raise NotImplementedError
+        super().__init__(f"許可の一覧の書式が誤っています: {path}: {detail}")
 
 
 class AllowedOperationNotFoundError(MindmapError):
@@ -174,7 +174,9 @@ class AllowedOperationNotFoundError(MindmapError):
 
     def __init__(self, operation_id: str) -> None:
         """指定した ID を持つ。"""
-        raise NotImplementedError
+        super().__init__(
+            f"許可の一覧に項目がありません: {operation_id}（allowed_operations で今の一覧を確認してください）"
+        )
 
 
 class HandBackRejectedError(MindmapError):
