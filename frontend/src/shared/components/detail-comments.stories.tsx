@@ -106,4 +106,7 @@ export const LongLocation: Story = { beforeEach: respond([commentOf({ number: 1,
 export const ManyItems: Story = { beforeEach: respond(Array.from({ length: MANY_ITEMS }, (_, at) => commentOf({ number: at + 1, body: `${String(at + 1)} 件目のコメント` }))) };
 
 /** 幅 390px の 3 件。行の中身とボタンが幅に収まる */
-export const Narrow: Story = {};
+export const Narrow: Story = {
+  parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};

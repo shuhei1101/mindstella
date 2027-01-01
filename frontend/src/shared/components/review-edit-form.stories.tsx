@@ -67,7 +67,11 @@ export const VoiceDisabled: Story = { args: { voice: "disabled", voiceReason: "�
 export const Recording: Story = { args: { voice: "recording", elapsed: 12, levels: LEVELS } };
 
 /** 最も狭い幅（320px）の録音中。波形とボタンが、行の幅に収まる */
-export const RecordingNarrow: Story = { args: { voice: "recording", elapsed: 12, levels: LEVELS } };
+export const RecordingNarrow: Story = {
+  args: { voice: "recording", elapsed: 12, levels: LEVELS },
+  parameters: { viewport: { options: { narrowest: { name: "幅 320px", styles: { width: "320px", height: "700px" } } } } },
+  globals: { viewport: { value: "narrowest", isRotated: false } },
+};
 
 /** 文字起こしの結果を挿入した。入力欄の下に挿入した旨を出す */
 export const Inserted: Story = { args: { body: "確認: 案 A にする", voiceStatus: "inserted" } };
