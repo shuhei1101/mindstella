@@ -79,6 +79,28 @@ def test_read_allowlist_when_invalid(tmp_path: Path, before: str, after: str, ex
     assert expected in result.error
 
 
+@pytest.mark.parametrize(
+    ("before", "expected"),
+    [
+        pytest.param("AO-00000001", "id", id="id"),
+        pytest.param("origin への git push", "operation", id="operation"),
+        pytest.param("毎回確認で止まるため", "reason", id="reason"),
+        pytest.param("/work/repo", "places[0].path", id="path"),
+    ],
+)
+def test_read_allowlist_when_surrogate(tmp_path: Path, before: str, expected: str) -> None:
+    """UTF-8 にできない文字は書式の誤りにし、誤りの内容は UTF-8 にできる文字で返却する（正常系）。"""
+    # 準備
+    files = files_of(tmp_path, ONE.replace(before, '"/work/\\ud800"'))
+    # 実行
+    result = allowlist.read_allowlist(files.path, home=files.home)
+    # 検証
+    assert result.operations == ()
+    assert result.error is not None
+    assert expected in result.error
+    assert "\ud800" not in result.error
+
+
 def test_read_allowlist_when_id_duplicated(tmp_path: Path) -> None:
     """ID が重複していれば使用しない（正常系）。"""
     # 準備
@@ -129,6 +151,7 @@ def test_new_operation_id() -> None:
         pytest.param("a\nb", False, id="newline"),
         pytest.param("a\x1bb", False, id="control"),
         pytest.param("a\u2028b", False, id="separator"),
+        pytest.param("a\ud800b", False, id="surrogate"),
     ],
 )
 def test_text_problem(text: str, is_valid: bool) -> None:  # noqa: FBT001
@@ -157,6 +180,7 @@ def test_text_problem(text: str, is_valid: bool) -> None:  # noqa: FBT001
         pytest.param("/mnt/c", False, id="drive"),
         pytest.param("/mnt/data", False, id="named-drive"),
         pytest.param("/work/a\x00b", False, id="null"),
+        pytest.param("/work/a\udfffb", False, id="surrogate"),
     ],
 )
 def test_place_problem(tmp_path: Path, path: str, is_valid: bool) -> None:  # noqa: FBT001

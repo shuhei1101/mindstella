@@ -118,7 +118,7 @@ class _Pane:
     statuses: list[DialogStatus | None] = field(default_factory=list)
     judge: _Judge = field(default_factory=_Judge)
     # 読み込むたびに返却する許可の一覧（最後の一覧は、続けて返却する）と、救助エージェントへの指定・通知に加えた行
-    allowlists: list[Allowlist] = field(default_factory=lambda: [valid()])
+    allowlists: list[Allowlist | Exception] = field(default_factory=lambda: [valid()])
     given: list[tuple[bool, str]] = field(default_factory=list)
     extra_lines: list[tuple[str, ...]] = field(default_factory=list)
 
@@ -127,8 +127,11 @@ class _Pane:
         self.ctx = FakeContext(state_root=self.root, tmux=_Tmux(self), proc=_Proc())
 
     def load_allowlist(self) -> Allowlist:
-        """決めた許可の一覧を順に返却する。"""
-        return self.allowlists.pop(0) if len(self.allowlists) > 1 else self.allowlists[0]
+        """決めた許可の一覧を順に返却するか、例外を送出する。"""
+        loaded = self.allowlists.pop(0) if len(self.allowlists) > 1 else self.allowlists[0]
+        if isinstance(loaded, Exception):
+            raise loaded
+        return loaded
 
     def record(self) -> DialogRecord | None:
         """今の記録を返却する。"""
@@ -487,6 +490,35 @@ def test_judge_dialog_when_allowlist_changed(pane: _Pane) -> None:
     assert pane.keys == []
     assert [notice[0] for notice in pane.notices] == ["confirmation"]
     assert pane.extra_lines == [(ADDABLE,)]
+
+
+@pytest.mark.parametrize(
+    ("allowlists", "judged"),
+    [
+        pytest.param([OSError("読み込めない")], 0, id="before-judge"),
+        pytest.param([valid(PUSH), OSError("読み込めない")], 1, id="after-judge"),
+    ],
+)
+def test_judge_dialog_when_allowlist_failed(
+    pane: _Pane, allowlists: list[Allowlist | Exception], judged: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """許可の一覧を読み込む処理の想定外の例外でも、確認を求める（異常系）。"""
+    # 準備
+    pane.allowlists = allowlists
+    pane.outcome = pane.safe(allowed=(PUSHED,))
+    # 実行
+    dialog_run.judge_dialog(pane.ctx, pane.case(), threading.Event(), load_allowlist=pane.load_allowlist)
+    # 検証
+    assert pane.keys == []
+    assert len(pane.given) == judged
+    assert [(notice[0], notice[2]) for notice in pane.notices] == [
+        ("confirmation", "許可の一覧を読み込む処理でエラーが発生した")
+    ]
+    assert pane.extra_lines == [()]
+    record = pane.record()
+    assert record is not None
+    assert record.status == "confirmation_requested"
+    assert "mindstella.dialog_run.allowlist_failed" in [entry.message for entry in caplog.records]
 
 
 @pytest.mark.parametrize(
