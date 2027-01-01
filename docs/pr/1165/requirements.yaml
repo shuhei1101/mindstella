@@ -156,15 +156,21 @@ docs:
   - page: plugins/mindstella/files.yml
     new: false
     change: 移動・追加・削除したモジュールの行を、変更後の構成に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:36:52.576822+00:00'
   - page: tests/files.yml
     new: false
     change: 移動・追加・削除したテストの行を、変更後の構成に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:36:52.576822+00:00'
   - page: files.yml
     new: false
     change: pyproject.toml の行の説明を、変更後の契約に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:36:52.576822+00:00'
   - page: docs/library/LIB-489-26.yaml
     new: false
     change: 使用箇所を、ペインの読み書きの移動先（claude_pane.py）に変更
