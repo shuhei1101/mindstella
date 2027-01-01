@@ -41,11 +41,15 @@ docs:
   - page: docs/architecture/ARCH-489-1.yaml
     new: false
     change: サーバーの MCP のツールの用途に、許可の一覧の操作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T01:13:37.095215+00:00'
   - page: docs/layout/LAY-1131-1.yaml
     new: false
     change: 許可の一覧を扱うファイルを追加した場合に、フォルダ構成へ反映
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T01:13:37.095215+00:00'
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: 許可の一覧の用語を追加
