@@ -1,0 +1,15 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: changed
+    detail: 並びを切り替えた場合の期待値にある「見出しの件数」を、決定した表示に合わせる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: CLAUDE.md へのコメントの流れは変わらない。コメントの一覧の見出しは、詳細パネルと共通である
+    depends_on: []
+scope_out:
+  - item: 「コメント」のボタンのバッジの数え方の変更
+    reason: バッジがスレッドへの返信を数えることは、画面設計『詳細パネル』が定める仕様である。要望に含まれない
+    plan: none

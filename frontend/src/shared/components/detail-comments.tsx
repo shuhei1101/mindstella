@@ -286,7 +286,7 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
 export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOpenItem, onOpenChangeSet }: DetailReviewCommentsProps) => {
   const comments = useQuery(commentsQuery());
   const body = comments.data?.status === 200 ? (comments.data.data as { items?: ReviewItem[] }) : undefined;
-  // 案の選択は案のカードに出すので、レビュー中のコメントの一覧と件数から除く
+  // 案の選択は案のカードに出すので、レビュー中のコメントの一覧から除く
   const items = (body?.items ?? NO_ITEMS).filter((item) => item.target === id && item.thread === null && !isChoice(item));
   const host = useRef<HTMLDivElement>(null);
   const prefs = usePrefs();
