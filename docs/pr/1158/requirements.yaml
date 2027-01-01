@@ -29,9 +29,10 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-1118-1.yaml
-    impact: run_only
-    detail: 流れは変わらない。確認画面が開いている間は再開の文を入力しないことを確認する
-    depends_on: []
+    impact: following
+    detail: 補足の、許可を求めない画面の通知の記載を、送信が無い場合も通知することに合わせる。確認画面が開いている間は再開の文を入力しないことを確認する
+    depends_on:
+      - docs/scenario/SC-1158-1.yaml
   - kind: single
     scenario: docs/scenario/SC-489-3.yaml
     impact: run_only
