@@ -13,5 +13,6 @@ if TYPE_CHECKING:
 # 状態のフォルダ・ワークスペースの ID・セッションの状態から、バックグラウンドタスクが動作中かを返却する
 type HasBackgroundWork = Callable[[Path, str, SessionState], bool]
 
-# ワークスペースのセッションのペインへ文を入力し、入力できなければ理由を返却する（宛先が無い場合と、入力した場合は None）
+# ワークスペースのセッションのペインへ文を入力し、入力できなければ、ペインの ID と結果を含む理由を返却する
+# （宛先が無い場合と、入力した場合は None）
 type EnterNotice = Callable[[Path, str], str | None]

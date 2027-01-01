@@ -58,7 +58,7 @@ def has_background_work(state_root: Path, workspace_id: str, current: SessionSta
 
 
 def notice_entry(targets: InputTargets) -> EnterNotice:
-    """変更の検知が、セッションのペインへ文を入力する関数を作る。"""
+    """変更の検知が、セッションのペインへ文を入力する関数を作る。失敗の理由は `{ペインの ID}（{結果}）` にする。"""
     raise NotImplementedError
 
 
