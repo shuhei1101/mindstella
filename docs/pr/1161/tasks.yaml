@@ -70,11 +70,16 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T06:51:26.958108+00:00'
   - process: 部品設計
-    status: todo
+    status: done
     note: '#1151 のトップバー（CMP-489-20）と、スレッドの見出しのタイトル（CMP-695-4）'
+    updated_by: planner
+    updated_at: '2027-01-01T08:02:37.779935+00:00'
   - process: 画面設計
-    status: todo
+    status: skipped
     note: '#1151 の部品を使用するスレッドの画面（SCR-489-4）とトップバーを持つ画面への影響'
+    reason: 画面から部品へ指定する引数・表示の条件・操作が変わらず、見た目の変更は部品の中で完結する。スレッド（SCR-489-4）と、トップバーを持つ画面の記載を確認済み
+    updated_by: planner
+    updated_at: '2027-01-01T08:02:37.779935+00:00'
   - process: モジュール構成設計
     status: todo
     note: '#1154 の、Claude Code のプロセスの環境変数からアカウント名のみを取り出す関数と、切り替え先の判定の関数'
