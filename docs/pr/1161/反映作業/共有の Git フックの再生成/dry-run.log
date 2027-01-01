@@ -1,0 +1,2 @@
+前提確認: missing（develop の lefthook.yml に指定が無い。作業 PR のマージで満たされる）
+フックの再生成: skipped（指定したコマンドが、探索より前にある）

@@ -1,0 +1,41 @@
+$ テスト実行方法 TL-7 の全件実行
+All checks passed!
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 135 files, 580 dependencies.
+-------------------------------------
+
+パッケージの層 KEPT (2 ignored imports)
+機能の層 KEPT
+連携の層 KEPT
+共通のモジュールの層 KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了コード: 0

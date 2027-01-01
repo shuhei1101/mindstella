@@ -1,0 +1,12 @@
+$ python3 "docs/pr/1161/反映作業/共有の Git フックの再生成/疎通確認.py"
+lefthook の実行ファイル: ok（2.2.2）
+lefthook.yml の指定: failed（LookupError: /home/shuhei2441/repo/mindstella/.claude/worktrees/develop/lefthook.yml に lefthook の指定が無い）
+共有のフック: ok（再生成済み）
+終了コード: 1
+
+$ python3 "docs/pr/1161/反映作業/共有の Git フックの再生成/確認.py"
+共有のフック: ok（コマンドの位置 234、探索の位置 423）
+終了コード: 0
+
+$ python3 "docs/pr/1161/反映作業/共有の Git フックの再生成/切り戻し-import.py"
+終了コード: 0

@@ -1,0 +1,18 @@
+$ #1153 の終了の条件の確認（共有のフックを使用。確認用の worktree と commit は削除・取り消し済み）
+== 1. node_modules の無い worktree
+パスあり: rc=0 生成物: 0 件
+パスなし: rc=0 生成物: 0 件
+== 2. 出力を含めない frontend の変更（この worktree）
+exit status 1
+  ────────────────────────────────────
+summary: (done in 22.83 seconds)
+🥊 spa-build (22.83 seconds)
+HEAD 不変: はい
+== 3. 一致する出力を含める
+rc=0
+678e503a2 確認 出力あり
+8e3161d50 fix: node_modules の無い worktree の commit で、lefthook の実行ファイルを探索しない
+ .../preview/spa/assets/{index-CglemW0G.js => index-DE12JBfj.js}       | 2 +-
+ plugins/mindstella/preview/spa/assets/index-DoLlhQBi.css              | 1 +
+ plugins/mindstella/preview/spa/index.html                             | 4 ++--
+ 6 files changed, 10 insertions(+), 6 deletions(-)
