@@ -25,7 +25,7 @@ on:
         required: false
         default: 4
   push:
-    branches: [develop]
+    branches: [develop, chore/ci/uv-cache-instead-of-venv]
     paths:
       - .github/workflows/test.yml
       - requirements-dev.txt
