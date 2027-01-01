@@ -95,9 +95,11 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T14:47:33.112160+00:00'
   - process: 実装
-    status: todo
-  - process: 結合テスト作成
-    status: skipped
-    reason: 見出しに件数を表示しない案に決定し、画面の動作は変わらない。新規の結合テストは要らない
+    status: done
     updated_by: planner
-    updated_at: '2027-01-01T14:47:33.112160+00:00'
+    updated_at: '2027-01-01T15:00:49.759579+00:00'
+  - process: 結合テスト作成
+    status: todo
+    updated_by: planner
+    updated_at: '2027-01-01T14:58:02.981025+00:00'
+    note: 既存の結合テストの実行
