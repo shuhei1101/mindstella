@@ -632,6 +632,18 @@ def test_watch_when_response_failed(
     assert (watch.retried, watch.notices) == ([], [])
 
 
+def test_watch_when_response_failed_after_interrupted(watch: _Watch) -> None:
+    """通知の応答を割り込みで止めた後の別の応答が失敗で終われば、再開の処理に任せる（正常系）。"""
+    # 準備
+    watch.write_record(_record(interrupted_prompt_id="p1"))
+    watch.write_response(_response(FAILURE))
+    watch.is_failed = True
+    # 実行
+    watch.at((0.0, EMPTY))
+    # 検証
+    assert watch.failure_calls == [("handle", True)]
+
+
 @pytest.mark.parametrize(
     ("check", "sends"),
     [

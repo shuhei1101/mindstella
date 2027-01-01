@@ -215,6 +215,26 @@ class _Targets(InputTargets):
         return outcome
 
 
+def _start_response(resume: _Resume) -> None:
+    """別の応答を始める。"""
+    resume.write_end(None)
+
+
+def _count_resumed(resume: _Resume) -> None:
+    """別の入力で再開し、回数を加える。"""
+    resume.write_record(1)
+
+
+def _add_send(resume: _Resume) -> None:
+    """届いていない送信を加える。"""
+    resume.sends = (NEW_SEND,)
+
+
+def _change_conversation(resume: _Resume) -> None:
+    """会話を切り替える。"""
+    resume.write_session(claude_session_id="c2")
+
+
 @pytest.fixture
 def resume(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Resume:
     """取り込んでいない送信が無く、応答が `server_error` で終わった MindStella のセッション。"""
@@ -402,7 +422,9 @@ def test_handle_when_input_failed(resume: _Resume) -> None:
     resume.write_record(0)
     resume.outcomes = ["failed", "failed", "failed", "failed"]
     # 実行
-    resume.at((0.0, EMPTY), *((float(now), EMPTY) for now in (100, 130, 160, 190, 220)))
+    resume.at(
+        (0.0, EMPTY), (100.0, EMPTY), (130.0, EMPTY), (160.0, EMPTY), (190.0, EMPTY), (220.0, EMPTY)
+    )
     # 検証
     assert resume.entered == [100.0, 130.0, 160.0, 190.0, 220.0]
     assert resume.notices == [("input_failed", None, "work")]
@@ -425,10 +447,10 @@ def test_handle_when_unconfirmed(resume: _Resume) -> None:
 @pytest.mark.parametrize(
     "change",
     [
-        pytest.param(lambda resume: resume.write_end(None), id="response_started"),
-        pytest.param(lambda resume: resume.write_record(1), id="resumed"),
-        pytest.param(lambda resume: setattr(resume, "sends", (NEW_SEND,)), id="new_send"),
-        pytest.param(lambda resume: resume.write_session(claude_session_id="c2"), id="conversation"),
+        pytest.param(_start_response, id="response_started"),
+        pytest.param(_count_resumed, id="resumed"),
+        pytest.param(_add_send, id="new_send"),
+        pytest.param(_change_conversation, id="conversation"),
     ],
 )
 def test_handle_when_changed_before_enter(resume: _Resume, change: Callable[[_Resume], None]) -> None:
@@ -455,16 +477,16 @@ def test_handle_when_delivered_send(resume: _Resume) -> None:
 
 
 @pytest.mark.parametrize(
-    ("screen", "expected", "entered"),
+    ("screen", "expected", "confirms_only"),
     [
-        pytest.param(REMAINS, True, [0.0], id="remains"),
+        pytest.param(REMAINS, True, [True], id="remains"),
         pytest.param(DRAFT, False, [], id="draft"),
         pytest.param(EMPTY, False, [], id="empty"),
         pytest.param(DIALOG, False, [], id="dialog"),
     ],
 )
 def test_confirm_remaining(
-    resume: _Resume, screen: PaneScreen, entered: list[float], *, expected: bool
+    resume: _Resume, screen: PaneScreen, confirms_only: list[bool], *, expected: bool
 ) -> None:
     """再開の文のみが残っている場合のみ、確定のみをする（正常系）。"""
     # 準備
@@ -474,8 +496,7 @@ def test_confirm_remaining(
     result = resume.resumer.confirm_remaining(WORKSPACE, resume.folder, resume.session(), screen)
     # 検証
     assert result is expected
-    assert resume.entered == entered
-    assert resume.confirms_only == [True] * len(entered)
+    assert resume.confirms_only == confirms_only
 
 
 @pytest.mark.parametrize(

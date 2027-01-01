@@ -2197,6 +2197,10 @@ def test_confirm_first_message_when_not_managed(tmp_path: Path) -> None:
     assert result == "ended"
 
 
+def _unchanged(_managed: _Managed) -> None:
+    """状況を変えない。"""
+
+
 # 再開の文
 RESUME_MESSAGE = "[mindstella] 途切れた作業を続けてください。"
 
@@ -2291,7 +2295,7 @@ def test_enter_resume_message_when_blocked(
         pytest.param(_responding, True, "skipped", id="responding"),
         pytest.param(_confirmed, True, "skipped", id="confirmed"),
         pytest.param(_closing, True, "ended", id="closing"),
-        pytest.param(lambda _managed: None, False, "skipped", id="refused"),
+        pytest.param(_unchanged, False, "skipped", id="refused"),
     ],
 )
 def test_enter_resume_message_when_changed(
