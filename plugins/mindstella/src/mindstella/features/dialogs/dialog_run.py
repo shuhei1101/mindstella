@@ -66,6 +66,9 @@ _YES_KEY = "1"
 # 画面が閉じたかを確認する間隔の秒数
 _CLOSE_POLL_SEC = 0.5
 
+# 許可の一覧を読み込む処理で、想定していない例外が発生した場合の、確認を求める理由
+_ALLOWLIST_FAILED = "許可の一覧を読み込む処理でエラーが発生した"
+
 # 通知に並べる対象のパスの件数
 _SHOWN_PATHS = 3
 
@@ -191,7 +194,11 @@ def judge_dialog(
         change_dialog_record(ctx.state_root, case.workspace_id, record, None)
         return
     write_dialog_record(ctx.state_root, case.workspace_id, record)
-    allowlist = load_allowlist()
+    allowlist = _read_allowlist(case, load_allowlist)
+    # 読み込めない: 判断を取得できないものとして扱う
+    if allowlist is None:
+        request_confirmation(ctx, case, _ALLOWLIST_FAILED, previous=record)
+        return
     stopping: list[threading.Thread] = []
     # フォルダは、プロセスの終了を待った後に削除する
     with tempfile.TemporaryDirectory(prefix="mindstella-judge-", ignore_cleanup_errors=True) as folder:
@@ -285,6 +292,17 @@ def describe_operation(observed: ObservedDialog, paths: Sequence[str]) -> str:
     return f"{label}{reason} 対象: {'、'.join(paths[:_SHOWN_PATHS])}{rest}"
 
 
+def _read_allowlist(case: DialogCase, load_allowlist: LoadAllowlist) -> AllowlistView | None:
+    """許可の一覧を読み込む。想定していない例外は記録し、None を返却する。"""
+    try:
+        return load_allowlist()
+    except Exception:
+        logger.exception(
+            "mindstella.dialog_run.allowlist_failed", extra={"workspace_id": case.workspace_id}
+        )
+        return None
+
+
 def _ask_judge(
     ctx: ResidentContext,
     case: DialogCase,
@@ -363,7 +381,15 @@ def _apply_outcome(
     if isinstance(outcome, JudgeFailure):
         request_confirmation(ctx, case, outcome.reason, previous=record)
         return
-    refused = _refusal_reason(case, outcome, given, load_allowlist)
+    current = given
+    # 判断の途中に削除された項目で許可しないように、読み込み直した一覧と照合する
+    if outcome.verdict == "safe" and outcome.allowed:
+        reloaded = _read_allowlist(case, load_allowlist)
+        if reloaded is None:
+            request_confirmation(ctx, case, _ALLOWLIST_FAILED, previous=record)
+            return
+        current = reloaded
+    refused = _refusal_reason(case, outcome, given, current)
     if refused is not None:
         targets = find_targets(case.observed.calls[0], home=case.scope.home)
         allowlist = confirmation_notice(outcome, given, targets, case.scope)
@@ -373,7 +399,7 @@ def _apply_outcome(
 
 
 def _refusal_reason(
-    case: DialogCase, judgement: Judgement, given: AllowlistView, load_allowlist: LoadAllowlist
+    case: DialogCase, judgement: Judgement, given: AllowlistView, current: AllowlistView
 ) -> str | None:
     """許可する条件を満たさなければ、確認を求める理由を返却する。"""
     if judgement.verdict != "safe":
@@ -381,10 +407,8 @@ def _refusal_reason(
     if not judgement.all_targets_resolved:
         return f"変更の対象を全て特定できない: {judgement.reason}"
     targets = find_targets(case.observed.calls[0], home=case.scope.home)
-    # 判断の途中に削除された項目で許可しないように、読み込み直した一覧と照合する
-    current = load_allowlist().operations if judgement.allowed else ()
     return judgement_rejection(
-        judgement, targets, case.scope, given=given.operations, current=current
+        judgement, targets, case.scope, given=given.operations, current=current.operations
     )
 
 

@@ -27,8 +27,8 @@ TEXT_LIMIT = 400
 _ID_PATTERN = re.compile(r"AO-[0-9a-f]{8}")
 _DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
 
-# 1 行の文とパスに含められない、改行と制御文字
-_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+# 1 行の文とパスに含められない、改行・制御文字と、UTF-8 にできない文字（サロゲート）
+_UNUSABLE_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]")
 
 # 一覧のファイルの最上位・項目・場所のキー（どれも必須で、ほかのキーは誤りにする）
 _TOP_KEYS = ("operations",)
@@ -109,7 +109,9 @@ def read_allowlist(path: Path, *, home: Path) -> Allowlist:
     try:
         operations = _operations_of(_parsed(content), home)
     except _FormatError as error:
-        return Allowlist(operations=(), error=str(error), content=content)
+        # 誤っている値を含むため、記録と通知に使用できない文字を置き換える
+        detail = _UNUSABLE_CHARS.sub("\N{REPLACEMENT CHARACTER}", str(error))
+        return Allowlist(operations=(), error=detail, content=content)
     return Allowlist(operations=operations, error=None, content=content)
 
 
@@ -129,15 +131,15 @@ def text_problem(text: str) -> str | None:
         return "空にできません"
     if len(text.strip()) > TEXT_LIMIT:
         return f"{TEXT_LIMIT} 文字以内にしてください"
-    if _CONTROL_CHARS.search(text):
-        return "改行と制御文字を含めずに、1 行で記載してください"
+    if _UNUSABLE_CHARS.search(text):
+        return "改行・制御文字・UTF-8 にできない文字を含めずに、1 行で記載してください"
     return None
 
 
 def place_problem(path: str, *, home: Path) -> str | None:
     """指定できない場所であれば、その理由を返却する。シンボリックリンクを解決したパスでも判定する。"""
-    if _CONTROL_CHARS.search(path):
-        return "改行と制御文字は使用できません"
+    if _UNUSABLE_CHARS.search(path):
+        return "改行・制御文字・UTF-8 にできない文字は使用できません"
     if not os.path.isabs(path):
         return "絶対パスを指定してください（~ は使用できません）"
     homes = [normalized_path(str(home)), os.path.realpath(home)]
