@@ -175,4 +175,11 @@ def process_started_at(
 
 def process_env_value(pid: int, name: str, *, proc_dir: Path = PROC_DIR) -> str | None:
     """プロセスの環境変数のうち、指定した 1 つの値のみを返却する。無いか空なら None、読み込めなければ OSError。"""
-    raise NotImplementedError
+    wanted = os.fsencode(name)
+    # `{名前}={値}` を NUL で区切った値
+    for entry in (proc_dir / str(pid) / "environ").read_bytes().split(b"\0"):
+        key, _, value = entry.partition(b"=")
+        # 指定した変数: 空でなければ返却する
+        if key == wanted:
+            return value.decode("utf-8", errors="replace") or None
+    return None

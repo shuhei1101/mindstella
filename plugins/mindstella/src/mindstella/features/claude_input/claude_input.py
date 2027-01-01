@@ -28,7 +28,7 @@ from mindstella.features.claude_input import (
 from mindstella.features.claude_input.response_state import ResponseTracker
 from mindstella.shared import state, wait_limits
 from mindstella.shared.errors import MindmapError
-from mindstella.shared.inject_session import PROC_DIR, process_started_at
+from mindstella.shared.inject_session import PROC_DIR, process_env_value, process_started_at
 from mindstella.shared.prompt_files import TURN_PROMPTS_FILE, join_prompts, load_prompts
 from mindstella.shared.store import is_dict, is_list
 
@@ -693,14 +693,10 @@ def default_socket() -> str:
 def _process_config_dir(pid: int, proc_dir: Path) -> Path:
     """プロセスの環境変数の CLAUDE_CONFIG_DIR を返却する。読み込めなければ既定の設定のフォルダ。"""
     try:
-        raw = (proc_dir / str(pid) / "environ").read_bytes()
+        config_dir = process_env_value(pid, "CLAUDE_CONFIG_DIR", proc_dir=proc_dir)
     except OSError:
         return DEFAULT_CONFIG_DIR
-    for entry in raw.split(b"\0"):
-        name, _, value = entry.partition(b"=")
-        if name == b"CLAUDE_CONFIG_DIR" and value:
-            return Path(value.decode("utf-8", errors="replace"))
-    return DEFAULT_CONFIG_DIR
+    return DEFAULT_CONFIG_DIR if config_dir is None else Path(config_dir)
 
 
 def parse_session(raw: Mapping[str, object] | None) -> Session | None:
