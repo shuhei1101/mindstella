@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T07:50:11.253924+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: '#1154 の IF-531-7・IF-616-1・IF-582-1。fetch_accounts を共用する IF-1149-2 への影響も確認する'
+    updated_by: planner
+    updated_at: '2027-01-01T07:57:01.884903+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面は変わらない

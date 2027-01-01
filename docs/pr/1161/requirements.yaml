@@ -48,7 +48,9 @@ docs:
   - page: docs/library/LIB-531-1.yaml
     new: false
     change: 借りたアカウント名の受け取り方と動作確認を実際に合わせ、GET /accounts の configDir・lease と、client・kind の指定を追加。貸せない理由の貸与の種類の制限も、切り替え先の判定に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T07:57:00.620263+00:00'
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: フックを含む子プロセスの環境変数から OTEL_* が除去されることを追加
