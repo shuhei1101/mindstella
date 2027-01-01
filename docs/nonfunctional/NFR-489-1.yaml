@@ -1665,7 +1665,7 @@ requirements:
         type: references
         when: 『常駐サーバーの起動時の照合』の入出力とフローを確認する場合
     source: https://github.com/torvalds/linux/blob/v6.6/include/net/tcp.h#L147
-  - id: NFR-71
+  - id: NFR-73
     name: 確認画面の判断を始めるまでの時間
     english_name: permission_dialog_unanswered_timeout
     category: 可用性
@@ -1682,6 +1682,7 @@ requirements:
 
       判断の途中に利用者が回答しても、選択の直前に画面が同じことを確認するため、キーは送信されない。
       利用者が回答する前に判断が終わる回数が増え、救助エージェントの起動と通知が増えるが、許可する条件は変わらない
+      事前確認: 不要（端末の中の待ちの値で、外部の上限・費用・認証情報に関係しないため）
     measurement: 利用者が、端末で回答する前に判断されることが多いと感じたら見直す。見回る間隔を変えた場合は、同じ値に合わせるかを確認する
     overflow: 時間を過ぎたら、次の見回りで判断を始める。それまでに画面が変わった場合は、測定し直す
     breakdown:
@@ -1695,6 +1696,51 @@ requirements:
       - to: IF-1118-1
         type: references
         when: 『許可の確認画面への対応』の入出力とフローを確認する場合
+  - id: NFR-74
+    name: 許可の一覧の通知待ちの件数の上限
+    english_name: allowlist_pending_notice_limit
+    category: 可用性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '100'
+    unit: 件（許可の一覧の変更の記録に残す、まだ送信していない通知の要素）
+    rationale: |-
+      送信が成功しない状態が続いた場合に、記録が増え続けることを防ぐ。
+      一覧の件数の想定（数十件）を 1 度に全て変更しても超えない値にする。
+      事前確認: 不要（端末の中の記録の件数で、外部の上限・費用・認証情報に関係しないため）
+    measurement: 標準エラーの、上限を超えて削除した記録の有無を確認する。送信が成功している状態で削除があれば見直す
+    overflow: 先に起きた要素から、内容を標準エラーに記録して削除する
+    breakdown:
+      - part: 一覧の件数の想定
+        value: 数十件
+        notes: 全てを 1 度に変更した場合の要素の数
+    refs:
+      - to: IF-1155-4
+        type: references
+        when: 『許可の一覧の変更の通知』の入出力とフローを確認する場合
+  - id: NFR-75
+    name: 許可の一覧の通知を再送信する間隔の上限
+    english_name: allowlist_notice_retry_interval_max
+    category: 可用性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '10'
+    unit: 分（送信に失敗してから、次に送信するまでの間隔の上限。最初の間隔は見回る間隔の 2 倍で、失敗のたびに 2 倍にする）
+    rationale: |-
+      利用者が指示していない変更に気付くまでの遅れとして、送信できるようになってから 10 分以内に届く値にする。
+      待つ相手がいない常駐処理の再試行のため、回数の上限は設けない。送信が失敗し続けても、1 日の送信は約 150 回に収まる。
+      `429` の応答の `retry_after` がこの間隔より長い場合は、`retry_after` に従う。
+      事前確認: 不要（送信できるかは送信の応答で分かり、費用が発生しないため）
+    measurement: 標準エラーの送信の失敗の行から、失敗が続いた時間と回数を確認する
+    overflow: 間隔をこれ以上延長せず、上限の間隔で再送信を続ける
+    breakdown:
+      - part: 最初の間隔
+        value: 60 秒
+        notes: 『動いていないセッションを見回る間隔』の 2 倍
+    refs:
+      - to: IF-1155-4
+        type: references
+        when: 『許可の一覧の変更の通知』の入出力とフローを確認する場合
 lead: 応答時間・容量・可用性・互換性など、mindstella の非機能要件の値と導出を定め、性能や上限を変更する際に参照する。
 visibility: internal
 tags:
