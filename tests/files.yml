@@ -607,6 +607,25 @@ files:
   - tool:pytest
   - topic:プレビュー
   - topic:結合テスト
+- path: integration/server/test_api_error_resume.py
+  name: API のエラーで途切れた応答の再開の結合テスト
+  description: API のエラーで途切れた応答の再開（待ち時間の後の再開の文の入力と、再開できないことの通知）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:エラー
+  - topic:応答
+  - topic:通知
+  related:
+  - to: IF-1158-1
+    type: see_also
+- path: integration/server/input_watch_helpers.py
+  name: 見回りの対象のセッションの結合テストの補助
+  description: 動いていないセッションの見回りの対象にする MindStella のセッションの準備と、記録の読み書き。見回りと、途切れた応答の再開の結合テストの準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:セッション
 - path: integration/server/test_input_watch.py
   name: 動いていないセッションの見回りの結合テスト
   description: 動いていないセッションの見回り（取り込んでいない送信の通知の入力のやり直し・残った起動メッセージの確定と、動かせないことの通知）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。

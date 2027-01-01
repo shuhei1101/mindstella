@@ -21,7 +21,15 @@ from .pane_claude_helpers import (
     install_screen_claude,
     start_answering_claude,
 )
-from .response_helpers import STOP, TASK, replace_json, response_file, response_record
+from .response_helpers import (
+    STOP,
+    TASK,
+    replace_json,
+    response_failure_file,
+    response_failure_record,
+    response_file,
+    response_record,
+)
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 
 if TYPE_CHECKING:
@@ -98,6 +106,8 @@ def test_normal(session_world: SessionWorld) -> None:
     workspace_id, session_id = _running(world)
     response = response_file(world.session_file(workspace_id))
     replace_json(response, response_record(session_id, STOP, tasks=(TASK,)))
+    failure = response_failure_file(world.session_file(workspace_id))
+    replace_json(failure, response_failure_record(session_id, "c-1", 1))
     # 実行
     status, body = world.api("DELETE", f"/workspaces/{workspace_id}/sessions/{session_id}")
     accepted = world.read_session(workspace_id)
@@ -107,7 +117,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert accepted["close_pending"] is True
     wait_until(lambda: _status(world, workspace_id) == "stopped", timeout=STOPPED_WAIT_SEC)
     wait_until(lambda: workspace_id not in world.sessions(), timeout=STOPPED_WAIT_SEC)
-    assert response.exists() is False
+    assert (response.exists(), failure.exists()) == (False, False)
 
 
 def test_normal_when_waiting_last_write(session_world: SessionWorld) -> None:

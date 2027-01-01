@@ -34,6 +34,7 @@ from workspace_fixtures import (
 )
 
 from .history_helpers import add_item, commit, read_history, read_items
+from .input_watch_helpers import RESUME_MESSAGE
 from .pane_claude_helpers import (
     FIRST_ANSWER_VIEW,
     PaneClaude,
@@ -52,10 +53,13 @@ from .response_helpers import (
     first_message_record,
     read_first_message,
     read_response,
+    read_response_failure,
     replace_json,
+    response_failure_record,
     response_file,
     response_record,
     write_first_message,
+    write_response_failure,
 )
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 from .thread_helpers import find_thread, only_item
@@ -1078,16 +1082,19 @@ def test_normal_when_stop_blocked(
     *,
     responding: bool,
 ) -> None:
-    """届いた通知のコメントを取り込まずに終えようとすれば、1 回のみ止めて伝える（正常系）。"""
+    """届いた通知のコメントを取り込まずに終えようとすれば、1 回のみ止めて伝え、再開の状況を残す（正常系）。"""
     # 準備
     notified = _notify(
         session_world, ENDLESS_VIEW, make_item, make_post, make_thread, make_comment, write_threads, write_comments
     )
     notified.update_session(responding=responding)
+    failure = response_failure_record(notified.claude.session_id, notified.session()["claude_session_id"], 1)
+    write_response_failure(notified.session_file, failure)
     # 実行
     _status, first = notified.send({"event": "stop", **NOTHING_WAITING})
     time.sleep(NO_SEND_WAIT_SEC)
     during = (notified.session()["responding"], read_response(notified.session_file)["last_end"], _is_published(notified))
+    kept = read_response_failure(notified.session_file)
     _status, second = notified.send({"event": "stop", **NOTHING_WAITING, "stop_hook_active": True})
     after = (notified.session()["responding"], read_response(notified.session_file)["last_end"])
     wait_until(lambda: _is_published(notified))
@@ -1098,6 +1105,8 @@ def test_normal_when_stop_blocked(
     assert "`threads`" in reason
     assert "`user_choices`" in reason
     assert during == (True, None, False)
+    assert kept == failure
+    assert read_response_failure(notified.session_file) is None
     assert second["block_reason"] is None
     assert after == (False, STOP)
 
@@ -1180,18 +1189,22 @@ def test_normal_when_stop_not_blocked(
 def test_normal_when_session_boundary(
     session_world: SessionWorld, event: dict[str, object], *, kept: bool
 ) -> None:
-    """Claude Code が起動・終了すれば待っている作業の記録を削除し、会話の切り替えでは残す（正常系）。"""
+    """Claude Code が起動・終了すれば、待っている作業と再開の状況の記録を削除し、会話の切り替えでは残す（正常系）。"""
     # 準備
     world = session_world
     workspace_id = _prepare(world)
-    path = response_file(world.session_file(workspace_id))
+    session_file = world.session_file(workspace_id)
+    path = response_file(session_file)
     record = response_record(SESSION_ID, STOP, tasks=(TASK,))
     replace_json(path, record)
+    failure = response_failure_record(SESSION_ID, "c-1", 1)
+    write_response_failure(session_file, failure)
     # 実行
     status, _body = _send(world, {**event, "claude_session_id": "c-1"})
     # 検証
     assert status == 200
     assert _read_json(path) == (record if kept else None)
+    assert read_response_failure(session_file) == (failure if kept else None)
 
 
 @pytest.mark.parametrize(
@@ -1298,7 +1311,7 @@ PREVIOUS_WORK = "2026-12-29T11:10:00+00:00"
 # 応答の終わりの出来事
 END_STOP: dict[str, object] = {"event": "stop", **NOTHING_WAITING}
 END_STOP_WAITING: dict[str, object] = {**END_STOP, "background_tasks": [RAW_TASK]}
-END_FAILURE: dict[str, object] = {"event": "stop_failure", "error": "server_error"}
+END_FAILURE: dict[str, object] = {"event": "stop_failure", "error": "authentication_failed"}
 END_INTERRUPT: dict[str, object] = {"event": "interrupt", "source": "user"}
 
 # 前のバージョンが書き込んだ記録（今の作業とコンテキストの上限のキーが無い）
@@ -1378,3 +1391,80 @@ def test_normal_when_current_work_recorded(
     assert kinds.get(started_at, "now") == started
     assert started != "now" or before <= datetime.fromisoformat(started_at or "") <= after
     assert ended == (working if remains else None)
+
+
+def _failure(count: int, claude_session_id: str = "c-1") -> dict[str, object]:
+    """再開の回数が count の、再開の状況を作る。"""
+    return response_failure_record(SESSION_ID, claude_session_id, count)
+
+
+# 応答の途中の記録と、`server_error` で終わった後の記録（どちらも、前の作業の途中）
+WORKING = response_record(SESSION_ID, None, work_started_at=PREVIOUS_WORK)
+FAILED = response_record(
+    SESSION_ID, {"type": "stop_failure", "stop_failure": {"error": "server_error"}}, work_started_at=PREVIOUS_WORK
+)
+FAILED_WITH_CRON = {**FAILED, "session_crons": [CRON]}
+SERVER_ERROR: dict[str, object] = {"event": "stop_failure", "error": "server_error"}
+
+
+@pytest.mark.parametrize(
+    ("before", "record", "event", "expected", "work"),
+    [
+        pytest.param(None, WORKING, SERVER_ERROR, _failure(0), "previous", id="failed"),
+        pytest.param(_failure(1), WORKING, SERVER_ERROR, _failure(1), "previous", id="failed-again"),
+        pytest.param(_failure(1, "c-old"), WORKING, SERVER_ERROR, _failure(0), "previous", id="failed-other-conversation"),
+        pytest.param(_failure(5), WORKING, SERVER_ERROR, _failure(5), "none", id="exhausted"),
+        pytest.param(None, WORKING, {"event": "stop_failure", "error": "unknown"}, _failure(0), "none", id="other-error"),
+        pytest.param(
+            _failure(1), FAILED, {"event": "prompt_submit", "prompt_head": RESUME_MESSAGE}, _failure(2), "previous", id="resumed"
+        ),
+        pytest.param(
+            None, FAILED, {"event": "prompt_submit", "prompt_head": RESUME_MESSAGE}, None, "previous", id="resumed-no-record"
+        ),
+        pytest.param(
+            _failure(1), WORKING, {"event": "prompt_submit", "prompt_head": "追加の指示"}, _failure(1), "previous", id="responding"
+        ),
+        pytest.param(
+            _failure(1),
+            {**FAILED, "background_tasks": [TASK]},
+            {"event": "prompt_submit", "finished_task_id": "T1", "prompt_head": "<task-notification>"},
+            _failure(1),
+            "previous",
+            id="task-finished",
+        ),
+        pytest.param(
+            _failure(1), FAILED_WITH_CRON, {"event": "prompt_submit", "prompt_head": "CI の結果を確認する"}, _failure(1), "now", id="cron"
+        ),
+        pytest.param(_failure(1), FAILED, {"event": "prompt_submit"}, _failure(2), "now", id="head-missing"),
+        pytest.param(_failure(1), FAILED, {"event": "prompt_submit", "prompt_head": "再開"}, None, "now", id="user-input"),
+        pytest.param(_failure(1), WORKING, END_STOP, None, "none", id="stop"),
+        pytest.param(_failure(1), WORKING, END_INTERRUPT, _failure(1), "none", id="interrupt"),
+        pytest.param(_failure(1), FAILED, {"event": "session_start", "source": "clear"}, _failure(1), "none", id="start-clear"),
+        pytest.param(
+            _failure(1), FAILED, {"event": "session_start", "source": "compact"}, _failure(1), "previous", id="start-compact"
+        ),
+        pytest.param(_failure(1), FAILED, {"event": "session_end", "reason": "clear"}, _failure(1), "previous", id="end-clear"),
+    ],
+)
+def test_normal_when_response_failure_recorded(
+    session_world: SessionWorld,
+    before: dict[str, object] | None,
+    record: dict[str, object],
+    event: dict[str, object],
+    expected: dict[str, object] | None,
+    work: str,
+) -> None:
+    """出来事ごとに、再開の回数の記録を作成・加算・削除し、再開を待つ間は今の作業を維持する（正常系）。"""
+    # 準備
+    workspace_id = _prepare(session_world, claude_session_id="c-1", responding=record is WORKING)
+    session_file = session_world.session_file(workspace_id)
+    replace_json(response_file(session_file), record)
+    write_response_failure(session_file, before)
+    # 実行
+    status, _body = _send(session_world, {"claude_session_id": "c-1", **event})
+    # 検証
+    assert status == 200
+    assert read_response_failure(session_file) == expected
+    current = read_response(session_file)["current_work"]
+    started = None if current is None else as_dict(current)["started_at"]
+    assert {None: "none", PREVIOUS_WORK: "previous"}.get(as_str(started) if started else None, "now") == work
