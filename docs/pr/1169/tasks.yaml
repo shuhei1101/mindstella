@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T14:31:57.747874+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     note: 見出しの件数を表示するかを決定し、シナリオの期待値を合わせる
+    updated_by: planner
+    updated_at: '2027-01-01T14:33:41.990714+00:00'
   - process: モック作成
     status: todo
     note: 件数を表示する案を採用した場合のみ実施する
