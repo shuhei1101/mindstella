@@ -717,6 +717,22 @@ def test_review_order(page: Page, comment_preview: tuple[str, Path]) -> None:
     assert cast("object", page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').reviewOrder")) == "oldest"
 
 
+def test_review_order_when_reloaded(page: Page, comment_preview: tuple[str, Path]) -> None:
+    """古い順にした並びは端末に残り、画面を再読み込みしても古い順で並べる（正常系）。"""
+    # 準備
+    url, _ = comment_preview
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    _header_tab(_panel(page), "コメント").click()
+    _panel(page).get_by_role("button", name="コメントの並び: 新しい順").click()
+    expect(_panel(page).get_by_role("button", name="コメントの並び: 古い順")).to_be_visible()
+    # 実行
+    page.reload()
+    _header_tab(_panel(page), "コメント").click()
+    # 検証
+    expect(_panel(page).get_by_role("button", name="コメントの並び: 古い順")).to_have_text("古い順")
+    assert cast("object", _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-1", "C-2", "C-3"]
+
+
 def test_selection_comment(page: Page, comment_preview: tuple[str, Path]) -> None:
     """本文の文を選ぶと mdmark のコメントのボタンを出し、押すとコメントの入力に箇所を添えて入力欄へフォーカスを移す（正常系）。"""
     # 準備
