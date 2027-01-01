@@ -394,13 +394,15 @@ scenarios:
     description: '場合: 起動元と同じ環境変数を持つ子の Claude が、`server_error` の StopFailure のフックを呼ぶ'
   - name: Mockの補足 2
     description: '場合: 起動元の応答が `server_error` で失敗し、ワークスペースがクローズ待ちである'
-    notes: 2 つの場合を `parametrize` で分ける
+    notes: 『Mockの補足 3』までの 3 つの場合を `parametrize` で分ける
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: tmux
     description: 正常シナリオと同じ
   - name: ワークスペース
     description: MindStella のセッションが起動中で、取り込んでいない送信が無い。応答の途中でない
+  - name: Mockの補足 3
+    description: '場合: 起動元の応答が `server_error` で失敗した後、利用者が `/clear` で会話を切り替える'
   flow: |-
     <!-- map -->
 
@@ -451,6 +453,7 @@ notes:
     <!-- /table -->
 
     動作中のバックグラウンドタスクがあっても再開する。
+    `/clear` で会話を切り替えた後は、途切れた作業の内容が会話に無いため、再開も通知もしない。
   続けて失敗した回数: |-
     再開の文の入力ごとに 1 回と数え、次の場合に 0 に戻す。
 
