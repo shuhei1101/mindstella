@@ -15,12 +15,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, assert_never
 
-from mindstella.features.checks.checker import (
-    include_markers,
-    is_markdown_path,
-    is_sole_marker_line,
-    resolve_include,
-)
 from mindstella.integrations.mdmark.mdmark_cli import (
     CliFailedError,
     CliIssue,
@@ -31,6 +25,12 @@ from mindstella.integrations.mdmark.mdmark_cli import (
 )
 from mindstella.integrations.mdmark.mdmark_ref import NPM_VERSION, resolve_ref
 from mindstella.shared import wait_limits
+from mindstella.shared.body_references import (
+    include_markers,
+    is_markdown_path,
+    is_sole_marker_line,
+    resolve_include,
+)
 from mindstella.shared.kinds import KINDS, SETTINGS_FILE, id_number, kind_of_id, workspace_path
 from mindstella.shared.store import (
     body_format,
@@ -47,7 +47,7 @@ from mindstella.shared.workspace_id import workspace_id_of
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping, Sequence
 
-    from mindstella.features.history.history import BodyWarning
+    from mindstella.shared.history.history import BodyWarning
     from mindstella.shared.store import Workspace
 
 _logger = logging.getLogger("body_check")

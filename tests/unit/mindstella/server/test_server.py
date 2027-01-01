@@ -30,16 +30,14 @@ from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list
 from mcp_prompt_helpers import schema_descriptions
 from mindstella.features import external_docs
-from mindstella.features.claude_input import claude_input
 from mindstella.features.dialogs.dialog_rescue import DialogRescuer
 from mindstella.features.migration import migrator
-from mindstella.features.preview import serve
 from mindstella.features.sessions import input_watch
 from mindstella.features.sessions.api_error_resume import ApiErrorResumer
-from mindstella.features.tools import commands
+from mindstella.features.sessions.claude_input import claude_input
 from mindstella.integrations import notify
 from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
-from mindstella.server import mcp_prompts, server, startup, stop_after_response
+from mindstella.server import commands, mcp_prompts, serve, server, startup, stop_after_response
 from mindstella.shared import errors, store
 from mindstella.shared.errors import (
     ApiError,

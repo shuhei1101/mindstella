@@ -23,6 +23,7 @@ from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_list, as_str
 from mindstella.features.checks import checker
 from mindstella.features.migration import migrator
+from mindstella.server import wiring
 from mindstella.shared import errors, kinds, store
 from mindstella.shared.errors import (
     ConcurrentWriteError,
@@ -2598,7 +2599,7 @@ def _check_rejected_ids(workspace: store.Workspace) -> set[str]:
     """点検が `decision_state`・使えない関連の種類の `broken_ref` にした項目の ID を返却する。"""
     return {
         str(problem.id)
-        for problem in checker.check_workspace(workspace)
+        for problem in checker.check_workspace(workspace, comment_files=wiring.COMMENT_FILES)
         if problem.kind == "decision_state"
         or (problem.kind == "broken_ref" and (problem.detail or "").startswith("使えない関連の種類"))
     }

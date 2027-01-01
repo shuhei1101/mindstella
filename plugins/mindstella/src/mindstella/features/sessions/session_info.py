@@ -8,12 +8,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from mindstella.features.claude_input import claude_input, response_records, transcript_reply
+from mindstella.features.sessions.claude_input import (
+    response_records,
+    transcript_reply,
+)
+from mindstella.integrations.claude_code import claude_pane
 
 if TYPE_CHECKING:
-    from mindstella.features.claude_input.response_records import ResponseRecord
-    from mindstella.features.claude_input.response_state import ResponseTracker
-    from mindstella.features.claude_input.transcript_reply import LastReply
+    from mindstella.features.sessions.claude_input.response_records import ResponseRecord
+    from mindstella.features.sessions.claude_input.response_state import ResponseTracker
+    from mindstella.features.sessions.claude_input.transcript_reply import LastReply
     from mindstella.shared.state import SessionState
 
 # 作業中・バックグラウンド待ち・待機・停止
@@ -112,7 +116,7 @@ def work_values(record: ResponseRecord | None, activity: Activity, *, responding
 
 def attach_command(workspace_id: str, socket: str | None) -> str:
     """端末でセッションにつながる 1 行のコマンドを返却する。既定と異なるソケットは `-S` で指定する。"""
-    option = "" if socket is None or socket == claude_input.default_socket() else f" -S {_quoted(socket)}"
+    option = "" if socket is None or socket == claude_pane.default_socket() else f" -S {_quoted(socket)}"
     return f"tmux{option} attach-session -t {_quoted(f'={workspace_id}')}"
 
 
@@ -131,8 +135,8 @@ def _transcript_of(current: SessionState, folder: Path) -> Path | None:
     if not current.claude_session_id:
         return None
     config_dir = current.claude_config_dir
-    return claude_input.main_transcript(
-        Path(config_dir) if config_dir else claude_input.DEFAULT_CONFIG_DIR,
+    return claude_pane.main_transcript(
+        Path(config_dir) if config_dir else claude_pane.DEFAULT_CONFIG_DIR,
         folder.resolve(),
         current.claude_session_id,
     )

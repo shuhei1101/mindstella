@@ -12,15 +12,15 @@ import time
 from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, assert_never
 
-from mindstella.features.claude_input import (
+from mindstella.features.sessions import api_error_policy, sessions
+from mindstella.features.sessions.claude_input import (
     claude_input,
-    claude_screen,
     first_message_records,
     input_records,
     response_records,
 )
-from mindstella.features.sessions import api_error_policy, sessions
 from mindstella.integrations import notify
+from mindstella.integrations.claude_code import claude_screen
 from mindstella.integrations.project_index import project_index
 from mindstella.shared import config_defaults, state
 from mindstella.shared.store import is_dict
@@ -29,15 +29,21 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
 
-    from mindstella.features.claude_input.claude_screen import PaneScreen
-    from mindstella.features.claude_input.first_message_records import FirstMessageRecord
-    from mindstella.features.claude_input.input_records import InputRecord, NotificationReason, Send
-    from mindstella.features.claude_input.response_failure_records import FailureNoticeReason
-    from mindstella.features.claude_input.response_records import LastEnd, ResponseRecord
-    from mindstella.features.claude_input.response_state import InputOutcome
+    from mindstella.features.sessions.claude_input.first_message_records import FirstMessageRecord
+    from mindstella.features.sessions.claude_input.input_records import (
+        InputRecord,
+        NotificationReason,
+        Send,
+    )
+    from mindstella.features.sessions.claude_input.response_failure_records import (
+        FailureNoticeReason,
+    )
+    from mindstella.features.sessions.claude_input.response_records import LastEnd, ResponseRecord
+    from mindstella.features.sessions.claude_input.response_state import InputOutcome
     from mindstella.features.sessions.sessions import ResponseCheck
+    from mindstella.features.sessions.types import SessionContext
+    from mindstella.integrations.claude_code.claude_screen import PaneScreen
     from mindstella.integrations.notify import BlockedReason
-    from mindstella.shared.server_context import ResidentContext
     from mindstella.shared.state import SessionState
 
 logger = logging.getLogger("mindstella.input_watch")
@@ -100,7 +106,7 @@ class InputWatcher:
 
     def __init__(
         self,
-        ctx: ResidentContext,
+        ctx: SessionContext,
         *,
         dialogs: DialogHandler,
         failures: ResponseFailureHandler,
@@ -581,7 +587,7 @@ def watch_interval(environ: Mapping[str, str]) -> float:
 
 
 def start_input_watch(
-    ctx: ResidentContext,
+    ctx: SessionContext,
     stop: threading.Event,
     *,
     dialogs: DialogHandler,

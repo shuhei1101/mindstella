@@ -632,3 +632,6 @@ def _replace_text(path: Path, text: str) -> None:
         # 置き換えられなかった: 一時ファイルを残さない
         Path(temp).unlink(missing_ok=True)
         raise
+
+# 停止・再起動のスレッドが結果を記録するまでの状態
+IN_PROGRESS_STATUSES = ("stopping", "restarting")

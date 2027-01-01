@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書が既にある
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: import-linter 2.17 の independence 契約が、今のコードで機能同士の直接の import の全 58 組を検出することを、受付で確認済み
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面と画面遷移は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: シナリオが定める動作は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 公開する API と MCP のツールの入出力は変わらない。モジュール名の記載の変更は、ドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しは変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しは変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: UI 項目と操作は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T10:54:28.207526+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: 要件の未確定の 5 点の決定、フォルダ構成の設計書の更新、抽象の定義のみのコード
+    updated_by: planner
+    updated_at: '2027-01-01T11:03:51.204647+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 移動で内容が変わる外部ライブラリの設計書 3 件。管理用の YAML は、実装で修正する
+    updated_by: planner
+    updated_at: '2027-01-01T11:14:31.254865+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: 抽象に依存させた関数のテストと、移動したモジュールのテストの import・差し替え先の変更
+    updated_by: planner
+    updated_at: '2027-01-01T11:32:45.570309+00:00'
+  - process: 実装
+    status: done
+    note: import-linter の契約の変更と、管理用の YAML（files.yml）の修正、反映作業のスクリプトを含む
+    updated_by: planner
+    updated_at: '2027-01-01T11:36:53.163782+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 動作が変わらないことを、既存の結合テストで確認する
+    updated_by: planner
+    updated_at: '2027-01-01T12:01:45.432218+00:00'

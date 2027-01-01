@@ -2,18 +2,12 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import re
 from dataclasses import asdict, dataclass
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
-import yaml
-from jsonschema import Draft202012Validator
-
-from mindstella.features.change_detection.change_detection import accept_written
-from mindstella.features.claude_md.claude_md import find_target
 from mindstella.features.comments.locations import (
     ExternalBodyFn,
     Location,
@@ -22,25 +16,8 @@ from mindstella.features.comments.locations import (
     location_to_dict,
     parse_location,
 )
-from mindstella.features.history.history import (
-    EXTERNAL_SUMMARY,
-    commit_pending,
-    load_changes,
-    load_item_history,
-)
-from mindstella.features.history.read_point import save_turn_point
-from mindstella.features.records.staging import Staged, stage_update
-from mindstella.features.threads.threads import (
-    MAX_BODY_CHARS,
-    THREADS_FILE,
-    SentPost,
-    Thread,
-    UserPostInput,
-    append_user_posts,
-    load_threads,
-    public_view,
-    require_claude_md,
-)
+from mindstella.shared import validated_yaml
+from mindstella.shared.claude_md.claude_md import find_target
 from mindstella.shared.errors import (
     CommentConflictError,
     CommentInvalidError,
@@ -50,14 +27,21 @@ from mindstella.shared.errors import (
     ThreadNotFoundError,
     WriteFailedError,
 )
+from mindstella.shared.history.history import (
+    EXTERNAL_SUMMARY,
+    commit_pending,
+    load_changes,
+    load_item_history,
+)
+from mindstella.shared.history.read_point import save_turn_point
 from mindstella.shared.kinds import HISTORY_FILE as HISTORY_FILE_NAME
 from mindstella.shared.kinds import KINDS, records_root, statuses_with
+from mindstella.shared.records.staging import Staged, stage_update
 from mindstella.shared.store import CHANGES_FILE as CHANGES_FILE_NAME
 from mindstella.shared.store import (
-    SCHEMA_DIR,
-    WHOLE_PATH,
     BatchChange,
     NowFn,
+    OnWritten,
     Workspace,
     as_dict,
     as_dicts,
@@ -66,17 +50,25 @@ from mindstella.shared.store import (
     as_str_or_none,
     dump_yaml,
     find_item,
-    format_path,
     is_dict,
     is_list,
     load_workspace,
-    load_yaml_text,
     now_utc,
     remove_files,
     save_batch,
-    schema_errors,
     write_failed,
     write_temp,
+)
+from mindstella.shared.threads import (
+    MAX_BODY_CHARS,
+    THREADS_FILE,
+    SentPost,
+    Thread,
+    UserPostInput,
+    append_user_posts,
+    load_threads,
+    public_view,
+    require_claude_md,
 )
 from mindstella.shared.workspace_rule import (
     CLAUDE_MD_TARGET_PREFIX,
@@ -88,7 +80,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from mindstella.features.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
+    from mindstella.shared.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
     from mindstella.shared.record_types import LocationRecord
 
 logger = logging.getLogger("comments")
@@ -219,7 +211,7 @@ class SentItem:
 
 def load_comments(root: Path) -> CommentFile:
     """`comments.yaml` を読み込み、スキーマと突き合わせて `CommentFile` にする。"""
-    value = read_validated(records_root(root) / COMMENTS_FILE, COMMENTS_SCHEMA)
+    value = validated_yaml.read_validated(records_root(root) / COMMENTS_FILE, COMMENTS_SCHEMA)
     # ファイルが無い
     if value is None:
         return CommentFile(seq=0, items=[])
@@ -242,7 +234,7 @@ def load_comments(root: Path) -> CommentFile:
 
 def load_drafts(root: Path) -> list[Draft]:
     """`drafts.yaml` を読み込み、スキーマと突き合わせて下書きの並びにする。"""
-    value = read_validated(records_root(root) / DRAFTS_FILE, DRAFTS_SCHEMA)
+    value = validated_yaml.read_validated(records_root(root) / DRAFTS_FILE, DRAFTS_SCHEMA)
     # ファイルが無い
     if value is None:
         return []
@@ -480,6 +472,7 @@ def send_comments(
     data: Mapping[str, object],
     now: NowFn = now_utc,
     *,
+    on_written: OnWritten,
     external_body: ExternalBodyFn | None = None,
     find_claude_md: FindClaudeMd | None = None,
 ) -> tuple[str, list[SentItem]]:
@@ -529,10 +522,10 @@ def send_comments(
         path: (path.read_bytes() if path.exists() else None) for path in choice_paths
     }
     at = now()
-    wrote_choices = bool(choices) and _write_user_choices(workspace, choices, at=at)
+    wrote_choices = bool(choices) and _write_user_choices(workspace, choices, at=at, on_written=on_written)
     # 利用者の選択を書き込まなかった: まだまとめていない変更だけを今回の差分の始まりの前に 1 つのまとまりにする
     if not wrote_choices:
-        wrote_choices = _commit_pending_set(workspace, at=at)
+        wrote_choices = _commit_pending_set(workspace, at=at, on_written=on_written)
 
     threads_path = records / THREADS_FILE
     previous = threads_path.read_bytes() if threads_path.exists() else None
@@ -553,7 +546,7 @@ def send_comments(
             sent, sent_posts = append_user_posts(root, posts, now=lambda: at)
         except WriteFailedError:
             # スレッドを書き込めなかった: 書き込んだ利用者の選択を書き戻す
-            _restore_choice_files(root, choice_previous, wrote=wrote_choices)
+            _restore_choice_files(root, choice_previous, wrote=wrote_choices, on_written=on_written)
             raise
     try:
         _write_comments(
@@ -563,7 +556,7 @@ def send_comments(
         # レビュー中を書き込めなかった: 追加したスレッドと利用者の選択を書き戻し、どれも前のままにする
         if posts_to_send:
             _restore_file(threads_path, previous)
-        _restore_choice_files(root, choice_previous, wrote=wrote_choices)
+        _restore_choice_files(root, choice_previous, wrote=wrote_choices, on_written=on_written)
         raise
     # 送信した返信のスレッドの下書きは削除する
     for comment in posts_to_send:
@@ -730,7 +723,9 @@ def _check_choice(workspace: Workspace, target: str, key: str) -> str | None:
     return None
 
 
-def _write_user_choices(workspace: Workspace, choices: list[ReviewComment], *, at: str) -> bool:
+def _write_user_choices(
+    workspace: Workspace, choices: list[ReviewComment], *, at: str, on_written: OnWritten
+) -> bool:
     """送信する案の選択を検討事項の `user_choice` に適用し、変更履歴とまとまりを追加して 1 回で書き込む。書き込んだかを返却する。"""
     updates: list[tuple[str, dict[str, object]]] = []
     for comment in choices:
@@ -773,11 +768,11 @@ def _write_user_choices(workspace: Workspace, choices: list[ReviewComment], *, a
             changes=dict(record),
         ),
     )
-    accept_written(workspace.root, written)
+    on_written(workspace.root, written)
     return True
 
 
-def _commit_pending_set(workspace: Workspace, *, at: str) -> bool:
+def _commit_pending_set(workspace: Workspace, *, at: str, on_written: OnWritten) -> bool:
     """`changes.yaml` のまだまとめていない変更を 1 つのまとまりにして書き込む。まとめる変更が無ければ書き込まない。書き込んだかを返却する。"""
     loaded = load_changes(workspace.root)
     pending = loaded["pending"]
@@ -792,7 +787,7 @@ def _commit_pending_set(workspace: Workspace, *, at: str) -> bool:
         by=pending_by,
     )
     written = save_batch(workspace, BatchChange(items={}, changes=dict(record)))
-    accept_written(workspace.root, written)
+    on_written(workspace.root, written)
     return True
 
 
@@ -805,14 +800,16 @@ def _record_turn_point(root: Path, at: str) -> None:
         logger.warning("今回の差分の始まりを記録できません: %s", error)
 
 
-def _restore_choice_files(root: Path, previous: dict[Path, bytes | None], *, wrote: bool) -> None:
+def _restore_choice_files(
+    root: Path, previous: dict[Path, bytes | None], *, wrote: bool, on_written: OnWritten
+) -> None:
     """利用者の選択を書き込んだ `decisions.yaml`・`history.yaml`・`changes.yaml` を前の中身に戻し、変更の検知にも戻した中身を伝える。"""
     # 利用者の選択を書き込んでいない: 戻すものが無い
     if not wrote:
         return
     for path, content in previous.items():
         _restore_file(path, content)
-    accept_written(
+    on_written(
         root,
         {
             path.name: (None if content is None else content.decode("utf-8"))
@@ -914,35 +911,6 @@ def _number_of(comment: ReviewComment) -> int:
 def _number_of_id(comment_id: str) -> int:
     """コメントの ID の連番を返却する。"""
     return int(comment_id.removeprefix(f"{COMMENT_ID_PREFIX}-"))
-
-
-def read_validated(path: Path, schema_name: str) -> object | None:
-    """YAML を読み込んでスキーマと突き合わせる（ファイルが無ければ None）。"""
-    # ファイルが無い: 0 件として扱う
-    if not path.is_file():
-        return None
-    try:
-        value = load_yaml_text(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as error:
-        # YAML として読み込めない: 全体の問題として例外を送出する
-        reason = " ".join(str(error).split())
-        raise SchemaMismatchError(
-            [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
-        ) from error
-    schema = as_dict(cast("object", json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))))
-    errors = sorted(
-        schema_errors(Draft202012Validator(schema), value),
-        key=lambda error: [str(part) for part in error.absolute_path],
-    )
-    # スキーマに合わない: 合わない箇所ごとの行を持って例外を送出する
-    if errors:
-        raise SchemaMismatchError(
-            [
-                f"{path.name}: {format_path(error.absolute_path)}: {error.message}"
-                for error in errors
-            ]
-        )
-    return value
 
 
 def _comment_dict(comment: ReviewComment) -> dict[str, object]:

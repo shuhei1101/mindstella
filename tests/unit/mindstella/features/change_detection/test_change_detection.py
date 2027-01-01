@@ -6,8 +6,7 @@ import json
 import logging
 import subprocess
 import threading
-from pathlib import Path
-from typing import TYPE_CHECKING, Literal, override
+from typing import TYPE_CHECKING, Literal
 
 import pytest
 import yaml
@@ -22,17 +21,17 @@ from mindstella.features.change_detection.change_detection import (
     Snapshot,
     Writer,
 )
-from mindstella.features.claude_input import response_records
-from mindstella.features.claude_input.claude_input import InputTarget, InputTargets
-from mindstella.features.claude_input.response_records import (
+from mindstella.features.sessions.claude_input import response_records
+from mindstella.features.sessions.claude_input.response_records import (
     BackgroundTask,
     ResponseRecord,
     SessionCron,
 )
-from mindstella.features.history import read_point
 from mindstella.integrations.project_index.project_index import ProjectIndexError
+from mindstella.server import wiring
 from mindstella.shared import store
 from mindstella.shared.errors import WriteFailedError
+from mindstella.shared.history import read_point
 from mindstella.shared.state import SessionState, update_session
 from mindstella.shared.workspace_id import workspace_id_for
 from workspace_fixtures import RECORD_DIR, write_yaml
@@ -40,9 +39,10 @@ from workspace_fixtures import RECORD_DIR, write_yaml
 if TYPE_CHECKING:
     from collections.abc import Callable
     from contextlib import AbstractContextManager
+    from pathlib import Path
 
     from fixture_types import MakeItem, MakeWorkspace
-    from mindstella.features.claude_input.response_state import InputOutcome
+    from mindstella.features.change_detection.types import EnterNotice
 
 # 記録した日時
 NOW = "2026-11-15T08:00:00+00:00"
@@ -63,16 +63,6 @@ PROJECT_INDEX_PORT = 18786
 
 # 用語集の表を持つ資料の本文
 GLOSSARY_BODY = '<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "説明"}} -->\n\n| スキル | 説明 |\n| --- | --- |\n| 眠気 | 眠くする |\n\n<!-- /glossary -->\n'
-
-# 貼り付けの宛先
-TARGET = InputTarget(
-    socket="/tmp/tmux-1000/default",
-    pane="%1",
-    config_dir=Path("/home/u/.claude"),
-    cwd=Path("/w"),
-    claude_pid=4321,
-    claude_started_at="100",
-)
 
 
 _REAL_THREAD = threading.Thread
@@ -95,26 +85,9 @@ class _IdleThread:
         return False
 
 
-class _FixedTargets(InputTargets):
-    """どのワークスペースにも同じ宛先を返却する台帳。"""
-
-    def __init__(self, target: InputTarget | None) -> None:
-        """返却する宛先を持つ。"""
-        super().__init__()
-        self._fixed = target
-        # 入力した文
-        self.texts: list[str] = []
-
-    @override
-    def target_of(self, root: Path) -> InputTarget | str | None:
-        """持っている宛先を返却する。"""
-        return self._fixed
-
-    @override
-    def enter_text(self, root: Path, text: str) -> InputOutcome:
-        """入力した文を記録し、届いたことにする。"""
-        self.texts.append(text)
-        return "delivered"
+def _ignore_notice(_root: Path, _text: str) -> str | None:
+    """宛先が無いものとして、何も入力しない。"""
+    return None
 
 
 def _records(root: Path) -> Path:
@@ -137,7 +110,7 @@ def _started(
     root: Path,
     state_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
-    targets: InputTargets | None = None,
+    enter_notice: EnterNotice = _ignore_notice,
     on_changed: Callable[[], None] | None = None,
 ) -> ChangeDetector:
     """スレッドを起動せずに始めた変更の検知を返却する。"""
@@ -145,7 +118,15 @@ def _started(
     # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
     monkeypatch.setattr(change_detection, "list_terms", ignoring_args(lambda: []))
     monkeypatch.setattr(change_detection, "write_docs", ignoring_args(lambda: "written"))
-    detector = ChangeDetector(root, state_dir, threading.Lock(), targets or InputTargets(), on_changed=on_changed, project_index_port=PROJECT_INDEX_PORT)
+    detector = ChangeDetector(
+        root,
+        state_dir,
+        threading.Lock(),
+        enter_notice=enter_notice,
+        has_background_work=wiring.has_background_work,
+        on_changed=on_changed,
+        project_index_port=PROJECT_INDEX_PORT,
+    )
     detector.start()
     return detector
 
@@ -547,7 +528,7 @@ def test_poll_when_duplicate(
     monkeypatch.setattr(
         change_detection,
         "paste_duplicates",
-        fake_like(change_detection.paste_duplicates)(lambda root, duplicates, targets: pasted.append(duplicates)),
+        fake_like(change_detection.paste_duplicates)(lambda root, duplicates, enter_notice: pasted.append(duplicates)),
     )
     detector = _started(root, tmp_path / "state", monkeypatch)
     # 実行
@@ -775,7 +756,7 @@ def test_classify_writer(
     before = Snapshot(files={}, git_head="a" * 40, git_ref="refs/heads/main")
     after = Snapshot(files={}, git_head=after_head, git_ref="refs/heads/main")
     # 実行
-    writer = change_detection.classify_writer(before, after, root, state_dir, alive=lambda _: alive)
+    writer = change_detection.classify_writer(before, after, root, state_dir, alive=lambda _: alive, has_background_work=wiring.has_background_work)
     # 検証
     assert writer == expected
 
@@ -814,7 +795,7 @@ def test_classify_writer_when_background_waiting(
     )
     snapshot = Snapshot(files={}, git_head="a" * 40, git_ref="refs/heads/main")
     # 実行
-    writer = change_detection.classify_writer(snapshot, snapshot, root, state_dir, alive=lambda _: alive)
+    writer = change_detection.classify_writer(snapshot, snapshot, root, state_dir, alive=lambda _: alive, has_background_work=wiring.has_background_work)
     # 検証
     assert writer == expected
 
@@ -1030,24 +1011,41 @@ def test_find_duplicate_ids(make_item: MakeItem) -> None:
     assert duplicates == ("D-1",)
 
 
-@pytest.mark.parametrize(
-    ("target", "expected_count"),
-    [
-        pytest.param(TARGET, 1, id="with_target"),
-        pytest.param(None, 0, id="without_target"),
-    ],
-)
-def test_paste_duplicates(
-    tmp_path: Path, target: InputTarget | None, expected_count: int
-) -> None:
-    """宛先があれば 1 回貼り、無ければ貼らない（正常系）。"""
+def test_paste_duplicates(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """重なった ID の文を 1 回入力し、入力できればログに残さない（正常系）。"""
     # 準備
-    targets = _FixedTargets(target)
+    entered: list[tuple[Path, str]] = []
+
+    def _enter(root: Path, text: str) -> str | None:
+        """入力した文を記録する。"""
+        entered.append((root, text))
+        return None
+
     # 実行
-    change_detection.paste_duplicates(tmp_path, ("D-1",), targets)
+    change_detection.paste_duplicates(tmp_path, ("D-1",), _enter)
     # 検証
-    assert len(targets.texts) == expected_count
-    assert all(text.startswith(DUPLICATE_PREFIX) for text in targets.texts)
+    assert [root for root, _text in entered] == [tmp_path]
+    assert entered[0][1].startswith(DUPLICATE_PREFIX)
+    assert caplog.messages == []
+
+
+def test_paste_duplicates_when_no_duplicates(tmp_path: Path) -> None:
+    """重なった ID が無ければ入力しない（正常系）。"""
+    # 準備
+    entered: list[str] = []
+    # 実行
+    change_detection.paste_duplicates(tmp_path, (), lambda _root, text: entered.append(text))
+    # 検証
+    assert entered == []
+
+
+def test_paste_duplicates_when_enter_failed(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """入力できなければ、ペインの ID と結果を警告のログに残す（異常系）。"""
+    # 実行
+    change_detection.paste_duplicates(tmp_path, ("D-1",), lambda _root, _text: "%3（failed）")
+    # 検証
+    assert len(caplog.messages) == 1
+    assert caplog.messages[0].endswith("paste_failed: %3（failed）")
 
 
 def _glossary_detector(

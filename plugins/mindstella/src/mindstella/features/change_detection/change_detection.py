@@ -20,9 +20,19 @@ from typing import TYPE_CHECKING, Literal, cast
 import yaml
 
 from mindstella.features.change_detection.build_gate import BuildGate
-from mindstella.features.claude_input import response_records
-from mindstella.features.claude_input.claude_input import InputTarget, InputTargets
-from mindstella.features.history.history import (
+from mindstella.integrations.project_index.glossary_tables import (
+    TermRecord,
+    collect_glossary_tables,
+    plan_glossary,
+)
+from mindstella.integrations.project_index.project_index import (
+    ProjectIndexError,
+    list_terms,
+    write_docs,
+)
+from mindstella.shared import config_defaults, wait_limits
+from mindstella.shared.errors import WriteFailedError
+from mindstella.shared.history.history import (
     EXTERNAL_SUMMARY,
     HISTORY_FILE,
     Changes,
@@ -43,20 +53,6 @@ from mindstella.features.history.history import (
     removed_items,
     stack_history,
 )
-from mindstella.features.records.doc_completion import ensure_open_decisions
-from mindstella.features.records.ids import reserve_ids
-from mindstella.integrations.project_index.glossary_tables import (
-    TermRecord,
-    collect_glossary_tables,
-    plan_glossary,
-)
-from mindstella.integrations.project_index.project_index import (
-    ProjectIndexError,
-    list_terms,
-    write_docs,
-)
-from mindstella.shared import config_defaults, wait_limits
-from mindstella.shared.errors import WriteFailedError
 from mindstella.shared.inject_session import process_started_at
 from mindstella.shared.kinds import (
     BODY_DIR,
@@ -69,6 +65,8 @@ from mindstella.shared.kinds import (
     records_root,
     workspace_path,
 )
+from mindstella.shared.records.doc_completion import ensure_open_decisions
+from mindstella.shared.records.ids import reserve_ids
 from mindstella.shared.state import read_session, workspace_dir
 from mindstella.shared.store import (
     CHANGES_FILE,
@@ -91,6 +89,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
 
+    from mindstella.features.change_detection.types import EnterNotice, HasBackgroundWork
     from mindstella.shared.record_types import Item, Settings
 
 logger = logging.getLogger("change_detection")
@@ -186,17 +185,19 @@ class ChangeDetector:
         root: Path,
         state_dir: Path,
         write_lock: threading.Lock,
-        targets: InputTargets,
         *,
+        enter_notice: EnterNotice,
+        has_background_work: HasBackgroundWork,
         on_changed: Callable[[], None] | None = None,
         project_index_port: int | None = None,
         gate: BuildGate | None = None,
     ) -> None:
-        """ワークスペース・状態のフォルダ・ツールと共有する書き換えの鍵・入力の宛先と、書き換えを見つけたときに呼ぶ関数・記録の応答の組み立てとの排他を受け取る。"""
+        """ワークスペース・状態のフォルダ・ツールと共有する書き換えの鍵・ペインへ文を入力する関数・バックグラウンドタスクを判定する関数と、書き換えを見つけたときに呼ぶ関数・記録の応答の組み立てとの排他を受け取る。"""
         self._root = root.resolve()
         self._state_dir = state_dir
         self._write_lock = write_lock
-        self._targets = targets
+        self._enter_notice = enter_notice
+        self._has_background_work = has_background_work
         self._on_changed = on_changed
         self._gate = gate or BuildGate()
         self._snapshot = Snapshot(files={}, git_head=None, git_ref=None)
@@ -399,7 +400,13 @@ class ChangeDetector:
             # 番号を先に進める（照合のスレッドが番号を比べた直後に真へ戻すため、取りこぼさない）
             self._glossary_generation += 1
             self._glossary_pending = True
-        found = writer or classify_writer(self._snapshot, current, self._root, self._state_dir)
+        found = writer or classify_writer(
+            self._snapshot,
+            current,
+            self._root,
+            self._state_dir,
+            has_background_work=self._has_background_work,
+        )
         # 違いが無いか Git の操作: 前回の中身を置き換えるだけ
         if diff.is_empty() or found == Writer.GIT:
             self._replace_snapshot(current)
@@ -441,7 +448,7 @@ class ChangeDetector:
         self._duplicates = duplicates
         # 重なりがある: ペインへ貼り付ける
         if duplicates:
-            paste_duplicates(self._root, duplicates, self._targets)
+            paste_duplicates(self._root, duplicates, self._enter_notice)
 
     def _log_unreadable(self, unreadable: list[str]) -> None:
         """読み込めないファイルを、読み込めるようになるまで 1 回だけログに残す。"""
@@ -603,6 +610,8 @@ def classify_writer(
     after: Snapshot,
     root: Path,
     state_dir: Path,
+    *,
+    has_background_work: HasBackgroundWork,
     alive: Callable[[dict[str, object]], bool] | None = None,
 ) -> Writer:
     """Git の位置の変化と MindStella のセッションの状態から、書き換えの書き込んだ元を決める。"""
@@ -619,9 +628,8 @@ def classify_writer(
     session = read_session(state_dir, workspace_id)
     if session is None:
         return Writer.EXTERNAL
-    record = response_records.read_response_record(state_dir, workspace_id, session)
     # 予約のみを待っている間は、書き込む作業が動作していない
-    is_working = session.responding or (record is not None and bool(record.background_tasks))
+    is_working = session.responding or has_background_work(state_dir, workspace_id, session)
     check = alive or session_alive
     # MindStella のセッションの応答か、バックグラウンドタスクの途中で、ペインとプロセスがある
     if is_working and check(dataclasses.asdict(session)):
@@ -746,22 +754,16 @@ def find_duplicate_ids(snapshot: Snapshot) -> tuple[str, ...]:
     return tuple(sorted((item_id for item_id, count in counts.items() if count > 1), key=_id_order))
 
 
-def paste_duplicates(root: Path, duplicates: tuple[str, ...], targets: InputTargets) -> None:
+def paste_duplicates(root: Path, duplicates: tuple[str, ...], enter_notice: EnterNotice) -> None:
     """そのワークスペースの MindStella のセッションのペインへ、重なった ID の文を貼り付ける。"""
     # 重なった ID が無い
     if not duplicates:
         return
-    target = targets.target_of(root)
-    # 宛先が無いか、貼れない状態のセッション
-    if not isinstance(target, InputTarget):
-        return
     entries = _DUPLICATE_SEPARATOR.join(f"{item_id}（{_file_of(item_id)}）" for item_id in duplicates)
-    outcome = targets.enter_text(root, DUPLICATE_MESSAGE.format(entries=entries))
+    failure = enter_notice(root, DUPLICATE_MESSAGE.format(entries=entries))
     # 貼れなかったか、入力できる画面でない
-    if outcome not in ("delivered", "unconfirmed"):
-        logger.warning(
-            "%s %s paste_failed: %s（%s）", _LOG_PREFIX, workspace_id_of(root), target.pane, outcome
-        )
+    if failure is not None:
+        logger.warning("%s %s paste_failed: %s", _LOG_PREFIX, workspace_id_of(root), failure)
 
 
 def _load_snapshot(folder: Path) -> Snapshot | None:

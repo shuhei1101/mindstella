@@ -5,7 +5,7 @@ from __future__ import annotations
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
-from mindstella.features.sessions.usage_watch import BalancerUnavailableError, fetch_accounts
+from mindstella.integrations.claude_balancer import BalancerUnavailableError, fetch_accounts
 from mindstella.shared import state
 from mindstella.shared.errors import ApiError
 from mindstella.shared.store import is_dict
@@ -13,7 +13,7 @@ from mindstella.shared.store import is_dict
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.features.sessions.types import SessionContext
 
 
 # アカウントを使用中の status
@@ -22,7 +22,7 @@ _ACTIVE_STATUSES = ("running", "stopping", "restarting")
 
 def screen_account_usage(
     workspace_id: str,
-    ctx: ResidentContext,
+    ctx: SessionContext,
     *,
     fetch: Callable[[str], list[dict[str, object]]] = fetch_accounts,
 ) -> dict[str, object]:

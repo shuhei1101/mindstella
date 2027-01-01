@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from mindstella.features.checks import checker
+from mindstella.server import wiring
 from mindstella.shared import kinds, store
 from record_helpers import ai_update
 
@@ -41,7 +42,7 @@ def test_check_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> 
     )
     workspace = store.load_workspace(root)
     # 実行
-    problems = checker.check_workspace(workspace)
+    problems = checker.check_workspace(workspace, comment_files=wiring.COMMENT_FILES)
     # 検証
     assert problems == []
 
@@ -57,7 +58,7 @@ def test_check_workspace_when_decision_state(
     )
     workspace = store.load_workspace(root)
     # 実行
-    problems = checker.check_workspace(workspace)
+    problems = checker.check_workspace(workspace, comment_files=wiring.COMMENT_FILES)
     # 検証
     assert _keys(problems) == {
         ("decision_state", ".mindstella/decisions.yaml", "D-1", "items[0].options")
@@ -75,7 +76,7 @@ def test_check_workspace_when_problems(make_workspace: MakeWorkspace, make_item:
     )
     workspace = store.load_workspace(root)
     # 実行
-    problems = checker.check_workspace(workspace)
+    problems = checker.check_workspace(workspace, comment_files=wiring.COMMENT_FILES)
     # 検証
     assert _keys(problems) == {
         ("broken_ref", ".mindstella/decisions.yaml", "D-1", "related[0].to"),
@@ -416,8 +417,8 @@ def test_find_referrers(
     write_comments(root, make_comment("C-1", target="A-1"))
     workspace = store.load_workspace(root)
     # 実行
-    decision_lines = checker.find_referrers(workspace, "D-1")
-    doc_lines = checker.find_referrers(workspace, "A-1")
+    decision_lines = checker.find_referrers(workspace, "D-1", comment_files=wiring.COMMENT_FILES)
+    doc_lines = checker.find_referrers(workspace, "A-1", comment_files=wiring.COMMENT_FILES)
     # 検証
     assert decision_lines == ["decisions.yaml: D-2: related.depends_on", "tasks.yaml: T-1: related.for"]
     assert doc_lines == ["comments.yaml: C-1: target"]
@@ -441,7 +442,7 @@ def test_find_referrers_with_threads(
     )
     workspace = store.load_workspace(root)
     # 実行
-    lines = checker.find_referrers(workspace, "N-1")
+    lines = checker.find_referrers(workspace, "N-1", comment_files=wiring.COMMENT_FILES)
     # 検証
     assert lines == ["threads.yaml: TH-2: target"]
 
@@ -484,7 +485,7 @@ def test_check_comments(
     root = make_workspace(make_item("D-1"), raw_files=raw_files)
     workspace = store.load_workspace(root)
     # 実行
-    problems = checker._check_comments(workspace)
+    problems = checker._check_comments(workspace, wiring.COMMENT_FILES)
     # 検証
     assert {problem.file for problem in problems} == expected_files
     assert all(problem.kind == "schema" and problem.id is None for problem in problems)
@@ -539,156 +540,6 @@ def test_check_embedded_files_when_html_or_missing_body(
     assert problems == []
 
 
-@pytest.mark.parametrize(
-    ("markdown", "expected"),
-    [
-        pytest.param(
-            '![a](../files/a.mp4) ![b](<../files/b c.png> "t")',
-            ["../files/a.mp4", "../files/b c.png"],
-            id="relative",
-        ),
-        pytest.param("```\n![x](../files/x.png)\n```\n", [], id="fence"),
-        pytest.param("`![y](../files/y.png)`", [], id="inline_code"),
-        pytest.param("前の段落\n\n    ![z](../files/z.png)\n", [], id="indented_code"),
-        pytest.param(
-            "![u](https://example.com/u.png) ![d](data:image/png;base64,AA) ![r](/r.png)",
-            [],
-            id="absolute",
-        ),
-    ],
-)
-def test_embedded_paths(markdown: str, expected: list[str]) -> None:
-    """コードの外部の相対パスだけを取得する（正常系）。"""
-    # 準備
-    # 実行
-    paths = checker.embedded_paths(markdown)
-    # 検証
-    assert paths == expected
-
-
-def test_include_marker_paths() -> None:
-    """全体・見出し・行の範囲のマーカーのパスを、`#` 以降を除いて記載した順に重なりを除いて取得する（正常系）。"""
-    # 準備
-    markdown = (
-        '<!-- include: {"path": "../files/prompt.txt"} -->\n\n'
-        '<!-- include: {"path": "parts/a.mark.md#決め方"} -->\n\n'
-        '<!-- include: {"path": "../files/prompt.txt", "lines": "2-4"} -->\n'
-    )
-    # 実行
-    paths = checker.include_marker_paths(markdown)
-    # 検証
-    assert paths == ["../files/prompt.txt", "parts/a.mark.md"]
-
-
-def test_include_marker_paths_when_code() -> None:
-    """コードの中のマーカーと JSON として読めないマーカーは検出しない（正常系）。"""
-    # 準備
-    markdown = (
-        '```\n<!-- include: {"path": "../files/fence.txt"} -->\n```\n\n'
-        '前の段落\n\n    <!-- include: {"path": "../files/indented.txt"} -->\n\n'
-        '`<!-- include: {"path": "../files/inline.txt"} -->`\n\n'
-        "<!-- include: {path} -->\n"
-    )
-    # 実行
-    paths = checker.include_marker_paths(markdown)
-    # 検証
-    assert paths == []
-
-
-_MARKER = '<!-- include: {"path": "../files/a.txt"} -->'
-
-
-@pytest.mark.parametrize(
-    ("markdown", "expected"),
-    [
-        pytest.param(_MARKER, [(1, True)], id="only"),
-        pytest.param(f"- {_MARKER}", [(1, True)], id="list"),
-        pytest.param(f"> {_MARKER}", [(1, True)], id="quote"),
-        pytest.param(f"段落\n{_MARKER}", [(2, True)], id="paragraph"),
-        pytest.param(f"文 {_MARKER} 文", [(1, False)], id="inline"),
-        pytest.param(f"{_MARKER} 文", [(1, False)], id="followed"),
-        pytest.param(f"{_MARKER}{_MARKER}", [(1, False), (1, False)], id="two"),
-        pytest.param(f"<div>\n{_MARKER}\n</div>", [(2, False)], id="html"),
-        pytest.param(f"<div>\n\n{_MARKER}\n\n</div>", [(3, True)], id="html-blank"),
-        pytest.param(f"| 列 |\n| --- |\n| {_MARKER} |", [(3, False)], id="table"),
-        pytest.param(f"- `prompt` {_MARKER}", [(1, False)], id="after-code"),
-    ],
-)
-def test_include_markers(markdown: str, expected: list[tuple[int, bool]]) -> None:
-    """描いた結果に警告が出る位置のマーカーのみを単独とする（正常系）。"""
-    # 実行
-    markers = checker.include_markers(markdown)
-    # 検証
-    assert [(marker.line, marker.sole) for marker in markers] == expected
-    assert {marker.path for marker in markers} == {"../files/a.txt"}
-
-
-@pytest.mark.parametrize(
-    ("line", "expected"),
-    [
-        pytest.param("<!-- a -->", True, id="only"),
-        pytest.param("> 1. <!-- a -->  ", True, id="quote-list"),
-        pytest.param("<!-- a --> b", False, id="followed"),
-        pytest.param("<!-- a --><!-- b -->", False, id="two"),
-        pytest.param("<!--", False, id="open"),
-        pytest.param("", False, id="empty"),
-    ],
-)
-def test_is_sole_marker_line(line: str, *, expected: bool) -> None:
-    """コメント 1 つのみの行を見分ける（正常系）。"""
-    # 実行
-    sole = checker.is_sole_marker_line(line)
-    # 検証
-    assert sole is expected
-
-
-@pytest.mark.parametrize(
-    ("path", "expected"),
-    [
-        pytest.param("docs/a.mark.md", True, id="md"),
-        pytest.param("docs/a.MD", True, id="upper"),
-        pytest.param("files/a.markdown", True, id="markdown"),
-        pytest.param("files/md.txt", False, id="text"),
-    ],
-)
-def test_is_markdown_path(path: str, *, expected: bool) -> None:
-    """拡張子の大文字と小文字を区別しない（正常系）。"""
-    # 実行
-    result = checker.is_markdown_path(path)
-    # 検証
-    assert result is expected
-
-
-@pytest.mark.parametrize(
-    ("marker_path", "path", "kind", "text"),
-    [
-        pytest.param("../files/a.txt", "files/a.txt", "ok", "文\n", id="files"),
-        pytest.param("parts/b.mark.md", "docs/parts/b.mark.md", "ok", "部分\n", id="docs"),
-        pytest.param("../evidence/a.md", "evidence/a.md", "missing", "", id="other-folder"),
-        pytest.param("../../a.md", "../a.md", "missing", "", id="outside"),
-        pytest.param("none.md", "docs/none.md", "missing", "", id="missing"),
-        pytest.param("../files/a.png", "files/a.png", "not_text", "", id="image"),
-    ],
-)
-def test_resolve_include(
-    make_workspace: MakeWorkspace, make_item: MakeItem, marker_path: str, path: str, kind: str, text: str
-) -> None:
-    """プレビューと同じ範囲で取り込み先を解決する（正常系）。"""
-    # 準備
-    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
-    for folder in ("evidence", "files", "docs/parts"):
-        (root / folder).mkdir()
-    (root / "files/a.txt").write_text("文\n", encoding="utf-8")
-    (root / "files/a.png").write_bytes(b"\x89PNG\r\n")
-    (root / "docs/parts/b.mark.md").write_text("部分\n", encoding="utf-8")
-    (root / "evidence/a.md").write_text("根拠\n", encoding="utf-8")
-    (root.parent / "a.md").write_text("外部\n", encoding="utf-8")
-    # 実行
-    target = checker.resolve_include(root, "docs/A-1.mark.md", marker_path)
-    # 検証
-    assert (target.path, target.kind, target.text) == (path, kind, text)
-
-
 def test_check_glossary_tables(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """写さない表・行を問題にする（正常系）。"""
     # 準備
@@ -703,7 +554,7 @@ def test_check_glossary_tables(make_workspace: MakeWorkspace, make_item: MakeIte
     )
     workspace = store.load_workspace(root)
     # 実行
-    problems = [problem for problem in checker.check_workspace(workspace) if problem.kind == "glossary_table"]
+    problems = [problem for problem in checker.check_workspace(workspace, comment_files=wiring.COMMENT_FILES) if problem.kind == "glossary_table"]
     # 検証
     assert [(problem.id, problem.file, problem.key, problem.detail) for problem in problems] == [
         ("A-2", "docs/A-2.mark.md", "glossary[1]", "眠気 は A-1 の表の行と重なります"),
@@ -729,7 +580,7 @@ def test_check_workspace_when_claude_md_thread(
     )
     workspace = store.load_workspace(root)
     # 実行
-    problems = checker.check_workspace(workspace)
+    problems = checker.check_workspace(workspace, comment_files=wiring.COMMENT_FILES)
     # 検証
     assert problems == []
 

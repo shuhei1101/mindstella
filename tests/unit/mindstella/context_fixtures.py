@@ -1,4 +1,4 @@
-"""scripts の単体テストが引き渡す、常駐サーバーの文脈（`server_context.ResidentContext`）の偽。"""
+"""scripts の単体テストが引き渡す、常駐サーバーの文脈（`contexts.AppContext`）の偽。"""
 
 from __future__ import annotations
 
@@ -7,14 +7,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from mindstella.features.claude_input.claude_input import InputTargets
 from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.features.sessions import sessions
+from mindstella.features.sessions.claude_input.claude_input import InputTargets
 from mindstella.features.workspaces import WorkspaceLocks
+from mindstella.server import commands, wiring
 from mindstella.shared.home_settings import HomeSettings
 
 if TYPE_CHECKING:
+    from mindstella.features.sessions.types import CommitRecords, PaneLocks
+    from mindstella.features.workspaces import RecordMigration, SessionControl
     from mindstella.shared.server_context import (
-        PaneLocks,
         PreviewControl,
         ProcessStartReader,
         RequestLocks,
@@ -94,3 +97,19 @@ class FakeContext:
     migration_gate: MigrationGate = field(default_factory=MigrationGate)
     # ペインへの入力の鍵
     input_targets: PaneLocks = field(default_factory=InputTargets)
+    # 記録の変更をまとめる関数
+    commit_records: CommitRecords = commands.commit_records
+
+    @property
+    def record_migration(self) -> RecordMigration:
+        """常駐サーバーと同じ、記録の移し替え。"""
+        return wiring.MigrationGateway(self.state_root)
+
+    @property
+    def session_control(self) -> SessionControl:
+        """常駐サーバーと同じ、セッションの確認。"""
+        return wiring.SessionGateway(self)
+
+    def describe_workspace(self, workspace_id: str) -> tuple[str, str | None] | None:
+        """常駐サーバーと同じ、通知に記載するワークスペースの名前と画面の URL。"""
+        return sessions.describe_workspace(self, workspace_id)

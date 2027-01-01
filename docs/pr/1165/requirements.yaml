@@ -1,0 +1,198 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 話し合いの流れは変わらない。全ての機能の連携が変わるため、連鎖の全体が動作することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: インストールの流れは変わらない。プラグインに同梱するファイルが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 常駐サーバーの起動と停止の流れは変わらない。起動時に機能を組み立てる処理が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: run_only
+    detail: 常駐サーバーの起動時に、記録を今の状態に合わせる流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: run_only
+    detail: ワークスペースの作成の流れは変わらない。作成から呼ぶ、移し替え・セッション・設定との連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-601-1.yaml
+    impact: run_only
+    detail: ワークスペースの再オープンと削除の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: 移し替えの流れは変わらない。ワークスペースの読み込みとの連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 外部のアプリからの起動の流れは変わらない。セッションの作成と、端末への入力の連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: run_only
+    detail: セッションの停止とクローズの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: セッションの再起動の流れは変わらない。応答の記録との連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: run_only
+    detail: 見回りの流れは変わらない。入力と応答の記録との連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1118-1.yaml
+    impact: run_only
+    detail: 確認画面への対応の流れは変わらない。画面の判別・端末への入力・セッションとの連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1158-1.yaml
+    impact: run_only
+    detail: API のエラーからの再開の流れは変わらない。失敗の記録との連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1149-1.yaml
+    impact: run_only
+    detail: セッションの状態と情報の表示の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: run_only
+    detail: セッションの起動と再開の流れは変わらない。再開の状況に含める、履歴とスレッドの取得が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: run_only
+    detail: コメントの取り込みの流れは変わらない。スレッド・履歴・点検との連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-34.yaml
+    impact: run_only
+    detail: 記録の追加と更新の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: run_only
+    detail: 書き込みを履歴に残す流れは変わらない。変更の検知と、履歴・応答の記録との連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-16.yaml
+    impact: run_only
+    detail: 点検の流れは変わらない。コメント・履歴・スレッドの読み込みとの連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: コメントの送信の流れは変わらない。スレッドへの追加との連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドでの会話の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: プレビューを開く流れは変わらない。画面が要求する各機能との連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しの流れは変わらない。ツールからの呼び出しが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 画面での編集と保存の流れは変わらない。保存の処理と、点検・履歴・変更の検知との連携が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1082-1.yaml
+    impact: run_only
+    detail: 適用されている CLAUDE.md を参照する流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: run_only
+    detail: お気に入りの登録と解除の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-813-1.yaml
+    impact: run_only
+    detail: 外部の資料の登録と解除の流れは変わらない。点検・お気に入りとの連携が変わる
+    depends_on: []
+docs:
+  - page: docs/layout/LAY-1131-1.yaml
+    new: false
+    change: 機能の統合・移動と、抽象・配線の配置先を反映する。機能同士の直接の import は残さない
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:03:50.228829+00:00'
+  - page: docs/library/LIB-859-1.yaml
+    new: false
+    change: 使用する契約の種類と、型の注釈のみの import・間接の import の扱いを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:03:50.228829+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: lint の層に、機能同士の直接の import の検査と、機能を追加する場合の契約の扱いを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:03:50.228829+00:00'
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: 移動・追加・削除したモジュールの行を、変更後の構成に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:36:52.576822+00:00'
+  - page: tests/files.yml
+    new: false
+    change: 移動・追加・削除したテストの行を、変更後の構成に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:36:52.576822+00:00'
+  - page: files.yml
+    new: false
+    change: pyproject.toml の行の説明を、変更後の契約に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:36:52.576822+00:00'
+  - page: docs/library/LIB-489-26.yaml
+    new: false
+    change: 使用箇所を、ペインの読み書きの移動先（claude_pane.py）に変更
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:14:28.097830+00:00'
+  - page: docs/library/LIB-565-1.yaml
+    new: false
+    change: 使用箇所を、プロンプトの描画の移動先（prompt_files.py）に変更
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:14:28.097830+00:00'
+  - page: docs/library/LIB-531-1.yaml
+    new: false
+    change: 使用箇所に、claude-balancer との境界（claude_balancer.py）を追加
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:14:28.097830+00:00'
+scope_out:
+  - item: プレビューの画面（frontend/src/features/）の機能のフォルダ同士の、直接の import 4 箇所の解消
+    reason: 要望の対象は常駐サーバーで、検査のツール（ESLint の boundaries）と修正方法が異なる
+    plan: '#1166'
+  - item: 連携（integrations/）と起動の処理（launch/）のモジュール同士の依存の変更
+    reason: 機能のフォルダ同士の依存ではない
+    plan: none

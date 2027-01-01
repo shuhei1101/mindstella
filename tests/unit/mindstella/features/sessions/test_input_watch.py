@@ -12,23 +12,31 @@ import pytest
 import yaml
 
 from context_fixtures import FakeContext
-from mindstella.features.claude_input import first_message_records, input_records, response_records
-from mindstella.features.claude_input.claude_input import InputTargets
-from mindstella.features.claude_input.claude_screen import PaneScreen
-from mindstella.features.claude_input.first_message_records import FirstMessageRecord
-from mindstella.features.claude_input.input_records import CommentSend, InputRecord, LastInput
-from mindstella.features.claude_input.response_records import (
+from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.features.sessions import api_error_policy, input_watch, sessions
+from mindstella.features.sessions.claude_input import (
+    first_message_records,
+    input_records,
+    response_records,
+)
+from mindstella.features.sessions.claude_input.claude_input import InputTargets
+from mindstella.features.sessions.claude_input.first_message_records import FirstMessageRecord
+from mindstella.features.sessions.claude_input.input_records import (
+    CommentSend,
+    InputRecord,
+    LastInput,
+)
+from mindstella.features.sessions.claude_input.response_records import (
     BackgroundTask,
     LastEnd,
     ResponseRecord,
     SessionCron,
 )
-from mindstella.features.claude_input.response_state import ResponseTracker
-from mindstella.features.migration.migration_gate import MigrationGate
-from mindstella.features.sessions import api_error_policy, input_watch, sessions
+from mindstella.features.sessions.claude_input.response_state import ResponseTracker
 from mindstella.features.sessions.input_watch import InputWatcher
 from mindstella.features.sessions.sessions import ResponseCheck
 from mindstella.integrations import notify
+from mindstella.integrations.claude_code.claude_screen import PaneScreen
 from mindstella.shared import state
 from mindstella.shared.errors import SchemaMismatchError
 from mindstella.shared.state import SessionState
@@ -38,9 +46,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from mindstella.features.claude_input.first_message_records import FirstMessageStatus
-    from mindstella.features.claude_input.input_records import Send
-    from mindstella.features.claude_input.response_state import InputOutcome
+    from mindstella.features.sessions.claude_input.first_message_records import FirstMessageStatus
+    from mindstella.features.sessions.claude_input.input_records import Send
+    from mindstella.features.sessions.claude_input.response_state import InputOutcome
 
 # 見回るワークスペースと MindStella のセッションの ID
 WORKSPACE = "mindstella-家計簿-3f2a9c"

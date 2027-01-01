@@ -54,7 +54,9 @@ ignore = [
 "plugins/mindstella/src/mindstella/features/preview/builder.py" = ["S310", "S311"]
 "plugins/mindstella/src/mindstella/launch/check_env.py" = ["T20"]
 "plugins/mindstella/src/mindstella/features/checks/checker.py" = ["C901"]
-"plugins/mindstella/src/mindstella/features/claude_input/claude_input.py" = ["C901", "S108"]
+"plugins/mindstella/src/mindstella/features/sessions/claude_input/claude_input.py" = ["C901"]
+"plugins/mindstella/src/mindstella/integrations/claude_balancer.py" = ["S310"]
+"plugins/mindstella/src/mindstella/integrations/claude_code/claude_pane.py" = ["C901", "S108"]
 "plugins/mindstella/src/mindstella/features/comments/comments.py" = ["C901"]
 "plugins/mindstella/src/mindstella/features/edits.py" = ["C901"]
 "plugins/mindstella/src/mindstella/launch/ensure_server.py" = ["C901"]
@@ -64,15 +66,14 @@ ignore = [
 "plugins/mindstella/src/mindstella/reflection/reflection_restart.py" = ["S311", "T20"]
 "plugins/mindstella/src/mindstella/launch/register.py" = ["C901", "T20"]
 "plugins/mindstella/src/mindstella/features/sessions/api_error_resume.py" = ["S311"]
-"plugins/mindstella/src/mindstella/features/sessions/resume.py" = ["S701"]
 "plugins/mindstella/src/mindstella/features/sessions/resume_fallback.py" = ["T20"]
-"plugins/mindstella/src/mindstella/features/preview/serve.py" = ["C901"]
+"plugins/mindstella/src/mindstella/server/serve.py" = ["C901"]
 "plugins/mindstella/src/mindstella/server/server.py" = ["C901"]
 "plugins/mindstella/src/mindstella/launch/session_hook.py" = ["T20"]
 "plugins/mindstella/src/mindstella/features/sessions/sessions.py" = ["C901"]
-"plugins/mindstella/src/mindstella/features/records/staging.py" = ["C901"]
+"plugins/mindstella/src/mindstella/shared/prompt_files.py" = ["S701"]
+"plugins/mindstella/src/mindstella/shared/records/staging.py" = ["C901"]
 "plugins/mindstella/src/mindstella/shared/store.py" = ["C901"]
-"plugins/mindstella/src/mindstella/features/sessions/usage_watch.py" = ["S310"]
 "plugins/mindstella/src/mindstella/integrations/transcription/voice_paste.py" = ["C901", "S310"]
 "plugins/mindstella/src/mindstella/features/workspaces.py" = ["C901"]
 # 適用済みの移し替えの手順は変更できない。新規の手順は追加しない
@@ -132,11 +133,6 @@ name = "パッケージの層"
 type = "layers"
 containers = ["mindstella"]
 exhaustive = true
-# 文脈の契約が、引数の型の注釈にだけ使用する（実行時は import しない）
-ignore_imports = [
-    "mindstella.shared.server_context -> mindstella.features.claude_input.input_records",
-    "mindstella.shared.server_context -> mindstella.features.claude_input.response_state",
-]
 layers = [
     "reflection",
     "server",
@@ -145,24 +141,11 @@ layers = [
     "shared",
 ]
 
+# 機能は互いに import しない。型の注釈のみの import と、ほかのモジュールを経由した import も違反にする
 [[tool.importlinter.contracts]]
-name = "機能の層"
-type = "layers"
-containers = ["mindstella.features"]
-exhaustive = true
-layers = [
-    "dialogs | workspaces | allowlist",
-    "sessions",
-    "tools",
-    "preview",
-    "edits | external_docs",
-    "checks | favorites",
-    "comments",
-    "change_detection",
-    "claude_input",
-    "threads | records",
-    "claude_md | history | migration",
-]
+name = "features の独立"
+type = "independence"
+modules = ["mindstella.features.*"]
 
 [[tool.importlinter.contracts]]
 name = "連携の層"
@@ -170,7 +153,7 @@ type = "layers"
 containers = ["mindstella.integrations"]
 exhaustive = true
 layers = [
-    "project_index | mdmark | transcription | notify",
+    "project_index | mdmark | transcription | notify | claude_code | claude_balancer",
     "local_service",
 ]
 
@@ -179,17 +162,14 @@ name = "共通のモジュールの層"
 type = "layers"
 containers = ["mindstella.shared"]
 exhaustive = true
-# 文脈の契約が、引数の型の注釈にだけ使用する（実行時は import しない）
-ignore_imports = [
-    "mindstella.shared.server_context -> mindstella.features.claude_input.input_records",
-    "mindstella.shared.server_context -> mindstella.features.claude_input.response_state",
-]
 layers = [
-    "prompt_files",
-    "state | versions | home_settings",
+    "records | preview_url",
+    "threads | history",
+    "claude_md | prompt_files",
+    "state | versions | home_settings | body_references | validated_yaml",
     "store",
     "readme",
     "wait_limits | workspace_id | text_serve | workspace_rule",
-    "config_defaults | errors | files_serve | html_body | inject_session | kinds | markdown_code | path_scope | ports | record_types | server_context | single_flight | tag_text | yaml_cache",
+    "config_defaults | errors | files_serve | html_body | inject_session | kinds | markdown_code | mdmark_tag | path_scope | ports | record_types | server_context | single_flight | tag_text | yaml_cache",
     "plugin_paths",
 ]

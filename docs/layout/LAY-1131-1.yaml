@@ -5,6 +5,7 @@ tags:
   main: true
 - name: topic:構成
 - name: topic:リポジトリ
+- name: topic:依存
 - name: action:配置
 aliases:
 - mindstella のフォルダ構成
@@ -563,9 +564,31 @@ entries:
           - code
         - type: folder
           name: shared
-          contents: 全ての機能が参照する設定・パス・型・記録と状態の読み書き
+          contents: 複数の機能が参照する設定・パス・型・記録と状態の読み書き
           content_types:
           - code
+          children:
+          - type: folder
+            name: claude_md
+            contents: 適用されている CLAUDE.md の検索と、取り込みの記載の取得
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: history
+            contents: 変更履歴と、前回参照した時点
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: folder
+            name: records
+            contents: 項目の書き換え・ID の採番・設定・未完了のタスク・資料の完成
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
           naming:
           - '{module}.py'
         - type: folder
@@ -595,6 +618,18 @@ entries:
             - code
             naming:
             - '{module}.py'
+          - type: folder
+            name: claude_code
+            contents: Claude Code のペインへの入力と、画面・会話の記録の読み込み
+            content_types:
+            - code
+            naming:
+            - '{module}.py'
+          - type: file
+            name: claude_balancer.py
+            contents: アカウントを借りるコマンドの値と、アカウントの一覧の取得
+            content_types:
+            - code
           - type: file
             name: local_service.py
             contents: 同じ端末のサービスへの接続の上限の適用と、失敗の理由
@@ -609,24 +644,10 @@ entries:
           - __init__.py
         - type: folder
           name: features
-          contents: 機能ごとのモジュール
+          contents: 機能ごとのモジュール。互いに import せず、ほかの機能へ求める型を定義する
           content_types:
           - code
           children:
-          - type: folder
-            name: claude_md
-            contents: 適用されている CLAUDE.md の検索と、取り込みの記載の取得
-            content_types:
-            - code
-            naming:
-            - '{module}.py'
-          - type: folder
-            name: history
-            contents: 変更履歴と、前回参照した時点
-            content_types:
-            - code
-            naming:
-            - '{module}.py'
           - type: folder
             name: migration
             contents: ワークスペースの移し替え・コピー・移し替え待ち
@@ -642,27 +663,6 @@ entries:
               - code
               naming:
               - '{module}.py'
-          - type: folder
-            name: threads
-            contents: スレッドの読み書きと、未読へ戻す処理
-            content_types:
-            - code
-            naming:
-            - '{module}.py'
-          - type: folder
-            name: records
-            contents: 項目の書き換え・ID の採番・依存・設定・プリセット・資料の完成
-            content_types:
-            - code
-            naming:
-            - '{module}.py'
-          - type: folder
-            name: claude_input
-            contents: Claude Code のペインへの入力・画面の判別・応答と入力の記録・MCP の再接続
-            content_types:
-            - code
-            naming:
-            - '{module}.py'
           - type: folder
             name: change_detection
             contents: 記録の変更の検知と、組み立てとの排他
@@ -686,14 +686,7 @@ entries:
             - '{module}.py'
           - type: folder
             name: preview
-            contents: プレビューの組み立て・配信・配信のフック
-            content_types:
-            - code
-            naming:
-            - '{module}.py'
-          - type: folder
-            name: tools
-            contents: MCP のツールごとの処理と、引数の型
+            contents: プレビューの組み立て・配る書き出し・配信のフック
             content_types:
             - code
             naming:
@@ -705,6 +698,14 @@ entries:
             - code
             naming:
             - '{module}.py'
+            children:
+            - type: folder
+              name: claude_input
+              contents: ペインへの入力の判定・入力と応答の記録・MCP の再接続
+              content_types:
+              - code
+              naming:
+              - '{module}.py'
           - type: folder
             name: dialogs
             contents: 許可の確認画面の解析・判断・救助エージェント・記録
@@ -715,6 +716,11 @@ entries:
           - type: file
             name: favorites.py
             contents: ワークスペースのお気に入り
+            content_types:
+            - code
+          - type: file
+            name: presets.py
+            contents: 絞り込みのプリセット
             content_types:
             - code
           - type: file
@@ -743,14 +749,14 @@ entries:
           - __init__.py
         - type: folder
           name: server
-          contents: 常駐サーバーの待ち受け・API の経路・起動時の処理・ログ
+          contents: 常駐サーバーの待ち受け・MCP のツール・プレビューの配信・機能の間の配線・起動時の処理
           content_types:
           - code
           naming:
           - '{module}.py'
         - type: folder
           name: launch
-          contents: 起動の確認・依存の確認・起動スクリプトの登録・フックの送信
+          contents: 起動の確認・依存の確認・起動スクリプトの登録・フックの送信・スレッドを未読へ戻す処理
           content_types:
           - code
           naming:
@@ -826,6 +832,14 @@ entries:
           - test
           naming:
           - test_{module}.py
+          children:
+          - type: folder
+            name: '{module_group}'
+            contents: 機能の中のフォルダ 1 つの単体テスト
+            content_types:
+            - test
+            naming:
+            - test_{module}.py
       - type: folder
         name: integrations
         contents: 外部のサービスとの連携の単体テスト
@@ -877,6 +891,14 @@ entries:
         - test
         naming:
         - test_{module}.py
+        children:
+        - type: folder
+          name: '{module_group}'
+          contents: 共通のモジュールのフォルダ 1 つの単体テスト
+          content_types:
+          - test
+          naming:
+          - test_{module}.py
     - type: folder
       name: tools
       contents: tools/ のスクリプトの単体テスト
@@ -1175,3 +1197,6 @@ refs:
 - to: TP-489-1
   type: references
   when: ビルドの出力の確認とテストの実行方法を確認する場合
+- to: LIB-859-1
+  type: references
+  when: 機能のフォルダ同士の import を違反にする契約を確認する場合

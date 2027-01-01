@@ -62,6 +62,7 @@ dependency_scope: 任意
 adoption: 採用
 used_in:
   - plugins/mindstella/src/mindstella/server/server.py
+  - plugins/mindstella/src/mindstella/integrations/claude_balancer.py
 upstream: shuhei1101/claude-balancer
 verification:
   state: 済

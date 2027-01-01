@@ -11,6 +11,8 @@ import payload_helpers
 from claude_md_helpers import Finder
 from json_values import as_dict, as_dicts, as_list
 from mindstella.features import edits
+from mindstella.features.change_detection.change_detection import accept_written
+from mindstella.server import wiring
 from mindstella.shared.errors import (
     EditConflictError,
     EditInvalidError,
@@ -583,7 +585,7 @@ def test_save_edits(
         make_edit("E-4", op="adopt", key="C", value="C"),
     )
     # 実行
-    result = edits.save_edits(root, now=_fixed_now)
+    result = edits.save_edits(root, now=_fixed_now, on_written=accept_written, find_referrers=wiring.find_referrers)
     # 検証
     assert result["set"] == "V-1"
     assert result["changed"] == ["D-1"]
@@ -652,7 +654,7 @@ def test_save_edits_when_add_remove_settings(
         ),
     )
     # 実行
-    result = edits.save_edits(root, now=_fixed_now)
+    result = edits.save_edits(root, now=_fixed_now, on_written=accept_written, find_referrers=wiring.find_referrers)
     # 検証
     assert result["added"] == [{"temp": "new-1", "id": "T-2"}, {"temp": "new-2", "id": "T-3"}]
     assert result["removed"] == ["N-1"]
@@ -690,7 +692,7 @@ def test_save_edits_when_item_add_with_options(
         ),
     )
     # 実行
-    result = edits.save_edits(root, now=_fixed_now)
+    result = edits.save_edits(root, now=_fixed_now, on_written=accept_written, find_referrers=wiring.find_referrers)
     # 検証
     assert result["added"] == [{"temp": "new-1", "id": "D-2"}]
     added = _find(_read_items(root, "decisions.yaml"), "D-2")
@@ -713,7 +715,7 @@ def test_save_edits_when_ai_pending(
     ai_update(root, "T-1", {"status": "進行中"}, now=_fixed_now)
     write_edits(root, make_edit("E-1", value="答え"))
     # 実行
-    result = edits.save_edits(root, now=_fixed_now)
+    result = edits.save_edits(root, now=_fixed_now, on_written=accept_written, find_referrers=wiring.find_referrers)
     # 検証
     assert result["set"] == "V-2"
     changes = _read_changes(root)
@@ -740,7 +742,7 @@ def test_save_edits_drops_edits_of_removed(
         make_edit("E-2", target="N-1", op="item-remove", key=None, value=None),
     )
     # 実行
-    result = edits.save_edits(root, now=_fixed_now)
+    result = edits.save_edits(root, now=_fixed_now, on_written=accept_written, find_referrers=wiring.find_referrers)
     # 検証
     assert result["removed"] == ["N-1"]
     assert result["changed"] == []
@@ -824,7 +826,7 @@ def test_save_edits_when_blocked(
     before = snapshot_tree(root)
     # 実行・検証
     with pytest.raises(EditsBlockedError) as raised:
-        edits.save_edits(root, now=_fixed_now)
+        edits.save_edits(root, now=_fixed_now, on_written=accept_written, find_referrers=wiring.find_referrers)
     blocked = [(entry.id, entry.reason, entry.refs) for entry in raised.value.blocked]
     assert blocked == expected_blocked
     assert detail_part in raised.value.blocked[0].detail
@@ -841,7 +843,7 @@ def test_save_edits_when_empty(
     before = snapshot_tree(root)
     # 実行・検証
     with pytest.raises(EditInvalidError):
-        edits.save_edits(root, now=_fixed_now)
+        edits.save_edits(root, now=_fixed_now, on_written=accept_written, find_referrers=wiring.find_referrers)
     assert snapshot_tree(root) == before
 
 
@@ -893,7 +895,7 @@ def test_save_edits_when_user_choice(
     )
     write_edits(root, make_edit("E-1", **edit))
     # 実行（EditsBlockedError にならない）
-    edits.save_edits(root, now=_fixed_now)
+    edits.save_edits(root, now=_fixed_now, on_written=accept_written, find_referrers=wiring.find_referrers)
     # 検証
     decision = _find(_read_items(root, "decisions.yaml"), "D-1")
     assert as_dict(decision.get("user_choice", {})).get("key") == expected_choice
@@ -1111,7 +1113,7 @@ def test_save_edits_when_claude_md(
     before = [(records / name).read_bytes() for name in ("changes.yaml", "history.yaml")]
     find = Finder({target: path, "workspace-rule": root / "CLAUDE.md", "local-rule": local})
     # 実行
-    result = edits.save_edits(root, now=_fixed_now, find_claude_md=find)
+    result = edits.save_edits(root, now=_fixed_now, find_claude_md=find, on_written=accept_written, find_referrers=wiring.find_referrers)
     # 検証
     assert (result["set"], result["changed"]) == (None, [])
     assert result["claude_md"] == [target, "workspace-rule", "local-rule"]
@@ -1143,7 +1145,7 @@ def test_save_edits_when_claude_md_with_items(
         make_edit("E-2", value="答え"),
     )
     # 実行
-    result = edits.save_edits(root, now=_fixed_now, find_claude_md=Finder({"local-rule": local}))
+    result = edits.save_edits(root, now=_fixed_now, find_claude_md=Finder({"local-rule": local}), on_written=accept_written, find_referrers=wiring.find_referrers)
     # 検証
     assert (result["set"], result["changed"], result["claude_md"]) == ("V-1", ["D-1"], ["local-rule"])
     assert local.read_text(encoding="utf-8") == RULE_R1
@@ -1160,7 +1162,7 @@ def test_save_edits_when_claude_md_legacy(
     local.write_text(RULE_R1, encoding="utf-8")
     write_edits(root, make_edit("E-1", target="local-rule", key="body", value=RULE_R1_R2, before=RULE_R1, base=None))
     # 実行
-    result = edits.save_edits(root, now=_fixed_now, find_claude_md=Finder({"local-rule": local}))
+    result = edits.save_edits(root, now=_fixed_now, find_claude_md=Finder({"local-rule": local}), on_written=accept_written, find_referrers=wiring.find_referrers)
     # 検証
     assert result["claude_md"] == ["local-rule"]
     assert local.read_text(encoding="utf-8") == RULE_R1_R2
@@ -1230,7 +1232,7 @@ def test_save_edits_when_claude_md_blocked(
     find = Finder({"workspace-rule": root / "CLAUDE.md"}, missing=missing)
     # 実行・検証
     with pytest.raises(EditsBlockedError) as raised:
-        edits.save_edits(root, now=_fixed_now, find_claude_md=find)
+        edits.save_edits(root, now=_fixed_now, find_claude_md=find, on_written=accept_written, find_referrers=wiring.find_referrers)
     assert [(entry.id, entry.reason) for entry in raised.value.blocked] == [("E-1", reason)]
     assert snapshot_tree(root.parent) == before
 
@@ -1252,7 +1254,7 @@ def test_save_edits_when_claude_md_same_file(
     find = Finder({"workspace-rule": root / "CLAUDE.md", "local-rule": root / "CLAUDE.local.md"})
     # 実行・検証
     with pytest.raises(EditsBlockedError) as raised:
-        edits.save_edits(root, now=_fixed_now, find_claude_md=find)
+        edits.save_edits(root, now=_fixed_now, find_claude_md=find, on_written=accept_written, find_referrers=wiring.find_referrers)
     assert [(entry.id, entry.reason) for entry in raised.value.blocked] == [("E-1", "invalid"), ("E-2", "invalid")]
     assert [str(original) in entry.detail for entry in raised.value.blocked] == [True, True]
     assert snapshot_tree(root.parent) == before

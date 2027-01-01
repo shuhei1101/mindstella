@@ -8,24 +8,24 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from mindstella.features.claude_input import claude_input
-from mindstella.features.claude_input.claude_input import InputTarget
 from mindstella.features.dialogs import ask_rules, dialog_judge, dialog_run
 from mindstella.features.dialogs.dialog_guard import GuardScope, confirmation_reason
 from mindstella.features.dialogs.dialog_records import read_dialog_record
 from mindstella.features.dialogs.dialog_run import DialogCase, DialogRun, observe_dialog
 from mindstella.features.dialogs.dialog_screen import parse_dialog
+from mindstella.integrations.claude_code import claude_pane
+from mindstella.integrations.claude_code.claude_pane import InputTarget
 from mindstella.shared import wait_limits
 
 if TYPE_CHECKING:
     import threading
     from collections.abc import Callable
 
-    from mindstella.features.claude_input.claude_screen import PaneScreen
     from mindstella.features.dialogs.dialog_allowance import LoadAllowlist
     from mindstella.features.dialogs.dialog_records import DialogId, DialogRecord
     from mindstella.features.dialogs.dialog_run import ObservedDialog
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.features.dialogs.types import DialogContext
+    from mindstella.integrations.claude_code.claude_screen import PaneScreen
     from mindstella.shared.state import SessionState
 
 # 端末の全ての利用者が使用する一時フォルダ
@@ -40,7 +40,7 @@ class DialogRescuer:
 
     def __init__(
         self,
-        ctx: ResidentContext,
+        ctx: DialogContext,
         *,
         load_allowlist: LoadAllowlist,
         clock: Callable[[], float] = time.monotonic,
@@ -212,9 +212,9 @@ def _target_of(current: SessionState, folder: Path) -> InputTarget:
     """`session.json` の値から、ペインと会話の記録の場所を作る。"""
     config_dir = current.claude_config_dir
     return InputTarget(
-        socket=current.socket or claude_input.default_socket(),
+        socket=current.socket or claude_pane.default_socket(),
         pane=current.pane or "",
-        config_dir=Path(config_dir) if config_dir else claude_input.DEFAULT_CONFIG_DIR,
+        config_dir=Path(config_dir) if config_dir else claude_pane.DEFAULT_CONFIG_DIR,
         cwd=folder.resolve(),
         claude_pid=current.pid or 0,
         claude_started_at=current.pid_started_at or "",

@@ -8,7 +8,7 @@ from pathlib import Path
 # パッケージ mindstella を、同じプラグインのフォルダのソースコードから読み込む
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from mindstella.features.threads.reset_unread import main
+from mindstella.launch.reset_unread import main
 
 if __name__ == "__main__":
     sys.exit(main())

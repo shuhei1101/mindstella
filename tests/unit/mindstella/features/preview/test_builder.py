@@ -31,11 +31,12 @@ from export_helpers import (
 )
 from fakes import fake_like
 from json_values import as_dict, as_dicts, as_list, as_str
-from mindstella.features.history import read_point
 from mindstella.features.preview import builder
 from mindstella.integrations.mdmark import mdmark_ref
+from mindstella.server import wiring
 from mindstella.shared import errors, store
 from mindstella.shared.errors import SchemaMismatchError, WriteFailedError
+from mindstella.shared.history import read_point
 from workspace_fixtures import ADOPTED_OPTIONS, DEFAULT_TIMESTAMP, RECORD_DIR
 
 if TYPE_CHECKING:
@@ -61,14 +62,14 @@ def test_read_records(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
-    first = builder.read_records(root, now=lambda: BUILT_AT)
+    first = builder.read_records(root, now=lambda: BUILT_AT, sources=wiring.PREVIEW_SOURCES)
     (root / RECORD_DIR / "decisions.yaml").write_text(
         yaml.safe_dump(
             {"items": [make_item("D-1"), make_item("D-2")]}, allow_unicode=True, sort_keys=False
         ),
         encoding="utf-8",
     )
-    second = builder.read_records(root, now=lambda: BUILT_AT)
+    second = builder.read_records(root, now=lambda: BUILT_AT, sources=wiring.PREVIEW_SOURCES)
     # 検証
     assert [item["id"] for item in payload_helpers.rows(first["decisions"])] == ["D-1"]
     assert [item["id"] for item in payload_helpers.rows(second["decisions"])] == ["D-1", "D-2"]
@@ -83,7 +84,7 @@ def test_read_records_when_schema_mismatch(
     root = make_workspace(make_item("D-1", status="完了"))
     # 実行・検証
     with pytest.raises(SchemaMismatchError) as exc_info:
-        builder.read_records(root, now=lambda: BUILT_AT)
+        builder.read_records(root, now=lambda: BUILT_AT, sources=wiring.PREVIEW_SOURCES)
     assert exc_info.value.lines[0].startswith("decisions.yaml: items[0].status:")
 
 
@@ -101,7 +102,7 @@ def test_read_records_when_unchanged(
         make_item("N-1"),
         make_item("L-1"),
     )
-    builder.read_records(root, now=lambda: BUILT_AT)
+    builder.read_records(root, now=lambda: BUILT_AT, sources=wiring.PREVIEW_SOURCES)
     (root / RECORD_DIR / "tasks.yaml").write_text(
         yaml.safe_dump({"items": [make_item("T-1", title="書き換えた後")]}, allow_unicode=True, sort_keys=False),
         encoding="utf-8",
@@ -116,7 +117,7 @@ def test_read_records_when_unchanged(
 
     monkeypatch.setattr(store, "_file_problems", _recording)
     # 実行
-    data = builder.read_records(root, now=lambda: BUILT_AT)
+    data = builder.read_records(root, now=lambda: BUILT_AT, sources=wiring.PREVIEW_SOURCES)
     # 検証
     assert calls == ["tasks.yaml"]
     assert [item["title"] for item in payload_helpers.rows(data["tasks"])] == ["書き換えた後"]
@@ -160,7 +161,7 @@ def _read_records_or_lines(root: Path, last_settings: dict[str, object] | None) 
         return builder.read_records(
             root,
             last_settings=None if last_settings is None else store.as_settings(last_settings),
-            now=lambda: BUILT_AT,
+            now=lambda: BUILT_AT, sources=wiring.PREVIEW_SOURCES
         )
     except SchemaMismatchError as error:
         return {"error_lines": error.lines}
@@ -201,7 +202,7 @@ def test_collect_preview_data(make_workspace: MakeWorkspace, make_item: MakeItem
     )
     workspace = store.load_workspace(root)
     # 実行
-    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
+    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop", sources=wiring.PREVIEW_SOURCES)
     # 検証
     assert set(data) == {
         "settings",
@@ -240,7 +241,7 @@ def test_collect_preview_data_with_html_body(
     )
     workspace = store.load_workspace(root)
     # 実行
-    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
+    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop", sources=wiring.PREVIEW_SOURCES)
     # 検証
     assert data["bodies"] == {"../docs/A-1.mark.md": "資料の本文\n", "../docs/A-2.html": "<p>a</p>"}
     assert data["marked_bodies"] == {"../docs/A-2.html": '<p data-line="1" data-line-end="1">a</p>'}
@@ -272,7 +273,7 @@ def test_collect_preview_data_with_changes(
     )
     workspace = store.load_workspace(root)
     # 実行
-    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
+    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop", sources=wiring.PREVIEW_SOURCES)
     # 検証
     assert data["changes"] == {**changes, "turn_seq": 0, "turn_at": None}
     assert payload_helpers.rows(data["decisions"])[0]["history"] == [entry]
@@ -311,7 +312,7 @@ def test_collect_preview_data_turn_point(
     record(root)
     workspace = store.load_workspace(root)
     # 実行
-    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
+    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop", sources=wiring.PREVIEW_SOURCES)
     # 検証
     changes_data = payload_helpers.row(data["changes"])
     assert (changes_data["turn_seq"], changes_data["turn_at"]) == expected
@@ -326,7 +327,7 @@ def test_collect_preview_data_with_timeouts(
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
     # 実行
     result = builder.collect_preview_data(
-        workspace, built_at="2026-01-01T00:00:00+00:00", mdmark_ref="0.17.0", timeouts=timeouts
+        workspace, built_at="2026-01-01T00:00:00+00:00", mdmark_ref="0.17.0", timeouts=timeouts, sources=wiring.PREVIEW_SOURCES
     )
     # 検証
     assert result.get("timeouts") == timeouts
@@ -356,7 +357,7 @@ def test_collect_preview_data_with_favorites(
     _write_text_if_given(root / RECORD_DIR / "favorites.yaml", content)
     workspace = store.load_workspace(root)
     # 実行
-    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
+    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop", sources=wiring.PREVIEW_SOURCES)
     # 検証
     assert data["favorites"] == expected
 
@@ -704,7 +705,7 @@ def test_export_preview(
     fetch, _calls = make_fetch(_export_responses())
     # 実行
     path = builder.export_preview(
-        workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch
+        workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch, sources=wiring.PREVIEW_SOURCES
     )
     # 検証
     assert path == out
@@ -741,7 +742,7 @@ def test_export_preview_with_embedded_files(
     out = tmp_path / "配る.html"
     fetch, _calls = make_fetch(_export_responses())
     # 実行
-    builder.export_preview(workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch)
+    builder.export_preview(workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch, sources=wiring.PREVIEW_SOURCES)
     # 検証
     body = as_dict(_read_embedded(out.read_text(encoding="utf-8"))["bodies"])["../docs/A-1.mark.md"]
     assert body == '![録画](<./配る_files/a b.mp4>)\n\n![図](data:image/png;base64,iVBORw== "説明")\n'
@@ -764,7 +765,7 @@ def test_export_preview_when_schema_mismatch(
     # 実行・検証
     with pytest.raises(SchemaMismatchError):
         builder.export_preview(
-            workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch
+            workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch, sources=wiring.PREVIEW_SOURCES
         )
     assert out.read_text(encoding="utf-8") == "前の配る\n"
     assert calls == []
@@ -789,7 +790,7 @@ def test_export_preview_when_download_fails(
             out=out,
             built_at=BUILT_AT,
             preview_dir=export_preview_dir,
-            fetch=_failing_fetch,
+            fetch=_failing_fetch, sources=wiring.PREVIEW_SOURCES
         )
     assert out.read_text(encoding="utf-8") == "前の配る\n"
 
@@ -809,7 +810,7 @@ def test_export_preview_when_out_dir_missing(
     # 実行・検証
     with pytest.raises(WriteFailedError):
         builder.export_preview(
-            workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch
+            workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch, sources=wiring.PREVIEW_SOURCES
         )
     assert not (tmp_path / "無い").exists()
 
@@ -1386,7 +1387,7 @@ def test_export_preview_when_source_ref(
     fetch, _calls = make_fetch(responses)
     # 実行
     builder.export_preview(
-        workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch, resolve=lambda _v: ref
+        workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch, resolve=lambda _v: ref, sources=wiring.PREVIEW_SOURCES
     )
     # 検証
     html = out.read_text(encoding="utf-8")

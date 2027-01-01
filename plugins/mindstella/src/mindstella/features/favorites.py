@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-from mindstella.features.comments.comments import read_validated
 from mindstella.shared.errors import SettingsInvalidError
 from mindstella.shared.kinds import records_root
 from mindstella.shared.store import (
@@ -19,6 +18,7 @@ from mindstella.shared.store import (
     write_failed,
     write_temp,
 )
+from mindstella.shared.validated_yaml import read_validated
 
 if TYPE_CHECKING:
     from pathlib import Path

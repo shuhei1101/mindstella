@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from fixture_types import MakeItem, MakeWorkspace
-    from mindstella.features.history.history import BodyWarning
+    from mindstella.shared.history.history import BodyWarning
 
 # このファイルを基準にしたリポジトリの直下
 REPO_ROOT = Path(__file__).resolve().parents[5]

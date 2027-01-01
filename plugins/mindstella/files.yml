@@ -526,7 +526,7 @@ files:
   - tool:jsonschema
   - topic:スキーマ
   - topic:点検
-- path: src/mindstella/features/claude_input/claude_input.py
+- path: src/mindstella/features/sessions/claude_input/claude_input.py
   name: Claude Code のペインへの入力
   description: ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、ペインの画面を確認してからコメントの通知を入力し、届いたかを確認する。Claude Code のペインへ入力する処理を変更する際に参照する。
   tags:
@@ -536,7 +536,7 @@ files:
   related:
   - to: LIB-489-26
     type: references
-- path: src/mindstella/features/tools/commands.py
+- path: src/mindstella/server/commands.py
   name: ツールごとの処理
   description: ツールごとの処理（引数 → 各機能 → 結果の辞書）。MCP のツールの引数から結果を組み立てる処理を変更するときに読む。
   tags:
@@ -550,7 +550,7 @@ files:
   - tool:yaml
   - topic:コメント
   - topic:スレッド
-- path: src/mindstella/features/records/doc_completion.py
+- path: src/mindstella/shared/records/doc_completion.py
   name: 資料の自動の完成
   description: 検討事項が全て決まった確認中の資料を選んで完成にし、決まっていない検討事項の記録（`open_decisions.json`）を読み書きする。資料が自動で完成になる条件と判定の扱いを変更するときに読む。
   tags:
@@ -595,13 +595,13 @@ files:
   - topic:プレビュー
   - topic:配信
   - topic:ファイル
-- path: src/mindstella/features/records/graph.py
+- path: src/mindstella/features/preview/graph.py
   name: 依存と影響
   description: 依存をたどって、影響・次の候補・再開時の状況を出す（読むだけで、ファイルを書かない）。影響・次の候補・再開時の状況の求め方を変更するときに読む。
   tags:
   - topic:依存
   - topic:検討事項
-- path: src/mindstella/features/history/history.py
+- path: src/mindstella/shared/history/history.py
   name: 変更履歴
   description: 項目の変更履歴の 1 回分・本文の差分・書き換えのまとまり（`changes.yaml`）。項目の変更履歴・書き換えのまとまりの扱いを変更するときに読む。
   tags:
@@ -613,7 +613,7 @@ files:
   tags:
   - topic:html
   - topic:本文
-- path: src/mindstella/features/records/ids.py
+- path: src/mindstella/shared/records/ids.py
   name: ID の採番
   description: 種類ごとに次の ID を予約して返す。ID の採番と予約を変更するときに読む。
   tags:
@@ -652,7 +652,7 @@ files:
   - topic:ワークスペースルール
   - topic:ワークスペース
   - topic:ローカルルール
-- path: src/mindstella/features/claude_md/claude_md.py
+- path: src/mindstella/shared/claude_md/claude_md.py
   name: 適用されている CLAUDE.md の検索
   description: セッションに適用されている CLAUDE.md の検索・編集の可否・Git の管理の判定・書き換えの検知を受け持ち、検索の規則や一覧の値を変更する際に参照する。
   tags:
@@ -660,7 +660,7 @@ files:
   - tool:git
   - topic:ワークスペースルール
   - topic:ローカルルール
-- path: src/mindstella/features/claude_md/claude_md_imports.py
+- path: src/mindstella/shared/claude_md/claude_md_imports.py
   name: CLAUDE.md の取り込みの記載の取得
   description: 'CLAUDE.md の本文から @{パス} の取り込みの記載を取得し、取り込みの判定を変更する際に参照する。'
   tags:
@@ -673,13 +673,13 @@ files:
   tags:
   - topic:markdown
   - topic:コード
-- path: src/mindstella/features/claude_input/claude_screen.py
+- path: src/mindstella/integrations/claude_code/claude_screen.py
   name: Claude Code の画面の判別
   description: tmux のペインの描画から、Claude Code の入力欄・書きかけの文字・通知・MCP の管理画面を判別する。画面の判別の条件を変更する際に参照する。
   tags:
   - tool:claude-code
   - topic:入力
-- path: src/mindstella/features/claude_input/first_message_records.py
+- path: src/mindstella/features/sessions/claude_input/first_message_records.py
   name: 起動メッセージの状況の記録
   description: MindStella のセッションの起動メッセージが、届いたか・割り込みで止められたかを、出来事と送信から求めて読み書きする。first-message.json の項目や、状況の遷移を変更する際に参照する。
   tags:
@@ -691,7 +691,7 @@ files:
   related:
   - to: IF-531-6
     type: implements
-- path: src/mindstella/features/claude_input/response_failure_records.py
+- path: src/mindstella/features/sessions/claude_input/response_failure_records.py
   name: 途切れた応答の再開の状況の記録
   description: API のエラーで途切れた応答を再開した回数と、再開できないことの通知を、出来事から求めて読み書きする。response-failure.json の項目や、回数を加える・戻す条件を変更する際に参照する。
   tags:
@@ -705,7 +705,7 @@ files:
     type: implements
   - to: IF-1158-1
     type: implements
-- path: src/mindstella/features/claude_input/input_records.py
+- path: src/mindstella/features/sessions/claude_input/input_records.py
   name: 入力の状況の記録
   description: 取り込んでいない送信を記録から求め、MindStella のセッションへ通知を入力した状況を読み書きする。入力の状況の項目や、割り込みの判定を変更する際に参照する。
   tags:
@@ -879,7 +879,7 @@ files:
   - tool:claude-code
   - topic:セッション
   - topic:確認画面
-- path: src/mindstella/features/claude_input/response_records.py
+- path: src/mindstella/features/sessions/claude_input/response_records.py
   name: 応答の終わりと待っている作業の記録
   description: MindStella のセッションの最後の応答の終わり方と、完了か実行を待っている作業を、出来事から求めて読み書きする。response.json の項目や、待っている作業の判定を変更する際に参照する。
   tags:
@@ -898,7 +898,7 @@ files:
   related:
   - to: IF-531-6
     type: implements
-- path: src/mindstella/features/claude_input/response_state.py
+- path: src/mindstella/features/sessions/claude_input/response_state.py
   name: 応答の途中の判定
   description: 入力を確定した時刻と、応答中の表示の有無から、MindStella のセッションが応答の途中かを判定する。応答を待つ上限や、判定の条件を変更する際に参照する。
   tags:
@@ -907,7 +907,7 @@ files:
   related:
   - to: IF-531-4
     type: implements
-- path: src/mindstella/features/claude_input/transcript_reply.py
+- path: src/mindstella/features/sessions/claude_input/transcript_reply.py
   name: 会話の記録の最後の応答
   description: 会話の記録の末尾から、最後の応答のモデル・エフォート・使用中のトークン数を求める。検索する大きさや、対象の行の条件を変更する際に参照する。
   tags:
@@ -917,7 +917,7 @@ files:
   related:
   - to: IF-733-1
     type: implements
-- path: src/mindstella/features/claude_input/mcp_reconnect.py
+- path: src/mindstella/features/sessions/claude_input/mcp_reconnect.py
   name: MCP の再接続
   description: 指定した MindStella のセッションの端末へ MCP の再接続のコマンドを入力し、結果を返却する。再接続の手順・待つ上限・結果の判定を変更する際に参照する。
   tags:
@@ -944,7 +944,7 @@ files:
   tags:
   - topic:バージョン
   - topic:移行
-- path: src/mindstella/features/history/read_point.py
+- path: src/mindstella/shared/history/read_point.py
   name: 前回参照した時点
   description: AI が前回参照した時点・変更履歴の「今回の差分」の始まり（`turn_point.json`）と、まだ知らせていない移し替えの報告を、常駐サーバーの状態のフォルダに読み書きする。前回参照した時点と今回の差分の始まりの扱いを変更するときに読む。
   tags:
@@ -956,7 +956,7 @@ files:
   tags:
   - topic:お気に入り
   - topic:ワークスペース
-- path: src/mindstella/features/records/presets.py
+- path: src/mindstella/features/presets.py
   name: 絞り込みのプリセット
   description: 絞り込みのプリセットのタグの式の検証・項目への当てはめと件数の計算と、config.yaml の presets の作成・更新・削除。プリセットの式や作成・更新・削除を変更するときに参照する。
   tags:
@@ -981,7 +981,7 @@ files:
   - topic:シェル
   - topic:スクリプト
   - topic:環境変数
-- path: src/mindstella/features/threads/reset_unread.py
+- path: src/mindstella/launch/reset_unread.py
   name: スレッドの未読へ戻す
   description: SessionStart のフックが呼ぶ。会話を始めたときに未読へ戻す範囲を変更するときに読む。
   tags:
@@ -1027,7 +1027,7 @@ files:
   - topic:配信
   - topic:フック
   - topic:監視
-- path: src/mindstella/features/preview/serve.py
+- path: src/mindstella/server/serve.py
   name: プレビューの配信
   description: ワークスペースごとに `127.0.0.1` の空きポートでプレビューを配る。プレビューの配信の待ち受けや返す内容を変更するときに読む。
   tags:
@@ -1073,7 +1073,7 @@ files:
   - topic:常駐
   - topic:文脈
   - topic:契約
-- path: src/mindstella/features/records/settings_update.py
+- path: src/mindstella/shared/records/settings_update.py
   name: 設定の更新
   description: 設定の更新（`update_settings`）の引数の確かめ・設定の置き換え・フェーズ・対象・カテゴリーの付け替え・まとめた書き込み。設定の置き換えとフェーズ・対象・カテゴリーの付け替えを変更するときに読む。
   tags:
@@ -1104,13 +1104,13 @@ files:
   description: タグの表記の正規化・近いタグの候補。タグの正規化や近いタグの候補の出し方を変更するときに読む。
   tags:
   - topic:タグ
-- path: src/mindstella/features/threads/threads.py
+- path: src/mindstella/shared/threads.py
   name: スレッドの読み書き
   description: スレッド（`threads.yaml`）を読み書きする。スレッドの読み書き・既読・状態の扱いを変更するときに読む。
   tags:
   - tool:yaml
   - topic:スレッド
-- path: src/mindstella/features/tools/tool_inputs.py
+- path: src/mindstella/server/tool_inputs.py
   name: 複数件を受けるツールの引数の型
   description: 複数件を受ける MCP ツールの件ごとの引数を pydantic の型で定め、ツールの引数を追加・変更する際に参照する。
   tags:
@@ -1280,7 +1280,7 @@ files:
   tags:
   - topic:サーバー
   - topic:並行処理
-- path: src/mindstella/features/records/staging.py
+- path: src/mindstella/shared/records/staging.py
   name: 項目の書き換えの組み立て
   description: 項目の追加・更新と検討事項の案の書き換えを、書き込む前にメモリの上の並びへ適用し、変更履歴と通し番号とまとまりを更新する。ツールの処理・保存待ちの編集・コメントが共有する書き換えを変更するときに参照する。
   tags:
@@ -1450,7 +1450,7 @@ files:
     type: implements
 - path: entrypoints/reset_unread.py
   name: 未読へ戻す処理の起点
-  description: src/mindstella/features/threads/reset_unread.py の処理を、ファイルのパスから起動する。未読へ戻す処理の起動方法を変更するときに読む。
+  description: src/mindstella/launch/reset_unread.py の処理を、ファイルのパスから起動する。未読へ戻す処理の起動方法を変更するときに読む。
   tags:
   - tool:python
   - topic:起動
@@ -1489,13 +1489,13 @@ files:
   tags:
   - tool:python
   - topic:パッケージ
-- path: src/mindstella/features/claude_input/__init__.py
+- path: src/mindstella/features/sessions/claude_input/__init__.py
   name: claude_input のパッケージの説明
-  description: Claude Code のペインへの入力・画面の判別・応答と入力の記録・MCP の再接続を持つパッケージ。claude_input のフォルダが受け持つ範囲を確認するときに読む。
+  description: Claude Code のペインへの入力・応答と入力の記録・MCP の再接続を持つパッケージ。claude_input のフォルダが受け持つ範囲を確認するときに読む。
   tags:
   - tool:python
   - topic:パッケージ
-- path: src/mindstella/features/claude_md/__init__.py
+- path: src/mindstella/shared/claude_md/__init__.py
   name: claude_md のパッケージの説明
   description: 適用されている CLAUDE.md の検索と、取り込みの記載の取得を持つパッケージ。claude_md のフォルダが受け持つ範囲を確認するときに読む。
   tags:
@@ -1513,7 +1513,7 @@ files:
   tags:
   - tool:python
   - topic:パッケージ
-- path: src/mindstella/features/history/__init__.py
+- path: src/mindstella/shared/history/__init__.py
   name: history のパッケージの説明
   description: 変更履歴と、前回参照した時点を持つパッケージ。history のフォルダが受け持つ範囲を確認するときに読む。
   tags:
@@ -1531,27 +1531,15 @@ files:
   tags:
   - tool:python
   - topic:パッケージ
-- path: src/mindstella/features/records/__init__.py
+- path: src/mindstella/shared/records/__init__.py
   name: records のパッケージの説明
-  description: 項目の書き換え・ID の採番・依存・設定・プリセット・資料の完成を持つパッケージ。records のフォルダが受け持つ範囲を確認するときに読む。
+  description: 項目の書き換え・ID の採番・設定・資料の完成・未完了のタスクの一覧を持つパッケージ。records のフォルダが受け持つ範囲を確認するときに読む。
   tags:
   - tool:python
   - topic:パッケージ
 - path: src/mindstella/features/sessions/__init__.py
   name: sessions のパッケージの説明
   description: MindStella のセッションの管理・再開の状況・見回りを持つパッケージ。sessions のフォルダが受け持つ範囲を確認するときに読む。
-  tags:
-  - tool:python
-  - topic:パッケージ
-- path: src/mindstella/features/threads/__init__.py
-  name: threads のパッケージの説明
-  description: スレッドの読み書きと、未読へ戻す処理を持つパッケージ。threads のフォルダが受け持つ範囲を確認するときに読む。
-  tags:
-  - tool:python
-  - topic:パッケージ
-- path: src/mindstella/features/tools/__init__.py
-  name: tools のパッケージの説明
-  description: MCP のツールごとの処理と、引数の型を持つパッケージ。tools のフォルダが受け持つ範囲を確認するときに読む。
   tags:
   - tool:python
   - topic:パッケージ
@@ -1593,7 +1581,7 @@ files:
   - topic:パッケージ
 - path: src/mindstella/server/__init__.py
   name: server のパッケージの説明
-  description: 常駐サーバーの待ち受け・API の経路・起動時の処理・ログを持つパッケージ。server のフォルダが受け持つ範囲を確認するときに読む。
+  description: 常駐サーバーの待ち受け・API の経路・プレビューの配信・ツールごとの処理・機能の間の配線・起動時の処理・ログを持つパッケージ。server のフォルダが受け持つ範囲を確認するときに読む。
   tags:
   - tool:python
   - topic:パッケージ
@@ -1775,6 +1763,110 @@ files:
   related:
   - to: IF-489-52
     type: implements
+- path: src/mindstella/features/change_detection/types.py
+  name: 変更の検知が求める関数の型
+  description: 変更の検知が、セッションの管理へ求める関数の型を定義し、重なった ID の通知やバックグラウンドタスクの判定の受け取り方を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:型
+  - topic:依存
+- path: src/mindstella/features/checks/types.py
+  name: 点検が求める値と関数の型
+  description: 点検が、コメントと下書きの読み込みに使用する値と関数の型を定義し、点検の対象にするコメントのファイルを変更する際に参照する。
+  tags:
+  - topic:点検
+  - topic:コメント
+  - topic:型
+  - topic:依存
+- path: src/mindstella/features/preview/types.py
+  name: プレビューの組み立てが求める関数の型
+  description: プレビューの記録に入れるお気に入りとプリセットの件数を取得する関数の型を定義し、ほかの機能の値をプレビューへ追加する際に参照する。
+  tags:
+  - topic:プレビュー
+  - topic:型
+  - topic:依存
+- path: src/mindstella/features/dialogs/types.py
+  name: 確認画面への対応が受ける文脈
+  description: 許可の確認画面への対応が受ける常駐サーバーの文脈の契約を定義し、ほかの機能へ求める操作を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:型
+  - topic:依存
+- path: src/mindstella/features/sessions/types.py
+  name: セッションの管理が受ける文脈
+  description: セッションの管理が受ける常駐サーバーの文脈と、ペインの鍵・記録の変更をまとめる関数の契約を定義し、ほかの機能へ求める操作を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:セッション
+  - topic:型
+  - topic:依存
+- path: src/mindstella/server/contexts.py
+  name: 待ち受ける側が受け取る文脈
+  description: 機能ごとの常駐サーバーの文脈を 1 つにまとめた契約を定義し、API・起動時の処理・MCP のツールが受け取る文脈を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:型
+  - topic:依存
+- path: src/mindstella/server/wiring.py
+  name: 機能の間の配線
+  description: 機能が定義した関数の型と契約に、ほかの機能の実装を割り当てて値を変換し、機能の追加・削除や、機能の間の依存を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:型
+  - topic:依存
+- path: src/mindstella/integrations/claude_balancer.py
+  name: アカウントの一覧の取得
+  description: claude-balancer の常駐に、貸し出しの対象のアカウントと利用枠を問い合わせる。claude-balancer への問い合わせを変更する際に参照する。
+  tags:
+  - tool:claude-balancer
+  - topic:セッション
+- path: src/mindstella/integrations/claude_code/__init__.py
+  name: claude_code のパッケージの説明
+  description: Claude Code のペインへの入力と、画面・会話の記録の読み込みを持つパッケージ。claude_code のフォルダが受け持つ範囲を確認する際に参照する。
+  tags:
+  - tool:python
+  - topic:パッケージ
+- path: src/mindstella/integrations/claude_code/claude_pane.py
+  name: Claude Code のペインの操作
+  description: tmux のペインへの貼り付けと Enter・画面の取得・プロセスの生存の確認と、会話の記録の場所の特定を行う。ペインの操作を変更する際に参照する。
+  tags:
+  - tool:tmux
+  - tool:claude-code
+  - topic:セッション
+  related:
+  - to: LIB-489-26
+    type: references
+- path: src/mindstella/shared/body_references.py
+  name: 本文の参照の解析
+  description: 本文の Markdown から、埋め込むファイルと取り込みのマーカーのパスを取り出して解決する。本文が参照する対象の判定を変更する際に参照する。
+  tags:
+  - topic:本文
+  - topic:markdown
+- path: src/mindstella/shared/mdmark_tag.py
+  name: mdmark のバージョンのタグの判定
+  description: 設定の mdmark のバージョンのタグの書式と、受け付けるバージョンの範囲を判定する。受け付けるバージョンを変更する際に参照する。
+  tags:
+  - tool:mdmark
+  - topic:バージョン
+- path: src/mindstella/shared/preview_url.py
+  name: プレビューの URL の取得
+  description: ワークスペースの配信を起動し、画面か差分の URL を返却する。画面の URL の組み立てを変更する際に参照する。
+  tags:
+  - topic:プレビュー
+  - topic:配信
+- path: src/mindstella/shared/records/open_tasks.py
+  name: 未完了のタスクの一覧
+  description: 設定のタスクの一覧から、未着手・進行中の行を取得する。未完了のタスクの判定を変更する際に参照する。
+  tags:
+  - topic:タスク
+  - topic:記録
+- path: src/mindstella/shared/validated_yaml.py
+  name: スキーマで検証する YAML の読み込み
+  description: 記録のフォルダの YAML を読み込み、スキーマに合わない箇所を例外にする。コメントと下書きのファイルの検証を変更する際に参照する。
+  tags:
+  - tool:yaml
+  - tool:jsonschema
+  - topic:スキーマ
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

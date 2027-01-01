@@ -210,7 +210,7 @@ files:
   visibility: internal
 - path: pyproject.toml
   name: Python の検査の設定
-  description: Python のコードに当てる ruff の lint と整形の規則と basedpyright の型検査の設定と、import-linter の依存の向きの契約を受け持ち、Python の lint・整形の規則や型検査の設定、scripts の層を変えるときに参照する。
+  description: Python のコードに当てる ruff の lint と整形の規則と basedpyright の型検査の設定と、import-linter の依存の向き・機能の独立の契約を受け持ち、Python の lint・整形の規則や型検査の設定、scripts の層を変えるときに参照する。
   tags:
   - topic:設定
   - tool:ruff

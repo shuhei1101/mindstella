@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mindstella.features.claude_md.claude_md import ClaudeMdFile
+    from mindstella.shared.claude_md.claude_md import ClaudeMdFile
 
 type ClaudeMdStatus = Literal["ok", "missing", "unreadable"]
 
@@ -24,7 +24,7 @@ def claude_md_file(
 ) -> ClaudeMdFile:
     """一覧の 1 件を作る。target を省けば、実体のパスを持つ向け先にする。"""
     # claude_md.py が無い（実装の前）間も、ほかのテストの収集を止めないよう、使用するときに読み込む
-    from mindstella.features.claude_md.claude_md import ClaudeMdFile
+    from mindstella.shared.claude_md.claude_md import ClaudeMdFile
 
     real = Path(os.path.realpath(path))
     return ClaudeMdFile(

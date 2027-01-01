@@ -13,14 +13,15 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from mindstella.features.claude_input import claude_screen, response_records
 from mindstella.features.sessions import sessions
+from mindstella.features.sessions.claude_input import response_records
+from mindstella.integrations.claude_code import claude_screen
 from mindstella.shared import config_defaults, state
 
 if TYPE_CHECKING:
-    from mindstella.features.claude_input.claude_screen import PaneScreen
-    from mindstella.features.claude_input.response_records import ResponseRecord
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.features.sessions.claude_input.response_records import ResponseRecord
+    from mindstella.features.sessions.types import SessionContext
+    from mindstella.integrations.claude_code.claude_screen import PaneScreen
     from mindstella.shared.state import SessionState
 
 logger = logging.getLogger("mindstella.activity_watch")
@@ -40,7 +41,7 @@ class ActivityWatcher:
 
     def __init__(
         self,
-        ctx: ResidentContext,
+        ctx: SessionContext,
         *,
         is_confirmation_requested: ConfirmationCheck,
         clock: Callable[[], float] = time.monotonic,
@@ -118,7 +119,7 @@ class ActivityWatcher:
 
 
 def start_activity_watch(
-    ctx: ResidentContext, stop: threading.Event, *, is_confirmation_requested: ConfirmationCheck
+    ctx: SessionContext, stop: threading.Event, *, is_confirmation_requested: ConfirmationCheck
 ) -> threading.Thread:
     """待ち受けの直後と間隔ごとに見回る daemon のスレッドを始める。`stop` が立つまで繰り返す。"""
     watcher = ActivityWatcher(ctx, is_confirmation_requested=is_confirmation_requested)

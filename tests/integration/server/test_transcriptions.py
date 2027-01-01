@@ -47,7 +47,7 @@ SHORT_WAIT = wait_overrides(transcriber__progress=1.0)
 CONNECT_LIMIT = wait_overrides(local_service__connect=CONNECT_LIMIT_SEC)
 
 # 録音の大きさの上限を 1,000 バイトにする差し替え
-SMALL_AUDIO_LIMIT = {"mindstella.features.preview.serve": {"MAX_AUDIO_BYTES": 1000}}
+SMALL_AUDIO_LIMIT = {"mindstella.server.serve": {"MAX_AUDIO_BYTES": 1000}}
 
 
 def _preview_url(server: McpServer, root: Path) -> str:

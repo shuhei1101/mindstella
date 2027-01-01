@@ -19,9 +19,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal, cast
 
-from mindstella.features.sessions import resume
-from mindstella.features.sessions.sessions import BALANCER_CLIENT, NO_ACCOUNT_EXIT
-from mindstella.shared import wait_limits
+from mindstella.integrations.claude_balancer import BALANCER_CLIENT, NO_ACCOUNT_EXIT
+from mindstella.shared import prompt_files, wait_limits
 from mindstella.shared.plugin_paths import PROMPTS_DIR
 from mindstella.shared.store import as_dict, as_list, is_dict, is_list
 
@@ -245,7 +244,7 @@ def render_request(materials: JudgeMaterials) -> str:
             for operation in materials.allowed_operations
         ],
     }
-    return resume.render_context(values, prompt_file=REQUEST_PROMPT_FILE)
+    return prompt_files.render_context(values, prompt_file=REQUEST_PROMPT_FILE)
 
 
 def result_schema(*, has_allowlist: bool) -> dict[str, object]:
@@ -261,7 +260,7 @@ def result_schema(*, has_allowlist: bool) -> dict[str, object]:
 
 def build_command(balancer: str | None, *, has_allowlist: bool) -> list[str]:
     """救助エージェントを起動するコマンドと引数を返却する。"""
-    system_prompt = resume.render_context(
+    system_prompt = prompt_files.render_context(
         {"reason_max_chars": REASON_MAX_CHARS, "has_allowlist": has_allowlist},
         prompt_file=JUDGE_PROMPT_FILE,
     )

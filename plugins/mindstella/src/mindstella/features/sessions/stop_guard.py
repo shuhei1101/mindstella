@@ -5,16 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from mindstella.features.claude_input import input_records
-from mindstella.features.claude_input.input_records import CommentSend
-from mindstella.features.sessions import resume
+from mindstella.features.sessions.claude_input import input_records
+from mindstella.features.sessions.claude_input.input_records import CommentSend
+from mindstella.shared import prompt_files
 from mindstella.shared.plugin_paths import PROMPTS_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from mindstella.features.claude_input.input_records import InputRecord
+    from mindstella.features.sessions.claude_input.input_records import InputRecord
     from mindstella.shared.state import SessionState
 
 # 応答の終了を止めて AI に伝える文のプロンプトファイル
@@ -68,4 +68,4 @@ def find_block_reason(folder: Path, record: InputRecord | None) -> StopBlock | N
 
 def render_stop_reason(*, comments: int, choices: int) -> str:
     """取り込んでいない件数から、AI に伝える文を描く。"""
-    return resume.render_context({"comments": comments, "choices": choices}, prompt_file=PROMPT_FILE)
+    return prompt_files.render_context({"comments": comments, "choices": choices}, prompt_file=PROMPT_FILE)

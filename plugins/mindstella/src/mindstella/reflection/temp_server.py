@@ -19,9 +19,8 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
-from mindstella.features.preview import serve
 from mindstella.launch import ensure_server
-from mindstella.server import server, server_log, startup
+from mindstella.server import serve, server, server_log, startup
 from mindstella.shared import wait_limits
 from mindstella.shared.plugin_paths import ENTRYPOINTS_DIR
 

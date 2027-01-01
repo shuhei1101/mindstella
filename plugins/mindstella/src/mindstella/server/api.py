@@ -13,8 +13,8 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from mindstella.features import workspaces
-from mindstella.features.claude_input import mcp_reconnect
 from mindstella.features.sessions import sessions
+from mindstella.features.sessions.claude_input import mcp_reconnect
 from mindstella.server import startup
 from mindstella.shared.errors import ApiError
 from mindstella.shared.store import is_dict
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from starlette.requests import Request
 
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.server.contexts import AppContext
 
 logger = logging.getLogger("mindstella.api")
 
@@ -41,7 +41,7 @@ _TRUE_VALUES = ("1", "true", "yes")
 _INCLUDE_CLOSED_VALUES = {"true": True, "false": False}
 
 
-def build_routes(ctx: ResidentContext) -> list[Route]:
+def build_routes(ctx: AppContext) -> list[Route]:
     """MindStella の API の経路を返却する。"""
 
     async def create_workspace(request: Request) -> Response:

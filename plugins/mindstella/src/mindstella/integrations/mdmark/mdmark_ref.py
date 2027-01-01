@@ -16,7 +16,8 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
-from mindstella.shared import wait_limits
+from mindstella.shared import mdmark_tag, wait_limits
+from mindstella.shared.mdmark_tag import MDMARK_LATEST, MDMARK_TAG
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,17 +36,8 @@ MDMARK_DEVELOP_TAG = "develop"
 # dist-tags.develop の値が完全なバージョン（{X}.{Y}.{Z} に任意のプレリリースの -{識別子}）かを確認する正規表現
 NPM_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?")
 
-# 設定の mdmark.version のタグ（v{X}.{Y}.{Z}）から npm のバージョンを取り出す正規表現
-MDMARK_TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
-
 # develop のビルドのバージョン（{X}.{Y}.{Z}-develop.g{短縮 SHA}。g を持たない形式も受け付ける）から配布物の commit の短縮 SHA を取り出す正規表現
 DEVELOP_BUILD_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-develop\.g?([0-9a-f]+)")
-
-# 設定の mdmark.version のタグのうち、このバージョンより後のもののみを受け付ける（ボードを要素の高さに収める <mdmark-view> の fill を持たない最後のタグ）
-SUPPORTED_TAG_AFTER = (0, 16, 0)
-
-# 設定の `mdmark.version` のうち、dist-tags.develop が指す完全なバージョンに解決する値
-MDMARK_LATEST = "latest"
 
 # 問い合わせたバージョンと、問い合わせられなかったことを保持し、その間は問い合わせない秒数
 # （npm registry の上限が非公開のため、GitHub の API に問い合わせていたときの値を保ち、develop の新規ビルドを読み込むまでの遅れを変えない）
@@ -104,7 +96,7 @@ class MdmarkRefResolver:
         """設定の mdmark のバージョンを ref にする。`wait_for_result` が真なら、問い合わせの終了まで待つ。"""
         # 受け付けるタグを指定している: 問い合わせずに v を除いたバージョンにする
         if version is not None and version != MDMARK_LATEST:
-            if is_supported_tag(version):
+            if mdmark_tag.is_supported_tag(version):
                 return tag_to_version(version)
             # 受け付けないタグ: latest と同じく develop のバージョンにする
             _logger.warning("mdmark の %s は受け付けないタグのため、develop のバージョンを使います", version)
@@ -140,7 +132,7 @@ class MdmarkRefResolver:
     def is_settled(self, version: str | None, ref: str) -> bool:
         """`ref` が `version` を解決した最新の結果で、実行中の問い合わせで変わる可能性が無いかを返却する。"""
         # 受け付けるタグ: 問い合わせずに ref が決まる
-        if version is not None and version != MDMARK_LATEST and is_supported_tag(version):
+        if version is not None and version != MDMARK_LATEST and mdmark_tag.is_supported_tag(version):
             return True
         with self._lock:
             return self._running is None and ref == (self._held_ref or MDMARK_DEVELOP_TAG)
@@ -260,15 +252,6 @@ def tag_to_version(tag: str) -> str:
         msg = f"mdmark のバージョンのタグの形式ではありません: {tag}"
         raise ValueError(msg)
     return matched.group(1)
-
-
-def is_supported_tag(tag: str) -> bool:
-    """設定の `mdmark.version` のタグが `SUPPORTED_TAG_AFTER` より後かを返却する。"""
-    matched = MDMARK_TAG.fullmatch(tag)
-    if matched is None:
-        return False
-    major, minor, patch = (int(part) for part in matched.group(1).split("."))
-    return (major, minor, patch) > SUPPORTED_TAG_AFTER
 
 
 def source_ref(version: str) -> str:

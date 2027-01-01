@@ -8,7 +8,7 @@ import pytest
 
 from context_fixtures import FakeContext
 from mindstella.features.sessions import account_usage
-from mindstella.features.sessions.usage_watch import BalancerUnavailableError
+from mindstella.integrations.claude_balancer import BalancerUnavailableError
 from mindstella.shared import state
 from mindstella.shared.errors import ApiError
 from mindstella.shared.state import SessionState

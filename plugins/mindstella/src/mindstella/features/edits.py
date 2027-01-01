@@ -7,11 +7,18 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeGuard, cast
 
-from mindstella.features.change_detection.change_detection import accept_written
-from mindstella.features.checks.checker import find_referrers
-from mindstella.features.claude_md.claude_md import find_target
-from mindstella.features.comments.comments import read_validated
-from mindstella.features.history.history import (
+from mindstella.shared.claude_md.claude_md import find_target
+from mindstella.shared.errors import (
+    BlockedEdit,
+    ConcurrentWriteError,
+    EditConflictError,
+    EditInvalidError,
+    EditNotFoundError,
+    EditsBlockedError,
+    ItemNotFoundError,
+    MindmapError,
+)
+from mindstella.shared.history.history import (
     EXTERNAL_SUMMARY,
     RemovedItem,
     advance_seq,
@@ -21,14 +28,15 @@ from mindstella.features.history.history import (
     note_removed,
     removed_items,
 )
-from mindstella.features.records.ids import reserve_ids
-from mindstella.features.records.settings_update import (
+from mindstella.shared.kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
+from mindstella.shared.records.ids import reserve_ids
+from mindstella.shared.records.settings_update import (
     EDITABLE_KEYS,
     REMOVABLE_KEYS,
     SettingsStage,
     stage_settings,
 )
-from mindstella.features.records.staging import (
+from mindstella.shared.records.staging import (
     BODY_INPUT_KEY,
     HTML_BODY_INPUT_KEY,
     OPTION_KEYS,
@@ -40,21 +48,11 @@ from mindstella.features.records.staging import (
     stage_update,
     switch_adopted,
 )
-from mindstella.shared.errors import (
-    BlockedEdit,
-    ConcurrentWriteError,
-    EditConflictError,
-    EditInvalidError,
-    EditNotFoundError,
-    EditsBlockedError,
-    ItemNotFoundError,
-    MindmapError,
-)
-from mindstella.shared.kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
 from mindstella.shared.store import (
     EDITS_FILE,
     BatchChange,
     NowFn,
+    OnWritten,
     TextWrite,
     Workspace,
     as_dict,
@@ -81,12 +79,13 @@ from mindstella.shared.store import (
     write_temp,
 )
 from mindstella.shared.tag_text import duplicate_tag_indexes
+from mindstella.shared.validated_yaml import read_validated
 from mindstella.shared.workspace_rule import CLAUDE_MD_KEY, claude_md_name, is_claude_md_target
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
-    from mindstella.features.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
+    from mindstella.shared.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
     from mindstella.shared.record_types import DecisionItem, EditRecord, EditsFileRecord
 
 # `SCHEMA_DIR` の下の保存待ちの編集のスキーマのファイル名
@@ -156,6 +155,9 @@ _DECIDED_STATUS = status_with("decisions", "adopted")
 
 # `item-add` の `key`（YAML のファイル名の頭）→ 種類
 _KIND_BY_STEM: dict[str, Kind] = {Path(spec.file).stem: kind for kind, spec in KINDS.items()}
+
+# 項目の ID を指している記録の行を返却する
+type FindReferrers = Callable[[Workspace, str], list[str]]
 
 type _EditOp = Literal[
     "set",
@@ -363,19 +365,35 @@ def delete_edit(root: Path, edit_id: str) -> dict[str, object]:
 
 
 def save_edits(
-    root: Path, now: NowFn = now_utc, *, find_claude_md: FindClaudeMd | None = None
+    root: Path,
+    now: NowFn = now_utc,
+    *,
+    on_written: OnWritten,
+    find_referrers: FindReferrers,
+    find_claude_md: FindClaudeMd | None = None,
 ) -> dict[str, object]:
     """保存待ちの編集を全て確認してメモリの上で適用し、まとまりにして 1 回で書き込む。1 件でも書き込めなければ何も書き込まない。
 
     ほかが間に種類の YAML を書き込んでいたら、再読み込みして 1 回だけ当て直す（2 回目も同じなら ConcurrentWriteError）。
     """
     try:
-        return _save_edits_once(root, now, find_claude_md)
+        return _save_edits_once(
+            root, now, find_claude_md, on_written=on_written, find_referrers=find_referrers
+        )
     except ConcurrentWriteError:
-        return _save_edits_once(root, now, find_claude_md)
+        return _save_edits_once(
+            root, now, find_claude_md, on_written=on_written, find_referrers=find_referrers
+        )
 
 
-def _save_edits_once(root: Path, now: NowFn, find_claude_md: FindClaudeMd | None) -> dict[str, object]:
+def _save_edits_once(
+    root: Path,
+    now: NowFn,
+    find_claude_md: FindClaudeMd | None,
+    *,
+    on_written: OnWritten,
+    find_referrers: FindReferrers,
+) -> dict[str, object]:
     """読み込んで保存待ちの編集を適用し、まとまりにして 1 回で書き込む。"""
     workspace = load_workspace(root)
     edit_file = load_edits(root)
@@ -420,7 +438,7 @@ def _save_edits_once(root: Path, now: NowFn, find_claude_md: FindClaudeMd | None
     runnable = [edit for edit in live if edit.id not in blocked_ids]
     staged, settings_stage, mapping, invalid = _apply_edits(staged, runnable, now=now)
     blocked = [*blocked, *invalid]
-    staged, referenced = _remove_items(staged, runnable)
+    staged, referenced = _remove_items(staged, runnable, find_referrers)
     blocked = [*blocked, *referenced]
     blocked = [*blocked, *_validation_blocked(staged, settings_stage, runnable, mapping)]
     if blocked:
@@ -455,7 +473,7 @@ def _save_edits_once(root: Path, now: NowFn, find_claude_md: FindClaudeMd | None
             claude_md=claude_md,
         ),
     )
-    accept_written(workspace.root, written)
+    on_written(workspace.root, written)
     return {
         "set": change_set["id"] if change_set is not None else None,
         "at": at,
@@ -1044,7 +1062,9 @@ def _missing_refs(
     return blocked
 
 
-def _remove_items(staged: Staged, edits: list[PendingEdit]) -> tuple[Staged, list[BlockedEdit]]:
+def _remove_items(
+    staged: Staged, edits: list[PendingEdit], find_referrers: FindReferrers
+) -> tuple[Staged, list[BlockedEdit]]:
     """項目の削除を適用する。同じ保存で指す側が残る項目は削除せず、指している項目を挙げる。"""
     removals = [edit for edit in edits if edit.op == "item-remove"]
     if not removals:

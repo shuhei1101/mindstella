@@ -8,14 +8,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from mindstella.features.claude_input import claude_input
+from mindstella.integrations.claude_code import claude_pane
 from mindstella.shared.store import is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
-    from mindstella.features.claude_input.claude_input import InputTarget
     from mindstella.features.dialogs.dialog_screen import PermissionDialog
+    from mindstella.integrations.claude_code.claude_pane import InputTarget
 
 # 会話の記録のファイルごとの、パス・大きさ・更新時刻（ナノ秒）
 type TranscriptSignature = tuple[tuple[Path, int, int], ...]
@@ -54,10 +54,10 @@ class ToolCall:
 
 def transcript_files(target: InputTarget, claude_session_id: str) -> tuple[Path, ...]:
     """今の会話の記録と、その会話のサブエージェントの記録のパスを返却する。"""
-    main = claude_input.main_transcript(target.config_dir, target.cwd, claude_session_id)
+    main = claude_pane.main_transcript(target.config_dir, target.cwd, claude_session_id)
     subagents = [
         path
-        for folder in claude_input.transcript_dirs(target)
+        for folder in claude_pane.transcript_dirs(target)
         for path in sorted((folder / claude_session_id / _SUBAGENTS_DIR).rglob("*.jsonl"))
     ]
     return tuple(subagents if main is None else [main, *subagents])

@@ -15,9 +15,9 @@ from context_fixtures import FakeContext
 from fakes import fake_like, ignoring_args
 from json_values import as_dict
 from mindstella.features import workspaces
-from mindstella.features.claude_input import mcp_reconnect
 from mindstella.features.migration.migration_gate import MigrationGate
 from mindstella.features.sessions import sessions
+from mindstella.features.sessions.claude_input import mcp_reconnect
 from mindstella.features.sessions.sessions import EventResult
 from mindstella.server import api, startup
 from mindstella.shared.errors import ApiError

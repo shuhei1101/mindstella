@@ -27,25 +27,13 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from mindstella.features import external_docs, favorites, workspaces
+from mindstella.features import external_docs, favorites, presets, workspaces
 from mindstella.features.allowlist import allowlist_edit
 from mindstella.features.allowlist.allowlist import AllowlistFiles, read_allowlist
 from mindstella.features.allowlist.allowlist_notify import AllowlistNotifier
 from mindstella.features.allowlist.allowlist_records import ToolCaller
-from mindstella.features.claude_input import mcp_reconnect
-from mindstella.features.claude_input.claude_input import InputTargets, Session, parse_session
-from mindstella.features.claude_md.claude_md import FindClaudeMd, claude_md_finder
 from mindstella.features.dialogs import dialog_rescue
 from mindstella.features.migration.migration_gate import MigrationGate
-from mindstella.features.preview.serve import (
-    LISTEN_HOST,
-    PREVIEW_PREFIX,
-    PreviewEndpoint,
-    PreviewRegistry,
-    SessionAccess,
-    load_external_access,
-)
-from mindstella.features.records import presets
 from mindstella.features.sessions import (
     account_usage,
     activity_watch,
@@ -56,22 +44,41 @@ from mindstella.features.sessions import (
     usage_watch,
 )
 from mindstella.features.sessions.api_error_resume import ApiErrorResumer
-from mindstella.features.tools import commands
-from mindstella.features.tools.tool_inputs import (
-    AdoptItem,
-    PlaceItem,
-    ReplyItem,
-    StatusItem,
-    UpdateItem,
+from mindstella.features.sessions.claude_input import mcp_reconnect
+from mindstella.features.sessions.claude_input.claude_input import (
+    InputTargets,
+    Session,
+    parse_session,
 )
+from mindstella.features.sessions.types import CommitRecords
+from mindstella.features.workspaces import RecordMigration, SessionControl
 from mindstella.integrations import notify
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.transcription.transcriber_registry import (
     InvalidTranscriberError,
     load_transcriber,
 )
-from mindstella.server import api, mcp_prompts, server_log, startup, stop_after_response
+from mindstella.server import (
+    api,
+    commands,
+    mcp_prompts,
+    server_log,
+    startup,
+    stop_after_response,
+    wiring,
+)
+from mindstella.server.contexts import AppContext
+from mindstella.server.serve import (
+    LISTEN_HOST,
+    PREVIEW_PREFIX,
+    PreviewEndpoint,
+    PreviewRegistry,
+    SessionAccess,
+    load_external_access,
+)
+from mindstella.server.tool_inputs import AdoptItem, PlaceItem, ReplyItem, StatusItem, UpdateItem
 from mindstella.shared import config_defaults, state, wait_limits
+from mindstella.shared.claude_md.claude_md import FindClaudeMd, claude_md_finder
 from mindstella.shared.errors import (
     ApiError,
     ArgumentError,
@@ -87,6 +94,7 @@ from mindstella.shared.home_settings import (
     load_home_settings,
 )
 from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
+from mindstella.shared.preview_url import run_preview_url
 from mindstella.shared.server_context import ResidentContext
 from mindstella.shared.store import (
     LEGACY_HINT,
@@ -205,7 +213,7 @@ class ExternalWatchTrigger(Protocol):
         ...
 
 
-class ToolContext(ResidentContext, Protocol):
+class ToolContext(AppContext, Protocol):
     """MCP のツールが受ける常駐サーバーの文脈。常駐サーバーの文脈に、外部の資料の見回りを加える。"""
 
     @property
@@ -270,6 +278,22 @@ class ServerContext:
     migration_gate: MigrationGate
     # ペインへの入力の宛先と鍵（配信の台帳と同じもの）
     input_targets: InputTargets
+    # セッションの管理が、記録の変更をまとめる関数
+    commit_records: CommitRecords
+
+    @property
+    def record_migration(self) -> RecordMigration:
+        """ワークスペースの管理が使用する、記録の移し替え。"""
+        return wiring.MigrationGateway(self.state_root)
+
+    @property
+    def session_control(self) -> SessionControl:
+        """ワークスペースの管理が使用する、セッションの確認。"""
+        return wiring.SessionGateway(self)
+
+    def describe_workspace(self, workspace_id: str) -> tuple[str, str | None] | None:
+        """通知に記載するワークスペースの名前と画面の URL を返却する。配信元の行が無ければ None。"""
+        return sessions.describe_workspace(self, workspace_id)
 
 
 class InvalidPortError(Exception):
@@ -409,6 +433,7 @@ def main(
         ),
         migration_gate=MigrationGate(),
         input_targets=input_targets,
+        commit_records=commands.commit_records,
     )
     # 配っていないワークスペースの ID への要求で、配信を再開する関数を台帳へ指定する
     previews.set_resumer(lambda workspace_id: startup.resume_serving(context, workspace_id))
@@ -505,7 +530,7 @@ def main(
     return 0
 
 
-def _restart_for_comment(root: Path, context: ResidentContext) -> bool:
+def _restart_for_comment(root: Path, context: AppContext) -> bool:
     """落ちていればコメントの契機で MindStella のセッションを再起動し、準備ができたかを返却する。"""
     workspace_id = workspace_id_of(root)
     try:
@@ -809,7 +834,12 @@ def build_server(
             # 削除する前に外部の文書の指定を控え、削除した後にその取得の結果を捨てる
             item = next((row for row in read_kind_items(root, "docs") if row.get("id") == id), None)
             ref = None if item is None else external_docs.ExternalRef.of(as_item(item, "docs"))
-            payload = external_docs.unregister_external_doc(root, item_id=id)
+            payload = external_docs.unregister_external_doc(
+                root,
+                item_id=id,
+                find_referrers=wiring.find_referrers,
+                remove_favorite=wiring.remove_favorite,
+            )
             if ref is not None:
                 _discard_external(root, ref)
             return payload
@@ -916,7 +946,7 @@ def build_server(
         return read(
             workspace,
             session,
-            lambda root: commands.run_preview_url(root, previews=previews, diff=diff),
+            lambda root: run_preview_url(root, previews=previews, diff=diff),
         )
 
     @register("readme", title="README の書き出し", annotations=ADDITIVE_TOOL)

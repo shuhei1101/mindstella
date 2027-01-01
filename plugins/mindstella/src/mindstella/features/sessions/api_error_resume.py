@@ -11,30 +11,33 @@ import time
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, assert_never
 
-from mindstella.features.claude_input import (
+from mindstella.features.sessions import api_error_policy, sessions
+from mindstella.features.sessions.claude_input import (
     claude_input,
-    claude_screen,
     input_records,
     response_failure_records,
     response_records,
 )
-from mindstella.features.claude_input.response_failure_records import RESUMABLE_ERROR, FailureNotice
-from mindstella.features.sessions import api_error_policy, sessions
+from mindstella.features.sessions.claude_input.response_failure_records import (
+    RESUMABLE_ERROR,
+    FailureNotice,
+)
 from mindstella.integrations import notify
+from mindstella.integrations.claude_code import claude_screen
 from mindstella.shared import state
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from mindstella.features.claude_input.claude_screen import PaneScreen
-    from mindstella.features.claude_input.response_failure_records import (
+    from mindstella.features.sessions.api_error_policy import ResumeLimits
+    from mindstella.features.sessions.claude_input.response_failure_records import (
         FailureNoticeReason,
         ResponseFailureRecord,
     )
-    from mindstella.features.claude_input.response_records import LastEnd
-    from mindstella.features.sessions.api_error_policy import ResumeLimits
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.features.sessions.claude_input.response_records import LastEnd
+    from mindstella.features.sessions.types import SessionContext
+    from mindstella.integrations.claude_code.claude_screen import PaneScreen
     from mindstella.shared.state import SessionState
 
 logger = logging.getLogger("mindstella.api_error_resume")
@@ -51,7 +54,7 @@ class ApiErrorResumer:
 
     def __init__(
         self,
-        ctx: ResidentContext,
+        ctx: SessionContext,
         *,
         limits: ResumeLimits,
         clock: Callable[[], float] = time.monotonic,

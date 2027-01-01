@@ -21,7 +21,6 @@ from dialog_helpers import (
     user_row,
     write_transcript,
 )
-from mindstella.features.claude_input import claude_input
 from mindstella.features.dialogs import dialog_judge, dialog_records, dialog_run, tool_calls
 from mindstella.features.dialogs.dialog_guard import GuardScope
 from mindstella.features.dialogs.dialog_judge import AllowedPart, JudgeFailure, Judgement
@@ -36,6 +35,7 @@ from mindstella.features.dialogs.dialog_records import (
 )
 from mindstella.features.dialogs.dialog_run import DialogCase, DialogRun, ObservedDialog
 from mindstella.integrations import notify
+from mindstella.integrations.claude_code import claude_pane
 from mindstella.shared import wait_limits
 from mindstella.shared.state import SessionState
 
@@ -44,9 +44,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from mindstella.features.allowlist.allowlist import Allowlist
-    from mindstella.features.claude_input.claude_screen import PaneScreen
     from mindstella.features.dialogs.dialog_judge import Verdict
     from mindstella.features.dialogs.dialog_records import DialogStatus
+    from mindstella.integrations.claude_code.claude_screen import PaneScreen
 
 WORKSPACE = "mindstella-家計簿-3f2a9c"
 COMMAND = "rm -f check/*"
@@ -156,7 +156,7 @@ class _Pane:
     def transcript(self) -> Path:
         """会話の記録のパスを返却する。"""
         target = target_of(self.root / "config", self.folder)
-        return claude_input.transcript_dirs(target)[0] / f"{CLAUDE_SESSION}.jsonl"
+        return claude_pane.transcript_dirs(target)[0] / f"{CLAUDE_SESSION}.jsonl"
 
     def write_call(self, call_id: str) -> None:
         """結果の無い呼び出しを 1 件のみ持つ会話の記録にする。"""
@@ -253,8 +253,8 @@ def pane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _limits: None) -> _Pan
         prepared.extra_lines.append(tuple(extra_lines))
         return True
 
-    monkeypatch.setattr(claude_input, "read_screen", read_screen)
-    monkeypatch.setattr(claude_input, "is_session_alive", is_session_alive)
+    monkeypatch.setattr(claude_pane, "read_screen", read_screen)
+    monkeypatch.setattr(claude_pane, "is_session_alive", is_session_alive)
     monkeypatch.setattr(dialog_judge, "start_judge", start_judge)
     monkeypatch.setattr(dialog_judge, "wait_judgement", wait_judgement)
     monkeypatch.setattr(dialog_judge, "terminate_judge", terminate_judge)
