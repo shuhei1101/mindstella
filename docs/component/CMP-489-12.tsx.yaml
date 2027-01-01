@@ -703,6 +703,8 @@ uses:
     how: '`pending` の書き換えていない本文と、`event` の理由を描いて畳み、開閉のボタンを本文の下の行に置く'
   - component: CMP-1001-1#
     how: 「修正」「削除」のボタンに `data-tooltip` を付ける
+  - component: CMP-1167-4#
+    how: '`editing` が真の場合に、本文の代わりに使用する。`editBody` を `body`、`editError` を `error`、`busy` を `saving` に指定する'
 visibility: internal
 notes:
   状態の補足: |-

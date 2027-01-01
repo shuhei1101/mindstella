@@ -129,3 +129,9 @@ refs:
     type: references
     when: Esc で閉じる順番を確認するとき
 visibility: internal
+tags:
+  - name: topic:ツールチップ
+    main: true
+  - name: topic:ボタン
+  - name: topic:部品
+  - name: tool:react

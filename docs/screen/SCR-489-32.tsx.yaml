@@ -6,6 +6,12 @@ leave_guard: none
 elements:
   - name: 戻る・進む
     kind: button
+    component: CMP-1167-2#
+    args:
+      - name: canBack
+        value: 詳細の履歴の 1 つ前に、項目か CLAUDE.md があるか
+      - name: canForward
+        value: 詳細の履歴の 1 つ後に、項目か CLAUDE.md があるか
     position: 見出し
     description: 詳細の履歴の 1 つ前・後の項目へ移るボタン
     action: |-
@@ -391,16 +397,27 @@ elements:
     visible_when: 差分の表示の間で、開いた項目が選んだ時点で変わっていて、jsdiff を読み込めなかった場合（待ちの上限を超えた場合を含む。`missingLibraries`）
   - name: レビュー中のコメント
     kind: list
+    component: CMP-1167-5#
+    args:
+      - name: id
+        value: プレビューを開く.id
+      - name: view
+        value: 詳細パネルは panel、詳細の全画面は full
+      - name: titles
+        value: 記録の取得の項目の ID とタイトル
+      - name: changeSets
+        value: 記録の取得.changes.sets のまとまりの ID と説明
+      - name: index
+        value: 記録の取得から作成した記録の索引
     position: 本文のスクロール領域（見出しの切り替えのボタンで「コメント」を選んだ場合）
     description: その項目へのレビュー中のコメント（案の選択は案のカードに出すため除く）を、既定は新しい順に並べ、レビュー中のコメントの並びの切り替えで古い順にする
     action: |-
       見出し「レビュー中のコメント」と件数、行ごとに箇所（名前と選んだ文）と本文（行の本文）を出し、行の右上に「修正」「削除」を配置する。削除した行は並びの中の元の場所に「元に戻す」と共に残す。
       チェックとまとめて送信はコメントの一覧のレビュー中の書き込みの画面で行う。0 件の場合は「レビュー中のコメントはありません。」。件数は削除した行を数えない。本文のスクロール領域の中で本文と一緒にスクロールし、下端に留めない
     retained_state:
-      - what: 並び（古い順）
-        store: local_storage
-        key: mindmap-preview:{ワークスペース}
-        save_on: 並びを切り替えた場合
+      - what: なし
+        store: none
+        reason: 並びは、部品『レビュー中のコメントの一覧』が保存する
     io: output
     source: レビュー中のコメントの読み取り.items（target がこの項目のもの）
     overflow:
@@ -704,6 +721,20 @@ elements:
     status: planned
   - name: 行の本文の書き換え
     kind: textarea
+    component: CMP-1167-4#
+    args:
+      - name: id
+        value: レビュー中のコメントの読み取り.items[].id
+      - name: label
+        value: 行のスクリーンリーダー向けの名前の頭（「{向けた項目の ID} へのコメント」）
+      - name: body
+        value: 書き換えている本文（始めた時点は、レビュー中のコメントの読み取り.items[].body か、残した入力中の文字）
+      - name: error
+        value: レビュー中のコメントの修正を送信できなかった理由
+      - name: saving
+        value: レビュー中のコメントの修正の応答を待っているか
+      - name: voice
+        value: 修正の入力で、コメントの入力の voice と同じく決める
     position: レビュー中のコメント > 行 > 本文
     description: 本文の入力欄（行の幅いっぱい）と「キャンセル」「修正」
     action: |-
@@ -1519,6 +1550,14 @@ elements:
     action_ref: IF-489-70#constraints[お気に入り]
   - name: 見出しの切り替えのボタン
     kind: button
+    component: CMP-1167-3#
+    args:
+      - name: tab
+        value: 選んだタブ（既定は main）
+      - name: comments
+        value: サーバーの配信で開いた場合は真、配る書き出しの場合は偽
+      - name: commentCount
+        value: 要素「コメントのボタンの件数」の件数
     position: 見出し > ID・見出しのタイトルの右
     description: 本文・関連・コメントのアイコンのみのボタン（書類・鎖・吹き出し）を並べ、押すとそのタブを選んで詳細の中身を切り替える
     action: |-
@@ -1541,6 +1580,15 @@ elements:
         reset_when: 詳細を開いた場合と別の項目へ移った場合（「本文」に戻す。録音していた入力欄を開いた場合は「コメント」にする）
   - name: 一覧で場所を表示する
     kind: button
+    component: CMP-1167-1#
+    args:
+      - name: label
+        value: 一覧で場所を表示する
+      - name: reason
+        value: 押せない場合はその理由、押せる場合は `null`
+    slots:
+      - name: default
+        value: 照準のアイコン
     position: 見出し > 見出しの切り替えのボタンの右・お気に入りの星の左
     description: 照準のアイコンのみのボタン
     action: |-

@@ -1,0 +1,226 @@
+id: CMP-1167-4
+title: 書き込みの修正の入力
+lead: レビュー中の書き込みの本文をその場で書き換える入力欄と、「キャンセル」「修正」のボタン。音声でも入力できる。
+implementation: frontend/src/shared/components/review-edit-form.tsx#ReviewEditForm
+story: Shared/ReviewEditForm
+test_file: tests/integration/storybook_react/test_review_edit_form_stories.py
+args:
+  - name: id
+    type: string
+    required: true
+    description: 書き込みの ID。イベントで使用する側へ通知する
+  - name: label
+    type: string
+    required: true
+    description: 書き込みの読み上げの名前の頭。入力欄の名前を「{label}の本文」にする
+  - name: body
+    type: string
+    required: true
+    choices: 10000 文字まで
+    description: 入力欄の中身。使用する側が持つ
+  - name: error
+    type: string
+    required: false
+    default: なし（理由を出さない）
+    description: 書き込みを修正できなかった理由。入力欄の下に出す
+  - name: saving
+    type: boolean
+    required: false
+    default: 'false'
+    description: 修正の応答を待っているか。入力欄を読み取りのみにし、2 つのボタンを押せなくする
+  - name: voice
+    type: enum
+    required: false
+    default: なし（音声入力のボタンを出さない）
+    choices: idle・disabled・recording・paused・transcribing・restored。意味は、部品『返信の入力』の `voice` と同じ
+    description: 音声入力の状態
+  - name: voiceReason
+    type: string
+    required: false
+    enabled_when: '`voice` が `disabled` の場合'
+    description: マイクのボタンを押せない理由
+  - name: elapsed
+    type: integer
+    required: false
+    default: '0'
+    choices: 0 以上
+    enabled_when: '`voice` が `recording`・`paused`・`restored` の場合'
+    description: 録音の秒数
+  - name: levels
+    type: array
+    required: false
+    default: '[]'
+    enabled_when: '`voice` が `recording`・`paused` の場合'
+    description: 録音中の音量の並び。0〜1 の数で、古い順に並べる
+  - name: finishing
+    type: enum
+    required: false
+    default: submit
+    choices: insert・submit
+    enabled_when: '`voice` が `transcribing` の場合'
+    description: 録音を終えるときに押したボタン。その位置に回るマーカーを出す
+  - name: voiceStatus
+    type: enum
+    required: false
+    default: idle
+    choices: idle・inserted・voice-failed
+    description: 音声入力の結果。inserted は挿入した旨、voice-failed は失敗の理由を出す
+  - name: voiceDetail
+    type: string
+    required: false
+    enabled_when: '`voiceStatus` が `voice-failed` の場合'
+    description: 音声入力の失敗の理由
+events:
+  - name: 入力
+    when: 入力欄の中身が変わった場合
+    value: '`onBodyChange(body)`（入力欄の中身）'
+    description: 使用する側が入力欄の中身を保持し、音声入力の結果の表示を削除する
+  - name: 修正する
+    when: |-
+      「修正」を押した場合と、入力欄で Ctrl+Enter（macOS は Cmd+Enter）を押した場合。
+      変換を確定する Enter・`saving` が真の間・空白のみの中身では発火しない
+    value: '`onSubmit({id, body})`（書き込みの ID・入力欄の中身）'
+    description: 使用する側が、書き込みの本文の修正を送信する
+  - name: 修正をやめる
+    when: 「キャンセル」を押した場合と、入力欄で Esc を押した場合
+    value: '`onCancel(id)`（書き込みの ID）'
+    description: 使用する側が書き換えを捨て、書き込みの「修正」へフォーカスを戻す
+  - name: 録音を始める
+    when: マイクのボタンを押した場合（`voice` が `idle`）
+    value: '`onVoiceStart()`'
+    description: 使用する側が録音を始める
+  - name: 録音を取り消す
+    when: 取り消しか破棄の確認のモーダルで、確定のボタンを押した場合
+    value: '`onVoiceCancel()`'
+    description: 使用する側が録音を捨てる。入力欄の中身は変えない
+  - name: 録音を一時停止
+    when: 「一時停止」を押した場合（`voice` が `recording`）
+    value: '`onVoicePause()`'
+    description: 使用する側が録音を止める
+  - name: 録音を再開
+    when: 「再開」を押した場合（`voice` が `paused`）
+    value: '`onVoiceResume()`'
+    description: 使用する側が続きを録音する
+  - name: 録音を終える
+    when: 「挿入」か、録音中のボタンの右端の「修正」を押した場合（`voice` が `recording`・`paused`・`restored`）
+    value: '`onVoiceDone(finish)`（finish は `insert` か `submit`。`submit` は「修正」）'
+    description: 使用する側が文字起こしの結果を挿入し、`submit` なら書き込みを修正する
+  - name: 押せないマイクを押す
+    when: '`voice` が `disabled` のマイクのボタンを押した場合'
+    value: '`onVoiceBlocked()`'
+    description: 使用する側が、押せない理由を入力欄の下に出す
+states:
+  - name: Editing
+    description: 書き換えている。マイク・「キャンセル」・「修正」を並べる
+    args:
+      - name: body
+        value: 了解。T-14 は今週中に書いてほしい
+      - name: voice
+        value: idle
+  - name: MaxLength
+    description: 最大長（10000 文字）の本文。入力欄の中でスクロールし、ボタンの位置を変えない
+    args:
+      - name: body
+        value: 10000 文字の本文
+      - name: voice
+        value: idle
+  - name: EmptyError
+    description: 空白のみで「修正」を押した。「コメントを入れてから修正してください。」を出す
+    args:
+      - name: body
+        value: ''
+      - name: voice
+        value: idle
+  - name: Saving
+    description: 応答を待っている。1 秒を超えたら「修正」の上に回るマーカーを出す
+    args:
+      - name: body
+        value: 案 A にする
+      - name: saving
+        value: 'true'
+      - name: voice
+        value: idle
+  - name: Failed
+    description: 修正できなかった。入力を残し、マーカーのアイコンと理由を出す
+    args:
+      - name: body
+        value: 案 A にする
+      - name: error
+        value: サーバーが止まっています。再起動してから修正してください。
+      - name: voice
+        value: idle
+  - name: VoiceDisabled
+    description: マイクのボタンを押せない。キーボードの入力と「修正」はできる
+    args:
+      - name: body
+        value: 案 A にする
+      - name: voice
+        value: disabled
+      - name: voiceReason
+        value: ほかの入力欄で音声入力中のため、音声で入力できません。
+  - name: Recording
+    description: 録音中。入力欄の場所に波形を出し、「一時停止」・「挿入」・「修正」を並べる
+    args:
+      - name: body
+        value: 案 A にする
+      - name: voice
+        value: recording
+      - name: elapsed
+        value: '12'
+      - name: levels
+        value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
+  - name: RecordingNarrow
+    description: 最も狭い幅（320px）の録音中。波形とボタンが、行の幅に収まる
+    viewport: mobile
+    args:
+      - name: body
+        value: 案 A にする
+      - name: voice
+        value: recording
+      - name: elapsed
+        value: '12'
+      - name: levels
+        value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
+  - name: Inserted
+    description: 文字起こしの結果を挿入した。入力欄の下に挿入した旨を出す
+    args:
+      - name: body
+        value: '確認: 案 A にする'
+      - name: voice
+        value: idle
+      - name: voiceStatus
+        value: inserted
+  - name: VoiceFailed
+    description: 文字起こしに失敗した。入力欄の中身を残し、理由を出す
+    args:
+      - name: body
+        value: 案 A にする
+      - name: voice
+        value: idle
+      - name: voiceStatus
+        value: voice-failed
+      - name: voiceDetail
+        value: 文字起こしできませんでした。もう一度お試しください。
+accessibility:
+  keyboard: 入力欄の Ctrl+Enter（macOS は Cmd+Enter）で修正し、Esc で書き換えを捨てる
+  rules:
+    - 入力欄は `aria-keyshortcuts` に Ctrl+Enter を持ち、「修正」の `title` を「修正（Ctrl+Enter）」にする
+    - 修正できなかった理由と空白のみの理由は `role="alert"`、録音の経過と挿入した旨は `role="status"` で伝える
+    - Esc を使用する側へ伝えず、詳細の全画面を閉じない
+    - 音声入力のボタンの読み上げの名前・ツールチップ・確認のモーダルは、部品『返信の入力』と同じにする
+refs:
+  - to: CMP-489-56
+    type: references
+    when: 音声入力の状態ごとの表示を確認する場合
+  - to: CMP-489-12
+    type: references
+    when: 一時停止・文字起こし中・残っている録音の状態のストーリーを確認する場合
+tags:
+  - name: topic:入力
+    main: true
+  - name: topic:コメント
+  - name: topic:音声入力
+  - name: topic:部品
+  - name: action:編集
+  - name: tool:react
+visibility: internal

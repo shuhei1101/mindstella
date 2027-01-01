@@ -1,0 +1,98 @@
+id: CMP-1167-5
+title: レビュー中のコメントの一覧
+lead: 項目か CLAUDE.md へのレビュー中のコメントを並べ、行ごとに修正・削除・元に戻す操作をする一覧。
+implementation: frontend/src/shared/components/detail-comments.tsx#DetailReviewComments
+story: Shared/DetailReviewComments
+test_file: tests/integration/storybook_react/test_detail_review_comments_stories.py
+args:
+  - name: id
+    type: string
+    required: true
+    description: コメントの向け先（項目の ID か、CLAUDE.md の `target`）
+  - name: view
+    type: enum
+    required: true
+    choices: panel・full
+    description: 開いている画面。panel はパネルかペイン、full は全画面。録音を始めた画面として記録する
+  - name: titles
+    type: function
+    required: true
+    description: 項目の ID からタイトルを返却する関数。記録に無い ID は `null` を返却する
+  - name: changeSets
+    type: function
+    required: true
+    description: まとまりの ID から説明を返却する関数。記録に無い ID は `null` を返却する
+  - name: index
+    type: object
+    required: true
+    description: 記録の索引。本文の項目の ID のツールチップに使用する
+events:
+  - name: 項目を開く
+    when: 本文の中の項目の ID のリンクを押した場合
+    value: '`onOpenItem(id)`（項目の ID）'
+    description: 使用する側がその項目を開く
+  - name: まとまりを開く
+    when: 本文の中のまとまりのリンクを押した場合
+    value: '`onOpenChangeSet(id)`（まとまりの ID）'
+    description: 使用する側が、そのまとまりの差分の表示に切り替える
+states:
+  - name: Empty
+    description: 0 件。「レビュー中のコメントはありません。」を出す
+  - name: One
+    description: 1 件。並びの切り替えを出さない
+  - name: Newest
+    description: 3 件の新しい順。見出しの右に「新しい順」のボタンを出す
+  - name: Oldest
+    description: 「新しい順」を押した。古い順に並べ替え、ボタンを「古い順」にする
+  - name: Editing
+    description: 1 行を書き換えている。その行に「修正」「削除」を出さない
+  - name: Removed
+    description: 1 行を削除した。元の場所に「コメントを削除しました。」と「元に戻す」を出す
+  - name: LongBody
+    description: 上限の無い本文（30000 文字）。5 行まで畳み、「続きを表示」を出す
+  - name: LongLocation
+    description: 長い箇所の名前。箇所を折り返し、「修正」「削除」を縮めない
+  - name: ManyItems
+    description: 100 件。全ての行を並べ、見出しと行の幅を変えない
+  - name: Narrow
+    description: 幅 390px の 3 件。行の中身とボタンが幅に収まる
+    viewport: mobile
+uses:
+  - component: CMP-489-42#
+    how: 書き換えていない行の本文に使用する。`focus` は `detail-`、`open` は行ごとに覚えた開閉
+  - component: CMP-1167-4#
+    how: 書き換えている行の本文に使用する。`label` は「{向け先の名前} へのコメント」
+  - component: CMP-923-1#
+    how: '`name` に、並びの切り替えは updown、修正は edit、削除は trash、元に戻すは undo を指定する'
+persisted_state:
+  - what: 並び（古い順）
+    store: local_storage
+    key: mindmap-preview:{ワークスペース}
+    save_on: 並びを切り替えた場合。詳細パネルと CLAUDE.md のペインで共用する
+accessibility:
+  keyboard: Tab で、並びの切り替えと、行ごとのボタンに移り、Enter と Space で押す
+  rules:
+    - '並びの切り替えの読み上げの名前を「コメントの並び: {今の並び}」にする'
+    - 「修正」「削除」の読み上げの名前を「{向け先の名前} へのコメントを修正」「{向け先の名前} へのコメントを削除」にし、ツールチップは「修正」「削除」にする
+    - 削除した旨は `role="status"` で伝える
+    - 書き換えを閉じた後は、その行の「修正」へフォーカスを移す。削除した後は「元に戻す」へ、元に戻した後はその行の「修正」へ移す
+notes:
+  取得する値: |-
+    レビュー中のコメントは、部品が『レビュー中のコメントの読み取り』から取得し、`target` が `id` のものを並べる。スレッドへの返信と、案の選択は除く。
+    修正・削除・元に戻す操作の送信も部品が行う。ストーリーでは、API の応答をモックで指定する
+refs:
+  - to: SCR-489-32
+    type: references
+    when: 行ごとの操作と、失敗した場合の表示を確認する場合
+  - to: SCR-797-1
+    type: references
+    when: CLAUDE.md のペインでの使用方法を確認する場合
+tags:
+  - name: topic:コメント
+    main: true
+  - name: topic:レビュー中
+  - name: topic:一覧
+  - name: topic:詳細
+  - name: topic:部品
+  - name: tool:react
+visibility: internal

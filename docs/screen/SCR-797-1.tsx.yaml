@@ -224,6 +224,12 @@ elements:
     label: キャンセル
   - name: 戻る・進む
     kind: button
+    component: CMP-1167-2#
+    args:
+      - name: canBack
+        value: 詳細の履歴の 1 つ前に、項目か CLAUDE.md があるか
+      - name: canForward
+        value: 詳細の履歴の 1 つ後に、項目か CLAUDE.md があるか
     position: ペイン > 見出しのバー > パスのコピーの右
     description: 詳細パネルの「戻る・進む」と同じ
     action: 詳細の履歴（CLAUDE.md を開いた回を含む）の 1 つ前・後へ戻り・進み、項目なら詳細パネル、CLAUDE.md ならこのペインでそのファイルを開く
@@ -238,6 +244,16 @@ elements:
     enabled_when: 詳細の履歴のその向きに項目か CLAUDE.md がある
   - name: 本文とコメントの切り替え
     kind: button
+    component: CMP-1167-3#
+    args:
+      - name: tab
+        value: 選んだタブ（既定は main）
+      - name: comments
+        value: "true"
+      - name: commentCount
+        value: 開いているファイルへのレビュー中のコメントの件数
+      - name: keys
+        value: "[\"main\", \"comments\"]"
     position: ペイン > 見出しのバー > 見出しの右
     description: 詳細パネルの「見出しの切り替えのボタン」から「関連」を除いた、本文・コメントのアイコンのみのボタン
     action: |-
@@ -288,16 +304,27 @@ elements:
         value: 閉じた後に再描画したペインの「全画面表示」のボタン、ペインの見出しの順で返却する関数
   - name: レビュー中のコメント
     kind: list
+    component: CMP-1167-5#
+    args:
+      - name: id
+        value: 適用されている CLAUDE.md の一覧.files[].target
+      - name: view
+        value: ペインは panel、全画面は full
+      - name: titles
+        value: 記録の取得の項目の ID とタイトル
+      - name: changeSets
+        value: 記録の取得.changes.sets のまとまりの ID と説明
+      - name: index
+        value: 記録の取得から作成した記録の索引
     position: ペイン > 本文（「コメント」のタブを選んだ場合）
     description: 詳細パネルの「レビュー中のコメント」と同じ。開いているファイルへのレビュー中のコメントを並べ、行ごとに箇所（本文と選んだ文）と本文、「修正」「削除」を出す
     action: |-
       スクリーンリーダー向けの名前は「{ファイル名} へのコメントを修正」「{ファイル名} へのコメントを削除」にする。トップバーの音声入力中の表示と「入力欄を開く」は、録音していた行を修正の入力で開く。
       0 件の場合は「レビュー中のコメントはありません。」
     retained_state:
-      - what: 並び（古い順）
-        store: local_storage
-        key: mindmap-preview:{ワークスペース}
-        save_on: 並びを切り替えた場合（詳細パネルのレビュー中のコメントと共用する）
+      - what: なし
+        store: none
+        reason: 並びは、部品『レビュー中のコメントの一覧』が保存する
     io: output
     source: レビュー中のコメントの読み取り.items（target が、開いているファイルの target のもの）
     overflow:

@@ -84,3 +84,9 @@ visibility: internal
 uses:
   - component: CMP-1001-1#
     how: ボタンに `data-tooltip` を付け、`label` か「コピーしました」を出す
+tags:
+  - name: topic:ボタン
+    main: true
+  - name: topic:詳細
+  - name: topic:部品
+  - name: tool:react

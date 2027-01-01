@@ -1569,6 +1569,7 @@ files:
   - tool:react
   - topic:部品
   - topic:切り替え
+  - topic:ボタン
   related:
   - to: CMP-943-2
     type: implements
@@ -1580,6 +1581,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   - topic:切り替え
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/segmented-buttons.tsx
     type: tests
@@ -1591,6 +1593,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:切り替え
+  - topic:ボタン
 - path: src/shared/components/segmented-buttons.module.css
   name: 切り替えのボタンの組のスタイル
   description: 切り替えのボタンの組の見た目を CSS Modules で持ち、切り替えのボタンの組の余白・枠線・色などのスタイルを変更する際に参照する。
@@ -1599,6 +1602,7 @@ files:
   - tool:mantine
   - topic:スタイル
   - topic:切り替え
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/segmented-buttons.tsx
     type: see_also
@@ -1611,6 +1615,7 @@ files:
   - topic:スタイル
   - topic:ストーリー
   - topic:切り替え
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/segmented-buttons.stories.tsx
     type: see_also
@@ -1799,6 +1804,8 @@ files:
   description: 画面全体で 1 つのツールチップの要素を body の直下に描く部品を受け持ち、要素の配置や属性を変更する際に参照する。
   tags:
   - tool:react
+  - topic:ツールチップ
+  - topic:ボタン
   related:
   - to: CMP-1001-1
     type: implements
@@ -1808,6 +1815,8 @@ files:
   tags:
   - tool:react
   - tool:vitest
+  - topic:ツールチップ
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/tooltip-layer.tsx
     type: tests
@@ -1816,12 +1825,14 @@ files:
   description: 文書のポインター・フォーカス・Esc を受けてツールチップの表示と位置を決める処理を受け持ち、出す条件・消す条件・位置を変更する際に参照する。
   tags:
   - scope:typescript
+  - topic:ツールチップ
 - path: src/shared/core/tooltips.test.ts
   name: ツールチップの出し入れのテスト
   description: ツールチップを出す条件・消す条件・Esc の動作・位置を検証し、出し入れの処理を変更する際に参照する。
   tags:
   - scope:typescript
   - tool:vitest
+  - topic:ツールチップ
   related:
   - to: frontend/src/shared/core/tooltips.ts
     type: tests
@@ -1832,6 +1843,8 @@ files:
   - scope:typescript
   - tool:vitest
   - tool:eslint
+  - topic:ツールチップ
+  - topic:ボタン
   related:
   - to: eslint.config.js
     type: tests
@@ -1868,6 +1881,8 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:ツールチップ
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/tooltip-layer.tsx
     type: see_also
@@ -1878,6 +1893,8 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+  - topic:ツールチップ
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/tooltip-layer.tsx
     type: see_also
@@ -1888,6 +1905,8 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:ツールチップ
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/tooltip-layer.stories.tsx
     type: see_also
@@ -1968,6 +1987,7 @@ files:
   tags:
   - tool:react
   - topic:マーカー
+  - topic:ツールチップ
   related:
   - to: CMP-489-36
     type: implements
@@ -2262,6 +2282,7 @@ files:
   tags:
   - tool:react
   - topic:マーカー
+  - topic:ツールチップ
 - path: src/shared/hooks/preview-queries.test.ts
   name: SPA が読む query の単体テスト
   description: SPA が読む query の振る舞いを確かめる単体テスト。SPA が読む query の振る舞いや期待値を変更するときに参照する。
@@ -2461,6 +2482,7 @@ files:
   tags:
   - tool:react
   - topic:マーカー
+  - topic:ツールチップ
 - path: src/shared/stores/edit-session-store.ts
   name: 画面の編集の間の状態のストア
   description: 開いている追加の入力と、直前の保存で書き込めなかった編集と、保存した件数を持つ。画面の編集の間の状態のストアを変更するときに参照する。
@@ -2677,9 +2699,7 @@ files:
   - topic:ボタン
   - topic:ツールチップ
   related:
-  - to: SCR-489-32
-    type: implements
-  - to: SCR-797-1
+  - to: CMP-1167-1
     type: implements
 - path: src/shared/components/history-nav.tsx
   name: 詳細の履歴を戻る・進むボタン
@@ -2689,10 +2709,9 @@ files:
   - tool:mantine
   - topic:詳細
   - topic:履歴
+  - topic:ボタン
   related:
-  - to: SCR-489-32
-    type: implements
-  - to: SCR-797-1
+  - to: CMP-1167-2
     type: implements
 - path: src/shared/components/detail-tab-switch.tsx
   name: 詳細の見出しのタブの切り替え
@@ -2703,10 +2722,9 @@ files:
   - topic:詳細
   - topic:タブ
   - topic:切り替え
+  - topic:ボタン
   related:
-  - to: SCR-489-32
-    type: implements
-  - to: SCR-797-1
+  - to: CMP-1167-3
     type: implements
 - path: src/shared/components/sibling-nav.tsx
   name: 一覧の並びの前後の項目へ移るボタン
@@ -2715,12 +2733,14 @@ files:
   - tool:react
   - topic:項目
   - topic:詳細
+  - topic:ボタン
 - path: src/shared/components/sibling-nav.stories.tsx
   name: 一覧の並びの前後の項目へ移るボタンのストーリー
   description: 一覧の並びの前後の項目へ移るボタンの状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
   tags:
   - tool:react
   - topic:項目
+  - topic:ボタン
 - path: src/shared/components/item-dates.tsx
   name: カードの作成日時・更新日時
   description: カードに並べる項目の作成日時と更新日時。カードの日時の見せ方を変更するときに参照する。
@@ -2762,6 +2782,7 @@ files:
   tags:
   - tool:react
   - topic:詳細
+  - topic:ボタン
   related:
   - to: CMP-825-1
     type: implements
@@ -2770,6 +2791,7 @@ files:
   description: パスのコピーのボタンの状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
   tags:
   - tool:react
+  - topic:ボタン
 - path: src/shared/core/favorites.ts
   name: お気に入りの計算
   description: お気に入りを先頭に並べる・お気に入りだけに絞る・登録と解除の計算。お気に入りの並びと絞り込みを変更するときに参照する。
@@ -2854,6 +2876,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   - topic:マーカー
+  - topic:ツールチップ
   related:
   - to: frontend/src/shared/core/term-tips.ts
     type: tests
@@ -3911,6 +3934,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/copy-path-button.tsx
     type: tests
@@ -4046,6 +4070,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   - topic:項目
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/sibling-nav.tsx
     type: tests
@@ -4067,6 +4092,7 @@ files:
   - tool:vitest
   - tool:mantine
   - topic:単体テスト
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/pending-button.tsx
     type: tests
@@ -4758,6 +4784,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/copy-path-button.tsx
     type: see_also
@@ -4768,6 +4795,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/copy-path-button.stories.tsx
     type: see_also
@@ -5148,6 +5176,7 @@ files:
   - tool:mantine
   - topic:スタイル
   - topic:項目
+  - topic:ボタン
   related:
   - to: frontend/src/shared/components/sibling-nav.tsx
     type: see_also
@@ -5681,6 +5710,7 @@ files:
   tags:
   - tool:react
   - tool:mantine
+  - topic:ボタン
 - path: src/shared/styles/theme.ts
   name: Mantine のテーマ
   description: デザイン方針の値を Mantine のテーマに集約し、テーマに無い CSS 変数を追加する。画面の色・文字・部品の既定を変更するときに参照する。
