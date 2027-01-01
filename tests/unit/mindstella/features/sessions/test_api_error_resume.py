@@ -394,6 +394,22 @@ def test_handle_when_blocked(resume: _Resume, screen: PaneScreen | None, reason:
     assert resume.record().notices == frozenset()
 
 
+def test_handle_when_failed_again_while_blocked(resume: _Resume) -> None:
+    """新しい失敗の後は、入力できない状態の時間も測定し直す（正常系）。"""
+    # 準備
+    resume.write_record(0)
+    resume.at((0.0, DRAFT), (100.0, DRAFT))
+    resume.now = 150.0
+    resume.ctx.input_targets.responses.event_received(SESSION)
+    # 実行
+    resume.at((250.0, DRAFT), (319.0, DRAFT))
+    before = list(resume.notices)
+    resume.at((320.0, DRAFT))
+    # 検証
+    assert before == []
+    assert resume.notices == [("draft", None, "work")]
+
+
 def test_handle_when_notified_with_sends(resume: _Resume) -> None:
     """送信の通知と同じ理由は、重ねて通知しない（正常系）。"""
     # 準備

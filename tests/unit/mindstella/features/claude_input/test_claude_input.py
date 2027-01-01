@@ -2206,6 +2206,23 @@ RESUME_MESSAGE = "[mindstella] 途切れた作業を続けてください。"
 
 
 @pytest.mark.parametrize(
+    ("screen", "expected"),
+    [
+        pytest.param(_screen(RESUME_MESSAGE), True, id="remains"),
+        pytest.param(_screen(f"{RESUME_MESSAGE} 確認中"), False, id="with_text"),
+        pytest.param(_screen(), False, id="empty"),
+        pytest.param(_screen(visible=False), False, id="dialog"),
+    ],
+)
+def test_is_resume_message_remaining(screen: str, *, expected: bool) -> None:
+    """入力欄に再開の文のみが残っている場合のみ真（正常系）。"""
+    # 実行
+    result = claude_input.is_resume_message_remaining(parse_screen(screen), RESUME_MESSAGE)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize(
     ("screen", "confirms_only", "exit_code", "expected", "pasted", "started"),
     [
         pytest.param(_screen(), False, 0, "delivered", 1, "other", id="empty"),
