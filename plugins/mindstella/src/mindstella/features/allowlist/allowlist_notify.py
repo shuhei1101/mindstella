@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from mindstella.features.allowlist import allowlist_records
 from mindstella.features.allowlist.allowlist import TEXT_LIMIT, local_now, read_allowlist
-from mindstella.features.allowlist.allowlist_records import CHANGE_LABELS, log_line
+from mindstella.features.allowlist.allowlist_records import CHANGE_LABELS
 from mindstella.integrations import notify
 from mindstella.shared import state
 
@@ -108,7 +108,9 @@ class AllowlistNotifier:
         url = notify.read_webhook_url(self._environ)
         if url is None:
             for notice in notices:
-                logger.warning("Webhook の設定が無いため、許可の一覧の変更を通知しない: %s", log_line(notice))
+                logger.warning(
+                    "Webhook の設定が無いため、許可の一覧の変更を通知しない: %s", _row(notice).removeprefix("- ")
+                )
             self._finish(notices)
             return
         self._thread = threading.Thread(

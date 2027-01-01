@@ -196,7 +196,8 @@ def test_check_when_not_configured(tmp_path: Path, caplog: pytest.LogCaptureFixt
     # 検証
     assert count == 0
     assert discord.pending() == ()
-    assert len([record for record in caplog.records if "AO-00000001" in record.getMessage()]) == 1
+    [line] = [record.getMessage() for record in caplog.records if "AO-00000001" in record.getMessage()]
+    assert line.endswith("追加: origin への git push（AO-00000001） 場所: /work/repo 経路: ファイルの直接の変更")
 
 
 def test_check_when_error(
