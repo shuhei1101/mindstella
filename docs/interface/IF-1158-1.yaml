@@ -146,7 +146,7 @@ flows:
         description: 取り込んでいない送信が無い / 届いた取り込み待ちのスレッドが 1 件ある
         notes: '`parametrize` で分ける。`background_tasks` が 1 件の場合も加える'
       - name: 起動メッセージの状況
-        description: '`first-message.json` の `status` が `interrupted` で、入力欄が空の場合も加える'
+        description: '`first-message.json` の `status` が `interrupted` の場合と、通知の応答を割り込みで止めた記録がある場合も加える'
     flow: |-
       <!-- map -->
 
