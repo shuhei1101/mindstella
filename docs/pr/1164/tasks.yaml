@@ -1,0 +1,98 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書（IF-1131-1・LIB-1131-2）が既にある
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: uv のキャッシュのみの構成は、knowledge の規約の変更の根拠として aituber のランナーで実測済み。このリポジトリの構成は、作業ブランチのランナーでの実行で確認する
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 開発用の workflow の変更で、ユースケースに影響しない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 利用者に見える画面の見た目が変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 利用者に見える画面の見た目が変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 開発用の workflow の変更で、ユースケースに影響しない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 利用者に見える画面の見た目が変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: インターフェース定義設計
+    status: todo
+    note: IF-1131-1 の制約・全体のフロー・各フローと期待値。要件の未確定の論点をここで決定する。前提の挙動を確認する LIB-1131-2 も同時に修正する
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面を変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: workflow のみの変更で、公開する関数とフォルダの構成を変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: ドキュメント修正
+    status: todo
+    note: LIB-1131-2。設計の工程で修正し終えた場合は done にするのみ
+  - process: 単体テスト作成
+    status: skipped
+    reason: 単体テストの対象になるコードを変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T09:30:34.948369+00:00'
+  - process: 実装
+    status: todo
+    note: .github/workflows/test.yml と、反映作業のスクリプト。作業ブランチのランナーで、キャッシュを復元できない実行と復元した実行を確認する
+  - process: 結合テスト作成
+    status: todo
+    note: IF-1131-1 のテスト（tests/e2e/workflow/）の期待値と fixture。develop の test.yml を前提にするため、全件の実行は反映作業で行う

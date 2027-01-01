@@ -1,0 +1,9 @@
+docs:
+  - page: docs/library/LIB-1131-2.yaml
+    new: false
+    change: setup-uv の入力（enable-cache・prune-cache・cache-dependency-glob）と、キャッシュの方針・動作確認を、uv のキャッシュを保存する構成に合わせる
+    status: todo
+scope_out:
+  - item: node_modules・ブラウザ・~/claude-code のキャッシュの構成の変更
+    reason: 変更後の規約 cache-01 に合っており、要望でも維持すると定めている
+    plan: none
