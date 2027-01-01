@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CommentTarget:
     """レビュー中のコメントか下書き 1 件の、ファイルの中の位置と、指している項目の ID。"""
 
