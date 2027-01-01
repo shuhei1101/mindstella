@@ -5,7 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal, cast
 
-from mindstella.features.history.history import (
+from mindstella.shared.errors import (
+    AdoptedOptionError,
+    ArgumentError,
+    LastOptionError,
+    OptionExistsError,
+    OptionNotFoundError,
+    SchemaMismatchError,
+)
+from mindstella.shared.history.history import (
     Changes,
     ItemHistory,
     Writer,
@@ -16,15 +24,6 @@ from mindstella.features.history.history import (
     removed_items,
     stack_history,
 )
-from mindstella.features.records.ids import reserve_ids
-from mindstella.shared.errors import (
-    AdoptedOptionError,
-    ArgumentError,
-    LastOptionError,
-    OptionExistsError,
-    OptionNotFoundError,
-    SchemaMismatchError,
-)
 from mindstella.shared.kinds import (
     BODY_REF_PREFIX,
     EDITOR,
@@ -34,6 +33,7 @@ from mindstella.shared.kinds import (
     status_with,
     workspace_path,
 )
+from mindstella.shared.records.ids import reserve_ids
 from mindstella.shared.store import (
     OPTIONS_OPTIONAL_STATUSES,
     BodyWrite,

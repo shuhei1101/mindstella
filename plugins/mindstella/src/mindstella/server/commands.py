@@ -12,9 +12,26 @@ import yaml
 from mindstella.features.change_detection.change_detection import accept_written, detect_now
 from mindstella.features.checks.body_check import inspect_bodies, settle_inspection, warning_lines
 from mindstella.features.checks.checker import check_workspace
-from mindstella.features.claude_md.claude_md import target_file_of, with_git_tracked
 from mindstella.features.external_docs import ExternalRef, check_external, external_target
-from mindstella.features.history.history import (
+from mindstella.features.presets import PRESETS_KEY, preset_counts
+from mindstella.features.preview.builder import export_preview, validate_export_out
+from mindstella.server import wiring
+from mindstella.shared import config_defaults, wait_limits
+from mindstella.shared.claude_md.claude_md import target_file_of, with_git_tracked
+from mindstella.shared.errors import (
+    ArgumentError,
+    BodyWarningsError,
+    ConcurrentWriteError,
+    FeedbackTaskNotFoundError,
+    HandBackRejectedError,
+    ItemNotFoundError,
+    MindmapError,
+    OptionNotFoundError,
+    SchemaMismatchError,
+    ThreadNotFoundError,
+    WriteFailedError,
+)
+from mindstella.shared.history.history import (
     SUMMARY_MAX_LENGTH,
     Changes,
     ItemHistory,
@@ -28,19 +45,25 @@ from mindstella.features.history.history import (
     removed_items,
     waiting_bodies,
 )
-from mindstella.features.history.read_point import save_read_seq
-from mindstella.features.migration.migrator import count_steps
-from mindstella.features.preview.builder import export_preview, validate_export_out
-from mindstella.features.records.doc_completion import (
+from mindstella.shared.history.read_point import save_read_seq
+from mindstella.shared.kinds import (
+    EDITOR,
+    KINDS,
+    RECORD_DIR,
+    SETTINGS_FILE,
+    records_root,
+)
+from mindstella.shared.readme import README_FILE, write_readme
+from mindstella.shared.records import open_tasks
+from mindstella.shared.records.doc_completion import (
     add_open_decisions,
     complete_settled_docs,
     log_completion_skipped,
     save_open_decisions,
 )
-from mindstella.features.records.ids import reserve_ids
-from mindstella.features.records.presets import PRESETS_KEY, preset_counts
-from mindstella.features.records.settings_update import update_settings
-from mindstella.features.records.staging import (
+from mindstella.shared.records.ids import reserve_ids
+from mindstella.shared.records.settings_update import update_settings
+from mindstella.shared.records.staging import (
     DECIDED_STATUS,
     USER_CHOICE_KEY,
     Staged,
@@ -49,7 +72,36 @@ from mindstella.features.records.staging import (
     stage_update,
     switch_adopted,
 )
-from mindstella.features.threads.threads import (
+from mindstella.shared.store import (
+    CHANGES_FILE,
+    SETTINGS_SCHEMA,
+    WHOLE_PATH,
+    BatchChange,
+    Change,
+    NowFn,
+    Workspace,
+    as_item,
+    build_mismatch_error,
+    dump_yaml,
+    find_item,
+    format_path,
+    is_dict,
+    is_legacy_problem,
+    load_validators,
+    load_workspace,
+    load_yaml_text,
+    now_utc,
+    read_kind_items,
+    remove_files,
+    require_workspace,
+    save_batch,
+    save_change,
+    schema_errors,
+    validate_workspace,
+    write_failed,
+    write_temp,
+)
+from mindstella.shared.threads import (
     HEAD_CHARS,
     PostFeedback,
     StatusChange,
@@ -71,94 +123,32 @@ from mindstella.features.threads.threads import (
     update_thread,
     view_thread,
 )
-from mindstella.features.threads.threads import (
-    mark_read as mark_thread_read,
-)
-from mindstella.shared import config_defaults, wait_limits
-from mindstella.shared.errors import (
-    ArgumentError,
-    BodyWarningsError,
-    ConcurrentWriteError,
-    FeedbackTaskNotFoundError,
-    HandBackRejectedError,
-    ItemNotFoundError,
-    MindmapError,
-    OptionNotFoundError,
-    SchemaMismatchError,
-    ThreadNotFoundError,
-    WriteFailedError,
-)
-from mindstella.shared.kinds import (
-    EDITOR,
-    KINDS,
-    RECORD_DIR,
-    SETTINGS_FILE,
-    id_number,
-    records_root,
-    statuses_with,
-)
-from mindstella.shared.readme import README_FILE, write_readme
-from mindstella.shared.store import (
-    CHANGES_FILE,
-    SETTINGS_SCHEMA,
-    WHOLE_PATH,
-    BatchChange,
-    Change,
-    NowFn,
-    Workspace,
-    as_item,
-    as_settings,
-    build_mismatch_error,
-    create_workspace,
-    dump_yaml,
-    find_item,
-    format_path,
-    is_dict,
-    is_legacy_problem,
-    is_list,
-    load_validators,
-    load_workspace,
-    load_yaml_text,
-    now_utc,
-    read_kind_items,
-    remove_files,
-    require_workspace,
-    save_batch,
-    save_change,
-    schema_errors,
-    validate_workspace,
-    write_failed,
-    write_temp,
-)
-from mindstella.shared.versions import read_plugin_version
+from mindstella.shared.threads import mark_read as mark_thread_read
 from mindstella.shared.workspace_rule import is_claude_md_target
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence, Sized
+    from collections.abc import Callable, Sequence, Sized
     from contextlib import AbstractContextManager
     from pathlib import Path
 
     from mindstella.features.checks.body_check import BodyCheckOutcome, BodyInspection
-    from mindstella.features.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
-    from mindstella.features.history.history import SetBodyCheck
-    from mindstella.features.tools.tool_inputs import (
+    from mindstella.server.tool_inputs import (
         AdoptItem,
         FeedbackItem,
         ReplyItem,
         StatusItem,
         UpdateItem,
     )
+    from mindstella.shared.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
+    from mindstella.shared.history.history import SetBodyCheck
     from mindstella.shared.record_types import DecisionOption
-    from mindstella.shared.server_context import PreviewStarter, PreviewUrlSource
+    from mindstella.shared.server_context import PreviewUrlSource
 
 logger = logging.getLogger("commands")
 
 
 # 前のバージョンの形式の問題の詳細に続ける案内
 _MIGRATE_HINT = "（起動スクリプトでワークスペースを開き直すと今の形式に移せます）"
-
-# 手番を返却する commit で残っていると拒むタスクの状態
-_OPEN_TASK_STATUSES = statuses_with("tasks", "open")
 
 # `next_id` の `count` の上限
 NEXT_ID_MAX_COUNT = 50
@@ -171,15 +161,6 @@ _FEEDBACK_CHECK_KEY = "feedback_check"
 
 # 検討事項の ID の頭（`edit_option` が受ける ID）
 _DECISION_PREFIX = "D-"
-
-
-def run_init(root: Path, settings: Mapping[str, object]) -> dict[str, object]:
-    """`settings` でワークスペースを作る。"""
-    version = read_plugin_version()
-    files = create_workspace(
-        root, as_settings(settings), version=str(version), applied=count_steps(version)
-    )
-    return {"workspace": str(root.resolve()), "files": files}
 
 
 def run_update_settings(root: Path, settings: dict[str, object]) -> dict[str, object]:
@@ -409,7 +390,7 @@ def check_hand_back(
     root: Path, *, warning_lines: Sequence[str] = (), feedback_check: bool = False
 ) -> None:
     """未着手・進行中のタスクか、扱いを決めていないスレッドか、指摘の登録の指定が無いスレッドが残っていれば、本文の記載の警告の行も並べて HandBackRejectedError を送出する。"""
-    task_lines = open_task_lines(root)
+    task_lines = open_tasks.open_task_lines(root)
     thread_lines = [f"{thread.id}: {_thread_heading(thread)}" for thread in undecided_threads(root)]
     # 確認が有効: 状態と公開の有無を問わず、未指定の書き込みを持つスレッドを並べる
     pending = [thread for thread in load_threads(root) if has_pending_feedback(thread)] if feedback_check else []
@@ -468,7 +449,7 @@ def _feedback_recorder(
         enabled = False
     # 登録先の指定がある場合のみ、タスクを読み込む
     needs_tasks = any(feedback is not None and feedback.tasks for feedback in feedbacks)
-    task_ids = {str(task["id"]) for task in _load_tasks(root)} if needs_tasks else set[str]()
+    task_ids = {str(task["id"]) for task in open_tasks.load_tasks(root)} if needs_tasks else set[str]()
 
     def _record(thread: Thread, feedback: FeedbackItem | None, taken: Sequence[str]) -> Thread:
         """1 件の指定を確認して記録する。"""
@@ -500,44 +481,6 @@ def _check_feedback(feedback: FeedbackItem) -> None:
 def _thread_heading(thread: Thread) -> str:
     """スレッドの要約（無ければ最初の書き込みの先頭を 1 行にしたもの）を返却する。"""
     return thread.summary or " ".join(thread.posts[0].body.splitlines())[:HEAD_CHARS]
-
-
-def open_task_lines(root: Path) -> list[str]:
-    """`tasks.yaml` の未着手・進行中のタスクを、ID の番号の順の `{ID}: {状態}: {タイトル}` の行にする。"""
-    open_tasks = sorted(
-        (item for item in _load_tasks(root) if item.get("status") in _OPEN_TASK_STATUSES),
-        key=lambda item: id_number(str(item["id"])),
-    )
-    return [f"{item['id']}: {item['status']}: {item['title']}" for item in open_tasks]
-
-
-def _load_tasks(root: Path) -> list[dict[str, object]]:
-    """`tasks.yaml` を読み込み、スキーマと突き合わせて項目の並びを返却する。ファイルが無ければ空。"""
-    spec = KINDS["tasks"]
-    path = records_root(root) / spec.file
-    # tasks.yaml が無い: タスク 0 件
-    if not path.is_file():
-        return []
-    try:
-        value = load_yaml_text(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as error:
-        # YAML として読み込めない: 全体の問題として送出する
-        reason = " ".join(str(error).split())
-        raise SchemaMismatchError(
-            [f"{spec.file}: {WHOLE_PATH}: YAML として読めません: {reason}"]
-        ) from error
-    errors = sorted(
-        schema_errors(load_validators()[spec.schema], value),
-        key=lambda error: [str(part) for part in error.absolute_path],
-    )
-    # スキーマに合わない: 合わない箇所ごとの行を持って送出する
-    if errors:
-        raise SchemaMismatchError(
-            [f"{spec.file}: {format_path(error.absolute_path)}: {error.message}" for error in errors]
-        )
-    # スキーマの検証を通った後なので items は配列か無い
-    raw_items = value.get("items") if is_dict(value) else None
-    return [item for item in raw_items if is_dict(item)] if is_list(raw_items) else []
 
 
 def prepare_commit(root: Path, summary: str, *, state_root: Path) -> BodyInspection:
@@ -617,6 +560,11 @@ def run_commit(
     return result
 
 
+def commit_records(folder: Path, summary: str, *, complete_docs: bool) -> None:
+    """セッションの管理から、まとめていない変更を 1 つのまとまりにして公開する（書き換えの鍵は呼び出し元が取る）。"""
+    run_commit(folder, summary, complete_docs=complete_docs)
+
+
 def _commit_changes(
     root: Path, text: str, at: str, outcome: BodyCheckOutcome | None, *, force: bool
 ) -> dict[str, object]:
@@ -670,7 +618,7 @@ def run_pending(root: Path) -> dict[str, object]:
 def run_check(root: Path, *, port: int | None = None) -> dict[str, object]:
     """点検して（外部の資料を含む）、問題の有無・問題の並び・警告の並びを返却する。前のバージョンの形式の問題には開き直しを案内する。"""
     workspace = load_workspace(root)
-    problems = check_workspace(workspace)
+    problems = check_workspace(workspace, comment_files=wiring.COMMENT_FILES)
     external_warnings: list[dict[str, str]] = []
     docs = [as_item(item, "docs") for item in workspace.items["docs"]]
     # 外部の資料がある: 配信元の文書を確認した問題と警告を追加する
@@ -721,27 +669,10 @@ def run_export(root: Path, out: Path, now: NowFn = now_utc) -> dict[str, object]
     """書き出す先を確認して配る書き出しを書き込み、そのパスを返却する。"""
     # ワークスペースを読み込む前に確認する（誤った out では何も読み込まず、書き込まない）
     resolved = validate_export_out(out)
-    path = export_preview(load_workspace(root), out=resolved, built_at=now())
+    path = export_preview(
+        load_workspace(root), out=resolved, built_at=now(), sources=wiring.PREVIEW_SOURCES
+    )
     return {"path": str(path)}
-
-
-def run_preview_url(root: Path, previews: PreviewStarter, *, diff: str | None = None) -> dict[str, object]:
-    """ワークスペースを確認して配信を起動し（立っていればそのまま）、URL を返却する。起動したときは直下の README にも URL を書き込む。`diff` を引き渡したときは、そのまとまりの差分を開く URL にする。"""
-    require_workspace(root)
-    # まとまりを指すときは、配信を起動する前に記録にあるかを確認する
-    if diff is not None and all(change_set["id"] != diff for change_set in load_changes(root)["sets"]):
-        msg = "diff"
-        raise ArgumentError(msg, f"記録に無いまとまりです: {diff}")
-    url, started = previews.start(root)
-    # この呼び出しで起動したときだけ、README のプレビューのセクションを URL にする
-    if started:
-        try:
-            write_readme(root, preview_url=url)
-        except WriteFailedError as error:
-            # README を書き込めなくても配信は止めず、URL を返却する
-            logger.warning("README を書けなかった: %s", error)
-    # README には時点を持たない URL を書き込み、返却する URL にだけ search の diff を付ける
-    return {"url": url if diff is None else f"{url}?diff={diff}", "workspace": str(root), "started": started}
 
 
 def run_readme(root: Path, previews: PreviewUrlSource) -> dict[str, object]:

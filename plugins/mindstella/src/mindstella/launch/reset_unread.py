@@ -15,12 +15,12 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, cast
 
-from mindstella.features.threads.threads import reset_unread
 from mindstella.shared import config_defaults, wait_limits
 from mindstella.shared.errors import MindmapError
 from mindstella.shared.home_settings import InvalidSettingsError, home_settings_path, load_wait
 from mindstella.shared.kinds import SETTINGS_FILE, records_root
 from mindstella.shared.store import LOCK_FILE, as_dict
+from mindstella.shared.threads import reset_unread
 
 if TYPE_CHECKING:
     from collections.abc import Callable

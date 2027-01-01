@@ -8,15 +8,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from mindstella.features.threads.threads import MAX_BODY_CHARS
 from mindstella.shared.errors import CommentInvalidError
 from mindstella.shared.html_body import text_of_lines
 from mindstella.shared.record_types import Item, LocationRecord
 from mindstella.shared.store import Workspace, body_format, is_dict, is_list, read_body
+from mindstella.shared.threads import MAX_BODY_CHARS
 from mindstella.shared.workspace_rule import claude_md_name
 
 if TYPE_CHECKING:
-    from mindstella.features.claude_md.claude_md import ClaudeMdFile
+    from mindstella.shared.claude_md.claude_md import ClaudeMdFile
 
 # 外部の資料の行から、配信元から取得した本文を返却する関数（取得できなければ None）
 type ExternalBodyFn = Callable[[Item], str | None]

@@ -9,8 +9,9 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
-from mindstella.features.claude_input import claude_input, claude_screen
-from mindstella.features.claude_input.claude_input import InputTarget
+from mindstella.features.sessions.claude_input import claude_input
+from mindstella.integrations.claude_code import claude_pane, claude_screen
+from mindstella.integrations.claude_code.claude_pane import InputTarget
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.project_index.project_index import ProjectIndexError
 from mindstella.shared import state, wait_limits
@@ -20,8 +21,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from mindstella.features.claude_input.claude_screen import PaneScreen
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.features.sessions.types import SessionContext
+    from mindstella.integrations.claude_code.claude_screen import PaneScreen
 
 logger = logging.getLogger("mindstella.mcp_reconnect")
 
@@ -81,7 +82,7 @@ class ReconnectResult:
 def reconnect_mcp(
     workspace_id: str,
     session_id: str,
-    ctx: ResidentContext,
+    ctx: SessionContext,
     *,
     run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
     clock: Callable[[], float] = time.monotonic,
@@ -133,7 +134,7 @@ def reconnect_mcp(
     }
 
 
-def _resolve_target(workspace_id: str, session_id: str, ctx: ResidentContext) -> InputTarget:
+def _resolve_target(workspace_id: str, session_id: str, ctx: SessionContext) -> InputTarget:
     """状態のフォルダの記録から、対象のペインと Claude Code のプロセスを決める。"""
     if workspace_id not in state.read_ids(ctx.state_root):
         raise ApiError(404, "workspace", f"ワークスペースがありません: {workspace_id}")
@@ -168,7 +169,7 @@ def _resolve_target(workspace_id: str, session_id: str, ctx: ResidentContext) ->
 
 def _enter_when_ready(
     target: InputTarget,
-    ctx: ResidentContext,
+    ctx: SessionContext,
     *,
     run: Callable[..., subprocess.CompletedProcess[Any]],  # pyright: ignore[reportExplicitAny] reconnect_mcp の run をそのまま受ける
     clock: Callable[[], float],
@@ -184,7 +185,7 @@ def _enter_when_ready(
             screen = _prepare_screen(target, ctx, run=run, clock=clock, sleep=sleep)
             # 前の通知が無い: これから出る通知は今回の結果になる
             if parse_result_line(claude_screen.row_above_input(screen)) is None:
-                sizes = claude_input.snapshot_sizes(claude_input.transcript_dirs(target))
+                sizes = claude_input.snapshot_sizes(claude_pane.transcript_dirs(target))
                 _enter_command(target, ctx, run=run, clock=clock)
                 return sizes
         if deadline is None:
@@ -201,18 +202,18 @@ def _enter_when_ready(
 
 def _prepare_screen(
     target: InputTarget,
-    ctx: ResidentContext,
+    ctx: SessionContext,
     *,
     run: Callable[..., subprocess.CompletedProcess[Any]],  # pyright: ignore[reportExplicitAny] reconnect_mcp の run をそのまま受ける
     clock: Callable[[], float],
     sleep: Callable[[float], None],
 ) -> PaneScreen:
     """入力できる画面にして返却する。入力できない場合は理由を ApiError で送出する。"""
-    ended = claude_input.is_session_alive(
+    ended = claude_pane.is_session_alive(
         target, deadline=clock() + wait_limits.sec("claude_input.paste"), run=run, clock=clock
     )
     # 時間切れ: 終わったかどうかが分からない
-    if ended == claude_input.TIMEOUT_REASON:
+    if ended == claude_pane.TIMEOUT_REASON:
         raise ApiError(502, "paste", f"Claude Code が動いているかを確認できませんでした: {ended}（{wait_limits.describe('claude_input.paste')}）")
     if ended is not None:
         raise ApiError(409, "process_ended", f"Claude Code が終了しています: {ended}")
@@ -235,7 +236,7 @@ def _prepare_screen(
 def _close_panel(
     target: InputTarget,
     screen: PaneScreen,
-    ctx: ResidentContext,
+    ctx: SessionContext,
     *,
     clock: Callable[[], float],
     sleep: Callable[[float], None],
@@ -267,13 +268,13 @@ def _close_panel(
 
 def _enter_command(
     target: InputTarget,
-    ctx: ResidentContext,
+    ctx: SessionContext,
     *,
     run: Callable[..., subprocess.CompletedProcess[Any]],  # pyright: ignore[reportExplicitAny] reconnect_mcp の run をそのまま受ける
     clock: Callable[[], float],
 ) -> None:
     """`/mcp reconnect all` を貼り、Enter で確定する。"""
-    reason = claude_input.paste_to_pane(
+    reason = claude_pane.paste_to_pane(
         target,
         RECONNECT_COMMAND,
         deadline=clock() + wait_limits.sec("claude_input.paste"),
@@ -294,7 +295,7 @@ def _wait_result(
     sizes: dict[Path, int],
     *,
     timeout: float,
-    ctx: ResidentContext,
+    ctx: SessionContext,
     clock: Callable[[], float],
     sleep: Callable[[float], None],
 ) -> ReconnectResult:
@@ -310,7 +311,7 @@ def _wait_result(
         sleep(RESULT_POLL_SEC)
 
 
-def _find_notice(target: InputTarget, ctx: ResidentContext) -> ReconnectResult | None:
+def _find_notice(target: InputTarget, ctx: SessionContext) -> ReconnectResult | None:
     """入力欄の上の通知から結果を読み込む。"""
     try:
         screen = _read_screen(target, ctx)
@@ -323,7 +324,7 @@ def _find_notice(target: InputTarget, ctx: ResidentContext) -> ReconnectResult |
 
 def _find_command_output(target: InputTarget, sizes: dict[Path, int]) -> ReconnectResult | None:
     """入力の後に会話の記録へ追記されたコマンドの出力から結果を読み込む。"""
-    for record in claude_input.read_appended(claude_input.transcript_dirs(target), sizes):
+    for record in claude_input.read_appended(claude_pane.transcript_dirs(target), sizes):
         for output in _COMMAND_OUTPUT.finditer(claude_input.message_text(record)):
             found = parse_result_line(output[1])
             if found is not None:
@@ -331,7 +332,7 @@ def _find_command_output(target: InputTarget, sizes: dict[Path, int]) -> Reconne
     return None
 
 
-def _read_screen(target: InputTarget, ctx: ResidentContext) -> PaneScreen:
+def _read_screen(target: InputTarget, ctx: SessionContext) -> PaneScreen:
     """ペインの状態と装飾つきの描画を、1 回の tmux の呼び出しで参照する（カーソルと描画の時点をそろえる）。"""
     output = _call_tmux(
         target,
@@ -348,7 +349,7 @@ def _read_screen(target: InputTarget, ctx: ResidentContext) -> PaneScreen:
         raise ApiError(502, "paste", f"ペインの画面を参照できませんでした: tmux: {error}") from error
 
 
-def _call_tmux(target: InputTarget, ctx: ResidentContext, args: list[str]) -> str:
+def _call_tmux(target: InputTarget, ctx: SessionContext, args: list[str]) -> str:
     """対象のソケットの tmux を呼び、標準出力を返却する。失敗は 502 にする。"""
     try:
         code, output = ctx.tmux.run(["-S", target.socket, *args])

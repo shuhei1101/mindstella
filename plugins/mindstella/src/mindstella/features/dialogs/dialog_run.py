@@ -16,7 +16,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from mindstella.features.claude_input import claude_input
 from mindstella.features.dialogs import dialog_judge, tool_calls
 from mindstella.features.dialogs.dialog_allowance import (
     confirmation_notice,
@@ -36,23 +35,23 @@ from mindstella.features.dialogs.dialog_records import (
     write_dialog_record,
 )
 from mindstella.features.dialogs.dialog_screen import parse_dialog
-from mindstella.features.sessions import sessions
 from mindstella.integrations import notify
+from mindstella.integrations.claude_code import claude_pane
 from mindstella.shared import wait_limits
 from mindstella.shared.home_settings import allowlist_path
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from mindstella.features.claude_input.claude_input import InputTarget
-    from mindstella.features.claude_input.claude_screen import PaneScreen
     from mindstella.features.dialogs.dialog_allowance import AllowlistView, LoadAllowlist
     from mindstella.features.dialogs.dialog_guard import GuardScope
     from mindstella.features.dialogs.dialog_judge import Judgement
     from mindstella.features.dialogs.dialog_records import AllowlistNotice
     from mindstella.features.dialogs.dialog_screen import DialogTool, PermissionDialog
     from mindstella.features.dialogs.tool_calls import ToolCall, TranscriptSignature
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.features.dialogs.types import DialogContext
+    from mindstella.integrations.claude_code.claude_pane import InputTarget
+    from mindstella.integrations.claude_code.claude_screen import PaneScreen
     from mindstella.shared.state import SessionState
 
 logger = logging.getLogger("mindstella.dialog_run")
@@ -178,7 +177,7 @@ def observe_dialog(
 
 
 def judge_dialog(
-    ctx: ResidentContext,
+    ctx: DialogContext,
     case: DialogCase,
     cancelled: threading.Event,
     *,
@@ -218,7 +217,7 @@ def judge_dialog(
 
 
 def request_confirmation(
-    ctx: ResidentContext,
+    ctx: DialogContext,
     case: DialogCase,
     reason: str,
     *,
@@ -247,7 +246,7 @@ def request_confirmation(
     send_notice(ctx, workspace_id, record, has_countdown=case.observed.dialog.has_countdown)
 
 
-def close_dialog(ctx: ResidentContext, workspace_id: str, record: DialogRecord) -> None:
+def close_dialog(ctx: DialogContext, workspace_id: str, record: DialogRecord) -> None:
     """残っているプロセスを終了し、送信していない許可の通知を送信して、記録を削除する。"""
     if record.judge is not None:
         dialog_judge.terminate_judge(record.judge, started_at=ctx.proc.started_at)
@@ -257,7 +256,7 @@ def close_dialog(ctx: ResidentContext, workspace_id: str, record: DialogRecord) 
 
 
 def send_notice(
-    ctx: ResidentContext, workspace_id: str, record: DialogRecord, *, has_countdown: bool = False
+    ctx: DialogContext, workspace_id: str, record: DialogRecord, *, has_countdown: bool = False
 ) -> None:
     """記録の通知を送信し、成功したかによらず、送信を終えたことを記録する。"""
     notice = record.notice
@@ -271,7 +270,7 @@ def send_notice(
         kind,
         notice.operation,
         notice.reason,
-        lambda: sessions.describe_workspace(ctx, workspace_id),
+        lambda: ctx.describe_workspace(workspace_id),
         extra_lines=notice_lines(notice.allowlist, allowlist_path(os.environ)),
     )
     finished = replace(record, notice=replace(notice, finished=True))
@@ -304,7 +303,7 @@ def _read_allowlist(case: DialogCase, load_allowlist: LoadAllowlist) -> Allowlis
 
 
 def _ask_judge(
-    ctx: ResidentContext,
+    ctx: DialogContext,
     case: DialogCase,
     record: DialogRecord,
     allowlist: AllowlistView,
@@ -364,7 +363,7 @@ def _ask_judge(
 
 
 def _apply_outcome(
-    ctx: ResidentContext,
+    ctx: DialogContext,
     case: DialogCase,
     record: DialogRecord,
     outcome: Judgement | JudgeFailure | None,
@@ -413,7 +412,7 @@ def _refusal_reason(
 
 
 def _select_yes(
-    ctx: ResidentContext,
+    ctx: DialogContext,
     case: DialogCase,
     record: DialogRecord,
     judgement: Judgement,
@@ -450,7 +449,7 @@ def _select_yes(
         request_confirmation(ctx, case, reason, previous=record)
 
 
-def _send_yes(ctx: ResidentContext, case: DialogCase) -> bool:
+def _send_yes(ctx: DialogContext, case: DialogCase) -> bool:
     """「Yes」のキーを 1 回送信する。送信できたかを返却する。"""
     try:
         code, _ = ctx.tmux.run(["-S", case.target.socket, "send-keys", "-t", case.target.pane, _YES_KEY])
@@ -478,7 +477,7 @@ def _wait_closed(case: DialogCase) -> bool:
 def _look(case: DialogCase) -> _Look:
     """画面を再取得し、判断を始めた時点と同じ画面と呼び出しかを返却する。"""
     deadline = time.monotonic() + wait_limits.sec("tmux.command")
-    screen = claude_input.read_screen(case.target.socket, case.target.pane, deadline=deadline)
+    screen = claude_pane.read_screen(case.target.socket, case.target.pane, deadline=deadline)
     if isinstance(screen, str):
         return "unreadable"
     observed = observe_dialog(
@@ -490,8 +489,8 @@ def _look(case: DialogCase) -> _Look:
 def _is_pane_gone(case: DialogCase) -> bool:
     """ペインか Claude Code のプロセスが無くなったかを返却する。確認できない場合は偽にする。"""
     deadline = time.monotonic() + wait_limits.sec("tmux.command")
-    reason = claude_input.is_session_alive(case.target, deadline=deadline)
-    return reason is not None and reason != claude_input.TIMEOUT_REASON
+    reason = claude_pane.is_session_alive(case.target, deadline=deadline)
+    return reason is not None and reason != claude_pane.TIMEOUT_REASON
 
 
 def _notice(

@@ -3,30 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Literal
 
-import jinja2
-import yaml
-
-from mindstella.features.history.history import (
+from mindstella.shared import prompt_files
+from mindstella.shared.history.history import (
     Changes,
     load_changes,
     load_item_history,
     removed_items,
 )
-from mindstella.features.history.read_point import load_migration_report, load_read_seq
-from mindstella.features.threads.threads import awaiting_posts, load_threads
+from mindstella.shared.history.read_point import load_migration_report, load_read_seq
 from mindstella.shared.kinds import KINDS, id_number, status_with
 from mindstella.shared.plugin_paths import PROMPTS_DIR
 from mindstella.shared.prompt_files import SESSION_PROMPTS_FILE, load_prompts, read_text_file
 from mindstella.shared.store import (
     Workspace,
-    as_dict,
-    as_dicts,
-    as_str,
-    as_str_or_none,
     load_workspace,
 )
+from mindstella.shared.threads import awaiting_posts, load_threads
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -163,7 +157,7 @@ def fit_context(
             for file, row in zip(files, _handled(files, statuses), strict=True)
         ]
         texts = {"session_prompts": rows[: len(session_prompts)], "compact_docs": rows[len(session_prompts) :]}
-        return render_context({**status, **texts}, prompt_file=prompt_file)
+        return prompt_files.render_context({**status, **texts}, prompt_file=prompt_file)
 
     context = _render()
     for index, file in enumerate(files):
@@ -192,32 +186,6 @@ def _handled(files: list[TextFile], statuses: list[_TextStatus]) -> list[dict[st
         {"path": file.path, "status": status, "reason": file.reason}
         for file, status in zip(files, statuses, strict=True)
     ]
-
-
-def render_context(status: dict[str, object], *, prompt_file: Path = PROMPT_FILE) -> str:
-    """プロンプトファイルの `lang` の本文のうち `when` が真の部品を、並び順に描いて空行でつなぐ。"""
-    prompt = as_dict(cast("object", yaml.safe_load(prompt_file.read_text(encoding="utf-8"))))
-    env = jinja2.Environment(
-        undefined=jinja2.StrictUndefined, autoescape=False, keep_trailing_newline=True
-    )
-    lang = prompt["lang"]
-    rendered: list[str] = []
-    for part in as_dicts(prompt["parts"]):
-        when = as_str_or_none(part.get("when"))
-        # 条件を持ち、偽: この部品を使用しない
-        if when is not None and not env.compile_expression(_expression_of(when))(**status):
-            continue
-        text = next(as_str(entry["text"]) for entry in as_dicts(part["texts"]) if entry["lang"] == lang)
-        rendered.append(env.from_string(text).render(**status).strip())
-    return "\n\n".join(rendered)
-
-
-def _expression_of(when: str) -> str:
-    """`when` の `{{ 式 }}` から式を取り出す（括弧の無い式はそのまま）。"""
-    stripped = when.strip()
-    if stripped.startswith("{{") and stripped.endswith("}}"):
-        return stripped[2:-2].strip()
-    return stripped
 
 
 def _changes_after(

@@ -11,8 +11,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from mindstella.features.claude_input.input_records import InputRecord
-    from mindstella.features.claude_input.response_state import InputOutcome, ResponseTracker
+    from mindstella.features.sessions.claude_input.input_records import InputRecord
+    from mindstella.features.sessions.claude_input.response_state import (
+        InputOutcome,
+        ResponseTracker,
+    )
 
 
 class CommitRecords(Protocol):

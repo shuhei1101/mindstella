@@ -9,7 +9,10 @@ import re
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
-from mindstella.features.claude_input.response_records import CONTINUING_END_REASONS, LAUNCH_SOURCES
+from mindstella.features.sessions.claude_input.response_records import (
+    CONTINUING_END_REASONS,
+    LAUNCH_SOURCES,
+)
 from mindstella.shared import state
 from mindstella.shared.store import as_dict, as_dicts, as_int, as_str
 
@@ -17,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
 
-    from mindstella.features.claude_input.response_records import LastEnd
+    from mindstella.features.sessions.claude_input.response_records import LastEnd
     from mindstella.shared.state import SessionState
 
 # 再開の対象にするエラーの種類

@@ -41,7 +41,7 @@ from mindstella.shared.workspace_id import workspace_id_of
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.server.contexts import AppContext
 
 logger = logging.getLogger("mindstella.startup")
 
@@ -190,7 +190,7 @@ def start_parent_watch(
     return thread
 
 
-def reconcile_before_listen(ctx: ResidentContext) -> None:
+def reconcile_before_listen(ctx: AppContext) -> None:
     """前のバージョンの決まりが残っていれば記録し、ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない。"""
     # 1. 使用しなくなった決まりが共通のファイルに残っていれば、記載先を案内する（ファイルは変えない）
     old_rules = prompt_files.common_file_path(os.environ, prompt_files.OLD_RULES_FILE)
@@ -239,7 +239,7 @@ def reconcile_before_listen(ctx: ResidentContext) -> None:
         )
 
 
-def rebuild_ids_if_missing(ctx: ResidentContext) -> int | None:
+def rebuild_ids_if_missing(ctx: AppContext) -> int | None:
     """`workspaces.yaml` が無いときだけ、グローバルの設定のファイルの配信元の行のうちワークスペースの行の ID で作る。"""
     # 一覧がある: 突き合わせず、グローバルの設定のファイルも参照しない
     if state.ids_exist(ctx.state_root):
@@ -325,12 +325,12 @@ def _is_retryable(error: ProjectIndexError) -> bool:
     )
 
 
-def _find_row(ctx: ResidentContext, source_id: str) -> dict[str, object] | None:
+def _find_row(ctx: AppContext, source_id: str) -> dict[str, object] | None:
     """グローバルの設定のファイルから、ID の配信元の行を返却する。参照できなければ ProjectIndexError。"""
     return find_source_row({"sources": project_index.read_source_rows(ctx.settings_file)}, source_id)
 
 
-def check_agent_flows_source(ctx: ResidentContext, stop: threading.Event) -> bool:
+def check_agent_flows_source(ctx: AppContext, stop: threading.Event) -> bool:
     """エージェントフローの配信元の行が今のプラグインを指していなければ、通るまで再試行して config を書き換え、書き換えたかを返却する。"""
     current = str(PLUGIN_ROOT / AGENT_FLOWS_CONFIG)
 
@@ -363,7 +363,7 @@ def check_agent_flows_source(ctx: ResidentContext, stop: threading.Event) -> boo
         return False
 
 
-def start_agent_flows_check(ctx: ResidentContext, stop: threading.Event) -> threading.Thread | None:
+def start_agent_flows_check(ctx: AppContext, stop: threading.Event) -> threading.Thread | None:
     """check_agent_flows_source を 1 回だけ呼ぶ daemon のスレッドを始めて返却する。隔てた起動では始めずに None を返却する。"""
     if is_isolated(os.environ):
         logger.info("mindstella.startup.isolated_skipped", extra={"step": "agent_flows_check"})
@@ -375,7 +375,7 @@ def start_agent_flows_check(ctx: ResidentContext, stop: threading.Event) -> thre
     return thread
 
 
-def serve_registered(ctx: ResidentContext, stop: threading.Event) -> int | None:
+def serve_registered(ctx: AppContext, stop: threading.Event) -> int | None:
     """状態の ID の一覧のワークスペースを移し替えてから配り始め、その後に project-index へ書き込む。配り始めた数を返却する。
 
     ID の一覧かグローバルの設定のファイルを参照できなければ None を返却する。書き込みは、通るか stop が立つまで再試行する。
@@ -409,7 +409,7 @@ def serve_registered(ctx: ResidentContext, stop: threading.Event) -> int | None:
     return results.served
 
 
-def _serve_registered(ctx: ResidentContext) -> ServeResults | None:
+def _serve_registered(ctx: AppContext) -> ServeResults | None:
     """serve_registered の、移し替えて配り始めるまで。project-index は呼ばない。"""
     # 1. 状態の ID の一覧
     try:
@@ -449,7 +449,7 @@ def _serve_registered(ctx: ResidentContext) -> ServeResults | None:
     return results
 
 
-def _serve_one(ctx: ResidentContext, workspace_id: str, row: dict[str, object], root: Path, results: ServeResults) -> None:
+def _serve_one(ctx: AppContext, workspace_id: str, row: dict[str, object], root: Path, results: ServeResults) -> None:
     """1 つのワークスペースを移し替え、配り始めて直下の README を書き直す。改名前の配信の設定を指す行は、後で付け替えるために集める。"""
     try:
         source_files = migrate_registered(ctx, workspace_id, root)
@@ -486,7 +486,7 @@ def _serve_one(ctx: ResidentContext, workspace_id: str, row: dict[str, object], 
 
 
 def _retarget_legacy_source(
-    ctx: ResidentContext, workspace_id: str, root: Path, stop: threading.Event
+    ctx: AppContext, workspace_id: str, root: Path, stop: threading.Event
 ) -> None:
     """フォルダが改名済み（project-index.yaml があり dev-docs.yaml が無い）なら、通るまで再試行して行の config を今の設定へ付け替える。"""
     records = root / ".mindstella"
@@ -519,7 +519,7 @@ def _retarget_legacy_source(
         )
 
 
-def migrate_registered(ctx: ResidentContext, workspace_id: str, root: Path) -> list[str] | None:
+def migrate_registered(ctx: AppContext, workspace_id: str, root: Path) -> list[str] | None:
     """ID の一覧のワークスペースの記録を移し替え、移し替え待ちを終える。書き直した配信元のファイルを返却し、失敗したら None。"""
     # 1. エラーの文言に記載するフォルダを記録する
     ctx.migration_gate.set_folder(workspace_id, root)
@@ -564,7 +564,7 @@ def migrate_registered(ctx: ResidentContext, workspace_id: str, root: Path) -> l
     return source_files
 
 
-def resume_serving(ctx: ResidentContext, workspace_id: str) -> bool:
+def resume_serving(ctx: AppContext, workspace_id: str) -> bool:
     """配っていないワークスペースの ID の配信を再開する。配り始めたか既に配っていれば真、再開できなければ偽を返却する。
 
     どれに失敗しても例外を送出しない。
@@ -582,7 +582,7 @@ def resume_serving(ctx: ResidentContext, workspace_id: str) -> bool:
     return True
 
 
-def _resume(ctx: ResidentContext, workspace_id: str) -> bool:
+def _resume(ctx: AppContext, workspace_id: str) -> bool:
     """`serve_registered` と同じく移し替えてから配り始め、直下の README を書き直す。この呼び出しで配り始めたかを返却する。
 
     再開できない理由ごとの ApiError を送出する。
@@ -625,7 +625,7 @@ def _resume(ctx: ResidentContext, workspace_id: str) -> bool:
     return True
 
 
-def _start_preview(ctx: ResidentContext, root: Path) -> tuple[str, bool]:
+def _start_preview(ctx: AppContext, root: Path) -> tuple[str, bool]:
     """配信の台帳で配り始める。配れない理由を ApiError にする。"""
     try:
         return ctx.previews.start(root)
@@ -638,7 +638,7 @@ def _start_preview(ctx: ResidentContext, root: Path) -> tuple[str, bool]:
         raise ApiError(404, "workspace", str(error)) from error
 
 
-def restore_preview(ctx: ResidentContext, workspace_id: str) -> dict[str, object]:
+def restore_preview(ctx: AppContext, workspace_id: str) -> dict[str, object]:
     """配っていなければ配り始め、外の入口の登録が無ければ起動時のフックを呼び直して、画面の URL を返却する。
 
     移し替え待ちは、呼ぶ側の経路が先に待つ。
@@ -661,7 +661,7 @@ def restore_preview(ctx: ResidentContext, workspace_id: str) -> dict[str, object
     return {"id": workspace_id, "url": url, "started": started, "registration": registration}
 
 
-def _resumable_folder(ctx: ResidentContext, workspace_id: str) -> Path:
+def _resumable_folder(ctx: AppContext, workspace_id: str) -> Path:
     """配信を再開できるワークスペースのフォルダを返却する（_resume の 2〜5）。再開できなければ ApiError。"""
     # 2. 状態の ID の一覧に無い
     if workspace_id not in state.read_ids(ctx.state_root):
@@ -688,7 +688,7 @@ def _resumable_folder(ctx: ResidentContext, workspace_id: str) -> Path:
     return root
 
 
-def start_serve_registered(ctx: ResidentContext, stop: threading.Event) -> threading.Thread | None:
+def start_serve_registered(ctx: AppContext, stop: threading.Event) -> threading.Thread | None:
     """serve_registered を 1 回だけ呼ぶ daemon のスレッドを始めて返却する（待ち受けを始めるのを待たせない）。
 
     隔てた起動では始めずに None を返却する。

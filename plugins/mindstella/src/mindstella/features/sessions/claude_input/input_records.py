@@ -8,7 +8,6 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
-from mindstella.features.threads.threads import awaiting_posts, load_threads
 from mindstella.shared import state
 from mindstella.shared.store import (
     as_dict,
@@ -19,6 +18,7 @@ from mindstella.shared.store import (
     is_dict,
     read_kind_items,
 )
+from mindstella.shared.threads import awaiting_posts, load_threads
 
 if TYPE_CHECKING:
     from collections.abc import Callable

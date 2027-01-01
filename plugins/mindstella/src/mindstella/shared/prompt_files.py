@@ -7,10 +7,17 @@ import os
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
+import jinja2
 import yaml
 
 from mindstella.shared.home_settings import home_settings_path
 from mindstella.shared.kinds import records_root
+from mindstella.shared.store import (
+    as_dict,
+    as_dicts,
+    as_str,
+    as_str_or_none,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -103,3 +110,29 @@ def has_old_rules(path: Path) -> bool:
         return True
     # 空のファイルと、決まり 0 件のファイルは残っていない
     return data is not None and data != {"rules": []}
+
+
+def render_context(status: dict[str, object], *, prompt_file: Path) -> str:
+    """プロンプトファイルの `lang` の本文のうち `when` が真の部品を、並び順に描いて空行でつなぐ。"""
+    prompt = as_dict(cast("object", yaml.safe_load(prompt_file.read_text(encoding="utf-8"))))
+    env = jinja2.Environment(
+        undefined=jinja2.StrictUndefined, autoescape=False, keep_trailing_newline=True
+    )
+    lang = prompt["lang"]
+    rendered: list[str] = []
+    for part in as_dicts(prompt["parts"]):
+        when = as_str_or_none(part.get("when"))
+        # 条件を持ち、偽: この部品を使用しない
+        if when is not None and not env.compile_expression(_expression_of(when))(**status):
+            continue
+        text = next(as_str(entry["text"]) for entry in as_dicts(part["texts"]) if entry["lang"] == lang)
+        rendered.append(env.from_string(text).render(**status).strip())
+    return "\n\n".join(rendered)
+
+
+def _expression_of(when: str) -> str:
+    """`when` の `{{ 式 }}` から式を取り出す（括弧の無い式はそのまま）。"""
+    stripped = when.strip()
+    if stripped.startswith("{{") and stripped.endswith("}}"):
+        return stripped[2:-2].strip()
+    return stripped

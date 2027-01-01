@@ -21,29 +21,23 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote
 
-from mindstella.features.checks.checker import (
+from mindstella.features.preview.graph import list_ready
+from mindstella.integrations.mdmark import mdmark_ref
+from mindstella.integrations.mdmark.mdmark_ref import (
+    MDMARK_NPM_PACKAGE,
+    is_ref_settled,
+    resolve_ref,
+    resolve_ref_for_export,
+    source_ref,
+)
+from mindstella.shared import store, wait_limits
+from mindstella.shared.body_references import (
     IMAGE_PATH,
     embedded_paths,
     include_marker_paths,
     is_markdown_path,
     resolve_include,
 )
-from mindstella.features.favorites import load_favorites
-from mindstella.features.history.history import load_changes, load_item_history, merge_item_history
-from mindstella.features.history.read_point import load_turn_point
-from mindstella.features.records.graph import list_ready
-from mindstella.features.records.presets import preset_counts
-from mindstella.integrations.mdmark import mdmark_ref
-from mindstella.integrations.mdmark.mdmark_ref import (
-    MDMARK_LATEST,
-    MDMARK_NPM_PACKAGE,
-    is_ref_settled,
-    is_supported_tag,
-    resolve_ref,
-    resolve_ref_for_export,
-    source_ref,
-)
-from mindstella.shared import store, wait_limits
 from mindstella.shared.errors import (
     ArgumentError,
     DownloadFailedError,
@@ -51,8 +45,11 @@ from mindstella.shared.errors import (
     WriteFailedError,
 )
 from mindstella.shared.files_serve import FILES_DIR, resolve_file
+from mindstella.shared.history.history import load_changes, load_item_history, merge_item_history
+from mindstella.shared.history.read_point import load_turn_point
 from mindstella.shared.html_body import mark_lines
 from mindstella.shared.kinds import KINDS, RECORD_DIR, SETTINGS_FILE, workspace_path
+from mindstella.shared.mdmark_tag import MDMARK_LATEST, is_supported_tag
 from mindstella.shared.plugin_paths import PLUGIN_ROOT
 from mindstella.shared.store import NowFn, Workspace, now_utc
 
@@ -370,7 +367,7 @@ def collect_preview_data(
     data["changes"] = {**changes, "turn_seq": turn_seq, "turn_at": turn_at}
     data["derived"] = derive_preview_values(workspace)
     # プリセットごとの該当する項目の件数（保存せずそのつど数える）
-    data["preset_counts"] = preset_counts(workspace)
+    data["preset_counts"] = sources.count_presets(workspace)
     data["built_at"] = built_at
     # config.yaml がスキーマに合わないときの、合わない箇所の行（合うときと配る書き出しは null）
     data["settings_problem"] = settings_problem
@@ -380,7 +377,7 @@ def collect_preview_data(
     if timeouts is not None:
         data["timeouts"] = timeouts
     # お気に入り（無ければ空。配る書き出しも書き出した時点の並びを持つ）
-    data["favorites"] = load_favorites(workspace.root)
+    data["favorites"] = sources.load_favorites(workspace.root)
     return data
 
 
@@ -457,6 +454,7 @@ def read_records(
             replace(workspace, settings=settings),
             built_at=now(),
             mdmark_ref=resolve(_mdmark_version(settings)),
+            sources=sources,
             timeouts=_screen_timeouts(),
             settings_problem=lines,
         )
@@ -464,6 +462,7 @@ def read_records(
         workspace,
         built_at=now(),
         mdmark_ref=resolve(_mdmark_version(workspace.settings)),
+        sources=sources,
         timeouts=_screen_timeouts(),
     )
 
@@ -881,7 +880,7 @@ def export_preview(
 
     # 取れないときは DownloadFailedError がそのまま上がる（書き込まない）
     ref = resolve(_mdmark_version(workspace.settings))
-    data = collect_preview_data(workspace, built_at=built_at, mdmark_ref=ref)
+    data = collect_preview_data(workspace, built_at=built_at, mdmark_ref=ref, sources=sources)
     # 埋め込みの記録の本文だけを置き換える（ワークスペースの本文のファイルは書き換えない）
     bodies = data["bodies"]
     texts: dict[str, object] = bodies if store.is_dict(bodies) else {}

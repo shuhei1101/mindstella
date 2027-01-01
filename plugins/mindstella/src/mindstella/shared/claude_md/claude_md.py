@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from mindstella.features.claude_md.claude_md_imports import import_paths
+from mindstella.shared.claude_md.claude_md_imports import import_paths
 from mindstella.shared.state import SESSION_FILE, read_session, workspace_dir
 from mindstella.shared.workspace_rule import (
     CLAUDE_MD_TARGET_PREFIX,

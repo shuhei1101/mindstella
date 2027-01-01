@@ -12,14 +12,6 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 import yaml
 
-from mindstella.features.change_detection import change_detection
-from mindstella.features.history import history, read_point
-from mindstella.features.migration import migrator
-from mindstella.features.migration.migration_ops import describe_step
-from mindstella.features.records import settings_update
-from mindstella.features.sessions import sessions
-from mindstella.features.threads import threads
-from mindstella.features.tools import commands
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.project_index.project_index import (
     ProjectIndexError,
@@ -27,7 +19,7 @@ from mindstella.integrations.project_index.project_index import (
     is_closed,
     workspace_folder,
 )
-from mindstella.shared import state, workspace_rule
+from mindstella.shared import state, store, threads, workspace_rule
 from mindstella.shared.errors import (
     ApiError,
     MindmapError,
@@ -37,20 +29,25 @@ from mindstella.shared.errors import (
     StepFailedError,
     WorkspaceNewerError,
 )
+from mindstella.shared.history import history, read_point
 from mindstella.shared.kinds import LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
 from mindstella.shared.plugin_paths import PLUGIN_ROOT
+from mindstella.shared.preview_url import run_preview_url
 from mindstella.shared.readme import README_FILE
 from mindstella.shared.record_types import FlowSource, Settings
+from mindstella.shared.records import settings_update
 from mindstella.shared.server_context import ResidentContext
 from mindstella.shared.state import LaunchOptions
 from mindstella.shared.store import (
     as_dict,
+    as_settings,
     as_str,
     is_dict,
     is_list,
     load_workspace,
     workspace_lock,
 )
+from mindstella.shared.versions import read_plugin_version
 from mindstella.shared.workspace_id import recorded_id, workspace_id_of
 
 if TYPE_CHECKING:
@@ -209,7 +206,7 @@ def create_workspace(request: dict[str, object], ctx: WorkspaceContext) -> tuple
             f"許可するフォルダの外です: {folder}（端末の設定の mindstella.allowed_dirs に親のフォルダを書いてください）",
         )
     records = records_root(folder)
-    options = sessions.validate_options(mcp_config, plugin_dirs, system_prompt_files)
+    options = ctx.session_control.validate_options(mcp_config, plugin_dirs, system_prompt_files)
     check_claude_md_imports(folder, claude_md_imports)
     migration: dict[str, object] | None = None
     source_files: list[str] = []
@@ -232,7 +229,7 @@ def create_workspace(request: dict[str, object], ctx: WorkspaceContext) -> tuple
                 if flow is not None:
                     check_flow(ctx.pi_port, flow, folder)
                 try:
-                    commands.run_init(folder, _default_settings(workspace_id, folder, flow))
+                    _create_records(ctx, folder, _default_settings(workspace_id, folder, flow))
                 except RootFolderExistsError as error:
                     # 直下に利用者の docs/・files/ がある: 何も作らずに 409 にする
                     raise ApiError(409, "root_folder", str(error)) from error
@@ -279,7 +276,7 @@ def create_workspace(request: dict[str, object], ctx: WorkspaceContext) -> tuple
                 folder, workspace_id=workspace_id, repository=ctx.home.repository_path
             )
             ensure_agent_flows_source(ctx, allowed)
-    url = commands.run_preview_url(folder, ctx.previews)["url"]
+    url = run_preview_url(folder, ctx.previews)["url"]
     if result != "already_open":
         logger.info(
             "mindstella.workspace.created",
@@ -351,36 +348,32 @@ def ensure_agent_flows_source(ctx: WorkspaceContext, allowed_dirs: list[Path]) -
 def migrate_workspace(ctx: WorkspaceContext, folder: Path) -> tuple[dict[str, object] | None, list[str]]:
     """記録を今の形式へ移し替え、移し替えたら報告を状態のフォルダに残し、応答の構造と書き直したスキーマの複製・配信の設定を返却する。"""
     try:
-        with workspace_lock(folder, threading.Lock(), require=migrator.require_migratable):
-            report = migrator.migrate(folder)
-            # 手順を適用した: 同じ鍵の中で前回の中身を作り直し、移し替えの書き換えを変更として記録しない
-            if report.steps:
-                change_detection.rebase_snapshot(folder, ctx.state_root)
+        outcome = ctx.record_migration.migrate(folder)
     except WorkspaceNewerError as error:
         raise ApiError(409, "version", str(error)) from error
     except (StepFailedError, SchemaMismatchError) as error:
         detail = "\n".join([str(error), *error.lines])
         raise ApiError(422, "migration", detail) from error
     # 適用する手順が無かった: 移し替えていない
-    if not report.steps:
-        return None, report.source_files
+    if not outcome.steps:
+        return None, outcome.source_files
     read_point.save_migration_report(
         folder,
         {
-            "not_carried": report.not_carried,
-            "provisional": report.provisional,
-            "kept_files": report.kept_files,
+            "not_carried": outcome.not_carried,
+            "provisional": outcome.provisional,
+            "kept_files": outcome.kept_files,
         },
         state_root=ctx.state_root,
     )
     response: dict[str, object] = {
-        "from_version": None if report.workspace_version is None else str(report.workspace_version),
-        "to_version": str(report.recorded or report.plugin_version),
-        "steps": [f"{step.version} #{step.index}: {describe_step(step)}" for step in report.steps],
-        "not_carried": report.not_carried,
-        "kept_files": report.kept_files,
+        "from_version": outcome.from_version,
+        "to_version": outcome.to_version,
+        "steps": outcome.steps,
+        "not_carried": outcome.not_carried,
+        "kept_files": outcome.kept_files,
     }
-    return response, report.source_files
+    return response, outcome.source_files
 
 
 def close_workspace(workspace_id: str, ctx: WorkspaceContext) -> dict[str, object]:
@@ -390,20 +383,14 @@ def close_workspace(workspace_id: str, ctx: WorkspaceContext) -> dict[str, objec
     with ctx.locks.for_workspace(workspace_id):
         # 停止・再起動の途中: 処理が終わるまで、ペインの有無によらず行を変えない
         current = state.read_session(ctx.state_root, workspace_id)
-        if current is not None and current.status in sessions.IN_PROGRESS_STATUSES:
+        if current is not None and current.status in state.IN_PROGRESS_STATUSES:
             raise ApiError(
                 409,
                 "session",
                 f"MindStella のセッションが {current.status} の途中のため、クローズにできません",
             )
         # MindStella のセッションが起動中: 行を変えない
-        if sessions.is_alive(
-            ctx.state_root,
-            workspace_id,
-            ctx.tmux,
-            ctx.proc,
-            on_crashed=lambda: sessions.notify_stopped(ctx, workspace_id, "crashed"),
-        ):
+        if ctx.session_control.is_alive(workspace_id):
             raise ApiError(
                 409, "session", "MindStella のセッションが動いているため、クローズにできません"
             )
@@ -561,7 +548,7 @@ def _stage_launch(
     mcp_config = request.get("mcp_config", base.mcp_config)
     plugin_dirs = request.get("plugin_dirs", base.plugin_dirs)
     system_prompt_files = request.get("system_prompt_files", base.system_prompt_files)
-    options = sessions.validate_options(mcp_config, plugin_dirs, system_prompt_files)
+    options = ctx.session_control.validate_options(mcp_config, plugin_dirs, system_prompt_files)
     changed = [
         key
         for key, before, after in (
@@ -684,7 +671,7 @@ def workspace_status(workspace_id: str, ctx: WorkspaceContext) -> dict[str, obje
         body["url"] = ctx.previews.url_of(folder)
         body.update(_records_status(folder, warnings))
     # 6. MindStella のセッションの状態と、追加の MCP・プラグインの記録があるか
-    listed = sessions.list_sessions(workspace_id, ctx)
+    listed = ctx.session_control.list_sessions(workspace_id)
     body["sessions"] = listed["sessions"]
     body["close_pending"] = listed["close_pending"]
     body["specified_account"] = listed["specified_account"]
@@ -793,7 +780,7 @@ def _parse_request(
 ) -> tuple[Path, dict[str, str] | None, object, object, list[str], list[str]]:
     """本文から folder・flow・mcp_config・plugin_dirs・system_prompt_files・claude_md_imports を取り出す。構造が違えば 400。
 
-    mcp_config・plugin_dirs の構造は `sessions.validate_options` が確認する。
+    mcp_config・plugin_dirs の構造は `SessionControl.validate_options` が確認する。
     """
     if not is_dict(request):
         raise ApiError(400, "body", "本文は JSON のオブジェクトにしてください")
@@ -847,6 +834,17 @@ def _parse_claude_md_imports(raw: object) -> list[str]:
                 f"{path}: / か ~/ で始まり、空白と \\ を含まないパスにしてください",
             )
     return [as_str(path) for path in raw]
+
+
+def _create_records(ctx: WorkspaceContext, folder: Path, settings: Mapping[str, object]) -> None:
+    """`settings` でワークスペースの記録を作る。"""
+    version = read_plugin_version()
+    store.create_workspace(
+        folder,
+        as_settings(settings),
+        version=str(version),
+        applied=ctx.record_migration.count_steps(version),
+    )
 
 
 def _default_settings(

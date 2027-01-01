@@ -7,9 +7,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, cast
 
-from mindstella.integrations.mdmark.mdmark_ref import MDMARK_LATEST, is_supported_tag
 from mindstella.shared.errors import ArgumentError, SchemaMismatchError, SettingsInvalidError
 from mindstella.shared.kinds import RECORD_DIR, SETTINGS_FILE, records_root
+from mindstella.shared.mdmark_tag import MDMARK_LATEST, is_supported_tag
 from mindstella.shared.store import (
     WHOLE_PATH,
     Workspace,

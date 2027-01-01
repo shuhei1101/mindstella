@@ -31,13 +31,10 @@ from starlette.responses import StreamingResponse
 
 from mindstella.features import external_docs
 from mindstella.features.change_detection.build_gate import BuildGate
-from mindstella.features.change_detection.change_detection import ChangeDetector, detector_of
-from mindstella.features.claude_input.claude_input import InputTargets, Session
-from mindstella.features.claude_md.claude_md import (
-    ClaudeMdWatch,
-    claude_md_finder,
-    claude_md_record,
-    with_git_tracked,
+from mindstella.features.change_detection.change_detection import (
+    ChangeDetector,
+    accept_written,
+    detector_of,
 )
 from mindstella.features.comments.comments import (
     ReviewComment,
@@ -59,6 +56,7 @@ from mindstella.features.external_docs import (
     resolve_external_docs,
 )
 from mindstella.features.favorites import FAVORITES_FILE, set_favorite_from_preview
+from mindstella.features.presets import create_preset_from_preview
 from mindstella.features.preview import preview_hooks
 from mindstella.features.preview.builder import (
     PREVIEW_DIR,
@@ -68,16 +66,7 @@ from mindstella.features.preview.builder import (
     read_records,
 )
 from mindstella.features.preview.preview_hooks import HookTarget, PreviewHooks, Registration
-from mindstella.features.records.presets import create_preset_from_preview
-from mindstella.features.records.settings_update import update_display
-from mindstella.features.threads.threads import (
-    THREADS_FILE,
-    edit_threads,
-    load_threads,
-    mark_seen,
-    set_thread_status,
-    threads_for_preview,
-)
+from mindstella.features.sessions.claude_input.claude_input import InputTargets, Session
 from mindstella.integrations.transcription.transcriber import (
     FAILED_DETAIL,
     UNAVAILABLE_DETAILS,
@@ -89,7 +78,14 @@ from mindstella.integrations.transcription.transcriber import (
     UnavailableReason,
     check_availability,
 )
+from mindstella.server import wiring
 from mindstella.shared import config_defaults, state, wait_limits
+from mindstella.shared.claude_md.claude_md import (
+    ClaudeMdWatch,
+    claude_md_finder,
+    claude_md_record,
+    with_git_tracked,
+)
 from mindstella.shared.errors import (
     ApiError,
     ArgumentError,
@@ -125,6 +121,7 @@ from mindstella.shared.files_serve import (
     resolve_file,
 )
 from mindstella.shared.kinds import KINDS, SETTINGS_FILE, body_root, records_root
+from mindstella.shared.records.settings_update import update_display
 from mindstella.shared.single_flight import SingleFlight
 from mindstella.shared.store import (
     CHANGES_FILE,
@@ -148,6 +145,14 @@ from mindstella.shared.store import (
     workspace_lock,
 )
 from mindstella.shared.text_serve import TEXT_HEADERS, TEXT_PATH, read_text, resolve_text
+from mindstella.shared.threads import (
+    THREADS_FILE,
+    edit_threads,
+    load_threads,
+    mark_seen,
+    set_thread_status,
+    threads_for_preview,
+)
 from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
@@ -156,8 +161,8 @@ if TYPE_CHECKING:
 
     from starlette.requests import Request
 
-    from mindstella.features.claude_md.claude_md import ClaudeMdFile
     from mindstella.integrations import notify
+    from mindstella.shared.claude_md.claude_md import ClaudeMdFile
     from mindstella.shared.record_types import Item, Settings, TranscriptionSettings
     from mindstella.shared.state import SessionState
 
@@ -674,7 +679,8 @@ class PreviewRegistry:
                     key,
                     self._state_root,
                     self._write_lock,
-                    self._input_targets,
+                    enter_notice=wiring.notice_entry(self._input_targets),
+                    has_background_work=wiring.has_background_work,
                     on_changed=context.records_cache.discard,
                     project_index_port=self._project_index_port,
                     gate=context.records_cache.gate,
@@ -1047,6 +1053,7 @@ class PreviewEndpoint:
                     *send_comments(
                         root,
                         data,
+                        on_written=accept_written,
                         external_body=_external_body_of(context),
                         find_claude_md=context.find_claude_md,
                     )
@@ -1776,7 +1783,9 @@ def records_response(
 
     def _build() -> tuple[dict[str, object], bool]:
         """ワークスペースを読み込み、config.yaml が検査に通れば最後に通った設定を差し替え、外部の資料の本文と状態を追加する。"""
-        data = read(context.root, last_settings=context.settings.current())
+        data = read(
+            context.root, sources=wiring.PREVIEW_SOURCES, last_settings=context.settings.current()
+        )
         # config.yaml が検査に通った: 最後に通った設定として記録する
         if data.get("settings_problem") is None:
             context.settings.accept(as_settings(data["settings"]))
@@ -2164,7 +2173,12 @@ def edits_save_response(context: ServeContext, *, origin: str | None) -> Respons
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
     try:
         with workspace_lock(context.root, context.write_lock):
-            body = save_edits(context.root, find_claude_md=context.find_claude_md)
+            body = save_edits(
+                context.root,
+                on_written=accept_written,
+                find_referrers=wiring.find_referrers,
+                find_claude_md=context.find_claude_md,
+            )
     except MindmapError as error:
         return error_response(error)
     return Response(

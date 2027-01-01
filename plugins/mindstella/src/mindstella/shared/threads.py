@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Literal, cast
 import yaml
 from jsonschema import Draft202012Validator
 
-from mindstella.features.claude_md.claude_md import find_target
+from mindstella.shared.claude_md.claude_md import find_target
 from mindstella.shared.errors import (
     ArgumentError,
     FeedbackTargetMissingError,
@@ -58,7 +58,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
     from pathlib import Path
 
-    from mindstella.features.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
+    from mindstella.shared.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
     from mindstella.shared.record_types import LocationRecord
 
 logger = logging.getLogger("threads")

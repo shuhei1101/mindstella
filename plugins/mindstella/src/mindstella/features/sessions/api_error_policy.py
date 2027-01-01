@@ -9,8 +9,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
-from mindstella.features.sessions import resume
-from mindstella.shared import config_defaults
+from mindstella.shared import config_defaults, prompt_files
 from mindstella.shared.plugin_paths import PROMPTS_DIR
 
 if TYPE_CHECKING:
@@ -51,7 +50,7 @@ def resume_limits(environ: Mapping[str, str]) -> ResumeLimits:
 @lru_cache(maxsize=1)
 def resume_message() -> str:
     """改行を含まない 1 行の再開の文を返却する。最初の呼び出しで描き、以降は同じ文を返却する。"""
-    return resume.render_context({}, prompt_file=PROMPT_FILE)
+    return prompt_files.render_context({}, prompt_file=PROMPT_FILE)
 
 
 def resume_wait(limits: ResumeLimits, resume_count: int, *, jitter: float) -> float:

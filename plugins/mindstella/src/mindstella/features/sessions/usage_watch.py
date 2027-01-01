@@ -2,26 +2,23 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import shutil
 import threading
-import urllib.error
-import urllib.parse
-import urllib.request
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
-from mindstella.features.claude_input import response_records
 from mindstella.features.sessions import sessions
-from mindstella.shared import config_defaults, state, wait_limits
-from mindstella.shared.store import is_dict, is_list
+from mindstella.features.sessions.claude_input import response_records
+from mindstella.integrations import claude_balancer
+from mindstella.integrations.claude_balancer import BalancerUnavailableError
+from mindstella.shared import config_defaults, state
+from mindstella.shared.store import is_dict
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from http.client import HTTPResponse
 
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.features.sessions.types import SessionContext
 
 logger = logging.getLogger("mindstella.usage_watch")
 
@@ -31,32 +28,8 @@ _USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
 # 貸せない理由のうち、利用枠がしきい値以上を表す値
 OVER_THRESHOLD_REASONS = ("five_hour_over_threshold", "seven_day_over_threshold")
 
-# 切り替え先の判定に指定する貸与の種類（exec が借りる種類と同じ）
-_LEASE_KIND = "long"
-
 # 再起動の契機
 _RESTART_REASON = "usage_threshold"
-
-
-class BalancerUnavailableError(Exception):
-    """claude-balancer につながらないか、応答が読み込めない。"""
-
-
-def fetch_accounts(base_url: str) -> list[dict[str, object]]:
-    """claude-balancer の `GET /accounts` の `accounts` を、このクライアントへの貸与の可否とともに返却する。"""
-    query = urllib.parse.urlencode({"client": sessions.BALANCER_CLIENT, "kind": _LEASE_KIND})
-    url = f"{base_url.rstrip('/')}/accounts?{query}"
-    try:
-        with cast("HTTPResponse", urllib.request.urlopen(url, timeout=wait_limits.sec("claude_balancer.query"))) as response:
-            body = cast("object", json.loads(response.read()))
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
-        msg = f"{url}: {wait_limits.failure_reason(error, wait_limits.describe('claude_balancer.query'))}"
-        raise BalancerUnavailableError(msg) from error
-    accounts = body.get("accounts") if is_dict(body) else None
-    if not is_list(accounts):
-        msg = f"{url}: accounts が配列ではありません"
-        raise BalancerUnavailableError(msg)
-    return [row for row in accounts if is_dict(row)]
 
 
 def _is_available(row: dict[str, object]) -> bool:
@@ -91,9 +64,9 @@ def choose_restarts(
 
 
 def watch_usage_once(
-    ctx: ResidentContext,
+    ctx: SessionContext,
     *,
-    fetch: Callable[[str], list[dict[str, object]]] = fetch_accounts,
+    fetch: Callable[[str], list[dict[str, object]]] = claude_balancer.fetch_accounts,
     restart: Callable[[str], bool] | None = None,
 ) -> int | None:
     """見回る対象を 1 回照らして再起動し、再起動した数を返却する。問い合わせに失敗したら None。"""
@@ -142,7 +115,7 @@ def watch_usage_once(
     return count
 
 
-def start_usage_watch(ctx: ResidentContext, stop: threading.Event) -> threading.Thread | None:
+def start_usage_watch(ctx: SessionContext, stop: threading.Event) -> threading.Thread | None:
     """間隔ごとに watch_usage_once を呼ぶ daemon のスレッドを始める。claude-balancer が無ければ始めない。"""
     if shutil.which("claude-balancer") is None:
         return None

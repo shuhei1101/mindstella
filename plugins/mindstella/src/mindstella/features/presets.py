@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeGuard
 
-from mindstella.features.records.settings_update import save_settings
 from mindstella.shared.errors import (
     ArgumentError,
     PresetNameTakenError,
@@ -14,6 +13,7 @@ from mindstella.shared.errors import (
     SettingsInvalidError,
 )
 from mindstella.shared.kinds import KINDS
+from mindstella.shared.records.settings_update import save_settings
 from mindstella.shared.store import (
     Workspace,
     as_settings,
