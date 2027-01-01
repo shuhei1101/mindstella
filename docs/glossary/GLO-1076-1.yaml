@@ -100,3 +100,6 @@ terms:
   - name: 許可の一覧
     description: 利用者が以後も許可すると指示した操作を、適用する場所とともに並べた、端末に 1 つのファイル。救助エージェントの判断に使用する。
     id: permission-allowlist
+  - name: 再開の文
+    description: API の一時的なエラーで応答が途切れた後に、常駐サーバーが MindStella のセッションに入力し、途切れた作業の継続を求める文。
+    id: resume-message

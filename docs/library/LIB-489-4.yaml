@@ -434,6 +434,19 @@ verification:
       残る 4 件は、末尾の 16 MiB までに無かった
 
     対話の画面の `/effort` は、選んだ値を `settings.json` の `modelSettings` に保存する。動作確認では使用しない
+
+    2027-01-01 に 2.1.358 で、ローカルの偽の API（`ANTHROPIC_BASE_URL`）に接続した対話の Claude Code を動かした。
+    モデルは `claude-opus-5-6`、画面は専用のソケットの tmux（160x50）。
+    出典: [PR #1159](https://github.com/shuhei1101/mindstella/pull/1159)
+    - 文章のブロックの完了後、応答の完了前に接続を切断すると、要求は再送されなかった。
+      `error` が `server_error` の StopFailure が、失敗ごとに 1 回届いた（9 回の実行）
+    - HTTP 529 を返却し続けると、要求を 3 回送信した後に、同じ `error` の StopFailure が 1 回届いた。
+      最初の要求から 1.7〜2.0 秒だった（3 回の実行）。認証の種類とモデルにより、回数は変わる場合がある
+    - どちらも `error_details` は無く、`last_assistant_message` は `API Error: ` で始まるエラーの文だった
+    - StopFailure の後の入力欄は空だった。文を貼って Enter で確定すると、同じ `session_id` で応答が始まった。
+      その要求には、途切れる前の文章と、実行済みのツールの呼び出し・結果が含まれた
+    - 一時の `CLAUDE_CONFIG_DIR` では、端末のカーソルが表示されなかった。
+      `CLAUDE_CODE_NATIVE_CURSOR=1` を指定すると、入力欄に表示された
 license: 独自の利用規約（npm のライセンス欄は `SEE LICENSE IN README.md`）。このプラグインは同梱せず、利用者が入れたものを使用する
 docs_url: https://code.claude.com/docs/en/plugins/marketplace-reference
 visibility: internal
