@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T09:30:34.948369+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-1131-1 の制約・全体のフロー・各フローと期待値。要件の未確定の論点をここで決定する。前提の挙動を確認する LIB-1131-2 も同時に修正する
+    updated_by: planner
+    updated_at: '2027-01-01T09:46:41.611494+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面を変更しない
@@ -83,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T09:30:34.948369+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: LIB-1131-2。設計の工程で修正し終えた場合は done にするのみ
+    updated_by: planner
+    updated_at: '2027-01-01T09:46:41.611494+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 単体テストの対象になるコードを変更しない
