@@ -103,3 +103,6 @@ scope_out:
   - item: features の間の import の整理
     reason: 並列不可の行のため、この束に含めない
     plan: '#1138'
+  - item: 常駐サーバーの記録（server.log）への、時刻と付加情報の出力
+    reason: 書式が BASIC_FORMAT のため、契機とワークスペースを特定できない不具合。今回の要望に含まれない
+    plan: '#1162'
