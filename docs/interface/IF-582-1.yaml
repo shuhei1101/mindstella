@@ -192,7 +192,7 @@ constraints:
       その再起動の準備ができても、`last_error` を `null` に戻さず、次の文を記録する（次の再起動・作成で戻す）。
       `account_switch: {切り替え先の絶対パス}を借りられなかったため、前の指定で起動した: {exec の標準エラー}`
       前の指定でも失敗したときは「失敗」のとおり `crashed` にする。
-      claude-balancer の `GET /accounts` はアカウント名だけを返却し、設定のフォルダを返却しないため、フォルダと照らせない（claude-balancer の IF-275-12）
+      借りられるかは `GET /accounts` で事前に確認せず、`exec` の結果で判定する。確認の後に、ほかの要求が先に借りる場合があるため
   - item: 作業フォルダの信頼と取り込みの承認
     constraint: |-
       `PATH` に `claude-balancer` が無いときだけ、ペインを作る前に、起動するアカウントの `.claude.json` の 3 つのキーを `true` にする。

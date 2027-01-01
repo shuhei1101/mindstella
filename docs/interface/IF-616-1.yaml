@@ -23,7 +23,10 @@ constraints:
     constraint: 非機能要件『利用枠を見回る間隔』の秒数。環境変数 `MINDSTELLA_USAGE_WATCH_INTERVAL` で上書きできる
     decided_by: NFR-489-1#requirements[利用枠を見回る間隔]
   - item: 問い合わせ先
-    constraint: mindstella のホームの設定の `claude_balancer.url` の `GET /accounts`（claude-balancer の『アカウント一覧の取得』）。非機能要件『利用枠の問い合わせを待つ上限』まで待つ
+    constraint: |-
+      mindstella のホームの設定の `claude_balancer.url` の `GET /accounts`（claude-balancer の『アカウント一覧の取得』）。
+      `client` に `mindstella`、`kind` に `long` を指定する（`exec` が借りる条件と同じ）。
+      非機能要件『利用枠の問い合わせを待つ上限』まで待つ
     decided_by: CFG-489-1#
   - item: 見回る対象
     constraint: |-
@@ -36,8 +39,7 @@ constraints:
   - item: 使用中のアカウント
     constraint: |-
       `session.json` の `balancer_account` を、`accounts[].account` と照らす。
-      `balancer_account` は、『MindStella のセッションのフック』の SessionStart が入れる。
-      値は、claude-balancer の `exec` が子プロセスに渡す `OTEL_RESOURCE_ATTRIBUTES` の `claude_balancer.account`。
+      `balancer_account` は、『MindStella のセッションのフック』の SessionStart が、Claude Code のプロセスの環境変数から入れる。
       一致する行が無ければその MindStella のセッションは飛ばす
   - item: しきい値以上の判定
     constraint: |-
@@ -45,9 +47,9 @@ constraints:
       しきい値の値は claude-balancer の貸与のしきい値を原本にし、MindStella は持たない。ほかの理由（`quota_unknown` を含む）と `null` は飛ばす
   - item: 切り替え先の判定
     constraint: |-
-      使用中のアカウント以外に `unavailableReason` が `null` の行が 1 件以上あるときだけ再起動を呼ぶ。無ければ止めずに今のアカウントで続ける。
-      `unavailableReason` は `kind: short` の貸与で判定した値で、`exec` が借りる `kind: long` の判定と合わないことがある。
-      そのときは『MindStella のセッションの再起動』が `exec` の `125` を受けて `crashed` にする（単一ユースケース『異常シナリオ（しきい値以上で止めた後に借りられない）』）
+      使用中のアカウント以外に `lease.available` が真の行が 1 件以上あるときだけ再起動を呼ぶ。無ければ止めずに今のアカウントで続ける。
+      `lease` が無い行と `null` の行は、貸せないものとして扱う。
+      判定の後にほかの要求が先に借りた場合は、『MindStella のセッションの再起動』が `exec` の `125` を受けて `crashed` にする（単一ユースケース『異常シナリオ（しきい値以上で止めた後に借りられない）』）
   - item: 指定したアカウント
     constraint: '`session.json` の `specified_account` を持ち、mindstella のホームの設定の `account.release_on_limit` が偽なら、再起動を呼ばない'
     decided_by: CFG-489-1#
@@ -70,7 +72,7 @@ flows:
       - name: Mockの補足
         description: '`GET /accounts` は、アカウント A を `unavailableReason: five_hour_over_threshold` で返す'
       - name: Mockの補足 2
-        description: '`GET /accounts` は、アカウント B の `unavailableReason` を `null` で返す'
+        description: '`GET /accounts` は、`lease.available` を A は `false`、B は `true` で返す'
       - name: Mockの補足 3
         description: claude-balancer の CLI（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）
       - name: Mockの補足 4
@@ -98,14 +100,14 @@ flows:
         participant RS as 再起動
 
         WT->>ST: running の session.json を読む
-        WT->>CBA: GET /accounts
-        CBA-->>WT: A は five_hour_over_threshold・B は null
+        WT->>CBA: GET /accounts（client: mindstella, kind: long）
+        CBA-->>WT: A は five_hour_over_threshold・B は貸せる
         WT->>RS: 契機 usage_threshold で呼ぶ
       ```
 
       <!-- /map -->
     expected:
-      - Mock の常駐が `GET /accounts` を受けている
+      - Mock の常駐が、`client=mindstella`・`kind=long` を指定した `GET /accounts` を受けている
       - Mock の Claude Code が `/exit` を受け、Mock の CLI が `exec` を 2 回受けている
       - 再起動した後の `session.json` の `status` が `running`
     test: test_normal
@@ -114,7 +116,7 @@ flows:
     setup:
       - name: Mock
         description: 正常系と同じ。`GET /accounts` は、アカウント A を `five_hour_over_threshold`
-        notes: アカウント B を `seven_day_over_threshold` で返す
+        notes: 'B は `unavailableReason: null` で、`lease.available` が `false` / `lease` が無い'
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
@@ -128,7 +130,7 @@ flows:
         participant CBA as claude-balancer の常駐（Mock）
 
         WT->>CBA: GET /accounts
-        CBA-->>WT: A も B もしきい値以上
+        CBA-->>WT: A はしきい値以上・B は貸せない
         WT->>WT: 再起動しない
       ```
 
@@ -241,3 +243,9 @@ refs:
     when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
 test_file: tests/integration/server/test_usage_watch.py
 visibility: internal
+tags:
+  - name: topic:利用枠
+    main: true
+  - name: topic:アカウント
+  - name: topic:セッション
+  - name: tool:claude-balancer
