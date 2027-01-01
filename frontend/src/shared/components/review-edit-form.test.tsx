@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
-import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
+import { ReviewEditForm } from "@/shared/components/review-edit-form";
 import { ModalFrame } from "@/shared/components/modal-frame";
 
 /** 修正の入力の共通の props */
