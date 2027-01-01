@@ -53,11 +53,15 @@ docs:
   - page: docs/library/LIB-489-6.yaml
     new: false
     change: eslint-plugin-boundaries の目的に、機能同士の import の禁止を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T12:20:46.572864+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: lint の層の ESLint の行に、機能同士の独立の検査を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T12:20:46.572864+00:00'
   - page: frontend/files.yml
     new: false
     change: 移動・追加したファイルの行と関連を、変更後の構成に合わせる
