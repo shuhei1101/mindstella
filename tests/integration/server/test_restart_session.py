@@ -279,8 +279,8 @@ def test_normal_when_usage_over_threshold(
     world.set_claude_mode("responding:2")
     world.set_balancer_accounts("A", "B")
     balancer_api.accounts = [
-        {"account": "A", "unavailableReason": "five_hour_over_threshold"},
-        {"account": "B", "unavailableReason": None},
+        {"account": "A", "unavailableReason": "five_hour_over_threshold", "lease": {"available": False}},
+        {"account": "B", "unavailableReason": None, "lease": {"available": True}},
     ]
     world.write_home_settings(f"claude_balancer:\n  url: {balancer_api.url}\n")
     world.start(
@@ -322,8 +322,8 @@ def test_normal_when_background_waiting_after_response(
     world.set_claude_mode("responding_background:4")
     world.set_balancer_accounts("A", "B")
     balancer_api.accounts = [
-        {"account": "A", "unavailableReason": "five_hour_over_threshold"},
-        {"account": "B", "unavailableReason": None},
+        {"account": "A", "unavailableReason": "five_hour_over_threshold", "lease": {"available": False}},
+        {"account": "B", "unavailableReason": None, "lease": {"available": True}},
     ]
     world.write_home_settings(f"claude_balancer:\n  url: {balancer_api.url}\n")
     server = world.start(
@@ -352,8 +352,8 @@ def test_normal_when_usage_over_threshold_before_response(
     world.set_claude_mode("responding_late:3:1")
     world.set_balancer_accounts("A", "B")
     balancer_api.accounts = [
-        {"account": "A", "unavailableReason": "five_hour_over_threshold"},
-        {"account": "B", "unavailableReason": None},
+        {"account": "A", "unavailableReason": "five_hour_over_threshold", "lease": {"available": False}},
+        {"account": "B", "unavailableReason": None, "lease": {"available": True}},
     ]
     world.write_home_settings(f"claude_balancer:\n  url: {balancer_api.url}\n")
     world.start({USAGE_WATCH_INTERVAL_ENV: str(SHORT_USAGE_WATCH_INTERVAL_SEC)})

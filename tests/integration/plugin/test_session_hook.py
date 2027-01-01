@@ -489,6 +489,75 @@ def test_error_when_event_response_unavailable(recorder: _Recorder) -> None:
     assert "[mindstella]" in completed.stderr
 
 
+# 借りたアカウント名（エンコードが必要な文字を含む）と、送信も出力もしてはいけない値の見本
+BORROWED_ACCOUNT = "サブ 1,main"
+PRIVATE_SAMPLE = "private-sample-0123456789"
+
+# claude-balancer の exec が Claude Code のプロセスに引き渡す属性
+BORROWED_ATTRIBUTES = "claude_balancer.account=%E3%82%B5%E3%83%96%201%2Cmain,claude_balancer.client=mindstella,claude_balancer.lease_id=L-1"
+
+
+def _run_from_claude(tmp_path: Path, port: int, process_env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    """名前が `claude` の代わりのプロセスを process_env で起動し、本物と同じく `OTEL_` で始まる環境変数を除いて SessionStart のフックを呼ぶ。"""
+    python = shutil.which("python3", path=SYSTEM_PATH)
+    assert python is not None
+    path = tmp_path / "claude"
+    path.write_text(
+        f"""#!{python}
+import os, subprocess, sys
+env = {{name: value for name, value in os.environ.items() if not name.startswith("OTEL_")}}
+sys.exit(subprocess.run(sys.argv[1:], env=env, check=False).returncode)
+""",
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+    return subprocess.run(
+        [str(path), python, str(HOOK_SCRIPT), "session-start"],
+        input=json.dumps({"session_id": "c-1", "source": "startup"}),
+        env={"PATH": SYSTEM_PATH, "HOME": str(tmp_path), "MINDSTELLA_SESSION": SESSION_ID, "MINDSTELLA_PORT": str(port), **process_env},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=HOOK_TIMEOUT_SEC,
+        check=False,
+    )
+
+
+def test_normal_when_account_borrowed(recorder: _Recorder, tmp_path: Path) -> None:
+    """Claude Code のプロセスの環境変数から、借りたアカウント名のみをデコードして送信する（正常系）。"""
+    # 準備（`OTEL_EXPORTER_OTLP_HEADERS` は、フックに引き継がれない環境変数の例）
+    process_env = {
+        "OTEL_RESOURCE_ATTRIBUTES": BORROWED_ATTRIBUTES,
+        "OTEL_EXPORTER_OTLP_HEADERS": f"authorization={PRIVATE_SAMPLE}",
+        "CLAUDE_CODE_OAUTH_TOKEN": PRIVATE_SAMPLE,
+    }
+    # 実行
+    completed = _run_from_claude(tmp_path, recorder.port, process_env)
+    # 検証
+    assert completed.returncode == 0, completed.stderr
+    assert as_dict(recorder.body_of("events"))["balancer_account"] == BORROWED_ACCOUNT
+    assert PRIVATE_SAMPLE not in json.dumps(recorder.received, ensure_ascii=False)
+    assert PRIVATE_SAMPLE not in completed.stdout + completed.stderr
+
+
+@pytest.mark.parametrize(
+    "process_env",
+    [
+        pytest.param({}, id="no-variable"),
+        pytest.param({"OTEL_RESOURCE_ATTRIBUTES": "service.name=claude-code"}, id="no-account"),
+    ],
+)
+def test_normal_when_account_not_found(recorder: _Recorder, tmp_path: Path, process_env: dict[str, str]) -> None:
+    """借りたアカウント名を取得できなければ、送信せずに注入を続ける（正常系）。"""
+    # 実行
+    completed = _run_from_claude(tmp_path, recorder.port, process_env)
+    # 検証
+    assert completed.returncode == 0, completed.stderr
+    assert "balancer_account" not in as_dict(recorder.body_of("events"))
+    assert "resume" in recorder.paths()
+    assert _context(completed) == STARTUP_RESUME["context"]
+
+
 # 待っている作業の、Claude Code のフックの入力の値
 RAW_TASK: dict[str, object] = {"id": "b1", "type": "shell", "status": "running", "description": "", "command": "pytest"}
 RAW_CRON: dict[str, object] = {"id": "k1", "prompt": "確認", "schedule": "*/15 * * * *", "recurring": True, "next_fire_at": 1798544700000}

@@ -26,12 +26,10 @@ NO_RESTART_ROUNDS = 3
 QUERY_FAILED_EVENT = "mindstella.usage.query_failed"
 
 
-def _accounts(a_reason: str | None, b_reason: str | None) -> list[dict[str, object]]:
-    """アカウント A・B の行を作る。"""
-    return [
-        {"account": "A", "unavailableReason": a_reason},
-        {"account": "B", "unavailableReason": b_reason},
-    ]
+# しきい値以上で貸せないアカウント A・しきい値の下のアカウント A・貸せるアカウント B の行
+A_OVER: dict[str, object] = {"account": "A", "unavailableReason": "five_hour_over_threshold", "lease": {"available": False}}
+A_UNDER: dict[str, object] = {"account": "A", "unavailableReason": None, "lease": {"available": True}}
+B_AVAILABLE: dict[str, object] = {"account": "B", "unavailableReason": None, "lease": {"available": True}}
 
 
 def _start(world: SessionWorld, url: str, *, release_on_limit: bool = True) -> McpServer:
@@ -64,7 +62,7 @@ def test_normal(session_world: SessionWorld, balancer_api: FakeBalancerApi) -> N
     # 準備（再起動した後はアカウント B を借りる）
     world = session_world
     world.set_balancer_accounts("A", "B")
-    balancer_api.accounts = _accounts("five_hour_over_threshold", None)
+    balancer_api.accounts = [A_OVER, B_AVAILABLE]
     _start(world, balancer_api.url)
     workspace_id = _running(world)
     # 実行
@@ -79,19 +77,26 @@ def test_normal(session_world: SessionWorld, balancer_api: FakeBalancerApi) -> N
         timeout=RESTARTED_WAIT_SEC,
     )
     # 検証
-    assert "/accounts" in balancer_api.requests
+    assert set(balancer_api.requests) == {"/accounts?client=mindstella&kind=long"}
     assert world.noted("exit") != {}
     assert as_dict(session)["status"] == "running"
 
 
+@pytest.mark.parametrize(
+    "other",
+    [
+        pytest.param({"account": "B", "unavailableReason": None, "lease": {"available": False}}, id="lease-blocked"),
+        pytest.param({"account": "B", "unavailableReason": None}, id="lease-missing"),
+    ],
+)
 def test_normal_when_no_other_account(
-    session_world: SessionWorld, balancer_api: FakeBalancerApi
+    session_world: SessionWorld, balancer_api: FakeBalancerApi, other: dict[str, object]
 ) -> None:
     """ほかに貸せるアカウントが無ければ再起動しない（正常系）。"""
     # 準備
     world = session_world
     world.set_balancer_accounts("A")
-    balancer_api.accounts = _accounts("five_hour_over_threshold", "seven_day_over_threshold")
+    balancer_api.accounts = [A_OVER, other]
     _start(world, balancer_api.url)
     workspace_id = _running(world)
     # 実行
@@ -109,7 +114,7 @@ def test_normal_when_release_off(
     # 準備
     world = session_world
     world.set_balancer_accounts("A")
-    balancer_api.accounts = _accounts("five_hour_over_threshold", None)
+    balancer_api.accounts = [A_OVER, B_AVAILABLE]
     _start(world, balancer_api.url, release_on_limit=False)
     config_dir = world.root / "account-a"
     workspace_id = _running(world, claude_config_dir=str(config_dir))
@@ -154,13 +159,13 @@ def test_normal_when_background_waiting(
     # 準備（待っている作業を書き込み終えるまで、アカウント A をしきい値の下にする）
     world = session_world
     world.set_balancer_accounts("A", "B")
-    balancer_api.accounts = _accounts(None, None)
+    balancer_api.accounts = [A_UNDER, B_AVAILABLE]
     _start(world, balancer_api.url)
     workspace_id = _running(world)
     session_file = world.session_file(workspace_id)
     session_id = str(as_dict(world.read_session(workspace_id))["session"])
     replace_json(response_file(session_file), response_record(session_id, STOP, tasks=tasks, crons=crons))
-    balancer_api.accounts = _accounts("five_hour_over_threshold", None)
+    balancer_api.accounts = [A_OVER, B_AVAILABLE]
     # 実行
     time.sleep(USAGE_WATCH_INTERVAL_SEC * NO_RESTART_ROUNDS)
     during = world.noted("exit")
