@@ -1,7 +1,8 @@
 """常駐サーバーの再起動の共通処理: 4 つのスクリプトが使用する ReflectionWork を返却する。
 
 プラグインの更新・再起動・確認・切り戻しは、リポジトリの `reflection_restart.py` が行う。
-作業に固有の処理は、再起動の後に、MCP のツールのタイトル・注釈が設計書と一致し、許可の一覧を参照できることの確認（`verify`）のみ。
+作業に固有の処理は、ツールの一覧と設計書を読み取れることの確認（`read_check`。反映の前でも実行できる）と、
+再起動の後に、MCP のツールのタイトル・注釈が設計書と一致し、許可の一覧を参照できることの確認（`verify`）のみ。
 ツールと許可の一覧は端末に 1 つのため、配信中のワークスペースごとに同じ結果になる。
 """
 
@@ -79,6 +80,14 @@ def _design_tools() -> dict[str, tuple[object, ...]]:
     return result
 
 
+def check_readable(_workspace: Path) -> str | None:
+    """ツールの一覧か設計書を読み取れない理由を返却する。読み取れれば None。反映の前後で変わる件数・値は判定しない。"""
+    served, _listed = asyncio.run(_read_server())
+    if not served:
+        return "常駐サーバーのツールの一覧が空"
+    return None if _design_tools() else "設計書のツールの一覧が空"
+
+
 def verify_changes(_workspace: Path) -> str | None:
     """ツールのタイトル・注釈と、許可の一覧の参照が変更後の内容でない理由を返却する。全て変更後なら None。"""
     (served, listed), design = asyncio.run(_read_server()), _design_tools()
@@ -93,4 +102,4 @@ def verify_changes(_workspace: Path) -> str | None:
 
 def load_work() -> reflection_restart.ReflectionWork:
     """この反映作業を返却する。"""
-    return reflection_restart.ReflectionWork(pr_number=1155, name="常駐サーバーの再起動", folder=Path(__file__).resolve().parent, snapshot=None, restore=None, verify=verify_changes)
+    return reflection_restart.ReflectionWork(pr_number=1155, name="常駐サーバーの再起動", folder=Path(__file__).resolve().parent, snapshot=None, restore=None, verify=verify_changes, read_check=check_readable)

@@ -12,6 +12,7 @@ $ python3 "docs/pr/1155/反映作業/常駐サーバーの再起動/確認.py"
 待ち受け: ok
 ユニットが起動するプラグイン: ok
 動いているコード: failed（/home/shuhei2441/.claude/plugins/cache/mindstella/mindstella/abf44b884824 が変更を含みません）
+ワークスペースの読み取り: ok（17 件）
 ワークスペースの確認: missing（未実行: 変更を含むコードで動いていないため）
 終了コード: 1
 
