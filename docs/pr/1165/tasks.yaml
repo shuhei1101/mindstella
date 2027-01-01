@@ -85,14 +85,16 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T11:03:51.204647+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: LIB-859-1・TP-489-1・管理用の YAML と、移動したモジュールを記載する設計書
+    status: done
+    note: 移動で内容が変わる外部ライブラリの設計書 3 件。管理用の YAML は、実装で修正する
+    updated_by: planner
+    updated_at: '2027-01-01T11:14:31.254865+00:00'
   - process: 単体テスト作成
     status: todo
     note: 抽象に依存させた関数のテストと、移動したモジュールのテストの import・差し替え先の変更
   - process: 実装
     status: todo
-    note: import-linter の契約の変更と、反映作業のスクリプトを含む
+    note: import-linter の契約の変更と、管理用の YAML（files.yml）の修正、反映作業のスクリプトを含む
   - process: 結合テスト作成
     status: todo
     note: 動作が変わらないことを、既存の結合テストで確認する
