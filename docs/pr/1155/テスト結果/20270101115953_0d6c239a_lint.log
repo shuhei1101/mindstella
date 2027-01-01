@@ -1,0 +1,65 @@
+# lint（違反なし）
+commit: 0d6c239a
+$ TP-489-1 の TL-7 の run_all の全ての検査
+補足: 検査ごとに同時に実行し、結果をコマンドの順に並べた
+
+$ ruff check plugins tests --no-cache
+All checks passed!
+終了コード: 0
+
+$ t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t"; a=$?; diff -u .basedpyright/baseline.json "$t"; b=$?; rm -f "$t"; exit $((a+b))
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+終了コード: 0
+
+$ PYTHONPATH=plugins/mindstella/src lint-imports --no-cache
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 132 files, 558 dependencies.
+-------------------------------------
+
+パッケージの層 KEPT (2 ignored imports)
+機能の層 KEPT
+連携の層 KEPT
+共通のモジュールの層 KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+終了コード: 0
+
+$ npm run typecheck && npm run lint
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+終了コード: 0
+
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了コード: 0
+
+$ uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.12.0.1 actionlint
+終了コード: 0
+
+$ rc=0; for u in $(grep -hoE "^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+" .github/workflows/*.y*ml | sed -E "s/.*uses:[[:space:]]*//" | grep -v "^docker://" | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc
+終了コード: 0
+
