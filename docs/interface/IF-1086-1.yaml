@@ -170,8 +170,10 @@ constraints:
       | --- | --- | --- |
       | `pending` | 起動メッセージがある | 動いていない時間が、判定するまでの時間に達していれば、Enter のみを送信する |
       | `delivered` | 起動メッセージがある | `interrupted` に変え、入力も通知もしない |
-      | `interrupted` | 問わない（画面を参照できない場合を含む） | 入力も通知もしない。ただし、`last_input.delivered` が真なら該当しないものとする |
-      | 記録が無い | 起動メッセージがある | 入力も通知もしない |
+      | `interrupted` | 問わない（画面を参照できない場合を含む） | 入力も通知もしない。ただし、`last_input.delivered` が真か、`last_end.type` が `stop_failure` なら該当しないものとする |
+      | 記録が無い | 起動メッセージがある | 入力も通知もしない。ただし、`last_end.type` が `stop_failure` なら該当しないものとする |
+
+      `stop_failure` を除外するのは、割り込みの後に別の応答が始まり、失敗で終わったことを示すためである。割り込みで終わった場合は `interrupt` になる。
 
       起動メッセージがあるかの判定と、Enter の後の到達の確認は、『コメントをまとめて送信する』の制約「起動メッセージが残っている場合」と同じ
   - item: 起動メッセージを確定できないことの通知
@@ -923,6 +925,38 @@ flows:
       - 判定するまでの時間を過ぎても、貼り付けもキーも受けていない
       - '`status` が `pending` のままで、Webhook の Mock が要求を受けていない'
     test: test_normal_when_user_text_without_send
+  - name: 正常系（再開の文が残っている）
+    summary: 再開の文が残ったまま送信が届いた場合は、再開の文を Enter のみで確定してから件数の通知を入力する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。入力欄に再開の文のみが残っている。その応答ではスレッドを取り込まない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`last_end.type` が `stop_failure`'
+      - name: ワークスペース
+        description: 新規の送信にあたる、取り込み待ちのスレッド 1 件
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        WT->>ST: 新規の送信を見つけて記録する
+        WT-->>CC: 画面を参照する（再開の文が残っている）
+        WT->>CC: Enter のみ
+        Note over CC: 応答が終わる
+        WT->>CC: 通知を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 貼り付けを受けずに、再開の文を 1 回のみ確定している
+      - 応答の終了の後に、件数 1 の通知を 1 回のみ受ける
+      - Webhook の Mock が要求を受けていない
+    test: test_normal_when_resume_message_remains
   - name: 異常系（起動メッセージを確定できない・なし）
     summary: 失敗が続く間はやり直し、送信が届いた後も含めて 1 件だけ通知する
     setup:

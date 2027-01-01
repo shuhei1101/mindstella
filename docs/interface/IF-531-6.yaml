@@ -139,10 +139,10 @@ request:
   - name: prompt_head
     type: str | None
     required: false
-    default: なし（予約の実行と判定しない）
+    default: なし（予約の実行・起動メッセージ・再開の文のどれとも判定しない）
     location: body
     description: '`prompt_submit` で、入力されたプロンプトの先頭の 1000 文字'
-    constraints: 予約の判定にのみ使用し、状態のフォルダとログに記録しない
+    constraints: 予約の実行・起動メッセージ・再開の文の判定にのみ使用し、状態のフォルダとログに記録しない
 response:
   - name: recorded
     type: bool
@@ -326,6 +326,7 @@ constraints:
       | `prompt_submit`（`prompt_head` が再開の文で始まる） | 記録があれば、`resume.count` に 1 を加える |
       | `prompt_submit`（`responding` が真） | 変更しない |
       | `prompt_submit`（制約「完了の通知と予約の実行の判定」に該当） | 変更しない |
+      | `prompt_submit`（`prompt_head` が無い） | 記録があれば、`resume.count` に 1 を加える |
       | `prompt_submit`（ほか） | 削除する |
       | `stop`（応答の終了を止めた） | 変更しない |
       | `stop`（ほか） | 削除する |
@@ -333,6 +334,8 @@ constraints:
       | `session_start`・`session_end` | `response.json` を削除する行では、削除する。ほかは変更しない |
 
       <!-- /table -->
+
+      `prompt_head` が無い場合は、再開の文かを判定できない。削除すると上限が機能せず、変更しないと入力を繰り返すため、再開の文とみなして数える。
 
       「再開を待つ失敗」は、`error` が `server_error` で、`resume.count` が再開の上限（非機能要件『自動の再開の回数の上限』）に満たない `stop_failure` を指す。
       『動いていないセッションの見回り』が参照するため、`session.json` の `responding` より先に書き込む
@@ -1239,7 +1242,7 @@ flows:
         notes: 無い / 今の会話で `resume.count` が 1 / 別の会話で `resume.count` が 1
       - name: 出来事
         description: 制約「再開の状況の記録」の表の行ごとに 1 件以上を送信する
-        notes: '`prompt_submit` は、再開の文・応答の途中・バックグラウンドタスクの完了・予約の実行・利用者の入力に分ける'
+        notes: '`prompt_submit` は、再開の文・応答の途中・作業の完了・予約の実行・`prompt_head` が無い・利用者の入力に分ける'
     flow: |-
       <!-- map -->
 
