@@ -1473,6 +1473,21 @@ settings:
       - to: IF-1118-1
         type: references
         when: 『許可の確認画面への対応』の入出力とフローを確認する場合
+  - key: permission_dialog.search.timeout_sec
+    title: 確認画面の判断の、検索 1 回の上限の秒数
+    file: plugins/mindstella/config/defaults.yaml
+    type: float
+    required: false
+    description: 救助エージェントが、判断の途中にファイルを検索する 1 回の上限の秒数
+    missing: 過ぎた検索は結果の無いエラーになり、救助エージェントが、範囲を狭めるか、検索せずに判断を続ける
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」。小数は、整数の秒数に切り上げて使用する
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する
+    visibility: user
+    refs:
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
   - key: permission_dialog.close.timeout_sec
     title: 確認画面が閉じるまで待つ上限の秒数
     file: plugins/mindstella/config/defaults.yaml
