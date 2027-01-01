@@ -1,0 +1,42 @@
+$ TL-7 の全件実行（1b40f0d63fbd7f869e42bcfac79d2d8be64ed419）
+(rc=0; ruff check plugins tests --no-cache || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; PYTHONPATH=plugins/mindstella/src lint-imports --no-cache || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.12.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc)
+All checks passed!
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 135 files, 580 dependencies.
+-------------------------------------
+
+パッケージの層 KEPT (2 ignored imports)
+機能の層 KEPT
+連携の層 KEPT
+共通のモジュールの層 KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了コード: 0

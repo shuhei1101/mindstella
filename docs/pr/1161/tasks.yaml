@@ -101,5 +101,7 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T08:25:42.185187+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: '#1154 の OTEL_* を除去する代役（tests/session_fixtures.py）と、#1151 の 3 箇所の切り取りを検出するテスト'
+    updated_by: planner
+    updated_at: '2027-01-01T09:09:46.053034+00:00'

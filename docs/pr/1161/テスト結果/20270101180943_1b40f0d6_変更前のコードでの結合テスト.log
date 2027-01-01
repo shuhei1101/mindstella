@@ -1,0 +1,408 @@
+変更前のコード（bd537c8e3 の claude_input.py・usage_watch.py・session_hook.py・inject_session.py）と、変更後のテスト（1b40f0d63）での実行。端末の一時のフォルダで実行
+$ pytest tests/integration/server/test_usage_watch.py tests/integration/plugin/test_session_hook.py -n 2 --dist loadfile -v --timeout 180
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/1161-venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/1161-old
+configfile: pytest.ini
+plugins: timeout-2.4.0, xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+timeout: 180.0s
+timeout method: signal
+timeout func_only: False
+created: 2/2 workers
+2 workers [41 items]
+
+scheduling tests via LoadFileScheduling
+
+tests/integration/server/test_usage_watch.py::test_normal 
+tests/integration/plugin/test_session_hook.py::test_normal 
+[gw1] [  2%] PASSED tests/integration/plugin/test_session_hook.py::test_normal 
+tests/integration/plugin/test_session_hook.py::test_normal_when_config_dir_not_set 
+[gw1] [  4%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_config_dir_not_set 
+tests/integration/plugin/test_session_hook.py::test_normal_when_ordinary_session 
+[gw1] [  7%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_ordinary_session 
+tests/integration/plugin/test_session_hook.py::test_error_when_server_down 
+[gw1] [  9%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_server_down 
+tests/integration/plugin/test_session_hook.py::test_normal_when_resumed 
+[gw0] [ 12%] FAILED tests/integration/server/test_usage_watch.py::test_normal 
+[gw1] [ 14%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_resumed 
+tests/integration/plugin/test_session_hook.py::test_normal_when_resume_unavailable 
+tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account[lease-blocked] 
+[gw1] [ 17%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_resume_unavailable 
+tests/integration/plugin/test_session_hook.py::test_error_when_resume_timeout 
+[gw0] [ 19%] FAILED tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account[lease-blocked] 
+tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account[lease-missing] 
+[gw1] [ 21%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_resume_timeout 
+tests/integration/plugin/test_session_hook.py::test_error_when_session_end_timeout 
+[gw0] [ 24%] FAILED tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account[lease-missing] 
+[gw1] [ 26%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_session_end_timeout 
+tests/integration/server/test_usage_watch.py::test_normal_when_release_off 
+tests/integration/plugin/test_session_hook.py::test_error_when_workspace_unresolved 
+[gw1] [ 29%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_workspace_unresolved 
+tests/integration/plugin/test_session_hook.py::test_error_when_session_prompts_unavailable 
+[gw1] [ 31%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_session_prompts_unavailable 
+tests/integration/plugin/test_session_hook.py::test_normal_when_changes_overflow 
+[gw1] [ 34%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_changes_overflow 
+tests/integration/plugin/test_session_hook.py::test_normal_when_interrupted 
+[gw0] [ 36%] FAILED tests/integration/server/test_usage_watch.py::test_normal_when_release_off 
+[gw1] [ 39%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_interrupted 
+tests/integration/plugin/test_session_hook.py::test_normal_when_child_claude 
+[gw1] [ 41%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_child_claude 
+tests/integration/server/test_usage_watch.py::test_normal_when_balancer_unreachable 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-start] 
+[gw1] [ 43%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-start] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-end] 
+[gw1] [ 46%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[session-end] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[prompt-submit] 
+[gw1] [ 48%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[prompt-submit] 
+[gw0] [ 51%] FAILED tests/integration/server/test_usage_watch.py::test_normal_when_balancer_unreachable 
+tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[task] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop] 
+[gw1] [ 53%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop-failure] 
+[gw1] [ 56%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[stop-failure] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[interrupt] 
+[gw1] [ 58%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_pid_sent[interrupt] 
+[gw0] [ 60%] FAILED tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[task] 
+tests/integration/plugin/test_session_hook.py::test_error_when_event_response_unavailable 
+[gw1] [ 63%] PASSED tests/integration/plugin/test_session_hook.py::test_error_when_event_response_unavailable 
+tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[cron] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_account_borrowed 
+[gw1] [ 65%] FAILED tests/integration/plugin/test_session_hook.py::test_normal_when_account_borrowed 
+tests/integration/plugin/test_session_hook.py::test_normal_when_account_not_found[no-variable] 
+[gw1] [ 68%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_account_not_found[no-variable] 
+[gw0] [ 70%] FAILED tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[cron] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_account_not_found[no-account] 
+[gw1] [ 73%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_account_not_found[no-account] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[waiting] 
+[gw1] [ 75%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[waiting] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[empty] 
+[gw1] [ 78%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[empty] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[context] 
+[gw1] [ 80%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[context] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[missing] 
+[gw1] [ 82%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_stopped[missing] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_stop_blocked 
+[gw1] [ 85%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_stop_blocked 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[shell] 
+[gw1] [ 87%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[shell] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[no-status] 
+[gw1] [ 90%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[no-status] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-message] 
+[gw1] [ 92%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-message] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-notification] 
+[gw1] [ 95%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[agent-notification] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[long] 
+[gw1] [ 97%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[long] 
+tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[quoted] 
+[gw1] [100%] PASSED tests/integration/plugin/test_session_hook.py::test_normal_when_prompt_submitted[quoted] 
+
+=================================== FAILURES ===================================
+_________________________________ test_normal __________________________________
+[gw0] linux -- Python 3.14.3 /tmp/1161-venv/bin/python
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal0'), allowed=PosixPath('/tmp/p...x7317927c8830>, servers=[<workspace_fixtures.McpServer object at 0x7317927c9550>], port=28167, waits_first_answer=True)
+balancer_api = FakeBalancerApi(accounts=[{'account': 'A', 'unavailableReason': 'five_hour_over_threshold', 'lease': {'available': Fal...: None, 'lease': {'available': True}}], requests=[], server=<http.server.ThreadingHTTPServer object at 0x7317927d8910>)
+
+    def test_normal(session_world: SessionWorld, balancer_api: FakeBalancerApi) -> None:
+        """使用中のアカウントがしきい値以上で切り替え先があれば、契機 usage_threshold で再起動する（正常系）。"""
+        # 準備（再起動した後はアカウント B を借りる）
+        world = session_world
+        world.set_balancer_accounts("A", "B")
+        balancer_api.accounts = [A_OVER, B_AVAILABLE]
+        _start(world, balancer_api.url)
+>       workspace_id = _running(world)
+                       ^^^^^^^^^^^^^^^
+
+tests/integration/server/test_usage_watch.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal0'), allowed=PosixPath('/tmp/p...x7317927c8830>, servers=[<workspace_fixtures.McpServer object at 0x7317927c9550>], port=28167, waits_first_answer=True)
+body = {}
+
+    def _running(world: SessionWorld, **body: object) -> str:
+        """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返却する。"""
+        workspace_id = str(world.create_workspace()["id"])
+        status, created = world.create_session(workspace_id, **body)
+        assert status == 201, created
+        session = wait_until(lambda: world.read_session(workspace_id))
+>       assert as_dict(session)["balancer_account"] == "A", session
+E       AssertionError: {'session': 'S-33fe3e078c14', 'status': 'running', 'started_at': '2027-01-01T08:44:05+00:00', 'claude_session_id': 'c-12348', ...}
+E       assert None == 'A'
+
+tests/integration/server/test_usage_watch.py:50: AssertionError
+_______________ test_normal_when_no_other_account[lease-blocked] _______________
+[gw0] linux -- Python 3.14.3 /tmp/1161-venv/bin/python
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_no_other_acco0'), allowe...x7317927d8b90>, servers=[<workspace_fixtures.McpServer object at 0x731792af5090>], port=28168, waits_first_answer=True)
+balancer_api = FakeBalancerApi(accounts=[{'account': 'A', 'unavailableReason': 'five_hour_over_threshold', 'lease': {'available': Fal... None, 'lease': {'available': False}}], requests=[], server=<http.server.ThreadingHTTPServer object at 0x731792ab3a80>)
+other = {'account': 'B', 'unavailableReason': None, 'lease': {'available': False}}
+
+    @pytest.mark.parametrize(
+        "other",
+        [
+            pytest.param({"account": "B", "unavailableReason": None, "lease": {"available": False}}, id="lease-blocked"),
+            pytest.param({"account": "B", "unavailableReason": None}, id="lease-missing"),
+        ],
+    )
+    def test_normal_when_no_other_account(
+        session_world: SessionWorld, balancer_api: FakeBalancerApi, other: dict[str, object]
+    ) -> None:
+        """ほかに貸せるアカウントが無ければ再起動しない（正常系）。"""
+        # 準備
+        world = session_world
+        world.set_balancer_accounts("A")
+        balancer_api.accounts = [A_OVER, other]
+        _start(world, balancer_api.url)
+>       workspace_id = _running(world)
+                       ^^^^^^^^^^^^^^^
+
+tests/integration/server/test_usage_watch.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_no_other_acco0'), allowe...x7317927d8b90>, servers=[<workspace_fixtures.McpServer object at 0x731792af5090>], port=28168, waits_first_answer=True)
+body = {}
+
+    def _running(world: SessionWorld, **body: object) -> str:
+        """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返却する。"""
+        workspace_id = str(world.create_workspace()["id"])
+        status, created = world.create_session(workspace_id, **body)
+        assert status == 201, created
+        session = wait_until(lambda: world.read_session(workspace_id))
+>       assert as_dict(session)["balancer_account"] == "A", session
+E       AssertionError: {'session': 'S-b9e8039ea883', 'status': 'running', 'started_at': '2027-01-01T08:44:08+00:00', 'claude_session_id': 'c-13081', ...}
+E       assert None == 'A'
+
+tests/integration/server/test_usage_watch.py:50: AssertionError
+_______________ test_normal_when_no_other_account[lease-missing] _______________
+[gw0] linux -- Python 3.14.3 /tmp/1161-venv/bin/python
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_no_other_acco1'), allowe...x7317927d8e10>, servers=[<workspace_fixtures.McpServer object at 0x73179299afd0>], port=28169, waits_first_answer=True)
+balancer_api = FakeBalancerApi(accounts=[{'account': 'A', 'unavailableReason': 'five_hour_over_threshold', 'lease': {'available': Fal...unt': 'B', 'unavailableReason': None}], requests=[], server=<http.server.ThreadingHTTPServer object at 0x7317929eac30>)
+other = {'account': 'B', 'unavailableReason': None}
+
+    @pytest.mark.parametrize(
+        "other",
+        [
+            pytest.param({"account": "B", "unavailableReason": None, "lease": {"available": False}}, id="lease-blocked"),
+            pytest.param({"account": "B", "unavailableReason": None}, id="lease-missing"),
+        ],
+    )
+    def test_normal_when_no_other_account(
+        session_world: SessionWorld, balancer_api: FakeBalancerApi, other: dict[str, object]
+    ) -> None:
+        """ほかに貸せるアカウントが無ければ再起動しない（正常系）。"""
+        # 準備
+        world = session_world
+        world.set_balancer_accounts("A")
+        balancer_api.accounts = [A_OVER, other]
+        _start(world, balancer_api.url)
+>       workspace_id = _running(world)
+                       ^^^^^^^^^^^^^^^
+
+tests/integration/server/test_usage_watch.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_no_other_acco1'), allowe...x7317927d8e10>, servers=[<workspace_fixtures.McpServer object at 0x73179299afd0>], port=28169, waits_first_answer=True)
+body = {}
+
+    def _running(world: SessionWorld, **body: object) -> str:
+        """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返却する。"""
+        workspace_id = str(world.create_workspace()["id"])
+        status, created = world.create_session(workspace_id, **body)
+        assert status == 201, created
+        session = wait_until(lambda: world.read_session(workspace_id))
+>       assert as_dict(session)["balancer_account"] == "A", session
+E       AssertionError: {'session': 'S-5691e18dc419', 'status': 'running', 'started_at': '2027-01-01T08:44:08+00:00', 'claude_session_id': 'c-14315', ...}
+E       assert None == 'A'
+
+tests/integration/server/test_usage_watch.py:50: AssertionError
+_________________________ test_normal_when_release_off _________________________
+[gw0] linux -- Python 3.14.3 /tmp/1161-venv/bin/python
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_release_off0'), allowed=...x7317927795b0>, servers=[<workspace_fixtures.McpServer object at 0x731792779940>], port=28170, waits_first_answer=True)
+balancer_api = FakeBalancerApi(accounts=[{'account': 'A', 'unavailableReason': 'five_hour_over_threshold', 'lease': {'available': Fal...: None, 'lease': {'available': True}}], requests=[], server=<http.server.ThreadingHTTPServer object at 0x731792a1ee00>)
+
+    def test_normal_when_release_off(
+        session_world: SessionWorld, balancer_api: FakeBalancerApi
+    ) -> None:
+        """指定したアカウントで起動し、自動解除がオフなら再起動しない（正常系）。"""
+        # 準備
+        world = session_world
+        world.set_balancer_accounts("A")
+        balancer_api.accounts = [A_OVER, B_AVAILABLE]
+        _start(world, balancer_api.url, release_on_limit=False)
+        config_dir = world.root / "account-a"
+>       workspace_id = _running(world, claude_config_dir=str(config_dir))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/server/test_usage_watch.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_release_off0'), allowed=...x7317927795b0>, servers=[<workspace_fixtures.McpServer object at 0x731792779940>], port=28170, waits_first_answer=True)
+body = {'claude_config_dir': '/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_release_off0/account-a'}
+
+    def _running(world: SessionWorld, **body: object) -> str:
+        """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返却する。"""
+        workspace_id = str(world.create_workspace()["id"])
+        status, created = world.create_session(workspace_id, **body)
+        assert status == 201, created
+        session = wait_until(lambda: world.read_session(workspace_id))
+>       assert as_dict(session)["balancer_account"] == "A", session
+E       AssertionError: {'session': 'S-e04540a89843', 'status': 'running', 'started_at': '2027-01-01T08:44:10+00:00', 'claude_session_id': 'c-15261', ...}
+E       assert None == 'A'
+
+tests/integration/server/test_usage_watch.py:50: AssertionError
+____________________ test_normal_when_balancer_unreachable _____________________
+[gw0] linux -- Python 3.14.3 /tmp/1161-venv/bin/python
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_balancer_unre0'), allowe...x731792984c30>, servers=[<workspace_fixtures.McpServer object at 0x731792984180>], port=28172, waits_first_answer=True)
+
+    def test_normal_when_balancer_unreachable(session_world: SessionWorld) -> None:
+        """つながらなければ再起動せず、標準エラーに 1 行だけ記録して次の間隔を待つ（正常系）。"""
+        # 準備
+        world = session_world
+        world.set_balancer_accounts("A")
+        server = _start(world, f"http://127.0.0.1:{free_port()}")
+>       workspace_id = _running(world)
+                       ^^^^^^^^^^^^^^^
+
+tests/integration/server/test_usage_watch.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_balancer_unre0'), allowe...x731792984c30>, servers=[<workspace_fixtures.McpServer object at 0x731792984180>], port=28172, waits_first_answer=True)
+body = {}
+
+    def _running(world: SessionWorld, **body: object) -> str:
+        """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返却する。"""
+        workspace_id = str(world.create_workspace()["id"])
+        status, created = world.create_session(workspace_id, **body)
+        assert status == 201, created
+        session = wait_until(lambda: world.read_session(workspace_id))
+>       assert as_dict(session)["balancer_account"] == "A", session
+E       AssertionError: {'session': 'S-403402d1a8a4', 'status': 'running', 'started_at': '2027-01-01T08:44:13+00:00', 'claude_session_id': 'c-15981', ...}
+E       assert None == 'A'
+
+tests/integration/server/test_usage_watch.py:50: AssertionError
+__________________ test_normal_when_background_waiting[task] ___________________
+[gw0] linux -- Python 3.14.3 /tmp/1161-venv/bin/python
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_background_wa0'), allowe...x731792758050>, servers=[<workspace_fixtures.McpServer object at 0x731792758830>], port=28173, waits_first_answer=True)
+balancer_api = FakeBalancerApi(accounts=[{'account': 'A', 'unavailableReason': None, 'lease': {'available': True}}, {'account': 'B', ...: None, 'lease': {'available': True}}], requests=[], server=<http.server.ThreadingHTTPServer object at 0x7317929ec410>)
+tasks = ({'id': 'T1', 'name': '影響範囲を調べる', 'started_at': '2026-12-29T11:14:00+00:00'},)
+crons = ()
+
+    @pytest.mark.parametrize(
+        ("tasks", "crons"),
+        [pytest.param((TASK,), (), id="task"), pytest.param((), (CRON,), id="cron")],
+    )
+    def test_normal_when_background_waiting(
+        session_world: SessionWorld,
+        balancer_api: FakeBalancerApi,
+        tasks: tuple[dict[str, object], ...],
+        crons: tuple[dict[str, object], ...],
+    ) -> None:
+        """待っている作業がある間は再起動せず、無くなった後の見回りで再起動する（正常系）。"""
+        # 準備（待っている作業を書き込み終えるまで、アカウント A をしきい値の下にする）
+        world = session_world
+        world.set_balancer_accounts("A", "B")
+        balancer_api.accounts = [A_UNDER, B_AVAILABLE]
+        _start(world, balancer_api.url)
+>       workspace_id = _running(world)
+                       ^^^^^^^^^^^^^^^
+
+tests/integration/server/test_usage_watch.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_background_wa0'), allowe...x731792758050>, servers=[<workspace_fixtures.McpServer object at 0x731792758830>], port=28173, waits_first_answer=True)
+body = {}
+
+    def _running(world: SessionWorld, **body: object) -> str:
+        """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返却する。"""
+        workspace_id = str(world.create_workspace()["id"])
+        status, created = world.create_session(workspace_id, **body)
+        assert status == 201, created
+        session = wait_until(lambda: world.read_session(workspace_id))
+>       assert as_dict(session)["balancer_account"] == "A", session
+E       AssertionError: {'session': 'S-4a71a337f43c', 'status': 'running', 'started_at': '2027-01-01T08:44:15+00:00', 'claude_session_id': 'c-16275', ...}
+E       assert None == 'A'
+
+tests/integration/server/test_usage_watch.py:50: AssertionError
+______________________ test_normal_when_account_borrowed _______________________
+[gw1] linux -- Python 3.14.3 /tmp/1161-venv/bin/python
+
+recorder = <integration.plugin.test_session_hook._Recorder object at 0x70631a7d8890>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw1/test_normal_when_account_borro0')
+
+    def test_normal_when_account_borrowed(recorder: _Recorder, tmp_path: Path) -> None:
+        """Claude Code のプロセスの環境変数から、借りたアカウント名のみをデコードして送信する（正常系）。"""
+        # 準備（`OTEL_EXPORTER_OTLP_HEADERS` は、フックに引き継がれない環境変数の例）
+        process_env = {
+            "OTEL_RESOURCE_ATTRIBUTES": BORROWED_ATTRIBUTES,
+            "OTEL_EXPORTER_OTLP_HEADERS": f"authorization={PRIVATE_SAMPLE}",
+            "CLAUDE_CODE_OAUTH_TOKEN": PRIVATE_SAMPLE,
+        }
+        # 実行
+        completed = _run_from_claude(tmp_path, recorder.port, process_env)
+        # 検証
+        assert completed.returncode == 0, completed.stderr
+>       assert as_dict(recorder.body_of("events"))["balancer_account"] == BORROWED_ACCOUNT
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'balancer_account'
+
+tests/integration/plugin/test_session_hook.py:538: KeyError
+__________________ test_normal_when_background_waiting[cron] ___________________
+[gw0] linux -- Python 3.14.3 /tmp/1161-venv/bin/python
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_background_wa1'), allowe...x731792918e20>, servers=[<workspace_fixtures.McpServer object at 0x7317929185a0>], port=28174, waits_first_answer=True)
+balancer_api = FakeBalancerApi(accounts=[{'account': 'A', 'unavailableReason': None, 'lease': {'available': True}}, {'account': 'B', ...: None, 'lease': {'available': True}}], requests=[], server=<http.server.ThreadingHTTPServer object at 0x731792917af0>)
+tasks = ()
+crons = ({'id': 'C1', 'prompt': 'CI の結果を確認する', 'schedule': '*/15 * * * *', 'recurring': True, ...},)
+
+    @pytest.mark.parametrize(
+        ("tasks", "crons"),
+        [pytest.param((TASK,), (), id="task"), pytest.param((), (CRON,), id="cron")],
+    )
+    def test_normal_when_background_waiting(
+        session_world: SessionWorld,
+        balancer_api: FakeBalancerApi,
+        tasks: tuple[dict[str, object], ...],
+        crons: tuple[dict[str, object], ...],
+    ) -> None:
+        """待っている作業がある間は再起動せず、無くなった後の見回りで再起動する（正常系）。"""
+        # 準備（待っている作業を書き込み終えるまで、アカウント A をしきい値の下にする）
+        world = session_world
+        world.set_balancer_accounts("A", "B")
+        balancer_api.accounts = [A_UNDER, B_AVAILABLE]
+        _start(world, balancer_api.url)
+>       workspace_id = _running(world)
+                       ^^^^^^^^^^^^^^^
+
+tests/integration/server/test_usage_watch.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-9646/popen-gw0/test_normal_when_background_wa1'), allowe...x731792918e20>, servers=[<workspace_fixtures.McpServer object at 0x7317929185a0>], port=28174, waits_first_answer=True)
+body = {}
+
+    def _running(world: SessionWorld, **body: object) -> str:
+        """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返却する。"""
+        workspace_id = str(world.create_workspace()["id"])
+        status, created = world.create_session(workspace_id, **body)
+        assert status == 201, created
+        session = wait_until(lambda: world.read_session(workspace_id))
+>       assert as_dict(session)["balancer_account"] == "A", session
+E       AssertionError: {'session': 'S-cd0c96d3440f', 'status': 'running', 'started_at': '2027-01-01T08:44:17+00:00', 'claude_session_id': 'c-16557', ...}
+E       assert None == 'A'
+
+tests/integration/server/test_usage_watch.py:50: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_usage_watch.py::test_normal - AssertionE...
+FAILED tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account[lease-blocked]
+FAILED tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account[lease-missing]
+FAILED tests/integration/server/test_usage_watch.py::test_normal_when_release_off
+FAILED tests/integration/server/test_usage_watch.py::test_normal_when_balancer_unreachable
+FAILED tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[task]
+FAILED tests/integration/plugin/test_session_hook.py::test_normal_when_account_borrowed
+FAILED tests/integration/server/test_usage_watch.py::test_normal_when_background_waiting[cron]
+======================== 8 failed, 33 passed in 25.05s =========================
+終了コード: 1
