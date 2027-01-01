@@ -6,8 +6,9 @@ import logging
 import os
 import shutil
 import threading
+from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import yaml
 
@@ -40,6 +41,7 @@ from mindstella.shared.kinds import LEGACY_SETTINGS_FILE, SETTINGS_FILE, records
 from mindstella.shared.plugin_paths import PLUGIN_ROOT
 from mindstella.shared.readme import README_FILE
 from mindstella.shared.record_types import FlowSource, Settings
+from mindstella.shared.server_context import ResidentContext
 from mindstella.shared.state import LaunchOptions
 from mindstella.shared.store import (
     as_dict,
@@ -54,7 +56,7 @@ from mindstella.shared.workspace_id import recorded_id, workspace_id_of
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from mindstella.shared.server_context import ResidentContext
+    from mindstella.shared.versions import Version
 
 logger = logging.getLogger("mindstella.workspaces")
 
@@ -76,6 +78,70 @@ _UPDATE_KEYS = ("settings", "flow", "mcp_config", "plugin_dirs", "system_prompt_
 
 # 追加の MCP の記録が無いときに、指定しなかった追加の MCP の値
 _EMPTY_MCP_CONFIG: dict[str, object] = {"mcpServers": {}}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MigrationOutcome:
+    """記録を今の形式へ移し替えた結果。"""
+
+    # 移し替える前のバージョン。記録に無ければ None
+    from_version: str | None
+    to_version: str
+    # 適用した手順の説明。空なら移し替えていない
+    steps: list[str]
+    # 移せずに記録から消えた値
+    not_carried: list[dict[str, str]]
+    # 値が要るキーに入れた仮の値
+    provisional: list[dict[str, str]]
+    # 引き継がずに残したファイル
+    kept_files: list[dict[str, str]]
+    # 書き直したスキーマの複製と配信の設定
+    source_files: list[str]
+
+
+class RecordMigration(Protocol):
+    """ワークスペースの管理が使用する、記録の移し替え。"""
+
+    def migrate(self, folder: Path) -> MigrationOutcome:
+        """記録の鍵を取って今の形式へ移し替え、移し替えの書き換えを変更として記録しないようにする。"""
+        ...
+
+    def count_steps(self, version: Version) -> int:
+        """新規の記録に適用済みとして記録する、バージョンの手順の数を返却する。"""
+        ...
+
+
+class SessionControl(Protocol):
+    """ワークスペースの管理が使用する、MindStella のセッションの確認。"""
+
+    def validate_options(
+        self, mcp_config: object, plugin_dirs: object, system_prompt_files: object
+    ) -> LaunchOptions:
+        """起動の指定を確認して返却する（誤っていれば ApiError を送出する）。"""
+        ...
+
+    def is_alive(self, workspace_id: str) -> bool:
+        """セッションが起動中かを返却する。落ちていれば、止まったことを通知する。"""
+        ...
+
+    def list_sessions(self, workspace_id: str) -> dict[str, object]:
+        """ワークスペースの最後のセッションの状態を返却する。"""
+        ...
+
+
+class WorkspaceContext(ResidentContext, Protocol):
+    """ワークスペースの管理が受ける常駐サーバーの文脈。記録の移し替えと、セッションの確認を加える。"""
+
+    @property
+    def record_migration(self) -> RecordMigration:
+        """記録の移し替え。"""
+        ...
+
+    @property
+    def session_control(self) -> SessionControl:
+        """セッションの確認。"""
+        ...
+
 
 class WorkspaceLocks:
     """ワークスペースごと・フォルダごとの依頼の順番の鍵。ワークスペースの管理とセッションの管理が 1 つを共有する。"""
@@ -130,7 +196,7 @@ def check_flow(pi_port: int, flow: Mapping[str, object], folder: Path) -> None:
         raise ApiError(502, "source", error.detail) from error
 
 
-def create_workspace(request: dict[str, object], ctx: ResidentContext) -> tuple[int, dict[str, object]]:
+def create_workspace(request: dict[str, object], ctx: WorkspaceContext) -> tuple[int, dict[str, object]]:
     """記録を作るか開き、配信元の行と ID の一覧を登録して、ワークスペースの ID と画面の URL を返却する。"""
     folder, flow, mcp_config, plugin_dirs, system_prompt_files, claude_md_imports = _parse_request(request)
     # 許可するフォルダの下か（何も書き込む前に確認する）
@@ -259,7 +325,7 @@ def _add_claude_md_imports(folder: Path, imports: list[str]) -> None:
         ) from error
 
 
-def ensure_agent_flows_source(ctx: ResidentContext, allowed_dirs: list[Path]) -> None:
+def ensure_agent_flows_source(ctx: WorkspaceContext, allowed_dirs: list[Path]) -> None:
     """project-index に配信元 `mindstella-agent-flows` の行が無ければ追加する（失敗してもワークスペースの作成は止めない）。"""
     try:
         # 行がある: 何もしない
@@ -282,7 +348,7 @@ def ensure_agent_flows_source(ctx: ResidentContext, allowed_dirs: list[Path]) ->
         )
 
 
-def migrate_workspace(ctx: ResidentContext, folder: Path) -> tuple[dict[str, object] | None, list[str]]:
+def migrate_workspace(ctx: WorkspaceContext, folder: Path) -> tuple[dict[str, object] | None, list[str]]:
     """記録を今の形式へ移し替え、移し替えたら報告を状態のフォルダに残し、応答の構造と書き直したスキーマの複製・配信の設定を返却する。"""
     try:
         with workspace_lock(folder, threading.Lock(), require=migrator.require_migratable):
@@ -317,7 +383,7 @@ def migrate_workspace(ctx: ResidentContext, folder: Path) -> tuple[dict[str, obj
     return response, report.source_files
 
 
-def close_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
+def close_workspace(workspace_id: str, ctx: WorkspaceContext) -> dict[str, object]:
     """MindStella のセッションが無いワークスペースの配信元の行を outside_read: false にし、クローズ待ちにする。"""
     if workspace_id not in state.read_ids(ctx.state_root):
         raise ApiError(404, "workspace", f"ワークスペースがありません: {workspace_id}")
@@ -362,7 +428,7 @@ def close_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, object
     return {"id": workspace_id, "closed": True}
 
 
-def reopen_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
+def reopen_workspace(workspace_id: str, ctx: WorkspaceContext) -> dict[str, object]:
     """クローズ済みなら配信元の行を outside_read: true に戻し、どちらもクローズ待ちを解く。"""
     with ctx.locks.for_workspace(workspace_id):
         # 鍵を取ってから ID の一覧を確認する（同時の削除の後なら 404）
@@ -387,7 +453,7 @@ def reopen_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, objec
     return {"id": workspace_id, "reopened": reopened, "closed": False}
 
 
-def delete_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
+def delete_workspace(workspace_id: str, ctx: WorkspaceContext) -> dict[str, object]:
     """クローズしたワークスペースの配信元の行・配信・状態の記録・ID の一覧の行をこの順に削除する。記録のフォルダは残す。"""
     with ctx.locks.for_workspace(workspace_id):
         # 鍵を取ってから ID の一覧を確認する（同時の削除の 2 つ目は 404）
@@ -420,7 +486,7 @@ def delete_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, objec
     return {"id": workspace_id, "deleted": True}
 
 
-def update_workspace(workspace_id: str, request: dict[str, object], ctx: ResidentContext) -> dict[str, object]:
+def update_workspace(workspace_id: str, request: dict[str, object], ctx: WorkspaceContext) -> dict[str, object]:
     """指定した設定のキー・進め方の文書を config.yaml に、追加の MCP・プラグインを launch.json に書き換える。"""
     _check_update_request(request)
     with ctx.locks.for_workspace(workspace_id):
@@ -485,7 +551,7 @@ def _check_update_request(request: dict[str, object]) -> None:
 
 
 def _stage_launch(
-    ctx: ResidentContext, workspace_id: str, request: dict[str, object]
+    ctx: WorkspaceContext, workspace_id: str, request: dict[str, object]
 ) -> tuple[list[str], LaunchOptions | None]:
     """指定した追加の MCP・プラグイン・追加のシステムプロンプトを今の記録に重ねて確認し、変わったキーと書き込む記録を返却する。"""
     if not {"mcp_config", "plugin_dirs", "system_prompt_files"} & set(request):
@@ -512,7 +578,7 @@ def _stage_launch(
 
 
 def _write_settings(
-    ctx: ResidentContext,
+    ctx: WorkspaceContext,
     workspace_id: str,
     folder: Path,
     request: dict[str, object],
@@ -582,7 +648,7 @@ def _restore_settings(folder: Path, original: Settings) -> bool:
     return True
 
 
-def _clear_close_pending(ctx: ResidentContext, workspace_id: str) -> None:
+def _clear_close_pending(ctx: WorkspaceContext, workspace_id: str) -> None:
     """MindStella のセッションの状態があれば、クローズ待ちを解く。"""
     state.update_session(
         ctx.state_root,
@@ -591,7 +657,7 @@ def _clear_close_pending(ctx: ResidentContext, workspace_id: str) -> None:
     )
 
 
-def workspace_status(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
+def workspace_status(workspace_id: str, ctx: WorkspaceContext) -> dict[str, object]:
     """ワークスペースと MindStella のセッションの状態をまとめて返却する。何も書き込まず、鍵も取らない。"""
     # 1. ID の一覧に無い: 知らないワークスペース
     if workspace_id not in state.read_ids(ctx.state_root):
@@ -632,7 +698,7 @@ def workspace_status(workspace_id: str, ctx: ResidentContext) -> dict[str, objec
     return body
 
 
-def list_workspaces(ctx: ResidentContext, *, include_closed: bool) -> dict[str, object]:
+def list_workspaces(ctx: WorkspaceContext, *, include_closed: bool) -> dict[str, object]:
     """ID の一覧の順に、配信元の行があるワークスペースの ID・題名・画面の URL・クローズ済みかを返却する。何も書き込まない。"""
     try:
         rows = project_index.read_source_rows(ctx.settings_file)
@@ -799,7 +865,7 @@ def _default_settings(
 
 
 def _register_source(
-    ctx: ResidentContext, workspace_id: str, folder: Path, *, created: bool, recorded: bool
+    ctx: WorkspaceContext, workspace_id: str, folder: Path, *, created: bool, recorded: bool
 ) -> tuple[str, bool]:
     """配信元の行を追加するか戻し、作成の結果（created・opened・reopened・already_open）と、行を書き換えて配信元を再読み込みさせたかを返却する。"""
     existing = find_source_row(_settings(ctx.pi_port), workspace_id)
@@ -859,7 +925,7 @@ def _source_row(workspace_id: str, folder: Path) -> dict[str, object]:
 
 
 def _rollback(
-    ctx: ResidentContext,
+    ctx: WorkspaceContext,
     workspace_id: str,
     folder: Path,
     *,

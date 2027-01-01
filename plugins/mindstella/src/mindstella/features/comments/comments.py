@@ -58,6 +58,7 @@ from mindstella.shared.store import (
     WHOLE_PATH,
     BatchChange,
     NowFn,
+    OnWritten,
     Workspace,
     as_dict,
     as_dicts,
@@ -480,6 +481,7 @@ def send_comments(
     data: Mapping[str, object],
     now: NowFn = now_utc,
     *,
+    on_written: OnWritten,
     external_body: ExternalBodyFn | None = None,
     find_claude_md: FindClaudeMd | None = None,
 ) -> tuple[str, list[SentItem]]:

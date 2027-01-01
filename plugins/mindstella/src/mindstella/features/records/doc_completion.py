@@ -20,6 +20,7 @@ from mindstella.shared.kinds import EDITOR, KINDS, Kind, id_number, status_with,
 from mindstella.shared.store import (
     Change,
     NowFn,
+    OnWritten,
     Workspace,
     as_item,
     is_dict,
@@ -114,7 +115,7 @@ def complete_settled_docs(
     root: Path,
     now: NowFn = now_utc,
     *,
-    on_written: Callable[[Path, dict[str, str | None]], None],
+    on_written: OnWritten,
     state_root: Path | None = None,
 ) -> DocCompletion | None:
     """前回の判定の後に決まった検討事項が指す確認中の資料のうち、指す検討事項が全て決まったものを完成にする。
@@ -172,7 +173,7 @@ def _complete_once(
     root: Path,
     now: NowFn,
     *,
-    on_written: Callable[[Path, dict[str, str | None]], None],
+    on_written: OnWritten,
     state_root: Path | None,
 ) -> DocCompletion:
     """ワークスペースと記録を読み込み、対象の資料を 1 回で完成にして書き込む。"""

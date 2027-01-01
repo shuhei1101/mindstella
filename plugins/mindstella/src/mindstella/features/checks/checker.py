@@ -54,6 +54,8 @@ if TYPE_CHECKING:
     from collections.abc import Set as AbstractSet
     from pathlib import Path
 
+    from mindstella.features.checks.types import CommentFiles
+
 # 関連の種類を表すキーの頭（`related.depends_on` など）
 _RELATED_PREFIX = "related."
 
@@ -127,7 +129,7 @@ class IncludeTarget:
 
 
 
-def check_workspace(workspace: Workspace) -> list[Problem]:
+def check_workspace(workspace: Workspace, *, comment_files: CommentFiles) -> list[Problem]:
     """全ての問題をファイル名の順、同じファイルの中は検出した順に返却する。"""
     problems = [
         *validate_workspace(workspace),
@@ -145,7 +147,7 @@ def check_workspace(workspace: Workspace) -> list[Problem]:
     return sorted(relative, key=lambda problem: problem.file)
 
 
-def find_referrers(workspace: Workspace, item_id: str) -> list[str]:
+def find_referrers(workspace: Workspace, item_id: str, *, comment_files: CommentFiles) -> list[str]:
     """1 項目を指している記録を `{ファイル名}: {指している側の ID かキーのパス}: {キー}` の行で返却する（読み込むだけ）。"""
     lines: list[str] = []
     # 種類の順に、ほかの項目の参照のキーが指しているものを検出する

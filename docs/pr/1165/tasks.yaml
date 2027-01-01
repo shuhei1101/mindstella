@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T10:54:28.207526+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: 要件の未確定の 5 点の決定、フォルダ構成の設計書の更新、抽象の定義のみのコード
+    updated_by: planner
+    updated_at: '2027-01-01T11:03:51.204647+00:00'
   - process: ドキュメント修正
     status: todo
     note: LIB-859-1・TP-489-1・管理用の YAML と、移動したモジュールを記載する設計書

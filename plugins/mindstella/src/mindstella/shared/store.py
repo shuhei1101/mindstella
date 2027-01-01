@@ -155,6 +155,9 @@ _TAG_KEY_PATTERN = re.compile(r"items\[(\d+)\]\.tags\[(\d+)\]")
 # 今の日時（UTC のタイムゾーン付き ISO 8601）を返却する関数。テストで決めた日時を注入する
 type NowFn = Callable[[], str]
 
+# 常駐サーバーが記録へ書き込んだ後に呼ぶ（ワークスペースと、書き込んだファイルの名前 → 中身。削除したファイルは None）
+type OnWritten = Callable[[Path, dict[str, str | None]], None]
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Problem:

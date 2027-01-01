@@ -497,7 +497,7 @@ layers:
       次の検査を実行する。
       - ruff の check: Python の `plugins/`・`tests/`
       - basedpyright の型検査: ruff と同じ範囲
-      - import-linter: `plugins/mindstella/src/mindstella/` の依存の向き
+      - import-linter: `plugins/mindstella/src/mindstella/` の依存の向きと、機能同士の独立
       - tsc の型検査: React の側（`frontend/tsconfig.json`）
       - ESLint: React の側の `frontend/src/` のみ
       - Stylelint: `frontend/src/` の CSS
@@ -530,8 +530,9 @@ layers:
       - 実行はリポジトリの直下で行う。`/mnt/c` の上の worktree では ESLint に約 60 秒かかる
       - basedpyright は Python 3.14 の仮想環境で回す（外部ライブラリ『basedpyright』の制約「検査する環境」）
       - |-
-        `mindstella`・`features`・`integrations`・`shared` の直下にフォルダかモジュールを追加・削除したら、`[tool.importlinter]` の層を同じ commit で修正する。
-        層に記載していないものがあると、`exhaustive` の契約が違反になる
+        `mindstella`・`integrations`・`shared` の直下にフォルダかモジュールを追加・削除したら、`[tool.importlinter]` の層を同じ commit で修正する。
+        層に記載していないものがあると、`exhaustive` の契約が違反になる。
+        `features` の直下は、契約を変更せずに検査の対象になる
       - |-
         `.basedpyright/baseline.json` に記録してある違反は、変更できない `migrations/` の既存の手順のもののみである。
         ruff の違反は、`migrations/` の既存の手順のものと、循環的複雑度（`C901`）と誤検出のもののみを `pyproject.toml` の `per-file-ignores` に記録してある。

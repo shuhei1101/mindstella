@@ -1775,6 +1775,57 @@ files:
   related:
   - to: IF-489-52
     type: implements
+- path: src/mindstella/features/change_detection/types.py
+  name: 変更の検知が求める関数の型
+  description: 変更の検知が、セッションの管理へ求める関数の型を定義し、重なった ID の通知やバックグラウンドタスクの判定の受け取り方を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:型
+  - topic:依存
+- path: src/mindstella/features/checks/types.py
+  name: 点検が求める値と関数の型
+  description: 点検が、コメントと下書きの読み込みに使用する値と関数の型を定義し、点検の対象にするコメントのファイルを変更する際に参照する。
+  tags:
+  - topic:点検
+  - topic:コメント
+  - topic:型
+  - topic:依存
+- path: src/mindstella/features/preview/types.py
+  name: プレビューの組み立てが求める関数の型
+  description: プレビューの記録に入れるお気に入りとプリセットの件数を取得する関数の型を定義し、ほかの機能の値をプレビューへ追加する際に参照する。
+  tags:
+  - topic:プレビュー
+  - topic:型
+  - topic:依存
+- path: src/mindstella/features/dialogs/types.py
+  name: 確認画面への対応が受ける文脈
+  description: 許可の確認画面への対応が受ける常駐サーバーの文脈の契約を定義し、ほかの機能へ求める操作を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:型
+  - topic:依存
+- path: src/mindstella/features/sessions/types.py
+  name: セッションの管理が受ける文脈
+  description: セッションの管理が受ける常駐サーバーの文脈と、ペインの鍵・記録の変更をまとめる関数の契約を定義し、ほかの機能へ求める操作を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:セッション
+  - topic:型
+  - topic:依存
+- path: src/mindstella/server/contexts.py
+  name: 待ち受ける側が受け取る文脈
+  description: 機能ごとの常駐サーバーの文脈を 1 つにまとめた契約を定義し、API・起動時の処理・MCP のツールが受け取る文脈を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:型
+  - topic:依存
+- path: src/mindstella/server/wiring.py
+  name: 機能の間の配線
+  description: 機能が定義した関数の型と契約に、ほかの機能の実装を割り当てて値を変換し、機能の追加・削除や、機能の間の依存を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:型
+  - topic:依存
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

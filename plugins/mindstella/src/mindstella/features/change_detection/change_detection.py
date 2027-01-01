@@ -91,6 +91,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
 
+    from mindstella.features.change_detection.types import EnterNotice, HasBackgroundWork
     from mindstella.shared.record_types import Item, Settings
 
 logger = logging.getLogger("change_detection")
@@ -186,13 +187,14 @@ class ChangeDetector:
         root: Path,
         state_dir: Path,
         write_lock: threading.Lock,
-        targets: InputTargets,
         *,
+        enter_notice: EnterNotice,
+        has_background_work: HasBackgroundWork,
         on_changed: Callable[[], None] | None = None,
         project_index_port: int | None = None,
         gate: BuildGate | None = None,
     ) -> None:
-        """ワークスペース・状態のフォルダ・ツールと共有する書き換えの鍵・入力の宛先と、書き換えを見つけたときに呼ぶ関数・記録の応答の組み立てとの排他を受け取る。"""
+        """ワークスペース・状態のフォルダ・ツールと共有する書き換えの鍵・ペインへ文を入力する関数・バックグラウンドタスクを判定する関数と、書き換えを見つけたときに呼ぶ関数・記録の応答の組み立てとの排他を受け取る。"""
         self._root = root.resolve()
         self._state_dir = state_dir
         self._write_lock = write_lock
@@ -603,6 +605,8 @@ def classify_writer(
     after: Snapshot,
     root: Path,
     state_dir: Path,
+    *,
+    has_background_work: HasBackgroundWork,
     alive: Callable[[dict[str, object]], bool] | None = None,
 ) -> Writer:
     """Git の位置の変化と MindStella のセッションの状態から、書き換えの書き込んだ元を決める。"""
@@ -746,7 +750,7 @@ def find_duplicate_ids(snapshot: Snapshot) -> tuple[str, ...]:
     return tuple(sorted((item_id for item_id, count in counts.items() if count > 1), key=_id_order))
 
 
-def paste_duplicates(root: Path, duplicates: tuple[str, ...], targets: InputTargets) -> None:
+def paste_duplicates(root: Path, duplicates: tuple[str, ...], enter_notice: EnterNotice) -> None:
     """そのワークスペースの MindStella のセッションのペインへ、重なった ID の文を貼り付ける。"""
     # 重なった ID が無い
     if not duplicates:

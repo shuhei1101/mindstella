@@ -59,6 +59,7 @@ from mindstella.shared.store import NowFn, Workspace, now_utc
 if TYPE_CHECKING:
     from http.client import HTTPResponse
 
+    from mindstella.features.preview.types import PreviewSources
     from mindstella.shared.record_types import Settings
 
 # 本文の画像の記法がワークスペースの files/ を指すときの頭
@@ -333,6 +334,7 @@ def collect_preview_data(
     *,
     built_at: str,
     mdmark_ref: str,
+    sources: PreviewSources,
     settings_problem: list[str] | None = None,
     timeouts: dict[str, float] | None = None,
 ) -> dict[str, object]:
@@ -426,6 +428,7 @@ def collect_include_texts(root: Path, bodies: dict[str, str]) -> dict[str, str]:
 def read_records(
     root: Path,
     *,
+    sources: PreviewSources,
     last_settings: Settings | None = None,
     now: NowFn = now_utc,
     resolve: Callable[[str | None], str] = resolve_ref,
@@ -858,6 +861,7 @@ def export_preview(
     *,
     out: Path,
     built_at: str,
+    sources: PreviewSources,
     preview_dir: Path = PREVIEW_DIR,
     fetch: FetchFn = fetch_url,
     resolve: Callable[[str | None], str] = resolve_ref_for_export,

@@ -55,6 +55,7 @@ from mindstella.shared.store import (
     EDITS_FILE,
     BatchChange,
     NowFn,
+    OnWritten,
     TextWrite,
     Workspace,
     as_dict,
@@ -84,7 +85,7 @@ from mindstella.shared.tag_text import duplicate_tag_indexes
 from mindstella.shared.workspace_rule import CLAUDE_MD_KEY, claude_md_name, is_claude_md_target
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from mindstella.features.claude_md.claude_md import ClaudeMdFile, FindClaudeMd
     from mindstella.shared.record_types import DecisionItem, EditRecord, EditsFileRecord
@@ -156,6 +157,9 @@ _DECIDED_STATUS = status_with("decisions", "adopted")
 
 # `item-add` の `key`（YAML のファイル名の頭）→ 種類
 _KIND_BY_STEM: dict[str, Kind] = {Path(spec.file).stem: kind for kind, spec in KINDS.items()}
+
+# 項目の ID を指している記録の行を返却する
+type FindReferrers = Callable[[Workspace, str], list[str]]
 
 type _EditOp = Literal[
     "set",
@@ -363,7 +367,12 @@ def delete_edit(root: Path, edit_id: str) -> dict[str, object]:
 
 
 def save_edits(
-    root: Path, now: NowFn = now_utc, *, find_claude_md: FindClaudeMd | None = None
+    root: Path,
+    now: NowFn = now_utc,
+    *,
+    on_written: OnWritten,
+    find_referrers: FindReferrers,
+    find_claude_md: FindClaudeMd | None = None,
 ) -> dict[str, object]:
     """保存待ちの編集を全て確認してメモリの上で適用し、まとまりにして 1 回で書き込む。1 件でも書き込めなければ何も書き込まない。
 

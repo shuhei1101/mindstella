@@ -137,16 +137,22 @@ use_cases:
 docs:
   - page: docs/layout/LAY-1131-1.yaml
     new: false
-    change: 機能の統合・移動と、抽象・配線の配置先を反映する。機能同士の直接の import を残す組があれば、理由を記載する
-    status: todo
+    change: 機能の統合・移動と、抽象・配線の配置先を反映する。機能同士の直接の import は残さない
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:03:50.228829+00:00'
   - page: docs/library/LIB-859-1.yaml
     new: false
     change: 使用する契約の種類と、型の注釈のみの import・間接の import の扱いを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:03:50.228829+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: lint の層に、機能同士の直接の import の検査と、機能を追加する場合の契約の扱いを記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:03:50.228829+00:00'
   - page: plugins/mindstella/files.yml
     new: false
     change: 移動・追加・削除したモジュールの行を、変更後の構成に合わせる

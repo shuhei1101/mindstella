@@ -102,6 +102,8 @@ if TYPE_CHECKING:
     from mcp.server.mcpserver.tools import Tool
 
     from mindstella.features.checks.body_check import BodyInspection
+    from mindstella.features.sessions.types import CommitRecords
+    from mindstella.features.workspaces import RecordMigration, SessionControl
 
 # MCP サーバーの名前（`server_status` の `name`）。Claude Code の中のツールの名前は `mcp__plugin_mindstella_mindstella__{ツール}` になる
 SERVER_NAME = "mindstella"
@@ -270,6 +272,22 @@ class ServerContext:
     migration_gate: MigrationGate
     # ペインへの入力の宛先と鍵（配信の台帳と同じもの）
     input_targets: InputTargets
+    # セッションの管理が、記録の変更をまとめる関数
+    commit_records: CommitRecords
+
+    @property
+    def record_migration(self) -> RecordMigration:
+        """ワークスペースの管理が使用する、記録の移し替え。"""
+        raise NotImplementedError
+
+    @property
+    def session_control(self) -> SessionControl:
+        """ワークスペースの管理が使用する、セッションの確認。"""
+        raise NotImplementedError
+
+    def describe_workspace(self, workspace_id: str) -> tuple[str, str | None] | None:
+        """通知に記載するワークスペースの名前と画面の URL を返却する。配信元の行が無ければ None。"""
+        raise NotImplementedError
 
 
 class InvalidPortError(Exception):

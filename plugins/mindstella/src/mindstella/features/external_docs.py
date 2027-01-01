@@ -75,6 +75,12 @@ type _MissingKind = Literal["source", "ref", "doc"]
 # 外部の資料を取得する関数（`fetch_external` か `fetch_external_body` と同じ呼び方）
 type _FetchFn = Callable[..., ExternalResult]
 
+# 項目の ID を指している記録の行を返却する
+type FindReferrers = Callable[[Workspace, str], list[str]]
+
+# 項目をお気に入りから除外し、登録があったかを返却する
+type RemoveFavorite = Callable[[Path, str], bool]
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExternalRef:
@@ -582,7 +588,9 @@ def register_external_doc(
     }
 
 
-def unregister_external_doc(root: Path, *, item_id: str) -> dict[str, object]:
+def unregister_external_doc(
+    root: Path, *, item_id: str, find_referrers: FindReferrers, remove_favorite: RemoveFavorite
+) -> dict[str, object]:
     """外部の資料の行と、そのお気に入りの行を削除する。お気に入りを書き込めなければ資料の行も前の中身に戻す。"""
     workspace = load_workspace(root)
     ref = find_item(workspace, item_id)
