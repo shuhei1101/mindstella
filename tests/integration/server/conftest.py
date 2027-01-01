@@ -12,6 +12,7 @@ import pytest
 
 from port_helpers import unaccepted_port
 
+from .allowlist_tool_helpers import AllowlistWorld
 from .http_helpers import EventStream
 from .permission_dialog_helpers import JudgeMock
 from .register_helpers import BASHRC_USER_LINE, RegisterSandbox
@@ -213,3 +214,9 @@ def register_sandbox(tmp_path: Path) -> RegisterSandbox:
     return RegisterSandbox(
         root=tmp_path, home=home, tools_dir=tools_dir, records_dir=records_dir
     )
+
+
+@pytest.fixture
+def allowlist(tmp_path: Path) -> AllowlistWorld:
+    """start_server が起動する常駐サーバーの、許可の一覧と変更の記録を返却する。"""
+    return AllowlistWorld(config_home=tmp_path / "config-home", state_home=tmp_path / "state")

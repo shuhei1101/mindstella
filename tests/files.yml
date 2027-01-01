@@ -619,6 +619,55 @@ files:
   related:
   - to: IF-1086-1
     type: see_also
+- path: integration/server/allowlist_tool_helpers.py
+  name: 許可の一覧の結合テストの補助
+  description: 許可の一覧のツールと通知の結合テストの補助（一覧と変更の記録の配置と参照）。一覧の項目や記録の準備を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:許可
+- path: integration/server/test_add_allowed_operation.py
+  name: 許可の一覧への追加のツールの結合テスト
+  description: add_allowed_operation（許可の一覧への追加）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:許可
+  related:
+  - to: IF-1155-1
+    type: tests
+- path: integration/server/test_allowed_operations.py
+  name: 許可の一覧の参照のツールの結合テスト
+  description: allowed_operations（許可の一覧の参照）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:許可
+  related:
+  - to: IF-1155-2
+    type: tests
+- path: integration/server/test_remove_allowed_operation.py
+  name: 許可の一覧からの削除のツールの結合テスト
+  description: remove_allowed_operation（許可の一覧からの削除）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:許可
+  related:
+  - to: IF-1155-3
+    type: tests
+- path: integration/server/test_allowlist_notify.py
+  name: 許可の一覧の変更の通知の結合テスト
+  description: 許可の一覧の変更の通知（直接の変更の検知と、Discord への送信・再送信）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:許可
+  - topic:通知
+  related:
+  - to: IF-1155-4
+    type: tests
 - path: integration/server/test_permission_dialog.py
   name: 許可の確認画面への対応の結合テスト
   description: 許可の確認画面への対応（救助エージェントの判断による自動の許可と、確認を求める通知）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。

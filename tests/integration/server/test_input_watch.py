@@ -398,7 +398,9 @@ def test_normal_when_permission_dialog_open(
 ) -> None:
     """許可の確認画面が開いている間は入力せず、確認画面が閉じた後に入力する（正常系）。"""
     # 準備（書き込み終えるまで、見回りの対象から外す）
-    watched = _start(session_world, webhook, ANSWERING)
+    watched = _start(
+        session_world, webhook, ANSWERING, MINDSTELLA_PERMISSION_DIALOG_UNANSWERED_TIMEOUT=STALL_SEC
+    )
     judge.answer("dangerous", held=True)
     watched.update_session(close_pending=True)
     write_threads(watched.folder, make_thread("TH-1"))

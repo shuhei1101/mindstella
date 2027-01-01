@@ -55,15 +55,18 @@ class JudgeMock:
         targets: Sequence[str | Path] = (),
         reason: str = JUDGE_REASON,
         resolved: bool = True,
+        allowed: Sequence[dict[str, object]] | None = None,
         held: bool = False,
     ) -> None:
-        """次の起動から返却する判断を決める。held が真なら、release まで返却しない。"""
+        """次の起動から返却する判断を決める。allowed は、許可の一覧を指定された場合のみ指定する。held が真なら、release まで返却しない。"""
         output: dict[str, object] = {
             "verdict": verdict,
             "reason": reason,
             "targets": [str(target) for target in targets],
             "all_targets_resolved": resolved,
         }
+        if allowed is not None:
+            output["allowed"] = list(allowed)
         self.reply(judge_stdout(output), held=held)
 
     def reply(self, stdout: str, *, exit_code: int = 0, held: bool = False) -> None:
@@ -161,6 +164,22 @@ def edit_dialog(name: str, folder: Path) -> DialogView:
         "old_string": "alpha",
         "new_string": "beta",
     }
+    return dialog_view(rows, "Edit", given, folder)
+
+
+def allowed_part(number: int, folder: str | Path, *targets: str | Path) -> dict[str, object]:
+    """許可の一覧の項目に該当した部分を作る。"""
+    return {"id": f"AO-{number:08x}", "targets": [str(target) for target in targets], "folder": str(folder)}
+
+
+def outside_edit_dialog(path: Path, folder: Path) -> DialogView:
+    """作業フォルダの外のファイルの編集の確認画面を作る。"""
+    rows = dialog_rows(
+        (" Edit file", f" {path}"),
+        (" 1 -alpha", " 1 +beta"),
+        question=f"Do you want to make this edit to {path.name}?",
+    )
+    given: dict[str, object] = {"file_path": str(path), "old_string": "alpha", "new_string": "beta"}
     return dialog_view(rows, "Edit", given, folder)
 
 

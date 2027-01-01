@@ -116,6 +116,9 @@ TOOL_NAMES = [
     "reopen_workspace",
     "delete_workspace",
     "update_workspace",
+    "add_allowed_operation",
+    "allowed_operations",
+    "remove_allowed_operation",
     "server_status",
     "server_stop",
 ]
@@ -242,6 +245,9 @@ def test_normal(start_server: StartServer) -> None:
         "reopen_workspace",
         "delete_workspace",
         "update_workspace",
+        "add_allowed_operation",
+        "allowed_operations",
+        "remove_allowed_operation",
         "server_status",
         "server_stop",
     ]

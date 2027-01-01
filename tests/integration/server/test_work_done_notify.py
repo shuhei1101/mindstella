@@ -54,10 +54,16 @@ class FakeWebhook:
     """Discord の Webhook の Mock。受けた要求を記録し、決めたステータスを返却する。"""
 
     status: int = 200
+    # 先に返却する応答のステータスと本文の並び。無くなったら status を返却する
+    replies: list[tuple[int, dict[str, object]]] = field(default_factory=list)
+    # 待ち受けるポート（0 なら空きポート）
+    port: int = 0
     delay_sec: float = 0.0
     # 応答を返却してよいことの合図（hold を呼ぶまでは、すぐに返却する）
     released: threading.Event | None = None
     requests: list[dict[str, object]] = field(default_factory=list)
+    # 要求を受けた時刻（巻き戻らない時計の秒）
+    received_at: list[float] = field(default_factory=list)
     server: ThreadingHTTPServer | None = None
 
     @property
@@ -67,7 +73,7 @@ class FakeWebhook:
         return f"http://{LISTEN_HOST}:{self.server.server_address[1]}/api/webhooks/1/secret-token"
 
     def start(self) -> None:
-        """空きポートで待ち受ける。"""
+        """指定のポートか空きポートで待ち受ける。"""
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -76,6 +82,8 @@ class FakeWebhook:
             def do_POST(self) -> None:
                 """本文とクエリとヘッダーを記録し、決めたステータスを返却する。"""
                 released = fake.released
+                fake.received_at.append(time.monotonic())
+                status, body = fake.replies.pop(0) if fake.replies else (fake.status, {})
                 length = int(self.headers.get("Content-Length") or 0)
                 parsed = urllib.parse.urlsplit(self.path)
                 fake.requests.append(
@@ -88,10 +96,10 @@ class FakeWebhook:
                 time.sleep(fake.delay_sec)
                 if released is not None:
                     released.wait()
-                data = b"{}"
+                data = json.dumps(body).encode()
                 # 応答を待たずに終わった送信元には、返却できない
                 with contextlib.suppress(ConnectionError):
-                    self.send_response(fake.status)
+                    self.send_response(status)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(data)))
                     self.end_headers()
@@ -101,7 +109,7 @@ class FakeWebhook:
             def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 
-        self.server = ThreadingHTTPServer((LISTEN_HOST, 0), Handler)
+        self.server = ThreadingHTTPServer((LISTEN_HOST, self.port), Handler)
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
