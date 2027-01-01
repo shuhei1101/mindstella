@@ -34,6 +34,7 @@ if TYPE_CHECKING:
         RunCanceller,
         RunRerunner,
         RunWaiter,
+        StepLogReader,
         StepWaiter,
         WorkflowDispatcher,
     )
@@ -47,6 +48,8 @@ BRANCH_PREFIX = "test-workflow/"
 # キャッシュのキーのハッシュを求めるファイル（workflow の hashFiles の引数の順）
 KEY_FILES = (".github/workflows/test.yml", "requirements-dev.txt", "package-lock.json")
 CACHE_KEY_PREFIX = "test-deps-Linux-"
+# uv のキャッシュのキーの始まり。全体は astral-sh/setup-uv が作成する
+UV_CACHE_KEY_PREFIX = "setup-uv-"
 
 # git・gh の 1 回の操作を待つ上限の秒数。同じ操作を行う rule-inject の workflow のテストでの最長の実測（gh run download の 6.87 秒）の
 # 10 倍と、ネットワークの応答を待つ下限値（60 秒）の長い方を、2 分に切り上げた値
@@ -247,11 +250,14 @@ def cache_key_reader(branch_worktrees: dict[str, Path]) -> CacheKeyReader:
 
 @pytest.fixture
 def develop_cache() -> None:
-    """develop に依存のキャッシュがあることを確認する。"""
+    """develop に 2 つの依存のキャッシュがあることを確認する。"""
     _read(["git", "fetch", "origin", "develop"])
     key = _cache_key("origin/develop")
-    if key not in _list_caches("refs/heads/develop"):
+    keys = _list_caches("refs/heads/develop")
+    if key not in keys:
         pytest.fail(f"前提の develop のキャッシュがありません: {key}")
+    if not any(saved.startswith(UV_CACHE_KEY_PREFIX) for saved in keys):
+        pytest.fail(f"前提の develop の uv のキャッシュがありません: {UV_CACHE_KEY_PREFIX}")
 
 
 @pytest.fixture
@@ -358,6 +364,22 @@ def log_reader(tmp_path: Path) -> LogReader:
         return (destination / LOG_FILE).read_text(encoding="utf-8")
 
     return _read_log
+
+
+@pytest.fixture
+def step_log_reader() -> StepLogReader:
+    """実行の最後の回のログから、ジョブの step の行を返却する関数を返却する。"""
+
+    def _read_step(run_id: str, job: str, step: str) -> str:
+        # 1 行は「ジョブ\tstep\t本文」で、step の名前はジョブの中で重複しない
+        prefix = f"{job}\t{step}\t"
+        log = _read(["gh", "run", "view", run_id, "--log"]).stdout
+        lines = [line.removeprefix(prefix) for line in log.splitlines() if line.startswith(prefix)]
+        # 名前の変更などで該当する行が無い場合に、出力に無いことの確認が誤って成功しないようにする
+        assert lines, f"実行 {run_id} のログに、ジョブ {job} の「{step}」の行がありません"
+        return "\n".join(lines)
+
+    return _read_step
 
 
 @pytest.fixture
