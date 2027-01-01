@@ -76,7 +76,7 @@ fields:
   - key: balancer_account
     title: claude-balancer が貸したアカウント名
     type: string
-    description: SessionStart のフックが `OTEL_RESOURCE_ATTRIBUTES` の `claude_balancer.account` から入れる
+    description: SessionStart のフックが、Claude Code のプロセスの環境変数から入れる
   - key: specified_account
     title: 指定したアカウント
     type: string
@@ -154,6 +154,10 @@ notes:
   キーの補足（2）: |-
     | キー | 内容 |
     | --- | --- |
-    | `balancer_account` | claude-balancer を通さずに起動したときは `null`。『利用枠の見回り』が `GET /accounts` の `account` と照らす。`null` を許す |
+    | `balancer_account` | 環境変数 `OTEL_RESOURCE_ATTRIBUTES` の `claude_balancer.account` の値。claude-balancer を通さずに起動した場合と、フックが取得できない場合は `null`。『利用枠の見回り』が `GET /accounts` の `account` と照らす。`null` を許す |
     | `specified_account` | 作成・再起動のたびにコピーし、再起動で `--account` に指定する。利用上限・しきい値・借りられないときに指定を解除したら、`account.json` と一緒に `null` にする。`null` を許す |
     | `system_prompt_hash` | 作成・起動し直しで準備ができたときに書き換え、起動に失敗したときは変えない。起動し直しで今重ねた中身のハッシュと違うか `null`（このキーを追加する前に起動したセッション）なら、前の会話を引き継がない。`null` を許す |
+refs:
+  - to: LIB-531-1
+    type: references
+    when: 借りたアカウント名の受け取り方を確認する場合

@@ -112,7 +112,8 @@ catalogs:
           `{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "..."}]}]}}` の形式。
           `matcher` を持たなければ `startup`・`resume`・`clear`・`compact` の全てで流れる。
           コマンドの標準入力に `session_id`・`cwd`・`source` などの JSON が渡り、標準出力は会話の文脈に入る。失敗しても会話は始まる。
-          フックは Claude Code の環境変数（`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR`）を受け継ぎ、`bash` を挟んで Claude Code の子孫のプロセスとして動く
+          フックは Claude Code の環境変数（`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR`）を受け継ぎ、`bash` を挟んで Claude Code の子孫のプロセスとして動く。
+          `OTEL_` で始まる環境変数は、フックや Bash などの子プロセスに引き継がれない（公式の資料 https://code.claude.com/docs/en/monitoring-usage 。2.1.358 のフックで確認した）
         refs:
           - to: IF-489-46
             type: references
@@ -447,6 +448,13 @@ verification:
       その要求には、途切れる前の文章と、実行済みのツールの呼び出し・結果が含まれた
     - 一時の `CLAUDE_CONFIG_DIR` では、端末のカーソルが表示されなかった。
       `CLAUDE_CODE_NATIVE_CURSOR=1` を指定すると、入力欄に表示された
+
+    2027-01-01 に 2.1.358 で、`claude-balancer exec` から `claude -p` を起動し、SessionStart と Stop のフックの環境変数を各 1 回確認した。
+    フックは `--settings` で登録した。対話の起動では確認していない。
+    出典: [PR #1161](https://github.com/shuhei1101/mindstella/pull/1161)
+    - フックの環境変数に、`OTEL_` で始まるものは無かった。`CLAUDE_CONFIG_DIR` と `TMUX` はあった
+    - フックから親をたどると、`sh` の次のプロセスの名前が `claude` だった。
+      その `/proc/{PID}/environ` は `OTEL_RESOURCE_ATTRIBUTES` を持ち、`claude_balancer.account` の値に claude-balancer のアカウント名があった
 license: 独自の利用規約（npm のライセンス欄は `SEE LICENSE IN README.md`）。このプラグインは同梱せず、利用者が入れたものを使用する
 docs_url: https://code.claude.com/docs/en/plugins/marketplace-reference
 visibility: internal
@@ -461,3 +469,4 @@ tags:
   - name: topic:会話ログ
   - name: topic:設定
   - name: action:起動
+  - name: topic:環境変数
