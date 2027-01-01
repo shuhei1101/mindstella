@@ -67,10 +67,6 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2027-01-01T04:42:11.352210+00:00'
-  - page: docs/layout/LAY-1131-1.yaml
-    new: false
-    change: 再開を扱うファイルを追加した場合に、フォルダ構成へ反映
-    status: todo
   - page: plugins/mindstella/content/prompts/session-resume.yaml
     new: true
     change: エラーで途切れたことを伝え、実行済みの作業の確認と継続を求める再開の文を新設
