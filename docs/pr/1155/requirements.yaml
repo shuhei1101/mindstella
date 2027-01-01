@@ -63,7 +63,9 @@ docs:
   - page: plugins/mindstella/content/prompts/mcp/mindstella.yaml
     new: false
     change: 許可の一覧を操作するツールの説明文と、使用する場面を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T01:05:31.757279+00:00'
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: 『許可の確認画面が開いたとき』に、許可の一覧による許可・一覧へ追加する方法・追加しても許可されない条件・判断を始めるまでの時間を記載

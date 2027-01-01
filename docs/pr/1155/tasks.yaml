@@ -51,7 +51,9 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T00:55:20.480170+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T01:05:32.458970+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: skipped
     reason: 救助エージェントはエージェントの定義と起動の構成で設計する（DP-3837）。複数の工程を順に進める手順も増えない
