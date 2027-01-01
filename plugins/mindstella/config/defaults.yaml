@@ -29,6 +29,10 @@ claude_balancer:
 account:
   release_on_limit: true
 
+api_error_resume:
+  wait: { initial_sec: 60 } # 見回りの間隔 30 秒の 2 回分。再開のたびに 2 倍にする
+  attempts: { max: 5 } # 待ち時間の合計は 31 分
+
 claude_input:
   paste: { timeout_sec: 10 }
   enter: { timeout_sec: 10 }

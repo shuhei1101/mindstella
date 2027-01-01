@@ -6,8 +6,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
+from mindstella.features.sessions import resume
+from mindstella.shared import config_defaults
 from mindstella.shared.plugin_paths import PROMPTS_DIR
 
 if TYPE_CHECKING:
@@ -38,14 +41,19 @@ class ResumeLimits:
 
 def resume_limits(environ: Mapping[str, str]) -> ResumeLimits:
     """待ち時間と上限を返却する。環境変数があればその値、無ければ既定値にする。"""
-    raise NotImplementedError
+    values = config_defaults.defaults()
+    return ResumeLimits(
+        initial_wait_sec=float(environ.get(INITIAL_WAIT_ENV) or values.resume_initial_wait_sec),
+        max_attempts=int(environ.get(MAX_ATTEMPTS_ENV) or values.resume_max_attempts),
+    )
 
 
+@lru_cache(maxsize=1)
 def resume_message() -> str:
     """改行を含まない 1 行の再開の文を返却する。最初の呼び出しで描き、以降は同じ文を返却する。"""
-    raise NotImplementedError
+    return resume.render_context({}, prompt_file=PROMPT_FILE)
 
 
 def resume_wait(limits: ResumeLimits, resume_count: int, *, jitter: float) -> float:
     """次の再開までの秒数を返却する。`jitter` は 0 以上 JITTER_RATIO 未満の割合。"""
-    raise NotImplementedError
+    return limits.initial_wait_sec * 2.0**resume_count * (1 + jitter)

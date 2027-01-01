@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
     import threading
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
     from pathlib import Path
 
     from mindstella.features.claude_input.input_records import InputRecord
@@ -155,6 +155,18 @@ class PaneLocks(Protocol):
 
     def retry(self, root: Path, expected: InputRecord) -> InputOutcome:
         """取り込んでいない送信の通知を入力し直す。"""
+        ...
+
+    def enter_resume_message(
+        self,
+        root: Path,
+        text: str,
+        *,
+        can_enter: Callable[[], bool],
+        is_delivered: Callable[[], bool],
+        confirms_only: bool = False,
+    ) -> InputOutcome:
+        """空の入力欄に再開の文を入力するか、残っている再開の文を確定する。"""
         ...
 
     def confirm_first_message(self, root: Path) -> InputOutcome:

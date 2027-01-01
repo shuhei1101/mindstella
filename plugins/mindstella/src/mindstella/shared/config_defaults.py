@@ -96,6 +96,10 @@ class ConfigDefaults:
     balancer_url: str
     # account.release_on_limit。指定したアカウントを利用上限・しきい値で解除するか
     release_on_limit: bool
+    # api_error_resume.wait.initial_sec。API のエラーで途切れた応答を、最初に再開するまでの秒数
+    resume_initial_wait_sec: float
+    # api_error_resume.attempts.max。続けて失敗する間に、再開の文を届ける回数の上限
+    resume_max_attempts: int
     # PROJECT_INDEX_PORT。接続する project-index のポート
     project_index_port: int
     # MINDSTELLA_TRANSCRIBER。文字起こしの実装の名前
@@ -112,6 +116,8 @@ def load_defaults(path: Path) -> ConfigDefaults:
         watch_intervals={name: _number(path, data, name) for name in WATCH_INTERVAL_NAMES},
         balancer_url=_text(path, data, "claude_balancer.url"),
         release_on_limit=_flag(path, data, "account.release_on_limit"),
+        resume_initial_wait_sec=_number(path, data, "api_error_resume.wait.initial_sec"),
+        resume_max_attempts=_integer(path, data, "api_error_resume.attempts.max"),
         project_index_port=_integer(path, data, "PROJECT_INDEX_PORT"),
         transcriber=_text(path, data, "MINDSTELLA_TRANSCRIBER"),
         transcriber_url=_text(path, data, "MINDSTELLA_TRANSCRIBER_URL"),

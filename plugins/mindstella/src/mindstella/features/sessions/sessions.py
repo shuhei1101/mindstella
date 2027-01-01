@@ -28,12 +28,13 @@ from mindstella.features.claude_input import (
     claude_screen,
     first_message_records,
     input_records,
+    response_failure_records,
     response_records,
 )
 from mindstella.features.claude_input.claude_input import new_buffer_name
 from mindstella.features.history import read_point
 from mindstella.features.records.doc_completion import log_completion_skipped
-from mindstella.features.sessions import resume, session_info, stop_guard
+from mindstella.features.sessions import api_error_policy, resume, session_info, stop_guard
 from mindstella.features.threads import threads
 from mindstella.features.tools import commands
 from mindstella.integrations import notify
@@ -934,12 +935,12 @@ def _apply_event(
             kind == "prompt_submit" and response_records.is_started_by_waiting(record, event)
         )
         now = datetime.now(UTC)
+        next_response = response_records.next_record(record, session_id, kind, event, now=now)
+        resuming = _record_failure(
+            ctx, workspace_id, current, kind, event, (record, next_response), by_waiting=by_waiting[-1]
+        )
         updated_record = response_records.with_current_work(
-            response_records.next_record(record, session_id, kind, event, now=now),
-            kind,
-            event,
-            responding=current.responding,
-            now=now,
+            next_response, kind, event, responding=current.responding, now=now, resuming=resuming
         )
         # 応答が終わったことを session.json で知った側が参照するため、先に書き込む
         if updated_record != record:
@@ -988,6 +989,42 @@ def _apply_event(
         judges = kind == "stop" and not event.get("background_tasks")
         _start_thread(lambda: _commit_pending(ctx, workspace_id, "response_end", complete_docs=judges))
     return EventResult(outcome="recorded", block_reason=None)
+
+
+def _record_failure(
+    ctx: ResidentContext,
+    workspace_id: str,
+    current: SessionState,
+    kind: str,
+    event: dict[str, object],
+    responses: tuple[ResponseRecord | None, ResponseRecord | None],
+    *,
+    by_waiting: bool,
+) -> bool:
+    """途切れた応答の再開の状況を書き込み、再開を待っているか、再開の文による応答の始まりかを返却する。
+
+    `session.json` の鍵の中で呼ぶ。`responses` は、出来事の前と後の応答の記録。
+    """
+    root = ctx.state_root
+    message = api_error_policy.resume_message()
+    record = response_failure_records.read_response_failure_record(root, workspace_id, current)
+    updated = response_failure_records.next_for_event(
+        record, current, kind, event, resume_message=message, by_waiting=by_waiting
+    )
+    # 応答が終わったことを session.json で知った側が参照するため、先に書き込む
+    if updated != record:
+        response_failure_records.write_response_failure_record(root, workspace_id, updated)
+    if kind == "prompt_submit":
+        head = event.get("prompt_head")
+        return isinstance(head, str) and head.startswith(message)
+    before, after = responses
+    # 会話の切り替え: 切り替える前の状況で、再開を待っていたかを判定する
+    response = before if kind == "session_start" else after
+    return response_failure_records.will_resume(
+        record if kind == "session_start" else updated,
+        None if response is None else response.last_end,
+        max_attempts=api_error_policy.resume_limits(os.environ).max_attempts,
+    )
 
 
 def _find_stop_block(

@@ -49,11 +49,13 @@ from mindstella.features.records import presets
 from mindstella.features.sessions import (
     account_usage,
     activity_watch,
+    api_error_policy,
     input_watch,
     session_info,
     sessions,
     usage_watch,
 )
+from mindstella.features.sessions.api_error_resume import ApiErrorResumer
 from mindstella.features.tools import commands
 from mindstella.features.tools.tool_inputs import (
     AdoptItem,
@@ -458,6 +460,7 @@ def main(
             context,
             load_allowlist=lambda: read_allowlist(allowlist_files.path, home=allowlist_files.home),
         ),
+        failures=ApiErrorResumer(context, limits=api_error_policy.resume_limits(source)),
         before_round=AllowlistNotifier(
             allowlist_files, interval=input_watch.watch_interval(source), environ=source
         ).check,
