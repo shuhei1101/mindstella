@@ -15,7 +15,7 @@ sys.dont_write_bytecode = True
 # 行を追加するファイル（各アカウントの CLAUDE.md は、このファイルへのシンボリックリンク）
 TARGET = Path("/home/shuhei2441/.claude/CLAUDE.md")
 # バックアップの配置先と名前
-BACKUP_DIR = Path("/home/shuhei2441/.claude")
+BACKUP_DIR = Path("/home/shuhei2441/.claude/bak")
 BACKUP_NAME = re.compile(r"CLAUDE\.md\.bak-\d{8}-\d{6}-pr1155")
 # 行を追加する表のセクションと、追加する位置を決める区分
 SECTION = "## 開発ルール"
@@ -103,6 +103,7 @@ def replace_target(before: str, after: str) -> None:
 
 def back_up() -> Path:
     """対象のファイルのバックアップを取り、内容の一致を確認してパスを返却する。"""
+    BACKUP_DIR.mkdir(exist_ok=True)
     backup = BACKUP_DIR / f"CLAUDE.md.bak-{time.strftime('%Y%m%d-%H%M%S')}-pr1155"
     shutil.copy2(TARGET, backup)
     if backup.read_bytes() != TARGET.read_bytes():
