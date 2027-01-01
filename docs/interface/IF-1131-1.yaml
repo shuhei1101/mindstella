@@ -233,8 +233,8 @@ overall_flow: |-
       cu -- 成功 --> cn[Node をインストールする]
       cn -- 成功 --> cr[依存のキャッシュを復元する]
       cr -- 成功 --> cv[Python の依存をインストールする]
-      cv -- 成功 --> cx[project-index をインストールする]
-      cx -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| ci[Node の依存とブラウザをインストールする]
+      cv -- 成功 --> cpi[project-index をインストールする]
+      cpi -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| ci[Node の依存とブラウザをインストールする]
     end
     s -->|"if: github.event_name == 'workflow_dispatch'"| a
     p -->|"if: github.event_name != 'workflow_dispatch'"| ca
@@ -242,9 +242,9 @@ overall_flow: |-
     l -->|"失敗した step がある"| ng([失敗])
     l -->|"取り消された"| cx([取り消し])
     ci -->|"成功（ジョブの終了時にキャッシュを保存する）"| cok([成功])
-    cx -- 復元できた --> cok
-    ca & cb & cu & cn & cr & cv & cx & ci -- 失敗 --> cng([失敗])
-    ca & cb & cu & cn & cr & cv & cx & ci -- 後の実行による取り消し・ジョブの上限の超過 --> ccx([取り消し])
+    cpi -- 復元できた --> cok
+    ca & cb & cu & cn & cr & cv & cpi & ci -- 失敗 --> cng([失敗])
+    ca & cb & cu & cn & cr & cv & cpi & ci -- 後の実行による取り消し・ジョブの上限の超過 --> ccx([取り消し])
   ```
 
   <!-- /map -->
@@ -626,7 +626,7 @@ flows:
       <!-- /map -->
     expected:
       - '先の実行の結論が `cancelled` で、ジョブ `test` の結論が `skipped`'
-      - '先の実行の `test-deps-` のキーのキャッシュが無い'
+      - '先の実行の結論を確認した時点で、ブランチの ref のキャッシュが無い'
     test: test_error_when_cache_job_cancelled
 refs:
   - to: TP-489-1
