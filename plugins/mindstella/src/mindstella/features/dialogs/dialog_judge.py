@@ -127,7 +127,7 @@ class JudgeMaterials:
     targets_resolved: bool
     existing_files: ExistingFiles
     # 許可の一覧の項目。空の場合は、一覧の区画を加えない
-    allowed_operations: tuple[OperationView, ...] = ()
+    allowed_operations: tuple[OperationView, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -151,7 +151,7 @@ class Judgement:
     targets: tuple[str, ...]
     all_targets_resolved: bool
     # 許可の一覧に該当した部分
-    allowed: tuple[AllowedPart, ...] = ()
+    allowed: tuple[AllowedPart, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -219,7 +219,7 @@ def result_schema(*, has_allowlist: bool) -> dict[str, object]:
     raise NotImplementedError
 
 
-def build_command(balancer: str | None, *, has_allowlist: bool = False) -> list[str]:
+def build_command(balancer: str | None, *, has_allowlist: bool) -> list[str]:
     """救助エージェントを起動するコマンドと引数を返却する。"""
     system_prompt = resume.render_context(
         {"reason_max_chars": REASON_MAX_CHARS}, prompt_file=JUDGE_PROMPT_FILE
@@ -242,7 +242,7 @@ def start_judge(
     folder: Path,
     *,
     config_dir: Path,
-    has_allowlist: bool = False,
+    has_allowlist: bool,
     environ: Mapping[str, str] = os.environ,
     which: Callable[[str], str | None] = shutil.which,
     popen: Callable[..., subprocess.Popen[str]] = subprocess.Popen,
@@ -276,7 +276,7 @@ def wait_judgement(
     *,
     cancelled: threading.Event,
     limit: float,
-    has_allowlist: bool = False,
+    has_allowlist: bool,
     clock: Callable[[], float] = time.monotonic,
 ) -> Judgement | JudgeFailure | None:
     """依頼を引き渡し、終了するか、上限を過ぎるか、取り消されるまで待つ。取り消されたら None。プロセスは終了しない。"""
@@ -300,7 +300,7 @@ def wait_judgement(
 
 
 def parse_judgement(
-    stdout: str, exit_code: int, *, has_allowlist: bool = False
+    stdout: str, exit_code: int, *, has_allowlist: bool
 ) -> Judgement | JudgeFailure:
     """`stream-json` の出力から判断の結果を取り出す。使用されたモデルを記録する。"""
     if exit_code == NO_ACCOUNT_EXIT:

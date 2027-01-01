@@ -759,9 +759,9 @@ files:
   related:
   - to: IF-1118-1
     type: implements
-- path: src/mindstella/shared/mounted_drives.py
-  name: マウントされたドライブの判定
-  description: パスが、マウントされたドライブ自体か、その直下のフォルダかを判定する。重要なパスと、許可の一覧に指定できない場所の範囲を変更する際に参照する。
+- path: src/mindstella/shared/path_scope.py
+  name: パスの正規化と範囲の判定
+  description: 絶対パスの正規化と、フォルダの中にあるか・マウントされたドライブかの判定をする。重要なパス・許可の一覧に指定できない場所・一覧との照合の範囲を変更する際に参照する。
   tags:
   - topic:パス
   - topic:確認画面

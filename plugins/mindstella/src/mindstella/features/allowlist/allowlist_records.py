@@ -109,8 +109,8 @@ def with_tool_change(
     raise NotImplementedError
 
 
-def remove_notices(state_root: Path, finished: Sequence[PendingNotice]) -> None:
-    """鍵を取って記録を読み込み直し、送信を終えた要素と同じ値の要素を 1 件ずつ除く。"""
+def without_notices(record: AllowlistRecord, finished: Sequence[PendingNotice]) -> AllowlistRecord:
+    """送信を終えた要素と同じ値の要素を、1 件ずつ除いた記録を返却する。"""
     raise NotImplementedError
 
 

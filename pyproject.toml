@@ -189,6 +189,6 @@ layers = [
     "store",
     "readme",
     "wait_limits | workspace_id | text_serve | workspace_rule",
-    "config_defaults | errors | files_serve | html_body | inject_session | kinds | markdown_code | mounted_drives | ports | record_types | server_context | single_flight | tag_text | yaml_cache",
+    "config_defaults | errors | files_serve | html_body | inject_session | kinds | markdown_code | path_scope | ports | record_types | server_context | single_flight | tag_text | yaml_cache",
     "plugin_paths",
 ]

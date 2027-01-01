@@ -7,10 +7,12 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from mindstella.features.allowlist.allowlist import local_now
 from mindstella.integrations import notify
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
+    from datetime import datetime
     from pathlib import Path
 
     from mindstella.features.allowlist.allowlist import AllowlistFiles
@@ -38,9 +40,10 @@ class AllowlistNotifier:
         interval: float,
         environ: Mapping[str, str] = os.environ,
         clock: Callable[[], float] = time.monotonic,
+        now: Callable[[], datetime] = local_now,
         send: Callable[..., notify.WebhookResult] = notify.post_webhook,
     ) -> None:
-        """一覧の場所・見回る間隔の秒数・Webhook の設定を参照する環境変数・時計・送信の関数を受ける。"""
+        """一覧の場所・見回る間隔の秒数・Webhook の設定を参照する環境変数・再送信の間隔を測る時計・記録する日時を返却する関数・送信の関数を受ける。"""
         raise NotImplementedError
 
     def check(self) -> None:

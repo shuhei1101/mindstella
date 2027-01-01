@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
     from pathlib import Path
 
 # 許可する操作と理由の上限の文字数
@@ -65,8 +66,13 @@ def read_allowlist(path: Path, *, home: Path) -> Allowlist:
     raise NotImplementedError
 
 
-def normalized_place(path: str) -> str:
-    """末尾の `/`・重なった `/`・`.`・`..` を除く。シンボリックリンクは解決しない。"""
+def local_now() -> datetime:
+    """端末のタイムゾーン付きの今の日時を返却する。"""
+    raise NotImplementedError
+
+
+def new_operation_id() -> str:
+    """項目の ID（`AO-` と 16 進数 8 桁の乱数）を生成する。"""
     raise NotImplementedError
 
 
