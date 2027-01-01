@@ -74,8 +74,7 @@ fields:
   - key: notices[].operation_changed.route.tool.cwd
     title: 作業フォルダ
     type: string
-    required: true
-    description: ツールの引数 `session` の `cwd`
+    description: ツールの引数 `session` の `cwd`。`session` が無ければ `null`
     example: /home/user/repo/household
   - key: notices[].operation_changed.route.tool.claude_session_id
     title: Claude Code のセッションの ID
@@ -118,8 +117,10 @@ lifecycle:
     deletion: 削除しない
   - key: notices[]
     growth: 変更 1 件につき 1 件
-    retention: Webhook への送信に成功するまで
-    deletion: 送信に成功した時点で削除する。Webhook の設定が無い場合は、内容をログに記録した時点で削除する
+    retention: Webhook への送信に成功するまで。件数には上限を設ける（値は、再送信の間隔とともにインターフェース定義に記載する）
+    deletion: |-
+      送信に成功した時点で削除する。
+      Webhook の設定が無い場合は全ての要素を、件数の上限を超えた場合は古い要素から、内容をログに記録して削除する
 refs:
   - to: SC-1155-1
     type: references
@@ -147,3 +148,10 @@ notes:
     - 送信に失敗した通知を残す理由: 利用者が指示していない変更に気付く手段が、この通知のみのため
     - 通知の重複: 送信と削除の間に常駐サーバーが再起動した場合は、同じ通知が 2 件になる
     - 一覧のファイルに含めない理由: 利用者が直接編集するファイルに、常駐サーバーの状態を混在させない
+  通知へのまとめ方: |-
+    送信する時点で残っている要素を、起きた順に 1 件の通知にまとめる。送信に失敗して残った要素も、次の送信で同じくまとめる。
+
+    通知の本文の上限を超える分は、次の通知に分ける。
+    送信に成功した通知に含めた要素のみを削除する。
+
+    呼び出したセッションの `cwd` と `claude_session_id` がどちらも `null` の場合は、セッションを特定できないことを通知に記載する。

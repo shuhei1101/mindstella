@@ -173,3 +173,7 @@ notes:
     | `notice.reason` | 機密: 機密 |
     | `notice.allowlist` | `matched` は `selected`、ほかは `confirmation_requested` のみで持つ。再起動の後も同じ本文を送信するために保存する。キーが無ければ `null` とする |
     | `notice.finished` | 常駐サーバーが再起動した後に偽なら、送信し直す |
+refs:
+  - to: DATA-1155-1
+    type: change_together
+    when: '`notice.allowlist.matched.operations[]` のキーを変える場合に、許可の一覧の項目の構造を確認する'
