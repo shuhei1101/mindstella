@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import random
 import subprocess
@@ -13,8 +14,11 @@ sys.dont_write_bytecode = True
 
 REPO = "shuhei1101/mindstella"
 BRANCH = "develop"
-# develop の依存のキャッシュのキーの始まり（test.yml のジョブ cache が、2 つとも保存する）
-CACHE_PREFIXES = ("test-deps-", "setup-uv-")
+# キャッシュ test-deps- のキーと、キーのハッシュを求めるファイル（test.yml の hashFiles の引数の順）
+DEPS_KEY_PREFIX = "test-deps-Linux-"
+KEY_FILES = (".github/workflows/test.yml", "requirements-dev.txt", "package-lock.json")
+# uv のキャッシュのキーの始まり。全体は astral-sh/setup-uv が作成するため、始まりのみで確認する
+UV_KEY_PREFIX = "setup-uv-"
 TESTS = "tests/e2e/workflow"
 # 検証用のブランチの名前の始まり（tests/e2e/workflow/conftest.py の BRANCH_PREFIX と同じ値）
 BRANCH_PREFIX = "test-workflow/"
@@ -30,33 +34,49 @@ TIMEOUT_SEC = 60
 ATTEMPTS = 3
 # サービスの状態を確認する間隔（秒）
 POLL_SEC = 10
+# develop のキャッシュを確認する間隔（秒）。GitHub の API の利用上限を全リポジトリで共有するため、30 秒より短くしない
+CACHE_POLL_SEC = 30
 
 
-def gh(*args: str, retry: bool = True) -> str:
-    """ユーザー自身の認証で gh を実行し、標準出力を返却する。失敗した場合は間隔を空けて再試行し、最後まで失敗すれば `RuntimeError`。
-
-    `retry` が偽の場合は、1 回のみ実行する（workflow の起動は、応答が無くても受け付けられている場合がある）。
-    """
+def _gh_bytes(*args: str) -> bytes:
+    """ユーザー自身の認証で gh を実行し、標準出力をそのまま返却する。失敗した場合は間隔を空けて再試行し、最後まで失敗すれば `RuntimeError`。"""
     env = {name: value for name, value in os.environ.items() if name not in {"GH_TOKEN", "GH_CONFIG_DIR"}}
     last = ""
-    attempts = ATTEMPTS if retry else 1
-    for attempt in range(attempts):
+    for attempt in range(ATTEMPTS):
         try:
-            result = subprocess.run(["gh", *args], env=env, capture_output=True, text=True, encoding="utf-8", timeout=TIMEOUT_SEC, check=False)
+            result = subprocess.run(["gh", *args], env=env, capture_output=True, timeout=TIMEOUT_SEC, check=False)
         except subprocess.TimeoutExpired as error:
             last = str(error)
         else:
             if result.returncode == 0:
-                return result.stdout.strip()
-            last = f"gh {' '.join(args)}: {result.stderr.strip()}"
-        if attempt < attempts - 1:
+                return result.stdout
+            last = f"gh {' '.join(args)}: {result.stderr.decode('utf-8', 'replace').strip()}"
+        if attempt < ATTEMPTS - 1:
             time.sleep(random.uniform(0, 1 << attempt))
     raise RuntimeError(last)
 
 
-def missing_caches() -> list[str]:
-    """develop に無い依存のキャッシュの、キーの始まりを返却する。"""
-    return [prefix for prefix in CACHE_PREFIXES if not gh("api", f"repos/{REPO}/actions/caches?ref=refs/heads/{BRANCH}&key={prefix}", "--jq", ".actions_caches[].key")]
+def gh(*args: str) -> str:
+    """gh の標準出力を、前後の空白を除いた文字列で返却する。"""
+    return _gh_bytes(*args).decode("utf-8").strip()
+
+
+def develop_deps_key() -> str:
+    """develop の今のファイルから、test.yml が使用するキャッシュ test-deps- のキーを求める。"""
+    digest = hashlib.sha256()
+    for path in KEY_FILES:
+        content = _gh_bytes("api", "-H", "Accept: application/vnd.github.raw", f"repos/{REPO}/contents/{path}?ref={BRANCH}")
+        digest.update(hashlib.sha256(content).digest())
+    return DEPS_KEY_PREFIX + digest.hexdigest()
+
+
+def missing_caches(deps_key: str) -> list[str]:
+    """develop に無い依存のキャッシュの、キーかキーの始まりを返却する。"""
+    keys = gh("api", "--paginate", f"repos/{REPO}/actions/caches?ref=refs/heads/{BRANCH}&per_page=100", "--jq", ".actions_caches[].key").split()
+    missing = [] if deps_key in keys else [deps_key]
+    if not any(key.startswith(UV_KEY_PREFIX) for key in keys):
+        missing.append(UV_KEY_PREFIX)
+    return missing
 
 
 def leftovers() -> tuple[str, str]:

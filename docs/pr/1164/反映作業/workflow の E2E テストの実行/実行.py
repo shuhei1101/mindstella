@@ -31,14 +31,15 @@ def main(argv: list[str]) -> int:
     if not Path(common.TESTS).is_dir():
         return common.fail("前提確認", f"{common.TESTS} がありません")
     try:
-        missing = common.missing_caches()
+        deps_key = common.develop_deps_key()
+        missing = common.missing_caches(deps_key)
         # 計画では待たない
         deadline = time.monotonic() + CACHE_TIMEOUT_SEC
         while missing and not argv:
             if time.monotonic() > deadline:
                 return common.fail("develop の依存のキャッシュ", f"{CACHE_TIMEOUT_SEC} 秒待っても保存されません: {missing}")
-            time.sleep(common.POLL_SEC)
-            missing = common.missing_caches()
+            time.sleep(common.CACHE_POLL_SEC)
+            missing = common.missing_caches(deps_key)
     except RuntimeError as error:
         return common.fail("前提確認", str(error))
     print(f"develop の依存のキャッシュ: {f'missing（{missing}）' if missing else 'ok'}", flush=True)

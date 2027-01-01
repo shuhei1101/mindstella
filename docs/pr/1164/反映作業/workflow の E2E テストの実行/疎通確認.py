@@ -20,7 +20,7 @@ def main() -> int:
     """対象ごとに 1 行の結果を出し、`failed` があれば 1 を返却する。"""
     status = 0
     try:
-        missing = common.missing_caches()
+        missing = common.missing_caches(common.develop_deps_key())
         push = common.gh("api", f"repos/{common.REPO}", "--jq", ".permissions.push")
     except RuntimeError as error:
         status = common.fail("GitHub の API", str(error))
