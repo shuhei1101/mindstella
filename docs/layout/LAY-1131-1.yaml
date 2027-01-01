@@ -832,6 +832,14 @@ entries:
           - test
           naming:
           - test_{module}.py
+          children:
+          - type: folder
+            name: '{module_group}'
+            contents: 機能の中のフォルダ 1 つの単体テスト
+            content_types:
+            - test
+            naming:
+            - test_{module}.py
       - type: folder
         name: integrations
         contents: 外部のサービスとの連携の単体テスト
@@ -883,6 +891,14 @@ entries:
         - test
         naming:
         - test_{module}.py
+        children:
+        - type: folder
+          name: '{module_group}'
+          contents: 共通のモジュールのフォルダ 1 つの単体テスト
+          content_types:
+          - test
+          naming:
+          - test_{module}.py
     - type: folder
       name: tools
       contents: tools/ のスクリプトの単体テスト
