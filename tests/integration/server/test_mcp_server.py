@@ -464,6 +464,7 @@ def test_normal_when_read_only_tools_called_concurrently(
         ("workspaces", {}),
         ("workspace", {"workspace_id": workspace_id}),
         ("sessions", {"workspace_id": workspace_id}),
+        ("allowed_operations", {}),
         ("server_status", {}),
     ]
     next_id: tuple[str, dict[str, object]] = ("next_id", {"workspace": str(root), "kind": "decisions"})
