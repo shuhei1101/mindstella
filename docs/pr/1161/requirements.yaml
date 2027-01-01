@@ -60,15 +60,21 @@ docs:
   - page: docs/library/LIB-489-10.yaml
     new: false
     change: lefthook の設定と、実行ファイルの探索・指定するコマンドの条件・フックの再生成の制約を追加。制約「共有のフック」の prepare-commit-msg の記載を、実際に生成されるフックに合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T08:10:06.300252+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: 静的検査の層に、node_modules/ の無い worktree ではビルドの確認を実行しないことと、frontend/ かビルドの設定を変更する worktree では commit の前に npm ci を実行することを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T08:10:06.300252+00:00'
   - page: files.yml
     new: false
     change: lefthook.yml の行の説明を、ビルドの出力の確認のみの内容に修正
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T08:10:06.300252+00:00'
   - page: docs/guide/動作環境.mark.md
     new: false
     change: 利用枠のしきい値で切り替える場合に必要な claude-balancer のバージョンの条件を追加

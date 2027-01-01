@@ -86,8 +86,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T08:06:03.970544+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 外部ライブラリの設計書（LIB-489-4・LIB-489-10・LIB-531-1）・TP-489-1・files.yml
+    updated_by: planner
+    updated_at: '2027-01-01T08:10:07.431675+00:00'
   - process: 単体テスト作成
     status: todo
     note: '#1154 の環境変数の取得は差し替えられる構造にし、実行元の Claude Code の影響を受けないようにする'
