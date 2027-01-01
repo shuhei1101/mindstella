@@ -11,19 +11,19 @@ from typing import TYPE_CHECKING
 import pytest
 
 from context_fixtures import FakeContext
-from mindstella.features.claude_input import response_records
-from mindstella.features.claude_input.claude_input import InputTargets
-from mindstella.features.claude_input.claude_screen import PaneScreen
-from mindstella.features.claude_input.response_records import (
+from mindstella.features.sessions import activity_watch, sessions
+from mindstella.features.sessions.activity_watch import ActivityWatcher
+from mindstella.features.sessions.claude_input import response_records
+from mindstella.features.sessions.claude_input.claude_input import InputTargets
+from mindstella.features.sessions.claude_input.response_records import (
     BackgroundTask,
     CurrentWork,
     LastEnd,
     ResponseRecord,
 )
-from mindstella.features.claude_input.response_state import ResponseTracker
-from mindstella.features.sessions import activity_watch, sessions
-from mindstella.features.sessions.activity_watch import ActivityWatcher
+from mindstella.features.sessions.claude_input.response_state import ResponseTracker
 from mindstella.features.sessions.sessions import ResponseCheck
+from mindstella.integrations.claude_code.claude_screen import PaneScreen
 from mindstella.shared import state
 from mindstella.shared.state import SessionState
 

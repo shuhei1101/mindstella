@@ -20,9 +20,9 @@ from dialog_samples import (
     result_row,
     user_row,
 )
-from mindstella.features.claude_input.claude_input import InputTarget
-from mindstella.features.claude_input.claude_screen import PaneScreen
 from mindstella.features.dialogs.dialog_screen import PermissionDialog, parse_dialog
+from mindstella.integrations.claude_code.claude_pane import InputTarget
+from mindstella.integrations.claude_code.claude_screen import PaneScreen
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

@@ -10,8 +10,6 @@ import pytest
 from allowlist_helpers import valid
 from context_fixtures import FakeContext
 from dialog_helpers import COUNTDOWN, bash_rows, dialog_of, screen_of
-from mindstella.features.claude_input.claude_input import InputTargets
-from mindstella.features.claude_input.response_state import ResponseTracker
 from mindstella.features.dialogs import dialog_records, dialog_rescue, dialog_run
 from mindstella.features.dialogs.dialog_records import (
     DialogId,
@@ -21,6 +19,8 @@ from mindstella.features.dialogs.dialog_records import (
 )
 from mindstella.features.dialogs.dialog_rescue import DialogRescuer
 from mindstella.features.dialogs.dialog_run import ObservedDialog
+from mindstella.features.sessions.claude_input.claude_input import InputTargets
+from mindstella.features.sessions.claude_input.response_state import ResponseTracker
 from mindstella.shared import state
 from mindstella.shared.state import SessionState
 from wait_helpers import set_waits
@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from mindstella.features.allowlist.allowlist import Allowlist
-    from mindstella.features.claude_input.claude_screen import PaneScreen
     from mindstella.features.dialogs.dialog_records import DialogStatus
+    from mindstella.integrations.claude_code.claude_screen import PaneScreen
 
 WORKSPACE = "mindstella-家計簿-3f2a9c"
 CURRENT = SessionState(session="S-1", status="running", started_at="t", claude_session_id="c1")

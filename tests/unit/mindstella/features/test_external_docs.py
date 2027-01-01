@@ -24,6 +24,7 @@ from mindstella.features.external_docs import (
 )
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.project_index.project_index import DocMissingError, ProjectIndexError
+from mindstella.server import wiring
 from mindstella.shared import store
 from mindstella.shared.errors import (
     ArgumentError,
@@ -1272,7 +1273,7 @@ def test_unregister_external_doc(make_workspace: MakeWorkspace, make_item: MakeI
     )
     _write_favorites(root, "A-1")
     # 実行
-    result = external_docs.unregister_external_doc(root, item_id="A-1")
+    result = external_docs.unregister_external_doc(root, item_id="A-1", find_referrers=wiring.find_referrers, remove_favorite=wiring.remove_favorite)
     # 検証
     assert result == {"id": "A-1", "unfavorited": True}
     assert [item["id"] for item in _read_docs(root)] == ["A-2"]
@@ -1292,7 +1293,7 @@ def test_unregister_external_doc_when_not_external(
     before = snapshot_tree(root)
     # 実行・検証
     with pytest.raises(NotExternalDocError, match="A-2"):
-        external_docs.unregister_external_doc(root, item_id="A-2")
+        external_docs.unregister_external_doc(root, item_id="A-2", find_referrers=wiring.find_referrers, remove_favorite=wiring.remove_favorite)
     assert snapshot_tree(root) == before
 
 
@@ -1307,7 +1308,7 @@ def test_unregister_external_doc_when_referenced(
     before = snapshot_tree(root)
     # 実行・検証
     with pytest.raises(ItemReferencedError) as raised:
-        external_docs.unregister_external_doc(root, item_id="A-1")
+        external_docs.unregister_external_doc(root, item_id="A-1", find_referrers=wiring.find_referrers, remove_favorite=wiring.remove_favorite)
     assert "D-1" in "\n".join([str(raised.value), *raised.value.lines])
     assert snapshot_tree(root) == before
 
@@ -1328,7 +1329,7 @@ def test_unregister_external_doc_when_favorites_write_failed(
     monkeypatch.setattr("os.replace", failing_replace("favorites.yaml"))
     # 実行・検証
     with pytest.raises(WriteFailedError):
-        external_docs.unregister_external_doc(root, item_id="A-1")
+        external_docs.unregister_external_doc(root, item_id="A-1", find_referrers=wiring.find_referrers, remove_favorite=wiring.remove_favorite)
     assert (root / RECORD_DIR / "docs.yaml").read_bytes() == before
 
 

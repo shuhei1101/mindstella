@@ -24,39 +24,42 @@ import yaml
 from context_fixtures import UnusedPreviews
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list, as_str
-from mindstella.features.claude_input import (
-    claude_input,
+from mindstella.features.migration.migration_gate import MigrationGate
+from mindstella.features.sessions import api_error_policy, resume, sessions, stop_guard
+from mindstella.features.sessions.claude_input import (
     first_message_records,
     input_records,
     response_failure_records,
     response_records,
 )
-from mindstella.features.claude_input.claude_input import InputTargets
-from mindstella.features.claude_input.claude_screen import PaneScreen
-from mindstella.features.claude_input.first_message_records import FirstMessageRecord
-from mindstella.features.claude_input.input_records import CommentSend, InputRecord, LastInput
-from mindstella.features.claude_input.response_failure_records import ResponseFailureRecord
-from mindstella.features.claude_input.response_records import (
+from mindstella.features.sessions.claude_input.claude_input import InputTargets
+from mindstella.features.sessions.claude_input.first_message_records import FirstMessageRecord
+from mindstella.features.sessions.claude_input.input_records import (
+    CommentSend,
+    InputRecord,
+    LastInput,
+)
+from mindstella.features.sessions.claude_input.response_failure_records import ResponseFailureRecord
+from mindstella.features.sessions.claude_input.response_records import (
     BackgroundTask,
     CurrentWork,
     LastEnd,
     ResponseRecord,
     SessionCron,
 )
-from mindstella.features.claude_input.response_state import ResponseTracker
-from mindstella.features.history import read_point
-from mindstella.features.migration.migration_gate import MigrationGate
-from mindstella.features.sessions import api_error_policy, resume, sessions, stop_guard
+from mindstella.features.sessions.claude_input.response_state import ResponseTracker
 from mindstella.features.sessions.sessions import ResponseCheck
 from mindstella.features.sessions.stop_guard import StopBlock
-from mindstella.features.threads import threads
-from mindstella.features.tools import commands
 from mindstella.features.workspaces import WorkspaceLocks
 from mindstella.integrations import notify
+from mindstella.integrations.claude_code import claude_pane
+from mindstella.integrations.claude_code.claude_screen import PaneScreen
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.project_index.project_index import ProjectIndexError
-from mindstella.shared import state, wait_limits
+from mindstella.server import commands
+from mindstella.shared import state, threads, wait_limits
 from mindstella.shared.errors import ApiError, SchemaMismatchError, WriteFailedError
+from mindstella.shared.history import read_point
 from mindstella.shared.home_settings import HomeSettings
 from mindstella.shared.state import LaunchOptions, SessionState
 from wait_helpers import set_defaults, set_waits
@@ -66,8 +69,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
-    from mindstella.features.claude_input.first_message_records import FirstMessageStatus
-    from mindstella.features.claude_input.response_state import InputKind
+    from mindstella.features.sessions.claude_input.first_message_records import FirstMessageStatus
+    from mindstella.features.sessions.claude_input.response_state import InputKind
+    from mindstella.features.sessions.types import CommitRecords
     from mindstella.shared.server_context import ResidentContext
 
 # テストのワークスペースの ID
@@ -76,8 +80,10 @@ WORKSPACE_ID = "mindstella-家計簿-3f2a9c"
 # 起動の後に入力する起動メッセージ
 FIRST_MESSAGE = "[mindstella] MindStella のセッションを起動しました"
 
-# fixture ctx が差し替える前の、まとめていない変更を読む本物の関数
-REAL_RUN_PENDING = commands.run_pending
+# fixture ctx が差し替える前の、まとめていない変更を参照する本物の関数
+REAL_PENDING_VIEW = sessions.pending_view
+REAL_LOAD_CHANGES = sessions.load_changes
+REAL_LOAD_WORKSPACE = sessions.load_workspace
 
 # fixture fixed_prompt_hash の重ねたシステムプロンプトの用意の偽が返却するハッシュ
 PROMPT_HASH = "h1"
@@ -242,6 +248,7 @@ class SessionsContext:
     home: HomeSettings = field(default_factory=lambda: HomeSettings(None, release_on_limit=True))
     migration_gate: MigrationGate = field(default_factory=MigrationGate)
     input_targets: InputTargets = field(default_factory=InputTargets)
+    commit_records: CommitRecords = commands.commit_records
 
 
 class FakeClock:
@@ -264,6 +271,20 @@ class FakeClock:
         self.sleeps += 1
         self.log.append(("sleep", self.sleeps))
         self.on_sleep(self.sleeps)
+
+
+def _set_pending(monkeypatch: pytest.MonkeyPatch, pending: dict[str, object]) -> None:
+    """記録を参照せずに、まとめていない変更を pending にする。"""
+    monkeypatch.setattr(sessions, "load_workspace", ignoring_args(lambda: None))
+    monkeypatch.setattr(sessions, "load_changes", ignoring_args(lambda: None))
+    monkeypatch.setattr(sessions, "pending_view", ignoring_args(lambda: pending))
+
+
+def _restore_pending(monkeypatch: pytest.MonkeyPatch) -> None:
+    """まとめていない変更を、本物の関数で参照させる。"""
+    monkeypatch.setattr(sessions, "load_workspace", REAL_LOAD_WORKSPACE)
+    monkeypatch.setattr(sessions, "load_changes", REAL_LOAD_CHANGES)
+    monkeypatch.setattr(sessions, "pending_view", REAL_PENDING_VIEW)
 
 
 @pytest.fixture
@@ -316,7 +337,7 @@ def screens(monkeypatch: pytest.MonkeyPatch) -> list[PaneScreen | str]:
     """ペインの画面の代わりに返却する並び（最後の画面は繰り返し返却する）。既定は応答していない画面。"""
     shown: list[PaneScreen | str] = [IDLE_SCREEN]
     monkeypatch.setattr(
-        claude_input,
+        claude_pane,
         "read_screen",
         ignoring_args(lambda: shown.pop(0) if len(shown) > 1 else shown[0]),
         raising=False,
@@ -357,11 +378,7 @@ def ctx(
     monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: None))
     # 作業フォルダの信頼の記録は、確認するテストだけが差し替える
     monkeypatch.setattr(sessions, "update_folder_trust", ignoring_args(lambda: None), raising=False)
-    monkeypatch.setattr(
-        commands,
-        "run_pending",
-        fake_like(commands.run_pending)(lambda root: {"added": [], "changed": [], "removed": []}),
-    )
+    _set_pending(monkeypatch, {"added": [], "changed": [], "removed": []})
     return SessionsContext(state_root=root, tmux=tmux, proc=FakeProc(tmux), row=row)
 
 
@@ -1222,11 +1239,7 @@ def test_stop_session_wait_limit(
 def _record_commits(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """まとめていない変更があることにし、commit の説明を記録する。"""
     summaries: list[str] = []
-    monkeypatch.setattr(
-        commands,
-        "run_pending",
-        ignoring_args(lambda: {"added": [{"id": "Q-1", "title": "t"}], "changed": [], "removed": []}),
-    )
+    _set_pending(monkeypatch, {"added": [{"id": "Q-1", "title": "t"}], "changed": [], "removed": []})
 
     def _commit(_root: Path, summary: str, **_kwargs: object) -> dict[str, object]:
         """説明を記録する。"""
@@ -3435,7 +3448,7 @@ def _point_row(ctx: SessionsContext, root: Path, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(
         sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
-    monkeypatch.setattr(commands, "run_pending", REAL_RUN_PENDING)
+    _restore_pending(monkeypatch)
 
 
 def _read_record(root: Path, name: str) -> object:
@@ -3561,7 +3574,7 @@ def test_commit_pending_when_nothing(
     # 準備
     row = arrange(ctx, make_workspace, make_item, make_thread, write_threads)
     monkeypatch.setattr(sessions.project_index, "find_workspace_row", ignoring_args(lambda: row))
-    monkeypatch.setattr(commands, "run_pending", REAL_RUN_PENDING)
+    _restore_pending(monkeypatch)
     committed: list[str] = []
     monkeypatch.setattr(
         commands, "run_commit", ignoring_args(lambda: committed.append("commit") or dict[str, object]())
@@ -3637,9 +3650,7 @@ def test_commit_pending_when_response_end_fails(
     monkeypatch.setattr(
         sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
-    monkeypatch.setattr(
-        commands, "run_pending", ignoring_args(lambda: {"added": [], "changed": ["D-1"], "removed": []})
-    )
+    _set_pending(monkeypatch, {"added": [], "changed": ["D-1"], "removed": []})
     monkeypatch.setattr(commands, "run_commit", _failing_commit)
     # 実行
     with caplog.at_level(logging.WARNING):
@@ -4652,7 +4663,7 @@ def test_check_response_when_started_during_check(
         )
         return IDLE_SCREEN
 
-    monkeypatch.setattr(claude_input, "read_screen", ignoring_args(_start_while_reading))
+    monkeypatch.setattr(claude_pane, "read_screen", ignoring_args(_start_while_reading))
     # 実行
     result = sessions.check_response(ctx, WORKSPACE_ID, _session(ctx))
     # 検証

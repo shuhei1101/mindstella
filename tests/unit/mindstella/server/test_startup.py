@@ -19,14 +19,13 @@ from json_values import as_dict
 from mindstella.features import workspaces
 from mindstella.features.migration import migrator
 from mindstella.features.migration.migration_gate import MigrationGate
-from mindstella.features.preview import serve
 from mindstella.integrations import notify
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.project_index.project_index import (
     ProjectIndexError,
     ProjectIndexUnreachableError,
 )
-from mindstella.server import startup
+from mindstella.server import serve, startup
 from mindstella.shared import readme, state, versions
 from mindstella.shared.errors import ApiError, StepFailedError, WorkspaceIdConflictError
 from mindstella.shared.plugin_paths import PLUGIN_ROOT

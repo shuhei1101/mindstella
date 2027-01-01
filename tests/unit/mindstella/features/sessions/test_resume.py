@@ -9,8 +9,9 @@ import pytest
 import yaml
 
 import payload_helpers
-from mindstella.features.history import read_point
 from mindstella.features.sessions import resume
+from mindstella.shared import prompt_files
+from mindstella.shared.history import read_point
 from mindstella.shared.prompt_files import TextFile
 
 if TYPE_CHECKING:
@@ -250,7 +251,7 @@ def test_render_context() -> None:
         flow={"source": "aituber", "doc": "flow-script"},
     )
     # 実行
-    result = resume.render_context(status)
+    result = prompt_files.render_context(status, prompt_file=resume.PROMPT_FILE)
     # 検証
     assert "再開" in result
     assert "1" in result
@@ -273,7 +274,7 @@ def test_render_context_when_overflow_or_migrated() -> None:
         flow=None,
     )
     # 実行
-    result = resume.render_context(status)
+    result = prompt_files.render_context(status, prompt_file=resume.PROMPT_FILE)
     # 検証
     assert "起動" in result
     assert "5" in result
@@ -290,7 +291,7 @@ def test_render_context_when_user_choices(count: int, *, expected: bool) -> None
     # 準備
     status = _status(user_choices=count)
     # 実行
-    result = resume.render_context(status)
+    result = prompt_files.render_context(status, prompt_file=resume.PROMPT_FILE)
     # 検証
     assert ("案を選んだ検討事項" in result) == expected
     if expected:
@@ -312,7 +313,7 @@ def test_render_context_when_kept_files() -> None:
         }
     )
     # 実行
-    result = resume.render_context(status)
+    result = prompt_files.render_context(status, prompt_file=resume.PROMPT_FILE)
     # 検証
     lines = [line for line in result.splitlines() if line.startswith(("- CLAUDE.md: ", "- .mindstella/rules.yaml: "))]
     assert ["リンクのため" in line or "決まりが残っている" in line for line in lines] == [True, True]
@@ -329,7 +330,7 @@ def test_render_context_when_session_prompts() -> None:
         {"path": "/c.md", "status": "unreadable", "reason": "理由", "body": None},
     ]
     # 実行
-    result = resume.render_context(_status(session_prompts=prompts))
+    result = prompt_files.render_context(_status(session_prompts=prompts), prompt_file=resume.PROMPT_FILE)
     # 検証
     section = result[result.index("セッションプロンプト") :]
     assert all(word in section for word in ("{{ x }} {% if %}", "/b.md", "Read"))
@@ -352,7 +353,7 @@ def test_render_context_when_undefined(tmp_path: Path) -> None:
     prompt_file.write_text(yaml.safe_dump(prompt, allow_unicode=True), encoding="utf-8")
     # 実行・検証
     with pytest.raises(jinja2.UndefinedError, match="missing"):
-        resume.render_context(_status(), prompt_file=prompt_file)
+        prompt_files.render_context(_status(), prompt_file=prompt_file)
 
 
 

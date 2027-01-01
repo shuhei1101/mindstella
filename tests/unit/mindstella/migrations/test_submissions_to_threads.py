@@ -92,7 +92,7 @@ def test_submissions_to_threads(
     assert [as_dicts(thread["posts"])[0]["seen"] for thread in (first, second, third)] == [True] * 3
     assert (root / RECORD_DIR / "submissions.yaml").exists()
     # 変換が書き込んだファイルを、サーバーのスレッドの読み込みで読み込める
-    from mindstella.features.threads import threads
+    from mindstella.shared import threads
 
     assert [thread.id for thread in threads.load_threads(root)] == ["TH-1", "TH-2", "TH-3"]
 

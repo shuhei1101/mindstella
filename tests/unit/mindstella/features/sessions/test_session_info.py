@@ -8,16 +8,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from mindstella.features.claude_input import claude_input
-from mindstella.features.claude_input.response_records import (
+from mindstella.features.sessions import session_info
+from mindstella.features.sessions.claude_input.response_records import (
     BackgroundTask,
     ContextLimit,
     CurrentWork,
     ResponseRecord,
 )
-from mindstella.features.claude_input.response_state import ResponseTracker
-from mindstella.features.claude_input.transcript_reply import LastReply
-from mindstella.features.sessions import session_info
+from mindstella.features.sessions.claude_input.response_state import ResponseTracker
+from mindstella.features.sessions.claude_input.transcript_reply import LastReply
+from mindstella.integrations.claude_code import claude_pane
 from mindstella.shared.state import SessionState
 
 if TYPE_CHECKING:
@@ -63,8 +63,8 @@ def _current(config_dir: Path, **changes: object) -> SessionState:
 
 def _write_transcript(config_dir: Path, folder: Path) -> Path:
     """使用量が 420,000 の応答を 1 件持つ会話の記録を書き込む。"""
-    [projects] = claude_input.transcript_dirs(
-        claude_input.InputTarget(
+    [projects] = claude_pane.transcript_dirs(
+        claude_pane.InputTarget(
             socket="",
             pane="",
             config_dir=config_dir,
@@ -208,7 +208,7 @@ def test_work_values(
 def test_attach_command(monkeypatch: pytest.MonkeyPatch, socket: str | None, expected: str) -> None:
     """既定と異なるソケットのみを指定する（正常系）。"""
     # 準備
-    monkeypatch.setattr(claude_input, "default_socket", lambda: "/tmp/tmux-1/default")
+    monkeypatch.setattr(claude_pane, "default_socket", lambda: "/tmp/tmux-1/default")
     # 実行・検証
     assert session_info.attach_command("ws-1", socket) == expected
 
@@ -374,7 +374,7 @@ def test_info_mark_when_transcript_unreadable(tmp_path: Path, monkeypatch: pytes
         """参照を拒否する。"""
         raise PermissionError
 
-    monkeypatch.setattr(claude_input, "main_transcript", _refuse)
+    monkeypatch.setattr(claude_pane, "main_transcript", _refuse)
     # 実行
     result = session_info.info_mark(_current(tmp_path, responding=False), tmp_path, _tracker())
     # 検証

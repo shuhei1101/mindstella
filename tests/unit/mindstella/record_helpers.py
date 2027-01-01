@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from mindstella.features.history import history
-from mindstella.features.records import staging
 from mindstella.shared import store
+from mindstella.shared.history import history
+from mindstella.shared.records import staging
 
 if TYPE_CHECKING:
     from pathlib import Path

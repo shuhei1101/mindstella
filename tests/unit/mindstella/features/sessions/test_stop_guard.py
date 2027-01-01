@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from mindstella.features.claude_input.input_records import (
+from mindstella.features.sessions import stop_guard
+from mindstella.features.sessions.claude_input.input_records import (
     ChoiceSend,
     CommentSend,
     InputRecord,
     LastInput,
 )
-from mindstella.features.sessions import stop_guard
 from mindstella.shared.errors import SchemaMismatchError
 from mindstella.shared.state import SessionState
 from workspace_fixtures import RECORD_DIR

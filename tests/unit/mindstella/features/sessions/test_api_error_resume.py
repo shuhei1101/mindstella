@@ -8,24 +8,28 @@ from typing import TYPE_CHECKING, override
 import pytest
 
 from context_fixtures import FakeContext
-from mindstella.features.claude_input import (
+from mindstella.features.sessions import api_error_policy
+from mindstella.features.sessions.api_error_policy import ResumeLimits
+from mindstella.features.sessions.api_error_resume import ApiErrorResumer
+from mindstella.features.sessions.claude_input import (
     input_records,
     response_failure_records,
     response_records,
 )
-from mindstella.features.claude_input.claude_input import InputTargets
-from mindstella.features.claude_input.claude_screen import PaneScreen
-from mindstella.features.claude_input.input_records import CommentSend, InputRecord, LastInput
-from mindstella.features.claude_input.response_failure_records import (
+from mindstella.features.sessions.claude_input.claude_input import InputTargets
+from mindstella.features.sessions.claude_input.input_records import (
+    CommentSend,
+    InputRecord,
+    LastInput,
+)
+from mindstella.features.sessions.claude_input.response_failure_records import (
     FailureNotice,
     ResponseFailureRecord,
 )
-from mindstella.features.claude_input.response_records import LastEnd, ResponseRecord
-from mindstella.features.claude_input.response_state import ResponseTracker
-from mindstella.features.sessions import api_error_policy
-from mindstella.features.sessions.api_error_policy import ResumeLimits
-from mindstella.features.sessions.api_error_resume import ApiErrorResumer
+from mindstella.features.sessions.claude_input.response_records import LastEnd, ResponseRecord
+from mindstella.features.sessions.claude_input.response_state import ResponseTracker
 from mindstella.integrations import notify
+from mindstella.integrations.claude_code.claude_screen import PaneScreen
 from mindstella.shared import state
 from mindstella.shared.state import SessionState
 
@@ -33,8 +37,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from mindstella.features.claude_input.input_records import Send
-    from mindstella.features.claude_input.response_state import InputOutcome
+    from mindstella.features.sessions.claude_input.input_records import Send
+    from mindstella.features.sessions.claude_input.response_state import InputOutcome
 
 # ワークスペースと MindStella のセッションの ID
 WORKSPACE = "mindstella-家計簿-3f2a9c"
