@@ -1,0 +1,92 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-1158-1.yaml
+    impact: new
+    detail: API の一時的なエラーで応答が途切れたセッションを、常駐サーバーが待ち時間を空けて再開する。失敗が続く場合は上限で止め、利用者に通知する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: changed
+    detail: 一時的なエラーで止まった場合は、直ちに通知せずに再開を先に行う。取り込んでいない送信が無い場合の、応答の失敗の扱いを加える
+    depends_on:
+      - docs/scenario/SC-1158-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-570-1.yaml
+    impact: following
+    detail: 利用上限以外のエラーで応答が終わった場合の補足を、自動の再開と上限の通知に合わせる
+    depends_on:
+      - docs/scenario/SC-1158-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-1149-1.yaml
+    impact: changed
+    detail: 自動で再開した応答でも、今の作業を始めた時刻を維持する
+    depends_on:
+      - docs/scenario/SC-1158-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。利用上限での別のアカウントによる再起動が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1118-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。確認画面が開いている間は再開の文を入力しないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 流れは変わらない。再開を待つ間に送信したコメントが、重複せずに届くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: インストールの流れは変わらない。プラグインに同梱するファイルが変わる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: none
+    detail: 利用上限での再起動を含む連鎖は変わらない
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 再開の待ち時間・延ばし方・連続した失敗の上限と、導出元を追加
+    status: todo
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: 再開の待ち時間と上限を設定値にする場合に、キーを追加
+    status: todo
+  - page: docs/library/LIB-489-4.yaml
+    new: false
+    change: 接続の切断での StopFailure と、その後の入力の動作確認を追加
+    status: todo
+  - page: docs/layout/LAY-1131-1.yaml
+    new: false
+    change: 再開を扱うファイルを追加した場合に、フォルダ構成へ反映
+    status: todo
+  - page: plugins/mindstella/content/prompts/session-resume.yaml
+    new: true
+    change: エラーで途切れたことを伝え、実行済みの作業の確認と継続を求める再開の文を新設
+    status: todo
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    new: false
+    change: 自動では再開しない旨の記載・応答がエラーで終わった場合は届かない旨の記載・API のサーバーのエラーの対応を、自動の再開と上限の通知に合わせて修正
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: API のエラーで応答が止まった場合の動きを、自動の再開に合わせて修正
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 再開の待ち時間と上限を設定値にする場合に、待ちの上限の表へ追加
+    status: todo
+scope_out:
+  - item: 利用者の対応が必要な種類のエラー（認証の失敗・支払い情報の問題など）からの自動の再開
+    reason: 再実行しても進まず、利用枠と時間を消費するため（起点 Issue の指定）
+    plan: none
+  - item: 再開を待っている状態のプレビューへの表示
+    reason: 要望は、作業の自動の継続と、上限に達した場合の Discord の通知で足りるため
+    plan: none
+  - item: features/sessions とほかの機能のフォルダとの直接の依存の解消
+    reason: 自動の再開とは目的が異なるため
+    plan: '#1138'
