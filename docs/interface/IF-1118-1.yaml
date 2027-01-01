@@ -712,6 +712,7 @@ flows:
         description: '`parametrize` の場合: JSON でない出力 / `verdict` が無い結果'
       - name: 常駐サーバー
         description: 正常系と同じ。`MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT` は短い秒数
+        notes: '`MINDSTELLA_INPUT_STALL_TIMEOUT` も短い秒数'
       - name: 状態
         description: 正常系のワークスペースと、入力欄が空で取り込み待ちのスレッド 1 件を持つワークスペース
     flow: |-

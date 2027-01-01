@@ -849,6 +849,7 @@ flows:
         description: 正常系と同じ。入力欄の代わりに許可の確認画面を表示し、救助エージェントとして起動された場合は、テストが指示するまで判断を返却しない
       - name: 常駐サーバー
         description: 正常系と同じ
+        notes: '`MINDSTELLA_PERMISSION_DIALOG_UNANSWERED_TIMEOUT` は短い秒数'
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
         notes: '`parametrize`: 応答の途中 / 割り込みの後 / `last_end.type` が `stop_failure`'
