@@ -6140,7 +6140,7 @@ files:
   description: ESLint の設定が、機能のフォルダ同士の直接の import を誤りとして検出することを検証し、import の向きの規則を変更する際に参照する。
   tags:
   - scope:typescript
-  - action:依存
+  - topic:依存
   - topic:lint
   - tool:vitest
   - tool:eslint
