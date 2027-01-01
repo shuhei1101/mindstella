@@ -73,19 +73,27 @@ docs:
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: 『許可の確認画面が開いたとき』に、許可の一覧による許可・一覧へ追加する方法・追加しても許可されない条件・判断を始めるまでの時間を記載
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T01:23:00.183482+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 確認画面が開いている場合の行に、許可の一覧に該当する操作の扱いを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T01:23:00.183482+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 許可の一覧を操作する MCP のツールと、待ちの上限の表の変更を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T01:23:00.183482+00:00'
   - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
     new: false
     change: 『元に戻す』の表に、許可の一覧（~/.config/mindstella/allowed-operations.yaml）と、変更の記録（状態のフォルダの allowed-operations.json）が残ることを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T01:23:00.183482+00:00'
 scope_out:
   - item: 環境変数で確認画面を無効にする設定
     reason: Claude Code 2.1.358 で has no effect と表示され、機能しないため（起点 Issue で見送り済み）
