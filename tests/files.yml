@@ -408,7 +408,7 @@ files:
   - topic:結合テスト
 - path: integration/server/response_helpers.py
   name: 応答の記録の結合テストの補助
-  description: 応答の記録（response.json）・起動メッセージの状況（first-message.json）と、待っている作業の値を作る・読み書きする補助。応答の終わりや、待っている作業を使用する結合テストの準備を変更する際に参照する。
+  description: 応答の記録（response.json）・起動メッセージの状況（first-message.json）・途切れた応答の再開の状況（response-failure.json）と、待っている作業の値を作る・読み書きする補助。応答の終わりや、待っている作業を使用する結合テストの準備を変更する際に参照する。
   tags:
   - tool:pytest
   - topic:ヘルパー
