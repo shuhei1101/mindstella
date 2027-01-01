@@ -151,6 +151,7 @@ constraints:
     `session-start` で、制約「PID の引き方」のプロセスの環境変数（`/proc/{PID}/environ`）から `OTEL_RESOURCE_ATTRIBUTES` を取得する。
     `,` で区切った `{キー}={値}` から `claude_balancer.account` の値を取り出し、パーセントエンコードをデコードして `balancer_account` で送信する。
     プロセスが見つからない・環境変数を読み込めない・変数か項目が無い・値が空の場合は送信せず、ほかの処理を続ける。
+    プロセスの環境変数を読み込めない場合のみ、標準エラーに理由を 1 行出力する。
     ほかの環境変数は認証情報を含むため、送信の本文・標準出力・標準エラーに値を含めない。
     フック自身の環境変数は参照しない。Claude Code は、`OTEL_` で始まる環境変数をフックに引き継がない（LIB-489-4）。
     claude-balancer の `exec` は、借りたアカウント名を `claude_balancer.account` として子プロセスの `OTEL_RESOURCE_ATTRIBUTES` に追加する（LIB-531-1）

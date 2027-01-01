@@ -116,7 +116,7 @@ flows:
     setup:
       - name: Mock
         description: 正常系と同じ。`GET /accounts` は、アカウント A を `five_hour_over_threshold`
-        notes: 'B は `unavailableReason: null` で、`lease.available` が `false` / `lease` が無い'
+        notes: 'B は理由が `null`。`parametrize`: `lease.available` が `false` / `lease` が無い'
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
