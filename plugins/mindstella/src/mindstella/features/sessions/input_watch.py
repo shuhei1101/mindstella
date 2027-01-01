@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from mindstella.features.claude_input.claude_screen import PaneScreen
     from mindstella.features.claude_input.first_message_records import FirstMessageRecord
     from mindstella.features.claude_input.input_records import InputRecord, NotificationReason, Send
+    from mindstella.features.claude_input.response_failure_records import FailureNoticeReason
     from mindstella.features.claude_input.response_records import LastEnd, ResponseRecord
     from mindstella.features.claude_input.response_state import InputOutcome
     from mindstella.features.sessions.sessions import ResponseCheck
@@ -59,6 +60,38 @@ class DialogHandler(Protocol):
 
     def close(self, workspace_id: str) -> None:
         """画面を参照せずに、対象でないワークスペースに残っている記録を処理する。"""
+        ...
+
+
+class ResponseFailureHandler(Protocol):
+    """見回りが、失敗で終わった応答の再開に求める契約（api_error_resume の ApiErrorResumer が満たす）。"""
+
+    def handle(
+        self,
+        workspace_id: str,
+        folder: Path,
+        current: SessionState,
+        screen: PaneScreen | None,
+        *,
+        has_sends: bool,
+    ) -> bool:
+        """最後の応答が失敗で終わっていれば、再開か通知をして真を返却する。"""
+        ...
+
+    def confirm_remaining(
+        self, workspace_id: str, folder: Path, current: SessionState, screen: PaneScreen
+    ) -> bool:
+        """入力欄に再開の文のみが残っていれば、確定して真を返却する。"""
+        ...
+
+    def is_notified(
+        self, workspace_id: str, current: SessionState, reason: FailureNoticeReason
+    ) -> bool:
+        """送信が無い間に、同じ理由を通知済みかを返却する。"""
+        ...
+
+    def forget(self, session_id: str) -> None:
+        """MindStella のセッションの時刻の記録を削除する。"""
         ...
 
 

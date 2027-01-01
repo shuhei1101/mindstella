@@ -311,6 +311,22 @@ class InputTargets:
             on_enter_failed=lambda: self.responses.input_cancelled(session_id),
         )
 
+    def enter_resume_message(
+        self,
+        root: Path,
+        text: str,
+        *,
+        can_enter: Callable[[], bool],
+        is_delivered: Callable[[], bool],
+        confirms_only: bool = False,
+    ) -> InputOutcome:
+        """空の入力欄に再開の文を入力するか、残っている再開の文を貼らずに確定する。
+
+        `can_enter` は、鍵を取った後に入力してよいかを、`is_delivered` は、応答の始まりを受信したかを確認する関数。
+        `confirms_only` が真なら、残っている再開の文の確定のみをする。
+        """
+        raise NotImplementedError
+
     def resolve_prompt_id(self, root: Path) -> None:
         """通知を処理した応答の ID を会話の記録から求めて、入力の状況に書き込む。求めてあれば何もしない。"""
         managed = self._managed(root)
