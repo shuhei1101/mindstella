@@ -4469,6 +4469,14 @@ files:
   related:
   - to: LIB-489-13
     type: references
+- path: src/testing/lint-rule.ts
+  name: ESLint の規則のテストの補助
+  description: eslint.config.js の 1 つの規則だけでコードの断片を検査する処理を受け持ち、ESLint の規則のテストを追加・修正する際に参照する。
+  tags:
+  - tool:vitest
+  - tool:eslint
+  - topic:単体テスト
+  - topic:lint
 - path: src/testing/wait-timeout.ts
   name: 単体テストの待ちの上限
   description: 単体テストで条件を満たすまで待つ時間の上限を受け持ち、待ちの上限を変更するときと、テストで vi.waitFor を使用するときに参照する。

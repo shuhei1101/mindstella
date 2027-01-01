@@ -1,28 +1,13 @@
 // @vitest-environment node
-import { fileURLToPath } from "node:url";
-
-import { ESLint, Linter } from "eslint";
-import tseslint from "typescript-eslint";
 import { describe, expect, test } from "vitest";
 
-/** リポジトリの直下 */
-const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+import { lintConfigOf, lintErrorsOf } from "@/testing/lint-rule";
 
 /** 位置引数を検出する規則の名前 */
 const RULE = "local/object-params";
 
-/** ファイル名に適用される ESLint の設定のうち、プラグインと規則 */
-const configOf = async (file: string): Promise<Pick<Linter.Config, "plugins" | "rules">> => (await new ESLint({ cwd: ROOT }).calculateConfigForFile(file)) as Pick<Linter.Config, "plugins" | "rules">;
-
 /** コードの断片を位置引数の規則だけで検査し、誤りの数を返却する */
-const errorsOf = async (source: string): Promise<number> => {
-  const { plugins, rules } = await configOf("frontend/src/shared/core/thread-ids.ts");
-  const local = plugins?.["local"];
-  const entry = rules?.[RULE];
-  if (local === undefined || entry === undefined) throw new Error(`${RULE} の設定がありません`);
-  const messages = new Linter({ configType: "flat" }).verify(source, [{ files: ["**/*.ts"], languageOptions: { parser: tseslint.parser }, plugins: { local }, rules: { [RULE]: entry } }], "sample.ts");
-  return messages.filter((message) => message.ruleId === RULE).length;
-};
+const errorsOf = async (code: string): Promise<number> => lintErrorsOf({ file: "frontend/src/shared/core/thread-ids.ts", rule: RULE, code });
 
 describe("eslint.config.js の位置引数の検出", () => {
   // 位置引数を 2 つ以上受ける関数と関数型を、export の有無によらず誤りにする（正常系）
@@ -71,7 +56,7 @@ describe("eslint.config.js の位置引数の検出", () => {
     { name: "test", file: "frontend/src/shared/components/topbar.test.tsx" },
   ])("object_params_lint_files ($name)", async ({ file }) => {
     // 実行
-    const { rules } = await configOf(file);
+    const { rules } = await lintConfigOf(file);
     // 検証（2 は error）
     expect(rules?.[RULE]).toEqual([2]);
   });
