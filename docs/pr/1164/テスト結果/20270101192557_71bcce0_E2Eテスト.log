@@ -1,0 +1,30 @@
+# 作業ブランチの test.yml での確認。conftest.py の branch_factory が検証用のブランチに配置するファイルの取得元を、origin/develop から origin/chore/ci/uv-cache-instead-of-venv に変更した一時的なコピーで実行した
+$ pytest tests/e2e/workflow -n 4 -v --timeout 1500 -k "cache_missing or cache_job or install_fails"
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-ci-uv-cache-instead-of-venv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/tmp-e2e-1164
+configfile: pytest.ini
+plugins: timeout-2.4.0, xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+timeout: 1500.0s
+timeout method: signal
+timeout func_only: False
+created: 4/4 workers
+4 workers [6 items]
+
+scheduling tests via LoadScheduling
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored 
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job 
+tests/e2e/workflow/test_test_yml.py::test_error_when_install_fails 
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing 
+[gw3] [ 16%] PASSED tests/e2e/workflow/test_test_yml.py::test_error_when_install_fails 
+[gw1] [ 33%] PASSED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job 
+tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_cancelled 
+[gw2] [ 50%] PASSED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_restored 
+[gw0] [ 66%] PASSED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_missing 
+tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails 
+[gw1] [ 83%] PASSED tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_cancelled 
+[gw0] [100%] PASSED tests/e2e/workflow/test_test_yml.py::test_error_when_cache_job_fails 
+
+======================== 6 passed in 287.01s (0:04:47) =========================
