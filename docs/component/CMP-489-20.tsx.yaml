@@ -1517,6 +1517,7 @@ accessibility:
     - |-
       状態 `CrowdedBadges`・`CrowdedBadgesWide`・`CrowdedBadgesMany`・`CrowdedBadgesZero`: 次のとおりにする
       - 札の全体を表示し、札と重なった位置でも右隣のボタンを押せる
+      - 0 件の札は、背景をトップバーの背景色にし、数字にボタンの枠線を重ねない
       - トップバーもページも横にはみ出さない
 
       Storybook（React）の画面幅を 320px・390px・720px にして見せる。
