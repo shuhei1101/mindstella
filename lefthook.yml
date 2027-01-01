@@ -1,3 +1,6 @@
+# フックに実行ファイルを探索させると、node_modules/ の無い worktree で pnpm が依存をインストールする。
+# 指定したコマンドはフックの test -n "{コマンド}" にも埋め込まれるため、" と $@ を含めない
+lefthook: sh -c '[ ! -x node_modules/.bin/lefthook ] || exec node_modules/.bin/lefthook $0 $1'
 pre-commit:
   jobs:
     # ソースかビルドの設定を変えた commit で、commit するビルドの出力（preview/spa/・preview/export/）がソースと合っているかを確かめる
