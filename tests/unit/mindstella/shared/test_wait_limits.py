@@ -189,3 +189,11 @@ def test_session_end_sec(environ: dict[str, str], expected: float) -> None:
     result = wait_limits.session_end_sec(environ)
     # 検証
     assert result == pytest.approx(expected)
+
+
+def test_resolve_when_unanswered_overridden() -> None:
+    """確認画面の判断を始めるまでの秒数を、環境変数で上書きする（正常系）。"""
+    # 実行
+    result = wait_limits.resolve({}, {"MINDSTELLA_PERMISSION_DIALOG_UNANSWERED_TIMEOUT": "2"})
+    # 検証
+    assert result["permission_dialog.unanswered"] == 2.0

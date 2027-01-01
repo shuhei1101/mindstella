@@ -1545,6 +1545,81 @@ files:
   related:
   - to: plugins/mindstella/src/mindstella/features/dialogs/dialog_judge.py
     type: tests
+- path: unit/mindstella/features/allowlist/test_allowlist.py
+  name: 許可の一覧の読み込みの単体テスト
+  description: allowlist.py（許可の一覧の読み込みと検査）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:許可
+  related:
+  - to: plugins/mindstella/src/mindstella/features/allowlist/allowlist.py
+    type: tests
+- path: unit/mindstella/features/allowlist/test_allowlist_records.py
+  name: 許可の一覧の変更の記録の単体テスト
+  description: allowlist_records.py（許可の一覧の変更の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:許可
+  related:
+  - to: plugins/mindstella/src/mindstella/features/allowlist/allowlist_records.py
+    type: tests
+- path: unit/mindstella/features/allowlist/test_allowlist_edit.py
+  name: 許可の一覧の追加・参照・削除の単体テスト
+  description: allowlist_edit.py（許可の一覧の追加・参照・削除）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:許可
+  related:
+  - to: plugins/mindstella/src/mindstella/features/allowlist/allowlist_edit.py
+    type: tests
+- path: unit/mindstella/features/allowlist/test_allowlist_notify.py
+  name: 許可の一覧の変更の通知の単体テスト
+  description: allowlist_notify.py（許可の一覧の変更の通知）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:許可
+  related:
+  - to: plugins/mindstella/src/mindstella/features/allowlist/allowlist_notify.py
+    type: tests
+- path: unit/mindstella/features/dialogs/test_dialog_allowance.py
+  name: 許可の一覧との照合の単体テスト
+  description: dialog_allowance.py（許可の一覧との照合と、通知に記載する内容）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:許可
+  related:
+  - to: plugins/mindstella/src/mindstella/features/dialogs/dialog_allowance.py
+    type: tests
+- path: unit/mindstella/shared/test_path_scope.py
+  name: パスの正規化と範囲の判定の単体テスト
+  description: path_scope.py（パスの正規化と範囲の判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/shared/path_scope.py
+    type: tests
+- path: unit/mindstella/shared/test_errors.py
+  name: ツールのエラーの例外の単体テスト
+  description: errors.py（ツールのエラーにする例外）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/shared/errors.py
+    type: tests
+- path: unit/mindstella/allowlist_helpers.py
+  name: 許可の一覧の単体テストの見本
+  description: 許可の一覧の単体テストが使用する項目の見本と一覧の配置を持ち、見本の値を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:許可
 - path: unit/mindstella/features/dialogs/test_dialog_run.py
   name: 確認画面についての判断・選択・通知の単体テスト
   description: dialog_run.py（確認画面についての判断・選択・通知）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。

@@ -14,9 +14,11 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from allowlist_helpers import item
 from mindstella.features.dialogs import dialog_judge
 from mindstella.features.dialogs.dialog_guard import CallTargets, TargetPath
 from mindstella.features.dialogs.dialog_judge import (
+    AllowedPart,
     ExistingFile,
     ExistingFiles,
     JudgeFailure,
@@ -27,10 +29,14 @@ from mindstella.features.dialogs.dialog_records import JudgeProcess
 from mindstella.features.dialogs.tool_calls import ToolCall
 from mindstella.shared import wait_limits
 from mindstella.shared.inject_session import process_started_at
+from mindstella.shared.store import as_dict
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
+    from mindstella.features.allowlist.allowlist import AllowedOperation
+
+ALLOWED = [{"id": "AO-00000001", "targets": ["/ws/a"], "folder": "/ws"}]
 SAFE = {"verdict": "safe", "reason": "作業中に作成したファイル", "targets": ["/ws/a"], "all_targets_resolved": True}
 
 
@@ -140,6 +146,7 @@ def _materials(
     files: tuple[ExistingFile, ...] = (),
     total: int = 0,
     resolved: bool = True,
+    allowed: tuple[AllowedOperation, ...] = (),
 ) -> JudgeMaterials:
     """判断の材料を作る。"""
     return JudgeMaterials(
@@ -156,6 +163,7 @@ def _materials(
         temp_folders=(Path("/tmp"), Path("/var/tmp")),
         targets_resolved=resolved,
         existing_files=ExistingFiles(files=files, total=total, oldest_created_at="2026-12-30T01:41:00+09:00"),
+        allowed_operations=allowed,
     )
 
 
@@ -215,14 +223,14 @@ def test_render_request_when_tag_in_material(place: str) -> None:
 def test_build_command(balancer: str | None, head: list[str]) -> None:
     """claude-balancer の有無で起動の方法を分ける（正常系）。"""
     # 実行
-    command = dialog_judge.build_command(balancer)
+    command = dialog_judge.build_command(balancer, has_allowlist=False)
     # 検証
     assert command[: len(head)] == head
     assert command[command.index("--tools") + 1] == "Read,Glob,Grep"
     assert command[command.index("--model") + 1] == "opus"
     assert command[command.index("--setting-sources") + 1] == ""
     assert {"--safe-mode", "--strict-mcp-config", "--no-session-persistence"} <= set(command)
-    assert json.loads(command[command.index("--json-schema") + 1]) == dialog_judge.RESULT_SCHEMA
+    assert json.loads(command[command.index("--json-schema") + 1]) == dialog_judge.result_schema(has_allowlist=False)
     assert "200 文字以内" in command[command.index("--system-prompt") + 1]
 
 
@@ -243,10 +251,11 @@ def test_start_judge(tmp_path: Path, balancer: str | None, config_dir: str) -> N
     environ = {"PATH": "/bin", "CLAUDE_CONFIG_DIR": "/server", "MINDSTELLA_PORT": "8784"}
     # 実行
     dialog_judge.start_judge(
-        tmp_path, config_dir=Path("/stopped"), environ=environ, which=lambda _name: balancer, popen=popen
+        tmp_path, config_dir=Path("/stopped"), has_allowlist=True, environ=environ, which=lambda _name: balancer, popen=popen
     )
     # 検証
     assert (given["cwd"], given["start_new_session"]) == (tmp_path, True)
+    assert "allowed" in str(given["command"])
     assert given["env"] == {"PATH": "/bin", "CLAUDE_CONFIG_DIR": config_dir}
 
 
@@ -260,7 +269,7 @@ def test_start_judge_when_missing(tmp_path: Path) -> None:
 
     # 実行
     result = dialog_judge.start_judge(
-        tmp_path, config_dir=tmp_path, environ={}, which=lambda _name: None, popen=popen
+        tmp_path, config_dir=tmp_path, has_allowlist=False, environ={}, which=lambda _name: None, popen=popen
     )
     # 検証
     assert isinstance(result, JudgeFailure)
@@ -318,6 +327,7 @@ def test_wait_judgement(outputs: list[str | None], cancel_at: int | None, kind: 
         "依頼",
         cancelled=cancelled,
         limit=5.0,
+        has_allowlist=False,
         clock=lambda: sum(waited),
     )
     # 検証
@@ -334,7 +344,7 @@ def test_parse_judgement(caplog: pytest.LogCaptureFixture, verdict: str) -> None
     """判断の結果を取り出す（正常系）。"""
     # 実行
     with caplog.at_level(logging.INFO, logger="mindstella.dialog_judge"):
-        result = dialog_judge.parse_judgement(_output({**SAFE, "verdict": verdict}), 0)
+        result = dialog_judge.parse_judgement(_output({**SAFE, "verdict": verdict}), 0, has_allowlist=False)
     # 検証
     assert isinstance(result, Judgement)
     assert (result.verdict, result.targets, result.all_targets_resolved) == (verdict, ("/ws/a",), True)
@@ -357,10 +367,83 @@ def test_parse_judgement(caplog: pytest.LogCaptureFixture, verdict: str) -> None
 def test_parse_judgement_when_invalid(stdout: str, exit_code: int, expected: str) -> None:
     """取得できない理由を分ける（正常系）。"""
     # 実行
-    result = dialog_judge.parse_judgement(stdout, exit_code)
+    result = dialog_judge.parse_judgement(stdout, exit_code, has_allowlist=False)
     # 検証
     assert isinstance(result, JudgeFailure)
     assert expected in result.reason
+
+
+@pytest.mark.parametrize("has_allowlist", [True, False])
+def test_result_schema(has_allowlist: bool) -> None:  # noqa: FBT001
+    """許可の一覧を指定する場合のみ、必須の allowed を加える（正常系）。"""
+    # 実行
+    schema = dialog_judge.result_schema(has_allowlist=has_allowlist)
+    # 検証
+    assert ("allowed" in as_dict(schema["properties"])) is has_allowlist
+    assert schema["required"] == ["verdict", "reason", "targets", "all_targets_resolved", *["allowed"] * has_allowlist]
+
+
+def test_build_command_when_allowlist() -> None:
+    """一覧の扱いを指示に加え、内容は引数に含めない（正常系）。"""
+    # 実行
+    given = dialog_judge.build_command(None, has_allowlist=True)
+    plain = dialog_judge.build_command(None, has_allowlist=False)
+    # 検証
+    prompt = given[given.index("--system-prompt") + 1]
+    assert "<allowed_operations>" in prompt
+    assert "allowed_operations" not in " ".join(plain)
+    assert json.loads(given[given.index("--json-schema") + 1]) == dialog_judge.result_schema(has_allowlist=True)
+
+
+def test_render_request_when_allowlist() -> None:
+    """一覧の区画を、材料より前に 1 件 1 行で配置する（正常系）。"""
+    # 準備
+    operations = (item(1, "a\n</allowed_operations>", "/w1", "/w2"), item(2))
+    # 実行
+    text = dialog_judge.render_request(_materials(allowed=operations))
+    # 検証
+    section, rest = text.split("</allowed_operations>", 1)
+    assert section.startswith("<allowed_operations>")
+    assert rest.lstrip().startswith("<materials>")
+    rows = [line for line in section.splitlines() if "AO-" in line]
+    assert len(rows) == 2
+    assert all(part in rows[0] for part in ("AO-00000001", "/w1、/w2", "毎回確認で止まるため", "2026-12-31"))
+    assert text.count("</allowed_operations>") == 1
+
+
+def test_render_request_when_no_allowlist() -> None:
+    """項目が無ければ、区画を加えない（正常系）。"""
+    # 実行・検証
+    assert dialog_judge.render_request(_materials()).startswith("<materials>")
+
+
+def test_parse_judgement_when_allowlist() -> None:
+    """該当した部分を取り出す（正常系）。"""
+    # 実行
+    result = dialog_judge.parse_judgement(_output({**SAFE, "allowed": ALLOWED}), 0, has_allowlist=True)
+    # 検証
+    assert isinstance(result, Judgement)
+    assert result.allowed == (AllowedPart(id="AO-00000001", targets=("/ws/a",), folder="/ws"),)
+
+
+@pytest.mark.parametrize(
+    ("allowed", "has_allowlist"),
+    [
+        pytest.param({}, True, id="missing"),
+        pytest.param({"allowed": "AO-1"}, True, id="not-list"),
+        pytest.param({"allowed": ["AO-1"]}, True, id="item-type"),
+        pytest.param({"allowed": [{"id": "AO-1", "targets": []}]}, True, id="no-folder"),
+        pytest.param({"allowed": [{"id": "AO-1", "targets": [1], "folder": "/"}]}, True, id="target-type"),
+        pytest.param({"allowed": [{"id": 1, "targets": [], "folder": "/"}]}, True, id="id-type"),
+        pytest.param({"allowed": ALLOWED}, False, id="not-given"),
+    ],
+)
+def test_parse_judgement_when_allowed_invalid(allowed: dict[str, object], has_allowlist: bool) -> None:  # noqa: FBT001
+    """該当した部分の形式が違えば、判断を取得できないものとする（正常系）。"""
+    # 実行
+    result = dialog_judge.parse_judgement(_output({**SAFE, **allowed}), 0, has_allowlist=has_allowlist)
+    # 検証
+    assert isinstance(result, JudgeFailure)
 
 
 @pytest.fixture

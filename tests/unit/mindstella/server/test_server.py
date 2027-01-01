@@ -24,14 +24,17 @@ from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
+from allowlist_helpers import ONE
 from context_fixtures import FakeContext
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list
 from mcp_prompt_helpers import schema_descriptions
 from mindstella.features import external_docs
 from mindstella.features.claude_input import claude_input
+from mindstella.features.dialogs.dialog_rescue import DialogRescuer
 from mindstella.features.migration import migrator
 from mindstella.features.preview import serve
+from mindstella.features.sessions import input_watch
 from mindstella.features.tools import commands
 from mindstella.integrations import notify
 from mindstella.integrations.transcription.voice_paste import VoicePasteTranscriber
@@ -100,6 +103,9 @@ EXPECTED_TOOL_NAMES = (
     "update_workspace",
     "server_status",
     "server_stop",
+    "add_allowed_operation",
+    "allowed_operations",
+    "remove_allowed_operation",
 )
 
 # リポジトリの直下（tests/unit/mindstella/server の 4 つ上）
@@ -122,7 +128,14 @@ API_TOOL_NAMES = (
 )
 
 # workspace を受けないツール
-ADMIN_TOOL_NAMES = (*API_TOOL_NAMES, "server_status", "server_stop")
+ADMIN_TOOL_NAMES = (
+    *API_TOOL_NAMES,
+    "server_status",
+    "server_stop",
+    "add_allowed_operation",
+    "allowed_operations",
+    "remove_allowed_operation",
+)
 
 
 class _FakeHttpServer:
@@ -1259,6 +1272,64 @@ def test_build_server_when_set_favorite(
     assert result.is_error is False
     assert cast("object", result.structured_content) == {"favorites": ["A-1"], "changed": True}
     assert discarded == [root]
+
+
+def test_build_server_when_allowed_operations(tmp_path: Path) -> None:
+    """許可の一覧の項目を追加・参照・削除し、呼び出したセッションを記録する（正常系）。"""
+    # 準備
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784), state_root=tmp_path / "state")
+    given = {"operation": "サーバーの停止", "places": [{"path": "/opt/repo"}], "reason": "検証のため"}
+    # 実行
+    added = _run_async(
+        mcp_server.call_tool("add_allowed_operation", {**given, "session": _session_of(tmp_path)})
+    )
+    listed = _run_async(mcp_server.call_tool("allowed_operations", {}))
+    item = as_dict(as_dict(cast("CallToolResult", added).structured_content)["item"])
+    removed = _run_async(mcp_server.call_tool("remove_allowed_operation", {"id": item["id"]}))
+    missing = _run_async(mcp_server.call_tool("remove_allowed_operation", {"id": item["id"]}))
+    # 検証
+    assert as_dict(cast("CallToolResult", listed).structured_content)["operations"] == [item]
+    assert as_dict(cast("CallToolResult", removed).structured_content)["item"] == item
+    assert cast("CallToolResult", missing).is_error is True
+    record = (tmp_path / "state" / "allowed-operations.json").read_text(encoding="utf-8")
+    callers = [as_dict(change)["operation_changed"] for change in as_dicts(as_dict(json.loads(record))["notices"])]
+    assert [as_dict(as_dict(as_dict(change)["route"])["tool"])["cwd"] for change in callers] == [str(tmp_path), None]
+
+
+def test_main_when_allowlist_connected(
+    monkeypatch: pytest.MonkeyPatch, free_port: int, tmp_path: Path
+) -> None:
+    """見回りに、許可の一覧の通知と読み込みを接続する（正常系）。"""
+    # 準備
+    _spy_stop_all(monkeypatch)
+    given: dict[str, object] = {}
+
+    def start_input_watch(*_args: object, **kwargs: object) -> threading.Thread:
+        """始めずに、受け取った引数を記録する。"""
+        given.update(kwargs)
+        return threading.Thread()
+
+    monkeypatch.setattr(input_watch, "start_input_watch", start_input_watch)
+    path = tmp_path / "config" / "mindstella" / "allowed-operations.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text(ONE, encoding="utf-8")
+    spy = _MainSpy(_FakeHttpServer())
+    # 実行
+    server.main(
+        build=spy.build,
+        make_server=spy.make_server,
+        environ={
+            "MINDSTELLA_PORT": str(free_port),
+            "XDG_CONFIG_HOME": str(tmp_path / "config"),
+            "XDG_STATE_HOME": str(tmp_path / "state"),
+        },
+    )
+    cast("Callable[[], None]", given["before_round"])()
+    # 検証
+    assert (tmp_path / "state" / "mindstella" / "allowed-operations.json").exists()
+    rescuer = given["dialogs"]
+    assert isinstance(rescuer, DialogRescuer)
+    assert [operation.id for operation in rescuer._load_allowlist().operations] == ["AO-00000001"]
 
 
 def test_build_server_when_relative_without_session() -> None:

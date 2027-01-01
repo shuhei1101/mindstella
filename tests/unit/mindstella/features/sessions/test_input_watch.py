@@ -108,6 +108,9 @@ class _Watch:
     # 許可の確認画面が開いているかと、確認画面への対応を呼ばれた順の記録
     dialog_open: bool = False
     dialog_calls: list[str] = field(default_factory=list)
+    # 見回りの始めの処理を呼ばれた回数と、送出する例外
+    rounds: int = 0
+    round_error: Exception | None = None
     watcher: InputWatcher = field(init=False)
 
     def __post_init__(self) -> None:
@@ -120,7 +123,15 @@ class _Watch:
 
     def restart(self) -> None:
         """常駐サーバーが起動し直したことにする（時刻の記録を持たない見回りにする）。"""
-        self.watcher = InputWatcher(self.ctx, dialogs=_Dialogs(self), clock=lambda: self.now)
+        self.watcher = InputWatcher(
+            self.ctx, dialogs=_Dialogs(self), before_round=self.before_round, clock=lambda: self.now
+        )
+
+    def before_round(self) -> None:
+        """呼ばれた回数を記録し、決めた例外があれば送出する。"""
+        self.rounds += 1
+        if self.round_error is not None:
+            raise self.round_error
 
     def write_session(self, **changes: object) -> None:
         """見回るワークスペースの、起動中の MindStella のセッションを書き込む。"""
@@ -1039,6 +1050,35 @@ def test_clear(
     assert (SESSION, "draft") not in watch.watcher._blocked_since
 
 
+def test_watch_once_when_before_round(watch: _Watch, tmp_path: Path) -> None:
+    """ワークスペースが無くても、見回りの始めの処理を 1 回呼ぶ（正常系）。"""
+    # 準備
+    watcher = InputWatcher(
+        FakeContext(state_root=tmp_path / "empty"), dialogs=_Dialogs(watch), before_round=watch.before_round
+    )
+    # 実行
+    watcher.watch_once()
+    watcher.watch_once()
+    # 検証
+    assert watch.rounds == 2
+
+
+@pytest.mark.parametrize(
+    ("environ", "expected"),
+    [
+        pytest.param({"MINDSTELLA_INPUT_WATCH_INTERVAL": "0.5"}, 0.5, id="environ"),
+        pytest.param({"MINDSTELLA_INPUT_WATCH_INTERVAL": ""}, 15.0, id="empty"),
+        pytest.param({}, 15.0, id="default"),
+    ],
+)
+def test_watch_interval(monkeypatch: pytest.MonkeyPatch, environ: dict[str, str], expected: float) -> None:
+    """環境変数が無ければ既定値にする（正常系）。"""
+    # 準備
+    set_defaults(monkeypatch, watch_intervals={"MINDSTELLA_INPUT_WATCH_INTERVAL": 15.0})
+    # 実行・検証
+    assert input_watch.watch_interval(environ) == expected
+
+
 @pytest.mark.parametrize(
     ("value", "default"),
     [pytest.param("0.01", 3600.0, id="environ"), pytest.param("", 0.01, id="default")],
@@ -1063,7 +1103,7 @@ def test_start_input_watch(
     stop = threading.Event()
     # 実行
     thread = input_watch.start_input_watch(
-        FakeContext(state_root=tmp_path), stop, dialogs=_Dialogs(watch)
+        FakeContext(state_root=tmp_path), stop, dialogs=_Dialogs(watch), before_round=watch.before_round
     )
     reached = twice.wait(timeout=10)
     stop.set()

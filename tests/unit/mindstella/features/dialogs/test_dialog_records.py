@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
 import pytest
 
 from mindstella.features.dialogs import dialog_records
 from mindstella.features.dialogs.dialog_records import (
+    AllowlistMatched,
+    AllowlistNotice,
     DialogId,
     DialogNotice,
     DialogRecord,
     JudgeProcess,
+    MatchedOperation,
 )
 from mindstella.shared import state
 
@@ -27,6 +30,17 @@ SELECTED = replace(
     JUDGING, status="selected", notice=DialogNotice(operation="操作", reason="理由", finished=False)
 )
 
+MATCHED = AllowlistNotice(
+    type="matched",
+    matched=AllowlistMatched(operations=(MatchedOperation(id="AO-00000001", operation="停止"),)),
+)
+
+
+def _listed(allowlist: AllowlistNotice) -> DialogRecord:
+    """許可の一覧についての記載を持つ記録を作る。"""
+    notice = DialogNotice(operation="操作", reason="理由", finished=False, allowlist=allowlist)
+    return replace(SELECTED, notice=notice)
+
 
 @pytest.mark.parametrize(
     "record",
@@ -34,6 +48,8 @@ SELECTED = replace(
         pytest.param(JUDGED, id="judge"),
         pytest.param(JUDGING, id="no-judge"),
         pytest.param(SELECTED, id="selected"),
+        pytest.param(_listed(MATCHED), id="matched"),
+        pytest.param(_listed(AllowlistNotice(type="addable")), id="addable"),
     ],
 )
 def test_read_dialog_record(tmp_path: Path, record: DialogRecord) -> None:
@@ -79,3 +95,13 @@ def test_change_dialog_record(
     # 検証
     assert result is is_changed
     assert dialog_records.read_dialog_record(tmp_path, WORKSPACE) == expected
+
+
+def test_read_dialog_record_when_no_allowlist(tmp_path: Path) -> None:
+    """許可の一覧についての記載のキーが無い記録も読み込む（正常系）。"""
+    # 準備
+    data = asdict(SELECTED)
+    data["notice"] = {"operation": "操作", "reason": "理由", "finished": False}
+    state.update_permission_dialog(tmp_path, WORKSPACE, lambda _data: data)
+    # 実行・検証
+    assert dialog_records.read_dialog_record(tmp_path, WORKSPACE) == SELECTED

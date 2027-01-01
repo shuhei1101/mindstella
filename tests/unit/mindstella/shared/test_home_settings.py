@@ -32,6 +32,19 @@ def test_home_settings_path(environ: dict[str, str], expected: Path) -> None:
     assert result == expected
 
 
+@pytest.mark.parametrize(
+    ("environ", "expected"),
+    [
+        pytest.param({"XDG_CONFIG_HOME": "/x"}, Path("/x/mindstella/allowed-operations.yaml"), id="xdg"),
+        pytest.param({"HOME": "/h"}, Path("/h/.config/mindstella/allowed-operations.yaml"), id="home"),
+    ],
+)
+def test_allowlist_path(environ: dict[str, str], expected: Path) -> None:
+    """ホームの設定と同じフォルダにする（正常系）。"""
+    # 実行・検証
+    assert home_settings.allowlist_path(environ) == expected
+
+
 def _settings_file(folder: Path, content: str | None) -> Path:
     """設定のファイルのパスを返却する。content が None ならファイルを作らない。"""
     path = folder / "settings.yaml"
