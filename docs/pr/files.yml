@@ -6701,3 +6701,9 @@ files:
   tags:
   - topic:pr
   - pr:1158
+- path: 1159/README.md
+  name: 'PR #1159 目次と概要'
+  description: 'PR #1159「PoC: API の接続の切断の後に、StopFailure の検知と文の入力で応答を再開する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1159
