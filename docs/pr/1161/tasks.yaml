@@ -45,8 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T07:48:20.773474+00:00'
   - process: データ設計
-    status: todo
+    status: done
     note: '#1154 の balancer_account の取得元（DATA-1121-30）'
+    updated_by: planner
+    updated_at: '2027-01-01T07:50:11.253924+00:00'
   - process: インターフェース定義設計
     status: todo
     note: '#1154 の IF-531-7・IF-616-1・IF-582-1。fetch_accounts を共用する IF-1149-2 への影響も確認する'

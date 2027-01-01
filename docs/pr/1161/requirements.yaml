@@ -52,7 +52,9 @@ docs:
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: フックを含む子プロセスの環境変数から OTEL_* が除去されることを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T07:50:04.612911+00:00'
   - page: docs/library/LIB-489-10.yaml
     new: false
     change: lefthook の設定と、実行ファイルの探索・指定するコマンドの条件・フックの再生成の制約を追加。制約「共有のフック」の prepare-commit-msg の記載を、実際に生成されるフックに合わせる
