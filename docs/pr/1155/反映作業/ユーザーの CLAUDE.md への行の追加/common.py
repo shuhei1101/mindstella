@@ -22,9 +22,8 @@ SECTION = "## 開発ルール"
 CATEGORY = "| 作業の進め方 |"
 # ユーザーが了承した行
 ROW = (
-    "| 作業の進め方 | ユーザーが、確認画面で止まる操作を以後も許可すると指示した場合は、"
-    "MindStella の MCP ツール `add_allowed_operation` で許可の一覧に追加する。1 回のみの許可では追加しない "
-    "| 一覧は `~/.config/mindstella/allowed-operations.yaml`。"
+    "| 作業の進め方 | 確認画面で止まる操作を以後も許可すると指示されたら、"
+    "MindStella の MCP ツール `add_allowed_operation` で許可の一覧に追加する（1 回のみの許可では追加しない）。"
     "確認は `allowed_operations`、取り消しは `remove_allowed_operation` |"
 )
 # 文言が異なる同じ決まりの行を見つけるための語
@@ -54,6 +53,11 @@ def count_rows(text: str) -> int:
     return len(found)
 
 
+def count_columns(line: str) -> int:
+    """表の行の列の数を返却する。エスケープした区切りは数えない。"""
+    return len(re.findall(r"(?<!\\)\|", line)) - 1
+
+
 def with_row(text: str) -> str:
     """区分「作業の進め方」の最後の行の次に、行を追加した内容を返却する。"""
     lines = text.splitlines(keepends=True)
@@ -61,6 +65,11 @@ def with_row(text: str) -> str:
     places = [index for index in range(start, end) if lines[index].startswith(CATEGORY)]
     if not places:
         message = f"{SECTION} に、区分「作業の進め方」の行がありません"
+        raise RuntimeError(message)
+    # 表の列が増減していれば、行を追加しても表示されない列か空の列ができる
+    header = next(line for line in lines[start:end] if line.startswith("|"))
+    if count_columns(header) != count_columns(ROW):
+        message = f"表の列の数（{count_columns(header)}）が、追加する行の列の数（{count_columns(ROW)}）と一致しません: {header.strip()}"
         raise RuntimeError(message)
     lines.insert(places[-1] + 1, f"{ROW}\n")
     return "".join(lines)

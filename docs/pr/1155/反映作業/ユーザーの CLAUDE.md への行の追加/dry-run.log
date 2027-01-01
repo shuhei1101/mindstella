@@ -1,6 +1,6 @@
 前提確認: ok
 --- /home/shuhei2441/.claude/CLAUDE.md
 +++ /home/shuhei2441/.claude/CLAUDE.md
-@@ -27,0 +28 @@
-+| 作業の進め方 | ユーザーが、確認画面で止まる操作を以後も許可すると指示した場合は、MindStella の MCP ツール `add_allowed_operation` で許可の一覧に追加する。1 回のみの許可では追加しない | 一覧は `~/.config/mindstella/allowed-operations.yaml`。確認は `allowed_operations`、取り消しは `remove_allowed_operation` |
+@@ -21,0 +22 @@
++| 作業の進め方 | 確認画面で止まる操作を以後も許可すると指示されたら、MindStella の MCP ツール `add_allowed_operation` で許可の一覧に追加する（1 回のみの許可では追加しない）。確認は `allowed_operations`、取り消しは `remove_allowed_operation` |
 行の追加: changed
