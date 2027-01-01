@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T09:30:34.948369+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: .github/workflows/test.yml と、反映作業のスクリプト。作業ブランチのランナーで、キャッシュを復元できない実行と復元した実行を確認する
+    updated_by: planner
+    updated_at: '2027-01-01T10:09:11.363277+00:00'
   - process: 結合テスト作成
     status: todo
     note: IF-1131-1 のテスト（tests/e2e/workflow/）の期待値と fixture。develop の test.yml を前提にするため、全件の実行は反映作業で行う
