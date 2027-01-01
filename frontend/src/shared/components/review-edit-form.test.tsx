@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
@@ -23,6 +23,28 @@ describe("ReviewEditForm", () => {
     // 検証
     expect(onBodyChange).toHaveBeenCalledExactlyOnceWith("案 Aで");
     expect(onSubmit.mock.calls).toEqual([[{ id: "C-1", body: "案 A" }], [{ id: "C-1", body: "案 A" }]]);
+  });
+
+  // 「キャンセル」を押すと、修正をやめたことを使用する側へ通知する（正常系）
+  test("review_edit_form_when_cancel", async () => {
+    // 準備
+    const onCancel = vi.fn();
+    render(<ReviewEditForm {...base} id="C-1" onCancel={onCancel} />);
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    // 検証
+    expect(onCancel).toHaveBeenCalledExactlyOnceWith("C-1");
+  });
+
+  // 変換を確定する Enter では通知しない（正常系）
+  test("review_edit_form_when_composing", () => {
+    // 準備
+    const onSubmit = vi.fn();
+    render(<ReviewEditForm {...base} body="案 A" onSubmit={onSubmit} />);
+    // 実行
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter", ctrlKey: true, isComposing: true });
+    // 検証
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   // 応答を待つ間は、Ctrl+Enter を押しても通知しない（正常系）
