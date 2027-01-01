@@ -726,6 +726,7 @@ const refreshViewports = {
     options: {
       w320: { name: "幅 320px", styles: { width: "320px", height: "568px" } },
       w390: { name: "幅 390px", styles: { width: "390px", height: "844px" } },
+      w720: { name: "幅 720px", styles: { width: "720px", height: "844px" } },
       w1280: { name: "幅 1280px", styles: { width: "1280px", height: "800px" } },
     },
   },
@@ -824,6 +825,35 @@ export const RefreshNarrowest: Story = {
   parameters: refreshViewports,
   globals: { viewport: { value: "w320", isRotated: false } },
 };
+
+/** 詰める間に、件数の札と未読の点を隣り合うボタンに並べる引数 */
+const CROWDED_BADGES: Partial<TopbarProps> = {
+  comments: true,
+  commentCount: 3,
+  commentsUnread: true,
+  filter: true,
+  filterCount: 3,
+  onToggleFilter: fn(),
+  pending: true,
+  pendingCount: 4,
+  onTogglePending: fn(),
+  onRefresh: fn(),
+  onOpenHistory: fn(),
+};
+
+const CROWDED = { parameters: refreshViewports, globals: { viewport: { value: "w390", isRotated: false } } };
+
+/** 詰める間の件数の札が 1 桁で、未読がある。札はボタンの枠の外側まで切れずに出し、未読の点はアイコンの右下に出す */
+export const CrowdedBadges: Story = { ...CROWDED, args: CROWDED_BADGES };
+
+/** 詰める間の件数の札が 2 桁で、未読がある。札の全体を右隣のボタンより手前に出す */
+export const CrowdedBadgesWide: Story = { ...CROWDED, args: { ...CROWDED_BADGES, filterCount: 12, pendingCount: 12, commentCount: 12 } };
+
+/** 詰める間の件数の札が `99+` で、未読がある */
+export const CrowdedBadgesMany: Story = { ...CROWDED, args: { ...CROWDED_BADGES, filterCount: 12, pendingCount: 120, commentCount: 120 } };
+
+/** 詰める間のコメントの件数が 0 件で、未読がある。塗りの無い 0 の札と、未読の点を出す */
+export const CrowdedBadgesZero: Story = { ...CROWDED, args: { ...CROWDED_BADGES, filterCount: 0, commentCount: 0 } };
 
 const SESSION: NonNullable<TopbarProps["session"]> = {
   activity: "working",

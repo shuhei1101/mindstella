@@ -255,6 +255,7 @@ DOT_BOXES_SCRIPT = """() => {
   const button = document.querySelector('header button[aria-label^=コメント]').getBoundingClientRect();
   return {
     iconRight: icon.right, iconTop: icon.top, iconLeft: icon.left,
+    iconCenterX: (icon.left + icon.right) / 2, iconCenterY: (icon.top + icon.bottom) / 2,
     dotLeft: dot.left, dotRight: dot.right, dotTop: dot.top, dotBottom: dot.bottom,
     dotCenterX: (dot.left + dot.right) / 2, dotCenterY: (dot.top + dot.bottom) / 2,
     buttonWidth: button.width,
@@ -1946,3 +1947,96 @@ def test_session_activity_when_narrow(open_story: OpenStory, state: str, size: V
     assert cast("object", page.evaluate(lefts)) is True
     assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth")) is True
     assert cast("object", page.evaluate("[...document.querySelectorAll('header button')].every((e) => e.getBoundingClientRect().right <= innerWidth)")) is True
+
+
+# 詰める間の件数の札と未読の点を確認する幅（幅 389px 以下の詰め方・既存の狭い幅・詰める間の上限）
+CROWDED_WIDTHS = [320, 390, 720]
+
+# 件数の札（絞り込み・保存待ち・コメント）と未読の点を、同じ瞬間に読み込む。
+# texts は札の文字、under は札の右端を押したときに受けるボタンの名前、hidden は隠れている辺、overlaps は未読の点と重なる札。
+# 隠れている辺は、一時的に押せる状態にして、上下左右の端の 1px 内側に描かれているものが自身かで判定する（切り取りと、ほかの要素の下になることの両方を検出する）
+CROWDED_BADGES_SCRIPT = """() => {
+  const selectors = {
+    filter: 'header button[aria-label^=絞り込み] .mantine-Button-label > span[aria-hidden]',
+    pending: 'header button[aria-label^=保存待ち] .mantine-Button-label > span:last-child',
+    comments: 'header button[aria-label^=コメント] .mantine-Button-label > span:last-child',
+  };
+  const badges = Object.entries(selectors).map(([name, selector]) => [name, document.querySelector(selector)]).filter(([, badge]) => badge !== null);
+  const dot = document.querySelector('header button[aria-label^=コメント] span[aria-hidden]');
+  const box = (element) => element.getBoundingClientRect();
+  const under = badges.map(([name, badge]) => {
+    const r = box(badge);
+    return [name, document.elementFromPoint(r.right - 2, (r.top + r.bottom) / 2)?.closest('button')?.getAttribute('aria-label')?.split('（')[0] ?? null];
+  });
+  const marks = [...badges, ['dot', dot]];
+  for (const [, mark] of marks) mark.style.pointerEvents = 'auto';
+  const hidden = marks.flatMap(([name, mark]) => {
+    const r = box(mark);
+    const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+    return [['left', r.left + 1, y], ['right', r.right - 1, y], ['top', x, r.top + 1], ['bottom', x, r.bottom - 1]]
+      .filter(([, px, py]) => !mark.contains(document.elementFromPoint(px, py)))
+      .map(([side]) => `${name}-${side}`);
+  });
+  for (const [, mark] of marks) mark.style.pointerEvents = '';
+  const d = box(dot);
+  const overlaps = badges
+    .filter(([, badge]) => { const r = box(badge); return r.left < d.right && d.left < r.right && r.top < d.bottom && d.top < r.bottom; })
+    .map(([name]) => name);
+  return { texts: Object.fromEntries(badges.map(([name, badge]) => [name, badge.textContent])), under: Object.fromEntries(under), hidden, overlaps };
+}"""
+
+# 札の右端を押したときに受けるボタン（それぞれの右隣のボタン）
+CROWDED_UNDER = {"filter": "保存待ち", "pending": "コメント", "comments": "ダークに切り替え"}
+
+
+@pytest.mark.parametrize("width", CROWDED_WIDTHS)
+def test_crowded_badges_when_width(open_story: OpenStory, width: int) -> None:
+    """詰める間の 1 桁の札と未読の点を切り取らず、互いに重ねずに表示し、札の右端は下にある右隣のボタンで受ける（正常系）。"""
+    # 準備
+    page = _open_narrow_story_at(open_story, "shared-topbar--crowded-badges", width)
+    # 実行
+    boxes = as_dict(cast("object", page.evaluate(DOT_BOXES_SCRIPT)))
+    measured = cast("object", page.evaluate(CROWDED_BADGES_SCRIPT))
+    # 検証（未読の点の中心は、吹き出しのアイコンの右下にある）
+    assert measured == {"texts": {"filter": "3", "pending": "4", "comments": "3"}, "under": CROWDED_UNDER, "hidden": [], "overlaps": []}
+    assert as_float(boxes["dotCenterX"]) > as_float(boxes["iconCenterX"])
+    assert as_float(boxes["dotCenterY"]) > as_float(boxes["iconCenterY"])
+    assert cast("object", page.evaluate(BUTTONS_FIT_SCRIPT)) == BUTTONS_ALL_FIT
+
+
+@pytest.mark.parametrize("width", CROWDED_WIDTHS)
+def test_crowded_badges_wide_when_width(open_story: OpenStory, width: int) -> None:
+    """詰める間の 2 桁の札の全体を、右隣のボタンより手前に表示する（正常系）。"""
+    # 準備
+    page = _open_narrow_story_at(open_story, "shared-topbar--crowded-badges-wide", width)
+    # 実行
+    measured = cast("object", page.evaluate(CROWDED_BADGES_SCRIPT))
+    # 検証
+    assert measured == {"texts": {"filter": "12", "pending": "12", "comments": "12"}, "under": CROWDED_UNDER, "hidden": [], "overlaps": []}
+    assert cast("object", page.evaluate(BUTTONS_FIT_SCRIPT)) == BUTTONS_ALL_FIT
+
+
+@pytest.mark.parametrize("width", CROWDED_WIDTHS)
+def test_crowded_badges_many_when_width(open_story: OpenStory, width: int) -> None:
+    """詰める間の `99+` の札の全体を、右隣のボタンより手前に表示する（正常系）。"""
+    # 準備
+    page = _open_narrow_story_at(open_story, "shared-topbar--crowded-badges-many", width)
+    # 実行
+    measured = cast("object", page.evaluate(CROWDED_BADGES_SCRIPT))
+    # 検証
+    assert measured == {"texts": {"filter": "12", "pending": "99+", "comments": "99+"}, "under": CROWDED_UNDER, "hidden": [], "overlaps": []}
+    assert cast("object", page.evaluate(BUTTONS_FIT_SCRIPT)) == BUTTONS_ALL_FIT
+
+
+@pytest.mark.parametrize("width", CROWDED_WIDTHS)
+def test_crowded_badges_zero_when_width(open_story: OpenStory, width: int) -> None:
+    """詰める間の 0 件の札は、背景をトップバーの背景色にしてボタンの枠線を隠し、未読の点と重ねずに全体を表示する（正常系）。"""
+    # 準備
+    page = _open_narrow_story_at(open_story, "shared-topbar--crowded-badges-zero", width)
+    # 実行
+    measured = as_dict(cast("object", page.evaluate(CROWDED_BADGES_SCRIPT)))
+    # 検証
+    assert (measured["texts"], measured["hidden"], measured["overlaps"]) == ({"pending": "4", "comments": "0"}, [], [])
+    badge = page.locator("header button[aria-label^=コメント] .mantine-Button-label > span:last-child")
+    assert cast("object", badge.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["backgroundColor", "--mantine-color-topbar-bg"]))
+    assert cast("object", page.evaluate(BUTTONS_FIT_SCRIPT)) == BUTTONS_ALL_FIT

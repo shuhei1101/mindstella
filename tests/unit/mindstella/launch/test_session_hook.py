@@ -89,6 +89,12 @@ def _advancing(call: Callable[[int, str, int], object]) -> PostReadPoint:
     return _call
 
 
+@pytest.fixture(autouse=True)
+def _outside_claude(monkeypatch: pytest.MonkeyPatch) -> None:
+    """テストを実行した Claude Code のプロセスを見つけないようにする。"""
+    monkeypatch.setattr(session_hook, "find_claude_process", ignoring_args(lambda: None))
+
+
 @pytest.fixture
 def serve_json() -> Iterator[ServeJson]:
     """受けた経路と本文を記録し、決めた JSON を 200 で返却する HTTP のサーバーを空きポートで起動する関数を返却する。"""
@@ -520,43 +526,81 @@ def test_main_when_pre_compact(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 @pytest.mark.parametrize(
-    ("environ", "expected"),
+    ("attributes", "expected"),
     [
         pytest.param(
-            {
-                "OTEL_RESOURCE_ATTRIBUTES": "ai_monitor_project=x,claude_balancer.client=mindstella,"
-                "claude_balancer.account=sub6,claude_balancer.lease_id=l"
-            },
+            "ai_monitor_project=x,claude_balancer.client=mindstella,claude_balancer.account=sub6,claude_balancer.lease_id=l",
             "sub6",
             id="account",
         ),
-        pytest.param(
-            {"OTEL_RESOURCE_ATTRIBUTES": "claude_balancer.client=mindstella"}, None, id="no-item"
-        ),
-        pytest.param({}, None, id="no-variable"),
-        pytest.param({"OTEL_RESOURCE_ATTRIBUTES": "claude_balancer.account="}, None, id="empty"),
+        pytest.param("claude_balancer.account=dev%2Fa%20b%2Cc", "dev/a b,c", id="encoded"),
+        pytest.param("claude_balancer.client=mindstella", None, id="no-item"),
+        pytest.param("claude_balancer.account=", None, id="empty"),
+        pytest.param(None, None, id="no-variable"),
     ],
 )
-def test_balancer_account_from(environ: dict[str, str], expected: str | None) -> None:
-    """OTEL_RESOURCE_ATTRIBUTES からアカウント名を取り出す（正常系）。"""
+def test_borrowed_account(
+    capsys: pytest.CaptureFixture[str], attributes: str | None, expected: str | None
+) -> None:
+    """Claude Code のプロセスの環境変数から、デコードしたアカウント名を取り出す（正常系）。"""
+    # 準備
+    asked: list[tuple[int, str]] = []
+
+    def _read_env(pid: int, name: str) -> str | None:
+        """PID と変数の名前を記録して属性を返却する。"""
+        asked.append((pid, name))
+        return attributes
+
     # 実行
-    result = session_hook.balancer_account_from(environ)
+    result = session_hook.borrowed_account(42, read_env=_read_env)
     # 検証
     assert result == expected
+    assert asked == [(42, "OTEL_RESOURCE_ATTRIBUTES")]
+    assert capsys.readouterr().err == ""
 
 
-def test_main_when_balancer_account(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """SessionStart で借りたアカウント名を balancer_account で送信する（正常系）。"""
+def test_borrowed_account_when_unreadable(capsys: pytest.CaptureFixture[str]) -> None:
+    """環境変数を読み込めなければ、標準エラーに 1 行出力して None（異常系）。"""
     # 準備
+    def _read_env(_pid: int, _name: str) -> str | None:
+        """権限が無い。"""
+        msg = "denied"
+        raise PermissionError(msg)
+
+    # 実行
+    result = session_hook.borrowed_account(42, read_env=_read_env)
+    # 検証
+    assert result is None
+    errors = capsys.readouterr().err.splitlines()
+    assert len(errors) == 1
+    assert "[mindstella]" in errors[0]
+    assert "denied" in errors[0]
+
+
+@pytest.mark.parametrize(
+    ("argument", "account", "expected"),
+    [
+        pytest.param("session-start", "sub6", {"balancer_account": "sub6"}, id="borrowed"),
+        pytest.param("session-start", None, {}, id="not-borrowed"),
+        pytest.param("stop", "sub6", {}, id="other-event"),
+    ],
+)
+def test_main_when_balancer_account(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, argument: str, account: str | None, expected: dict[str, object]
+) -> None:
+    """SessionStart でのみ、借りたアカウント名を balancer_account で送信する（正常系）。"""
+    # 準備（フック自身の環境変数の値は使用しない）
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(session_hook, "find_claude_process", ignoring_args(lambda: (42, "5000")))
+    monkeypatch.setattr(session_hook, "borrowed_account", {42: account}.get)
     sent: list[dict[str, object]] = []
     # 実行
     session_hook.main(
-        ["session-start"],
+        [argument],
         environ={
             **ENVIRON,
             "HOME": str(tmp_path),
-            "OTEL_RESOURCE_ATTRIBUTES": "claude_balancer.account=sub6",
+            "OTEL_RESOURCE_ATTRIBUTES": "claude_balancer.account=hook",
         },
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "startup"})),
         stdout=io.StringIO(),
@@ -565,7 +609,7 @@ def test_main_when_balancer_account(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         advance=_advancing(lambda port, session, until_seq: None),
     )
     # 検証
-    assert sent[0]["balancer_account"] == "sub6"
+    assert [{key: body[key] for key in ("balancer_account",) if key in body} for body in sent] == [expected]
 
 
 def _make_venv(tmp_path: Path, script: str) -> Path:
@@ -703,6 +747,7 @@ def test_main_when_pid_sent(
     # 準備
     sent: list[dict[str, object]] = []
     monkeypatch.setattr(session_hook, "find_claude_process", ignoring_args(lambda: found))
+    monkeypatch.setattr(session_hook, "borrowed_account", ignoring_args(lambda: None))
     # 実行
     session_hook.main(
         [argument],

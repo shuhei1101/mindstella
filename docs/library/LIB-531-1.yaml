@@ -30,11 +30,11 @@ catalogs:
           子プロセスが終わった後、会話の記録の最新の assistant の記録の `error` が `rate_limit` なら、返却の前に利用上限の到達を自分で通知する。
           各アカウントの設定のフォルダの `projects/` が共通の配置場所へのリンクのため、別のアカウントでも同じ会話を再開できる。セッションの管理が MindStella のセッションを再起動する
   - name: 常駐の API と子プロセスの環境変数
-    version: 2026-11-19 に claude-balancer の develop の設計書とこの端末で確認した入出力
+    version: 2027-01-01 に claude-balancer の develop の設計書とこの端末で確認した入出力
     entries:
       - name: GET {CLAUDE_BALANCER_URL}/accounts
         kind: API
-        purpose: アカウントごとの利用枠の消費率と、貸せない理由を返却する
+        purpose: アカウントごとの利用枠の消費率・貸せない理由と、指定したクライアントへの貸与の可否を返却する
         description: |-
           アカウントごとに次の値を返却する（claude-balancer の『アカウント一覧の取得』）。
           - `account`: アカウント名
@@ -42,16 +42,20 @@ catalogs:
             値が無い場合は `null`
           - `fetchedAt`: 利用枠を取得した時刻（UTC の ISO 8601）
           - `unavailableReason`: 貸せない理由。しきい値以上は `five_hour_over_threshold`・`seven_day_over_threshold`
+          - `configDir`: 設定のフォルダの絶対パス
+          - `lease`: 指定した `client`・`kind` への貸与の可否。`available`（真偽）と `blockReason`（貸せない理由）を持つ。`client` を省くと `null`
 
           『利用枠の見回り』が、使用中のアカウントがしきい値以上かと切り替え先があるかを確認する。
           『使用中のアカウントの利用枠』が、画面に表示する値を取得する
       - name: OTEL_RESOURCE_ATTRIBUTES の claude_balancer.account
         kind: 環境変数
-        purpose: '借りたアカウント名を、子プロセスの環境変数で指定する'
+        purpose: '借りたアカウント名を、`exec` が起動するプロセスの環境変数で指定する'
         description: |-
           `exec` が、子プロセスの `OTEL_RESOURCE_ATTRIBUTES` に次の属性を追加する（claude-balancer の『借りて実行』）。
           `claude_balancer.client`・`claude_balancer.account`・`claude_balancer.lease_id`
-          『MindStella のセッションのフック』が SessionStart で `claude_balancer.account` を読み込み、借りたアカウント名を状態に入れる
+          値はパーセントエンコードされている。
+          Claude Code は、この環境変数をフックなどの子プロセスに引き継がない（LIB-489-4）。
+          『MindStella のセッションのフック』が SessionStart で、Claude Code のプロセスの環境変数から `claude_balancer.account` を読み込み、借りたアカウント名を状態に入れる
 lead: 空いているアカウントで Claude Code を実行する claude-balancer の利用方法を定め、アカウントの借用を変更する際に参照する。
 supplier: shuhei1101
 dependency_scope: 任意
@@ -74,7 +78,11 @@ verification:
     `unavailableReason` の値は `five_hour_over_threshold`・`seven_day_over_threshold`・`quota_unknown`・`null`。
     3 つの属性は `claude_balancer.account`・`claude_balancer.client`・`claude_balancer.lease_id`
     2027-01-01 に、この端末の常駐の `GET /accounts` の応答で、`fiveHour`・`sevenDay` の `utilization`・`resetsAt` と、`fetchedAt` を確認した。
-    `fiveHour` のみが `null` の行と、両方が `null` で `unavailableReason` が `quota_unknown` の行があった
+    `fiveHour` のみが `null` の行と、両方が `null` で `unavailableReason` が `quota_unknown` の行があった。
+    同じ日に、`client`・`kind` の指定と応答を確認した。出典: [PR #1161](https://github.com/shuhei1101/mindstella/pull/1161)
+    - `client=mindstella`・`kind=long` では、`configDir` と、`available`・`blockReason` を持つ `lease` を返却した
+    - `client` を省くと `lease` が `null`、`clients` に無い名前では 400（`unknown_client`）、`kind` が `short`・`long` 以外では 422 だった
+    - 環境変数の値のパーセントエンコードは、claude-balancer のコードで確認した
   date: '2027-01-01'
 limitations:
   - item: 利用の上限
@@ -93,7 +101,8 @@ limitations:
   - item: 貸せない理由の貸与の種類
     content: |-
       `GET /accounts` の `unavailableReason` は `kind: short` の貸与で判定した値で、`exec` が借りる `kind: long` の 5 時間枠のしきい値はより厳しい。
-      `null` のアカウントがあっても `exec` が借りられず `125` で終わることがある
+      `null` のアカウントがあっても `exec` が借りられず `125` で終わることがある。
+      貸せるかは、`client`・`kind` を指定した `lease.available` で判定する
 docs_url: https://github.com/shuhei1101/claude-balancer/tree/develop/docs/interface
 visibility: internal
 decisions:
@@ -105,3 +114,5 @@ tags:
   - name: topic:セッション
   - name: topic:cli
   - name: action:起動
+  - name: topic:環境変数
+  - name: topic:利用枠

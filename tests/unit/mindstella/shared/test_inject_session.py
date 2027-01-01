@@ -318,3 +318,31 @@ def test_build_session_when_session_id(monkeypatch: pytest.MonkeyPatch) -> None:
         "claude_config_dir": "/h/.claude",
         "claude_session_id": "abc",
     }
+
+
+@pytest.mark.parametrize(
+    ("environ", "expected"),
+    [
+        pytest.param(b"HOME=/h\0TARGET=a=b,c\0TOKEN=secret\0", "a=b,c", id="found"),
+        pytest.param(b"HOME=/h\0TARGET_OTHER=x\0", None, id="not-found"),
+        pytest.param(b"TARGET=\0", None, id="empty"),
+        pytest.param(b"", None, id="no-environ"),
+        pytest.param(b"TARGET=\xff\0", "\ufffd", id="not-utf8"),
+    ],
+)
+def test_process_env_value(tmp_path: Path, environ: bytes, expected: str | None) -> None:
+    """プロセスの環境変数のうち、指定した名前の値のみを返却する（正常系）。"""
+    # 準備
+    (tmp_path / "42").mkdir()
+    (tmp_path / "42" / "environ").write_bytes(environ)
+    # 実行
+    result = inject_session.process_env_value(42, "TARGET", proc_dir=tmp_path)
+    # 検証
+    assert result == expected
+
+
+def test_process_env_value_when_unreadable(tmp_path: Path) -> None:
+    """プロセスが無ければ OSError（異常系）。"""
+    # 実行・検証
+    with pytest.raises(FileNotFoundError, match="environ"):
+        inject_session.process_env_value(42, "TARGET", proc_dir=tmp_path)

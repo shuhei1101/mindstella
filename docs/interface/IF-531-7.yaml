@@ -58,8 +58,8 @@ request:
   required: false
   default: なし（`balancer_account` を送信しない）
   location: argument
-  description: 環境変数。claude-balancer の `exec` が子プロセスに渡す
-  constraints: '`session-start` で `claude_balancer.account` の項目の値を `balancer_account` で送信する'
+  description: Claude Code のプロセスの環境変数。claude-balancer の `exec` が渡す
+  constraints: '`session-start` で `claude_balancer.account` の項目の値を `balancer_account` で送信する（制約「借りたアカウント」）'
 - name: MINDSTELLA_WORKSPACE
   type: str
   required: false
@@ -148,9 +148,12 @@ constraints:
   constraint: '`stop-failure` で、標準入力の `error` を『MindStella のセッションの出来事の受け取り』へ `error` で送信する'
 - item: 借りたアカウント
   constraint: |-
-    `session-start` で、`OTEL_RESOURCE_ATTRIBUTES` を `,` で区切った `{キー}={値}` から、`claude_balancer.account` の値を取り出す。
-    取り出した値を `balancer_account` で送信する。
-    変数が無い・その項目が無いときは送信しない。
+    `session-start` で、制約「PID の引き方」のプロセスの環境変数（`/proc/{PID}/environ`）から `OTEL_RESOURCE_ATTRIBUTES` を取得する。
+    `,` で区切った `{キー}={値}` から `claude_balancer.account` の値を取り出し、パーセントエンコードをデコードして `balancer_account` で送信する。
+    プロセスが見つからない・環境変数を読み込めない・変数か項目が無い・値が空の場合は送信せず、ほかの処理を続ける。
+    プロセスの環境変数を読み込めない場合のみ、標準エラーに理由を 1 行出力する。
+    ほかの環境変数は認証情報を含むため、送信の本文・標準出力・標準エラーに値を含めない。
+    フック自身の環境変数は参照しない。Claude Code は、`OTEL_` で始まる環境変数をフックに引き継がない（LIB-489-4）。
     claude-balancer の `exec` は、借りたアカウント名を `claude_balancer.account` として子プロセスの `OTEL_RESOURCE_ATTRIBUTES` に追加する（LIB-531-1）
 - item: セッションプロンプトと文書の読み込み
   constraint: |-
@@ -756,6 +759,67 @@ flows:
   - '`prompt_head` が、プロンプトの先頭の 1000 文字以内で、`prompt_id` が標準入力の値と同じ'
   - 標準出力が空で、終了コードが 0
   test: test_normal_when_prompt_submitted
+- name: 正常系（借りたアカウント）
+  summary: Claude Code のプロセスの環境変数から、借りたアカウント名のみを送信する
+  setup:
+  - name: Mock
+    description: 正常系と同じ
+  - name: プロセス
+    description: 名前が `claude` の代わりのプロセスから、`OTEL_` で始まる環境変数を除いてフックを起動する
+  - name: プロセスの環境変数
+    description: '`claude_balancer.` で始まる 3 つの属性を持つ `OTEL_RESOURCE_ATTRIBUTES`'
+    notes: アカウント名はエンコードが必要な文字を含む。別の環境変数に秘密の値の見本を持つ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as claude（代わりのプロセス）
+      participant HK as session_hook.py
+      participant SV as 常駐サーバー（Mock）
+
+      CC->>HK: session-start
+      CC-->>HK: プロセスの環境変数
+      HK->>SV: POST /_admin/sessions/{session}/events（balancer_account）
+    ```
+
+    <!-- /map -->
+  expected:
+  - Mock が受けた `balancer_account` が、デコードしたアカウント名である
+  - 秘密の値の見本が、Mock が受けた全ての本文・標準出力・標準エラーに無い
+  - 終了コードが 0
+  test: test_normal_when_account_borrowed
+- name: 正常系（借りたアカウント名が無い）
+  summary: アカウント名を取得できなければ、送信せずに注入を続ける
+  setup:
+  - name: Mock
+    description: 正常系と同じ
+  - name: プロセス
+    description: 名前が `claude` の代わりのプロセスから、フックを起動する
+  - name: プロセスの環境変数
+    description: '`parametrize` で分ける'
+    notes: '`OTEL_RESOURCE_ATTRIBUTES` が無い / `claude_balancer.account` の項目が無い'
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as claude（代わりのプロセス）
+      participant HK as session_hook.py
+      participant SV as 常駐サーバー（Mock）
+
+      CC->>HK: session-start
+      CC-->>HK: アカウント名の無い環境変数
+      HK->>SV: POST /_admin/sessions/{session}/events
+      HK->>SV: POST /_admin/sessions/{session}/resume
+      HK-->>CC: 注入文
+    ```
+
+    <!-- /map -->
+  expected:
+  - Mock が受けた本文に `balancer_account` が無い
+  - Mock が `/resume` を受け、終了コードが 0
+  test: test_normal_when_account_not_found
 refs:
 - to: IF-531-6
   type: references
@@ -778,13 +842,18 @@ refs:
 - to: IF-582-1
   type: references
   when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+- to: LIB-531-1
+  type: references
+  when: 借りたアカウント名の受け取り方を確認する場合
 callers:
 - IF-531-2#
 test_file: tests/integration/plugin/test_session_hook.py
 visibility: internal
 tags:
-  - name: topic:フック
-    main: true
-  - name: topic:セッション
-  - name: topic:プロンプト
-  - name: tool:claude-code
+- name: topic:フック
+  main: true
+- name: topic:セッション
+- name: topic:プロンプト
+- name: tool:claude-code
+- name: topic:環境変数
+- name: topic:アカウント

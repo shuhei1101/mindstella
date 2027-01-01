@@ -35,6 +35,10 @@
   font-weight: 400;
 
   @media (pointer: coarse) {
+    /* 広げた範囲を Button の既定の overflow: hidden で切り取らせず、上のタイトルのリンクと下の要素に重ねない分の間隔を空ける */
+    margin-block: rem(8px);
+    overflow: visible;
+
     &::after {
       content: "";
       position: absolute;

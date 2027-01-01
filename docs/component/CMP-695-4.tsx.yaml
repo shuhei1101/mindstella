@@ -56,7 +56,8 @@ accessibility:
     - 全文を開いて見出しの中でスクロールさせる間は、タイトルの要素を Tab で届く `role="region"`（読み上げの名前「スレッドのタイトルの全文」）にし、キーボードでスクロールできるようにする。フォーカスはマーカーの色の輪で示す
     - |-
       指の端末（`pointer: coarse`）では、開閉のボタンの押せる領域を高さ 44px 以上にする。
-      見た目の高さ（28px）は変えず、ボタンの擬似要素（`::after`）をボタンの上下に 8px ずつはみ出して配置し、その範囲も押せるようにする
+      見た目の高さ（28px）は変えず、ボタンの擬似要素（`::after`）をボタンの上下に 8px ずつはみ出して配置し、その範囲も押せるようにする。
+      ボタンの上下の間隔も 8px ずつ広げ、タイトルの中のリンクと下の要素の押せる範囲に重ねない
 refs:
   - to: SCR-489-4
     type: references
@@ -81,3 +82,9 @@ notes:
     | `LongWordExpanded` | ストーリーの play で「続きを表示」を押す |
     | `TitleIdLinks` | D-1・TH-1 は本文のリンクと同じ見た目のリンク、D-99 は文字のまま |
     | `TitleIdLinksTruncated` | `TitleIdLinks` の `title` の後ろに `Truncated` の `title` をつなげて指定する |
+tags:
+  - name: topic:見出し
+    main: true
+  - name: topic:スレッド
+  - name: topic:部品
+  - name: tool:react

@@ -70,6 +70,7 @@ HTTP_TIMEOUT_SEC = 240.0
 
 # 偽の Claude Code（引数と環境変数と、起動した時点の CLAUDE.md のリンクの向き先を記録し、入力を受けるたびに、モードに応じて応答の始まりと終わりのフックを叩く）
 # 時刻は、端末の時計の巻き戻りの影響を受けない `time.monotonic()` で記録する
+# 本物と同じく、`OTEL_` で始まる環境変数をフックに引き継がない
 FAKE_CLAUDE = """#!{python}
 import json, os, subprocess, sys, threading, time
 record = {record!r}
@@ -85,7 +86,8 @@ with open(os.path.join(record, "claude-%d.json" % pid), "w") as stream:
 def send(event, **extra):
     body = {{"session_id": "c-%d" % pid}}
     body.update(extra)
-    subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, check=False)
+    env = {{name: value for name, value in os.environ.items() if not name.startswith("OTEL_")}}
+    subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, check=False, env=env)
 
 def stop(tasks=()):
     send("stop", background_tasks=list(tasks), session_crons=[], stop_hook_active=False)
@@ -153,9 +155,9 @@ for line in sys.stdin:
 # `claude-balancer-account-exit` があれば、`--account` を受けたときだけ同じく終わる（2 つ目の値があれば、`--account` がその値のときだけ）。
 # `--account` を受けたら、その値を `CLAUDE_CONFIG_DIR` に入れて `--` の後のコマンドを実行する。
 # `claude-balancer-accounts` があれば、n 回目の exec で空白区切りの n 番目（足りなければ最後）のアカウント名を、
-# 本物の exec と同じく `OTEL_RESOURCE_ATTRIBUTES` の `claude_balancer.account` に入れる）
+# 本物の exec と同じく、パーセントエンコードして `OTEL_RESOURCE_ATTRIBUTES` の `claude_balancer.account` に入れる）
 FAKE_BALANCER = """#!{python}
-import json, os, sys
+import json, os, sys, urllib.parse
 record = {record!r}
 calls = os.path.join(record, "balancer.jsonl")
 with open(calls, "a") as stream:
@@ -176,7 +178,7 @@ accounts_file = os.path.join(record, "claude-balancer-accounts")
 if os.path.exists(accounts_file):
     names = open(accounts_file).read().split()
     count = len(open(calls).read().splitlines())
-    os.environ["OTEL_RESOURCE_ATTRIBUTES"] = "claude_balancer.account=" + names[min(count, len(names)) - 1]
+    os.environ["OTEL_RESOURCE_ATTRIBUTES"] = "claude_balancer.account=" + urllib.parse.quote(names[min(count, len(names)) - 1], safe="")
 rest = sys.argv[separator + 1:]
 os.execvp(rest[0], rest)
 """
@@ -707,7 +709,7 @@ class SessionWorld:
 
 @dataclass
 class FakeBalancerApi:
-    """claude-balancer の常駐の `GET /accounts` の Mock。受けた要求のパスを記録し、決めた accounts を返却する。"""
+    """claude-balancer の常駐の `GET /accounts` の Mock。受けた要求のクエリを含むパスを記録し、決めた accounts を返却する。"""
 
     accounts: list[dict[str, object]] = field(default_factory=list)
     requests: list[str] = field(default_factory=list)
@@ -727,9 +729,9 @@ class FakeBalancerApi:
             """要求を記録して応答する。"""
 
             def do_GET(self) -> None:
-                """パスを記録し、`/accounts` なら accounts を返却する。"""
+                """クエリを含むパスを記録し、`/accounts` なら accounts を返却する。"""
                 fake.requests.append(self.path)
-                if self.path != "/accounts":
+                if urllib.parse.urlsplit(self.path).path != "/accounts":
                     self.send_response(404)
                     self.end_headers()
                     return

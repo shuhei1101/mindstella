@@ -173,7 +173,7 @@ files:
   visibility: internal
 - path: lefthook.yml
   name: Git のフックの設定
-  description: コミットの前に走らせる lint・整形の検査を受け持ち、コミット前の検査を追加・変更するときに参照する。
+  description: commit の前に、画面のビルドの出力がソースと一致するかを確認する設定を受け持ち、commit 前の確認を追加・変更する際に参照する。
   tags:
   - topic:設定
   - topic:フック

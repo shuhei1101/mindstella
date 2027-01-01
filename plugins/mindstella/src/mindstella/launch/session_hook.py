@@ -15,13 +15,14 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, cast
 
 from mindstella.launch.check_env import default_venv_dir, venv_python_path
 from mindstella.shared import wait_limits
-from mindstella.shared.inject_session import find_claude_process
+from mindstella.shared.inject_session import find_claude_process, process_env_value
 from mindstella.shared.plugin_paths import ENTRYPOINTS_DIR
 from mindstella.shared.ports import MINDSTELLA_DEFAULT_PORT
 
@@ -61,7 +62,7 @@ _PROMPT_ENV = "MINDSTELLA_HOOK_PROMPT_TIMEOUT"
 # 再開の状況を取れないときに、決まりと文書の注入文を作るスクリプト（仮想環境の Python で起動する）
 FALLBACK_SCRIPT = ENTRYPOINTS_DIR / "resume_fallback.py"
 
-# claude-balancer の exec が子プロセスに引き渡す OpenTelemetry の属性の環境変数
+# claude-balancer の exec が Claude Code のプロセスに引き渡す OpenTelemetry の属性の環境変数
 _OTEL_ATTRIBUTES_ENV = "OTEL_RESOURCE_ATTRIBUTES"
 
 # 属性のうち、claude-balancer が貸したアカウント名のキー
@@ -381,8 +382,9 @@ def _build_body(
         # 起動したアカウント: Claude Code が使用する設定のフォルダの絶対パス（無ければ既定の ~/.claude）
         config_dir = environ.get("CLAUDE_CONFIG_DIR") or os.path.join("~", ".claude")
         body["claude_config_dir"] = os.path.abspath(os.path.expanduser(config_dir))
-        # claude-balancer が貸したアカウント名があれば送信する（claude-balancer を通さなければ無い）
-        account = balancer_account_from(environ)
+        # claude-balancer が貸したアカウント名があれば送信する（claude-balancer を通さなければ無い）。
+        # Claude Code は `OTEL_` で始まる環境変数をフックに引き継がないため、Claude Code のプロセスから取得する
+        account = None if found is None else borrowed_account(found[0])
         if account is not None:
             body["balancer_account"] = account
     return body
@@ -403,14 +405,19 @@ def finished_task_id_from(prompt: str) -> str | None:
     return None if found is None else found.group(1).strip()
 
 
-def balancer_account_from(environ: Mapping[str, str]) -> str | None:
-    """`OTEL_RESOURCE_ATTRIBUTES` から claude-balancer が貸したアカウント名を取り出す。"""
-    # `{キー}={値}` を `,` で並べた値（claude-balancer の exec が子プロセスに追加する）
-    for item in (environ.get(_OTEL_ATTRIBUTES_ENV) or "").split(","):
+def borrowed_account(pid: int, *, read_env: Callable[[int, str], str | None] = process_env_value) -> str | None:
+    """Claude Code のプロセスの環境変数から、claude-balancer が貸したアカウント名のみを取り出す。読み込めなければ標準エラーに 1 行出力して None。"""
+    try:
+        attributes = read_env(pid, _OTEL_ATTRIBUTES_ENV)
+    except OSError as error:
+        print(f"[mindstella] 借りたアカウント名を取得できません: {error}", file=sys.stderr)
+        return None
+    # `{キー}={値}` を `,` で並べた値。値はパーセントエンコードされている
+    for item in (attributes or "").split(","):
         key, _, value = item.partition("=")
         # 貸したアカウント名の項目: 空でなければ返却する
         if key.strip() == _BALANCER_ACCOUNT_KEY:
-            return value.strip() or None
+            return urllib.parse.unquote(value.strip()) or None
     return None
 
 

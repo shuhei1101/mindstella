@@ -517,6 +517,8 @@ layers:
       Stylelint は、テーマの CSS 変数を `tools/export-theme-css.mjs` で書き出してから検査する。
       commit の前に lefthook（`lefthook.yml`）が、`frontend/` かビルドの設定を変えた場合にビルドを確認する。
       `npm run build`・`npm run build-export` の後に、`preview/spa/`・`preview/export/` に未 commit の差分があれば止める。
+      `node_modules/` の無い worktree では、この確認を実行せずに commit が成功する。
+      `frontend/` かビルドの設定を変更する worktree では、commit の前に `npm ci` を実行する。
     prerequisites:
       - '`gh` が認証済みで、`uvx` を実行できる（workflow の検査）'
       - |-

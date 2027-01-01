@@ -8,6 +8,7 @@ import os
 import shutil
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import TYPE_CHECKING, cast
 
@@ -30,6 +31,9 @@ _USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
 # 貸せない理由のうち、利用枠がしきい値以上を表す値
 OVER_THRESHOLD_REASONS = ("five_hour_over_threshold", "seven_day_over_threshold")
 
+# 切り替え先の判定に指定する貸与の種類（exec が借りる種類と同じ）
+_LEASE_KIND = "long"
+
 # 再起動の契機
 _RESTART_REASON = "usage_threshold"
 
@@ -39,8 +43,9 @@ class BalancerUnavailableError(Exception):
 
 
 def fetch_accounts(base_url: str) -> list[dict[str, object]]:
-    """claude-balancer の `GET /accounts` の `accounts` を返却する。"""
-    url = f"{base_url.rstrip('/')}/accounts"
+    """claude-balancer の `GET /accounts` の `accounts` を、このクライアントへの貸与の可否とともに返却する。"""
+    query = urllib.parse.urlencode({"client": sessions.BALANCER_CLIENT, "kind": _LEASE_KIND})
+    url = f"{base_url.rstrip('/')}/accounts?{query}"
     try:
         with cast("HTTPResponse", urllib.request.urlopen(url, timeout=wait_limits.sec("claude_balancer.query"))) as response:
             body = cast("object", json.loads(response.read()))
@@ -54,6 +59,12 @@ def fetch_accounts(base_url: str) -> list[dict[str, object]]:
     return [row for row in accounts if is_dict(row)]
 
 
+def _is_available(row: dict[str, object]) -> bool:
+    """アカウントの行が、このクライアントへ貸せることを示すか。`lease` を持たない行は貸せないものとして扱う。"""
+    lease = row.get("lease")
+    return is_dict(lease) and lease.get("available") is True
+
+
 def choose_restarts(
     sessions_by_workspace: dict[str, dict[str, object]],
     accounts: list[dict[str, object]],
@@ -62,13 +73,15 @@ def choose_restarts(
 ) -> list[str]:
     """使用中のアカウントがしきい値以上で、切り替え先がある MindStella のセッションのワークスペースの ID を選ぶ。"""
     reasons = {row.get("account"): row.get("unavailableReason") for row in accounts}
-    # 貸せるアカウントが 1 つも無い: 切り替え先が無いので今のアカウントで続ける
-    if not any(reason is None for reason in reasons.values()):
-        return []
+    available = {row.get("account") for row in accounts if _is_available(row)}
     chosen: list[str] = []
     for workspace_id, session in sessions_by_workspace.items():
+        account = session.get("balancer_account")
         # 使用中のアカウントがしきい値以上でない（一覧に無いものを含む）: 続ける
-        if reasons.get(session.get("balancer_account")) not in OVER_THRESHOLD_REASONS:
+        if reasons.get(account) not in OVER_THRESHOLD_REASONS:
+            continue
+        # ほかに借りられるアカウントが無い: 切り替え先が無いので今のアカウントで続ける
+        if not available - {account}:
             continue
         # 指定したアカウントを解除しない設定: 指定したアカウントのまま続ける
         if session.get("specified_account") and not release_on_limit:

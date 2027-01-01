@@ -1,0 +1,108 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。使用中のアカウントがしきい値以上の場合の切り替えが、実際のセッションでも動作するようになる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1149-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。セッションの情報に、借りたアカウントの名前と利用枠が表示されることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。起動時の登録で、借りたアカウントの取得方法が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 流れは変わらない。端末からの起動でも、借りたアカウントの取得方法が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: 流れは変わらない。コメントのボタンの未読のマーカーと、スレッドのタイトルの開閉が、狭い幅とタッチの端末でも判別・操作できるようになる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-1.yaml
+    impact: run_only
+    detail: 流れは変わらない。コメントのボタンの未読のマーカーの配置が変わる場合に、表示を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 流れは変わらない。絞り込みの件数が、狭い幅でも読み取れるようになる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 流れは変わらない。保存待ちの件数が、狭い幅でも読み取れるようになる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: インストールの流れは変わらない。プラグインに同梱するファイルが変わる
+    depends_on: []
+docs:
+  - page: docs/library/LIB-531-1.yaml
+    new: false
+    change: 借りたアカウント名の受け取り方と動作確認を実際に合わせ、GET /accounts の configDir・lease と、client・kind の指定を追加。貸せない理由の貸与の種類の制限も、切り替え先の判定に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T07:57:00.620263+00:00'
+  - page: docs/library/LIB-489-4.yaml
+    new: false
+    change: フックを含む子プロセスの環境変数から OTEL_* が除去されることを追加
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T07:50:04.612911+00:00'
+  - page: docs/library/LIB-489-10.yaml
+    new: false
+    change: lefthook の設定と、実行ファイルの探索・指定するコマンドの条件・フックの再生成の制約を追加。制約「共有のフック」の prepare-commit-msg の記載を、実際に生成されるフックに合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T08:10:06.300252+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: 静的検査の層に、node_modules/ の無い worktree ではビルドの確認を実行しないことと、frontend/ かビルドの設定を変更する worktree では commit の前に npm ci を実行することを追加
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T08:10:06.300252+00:00'
+  - page: files.yml
+    new: false
+    change: lefthook.yml の行の説明を、ビルドの出力の確認のみの内容に修正
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T08:10:06.300252+00:00'
+  - page: docs/guide/動作環境.mark.md
+    new: false
+    change: 利用枠のしきい値で切り替える場合に必要な claude-balancer のバージョンの条件を追加
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T07:58:02.619718+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 狭い幅での、コメントの未読の点の位置を追加
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T08:02:36.667564+00:00'
+scope_out:
+  - item: claude-balancer が OTEL_ 以外の名前の環境変数でアカウント名を渡す変更
+    reason: MindStella の側の変更のみで取得できる
+    plan: none
+  - item: 修正の前に起動したセッションの強制的な再起動
+    reason: 利用者の作業を中断させる。再起動か圧縮の時点で記録されるため、対応しない案を基本とする
+    plan: none
+  - item: node_modules/ の無い worktree の commit を止める処理と、CI でのビルドの出力の確認
+    reason: DP-3951 で、検査なしで成功する動作を受け入れ済み
+    plan: none
+  - item: 共有のフックが変更前の内容に戻った場合の追加の対処
+    reason: 該当する worktree もマージの前に develop を取り込み、その後の commit か npm ci で解消する
+    plan: none
+  - item: features の間の import の整理
+    reason: 並列不可の行のため、この束に含めない
+    plan: '#1138'
+  - item: 常駐サーバーの記録（server.log）への、時刻と付加情報の出力
+    reason: 書式が BASIC_FORMAT のため、契機とワークスペースを特定できない不具合。今回の要望に含まれない
+    plan: '#1162'

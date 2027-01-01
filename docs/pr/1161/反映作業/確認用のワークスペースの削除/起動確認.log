@@ -1,0 +1,10 @@
+$ python3 "docs/pr/1161/反映作業/確認用のワークスペースの削除/疎通確認.py"
+常駐サーバー: ok（18 件）
+作成の記録: failed（/home/shuhei2441/.local/state/mindstella/reflection/pr1161-確認用のワークスペース.json が無い）
+終了コード: 1
+
+$ python3 "docs/pr/1161/反映作業/確認用のワークスペースの削除/確認.py"
+一覧の読み取り: ok（18 件）
+確認用のフォルダ: ok（/home/shuhei2441/repo/tmp/mindstella-pr1161-check は無い）
+確認用のワークスペース: failed（/home/shuhei2441/.local/state/mindstella/reflection/pr1161-確認用のワークスペース.json が無い）
+終了コード: 1

@@ -1,0 +1,29 @@
+==> 置き換えた箇所
+/home/shuhei2441/repo/mindstella/.claude/worktrees/develop -> /tmp/1161-hook-b0znzx31/repo
+/home/shuhei2441/repo/mindstella/.git/hooks/pre-commit -> /tmp/1161-hook-b0znzx31/repo/.git/hooks/pre-commit
+/home/shuhei2441/.config/mindstella/bk -> /tmp/1161-hook-b0znzx31/bk
+==> 複製に加えた別の作業のバックアップ
+pre-commit.bak-20990101-000000
+==> 疎通確認
+lefthook の実行ファイル: ok（2.2.2）
+lefthook.yml の指定: ok（指定あり）
+共有のフック: ok（再生成前）
+終了コード: 0
+==> 実行
+前提確認: ok
+  /tmp/1161-hook-b0znzx31/repo で実行するコマンド: /tmp/1161-hook-b0znzx31/repo/node_modules/.bin/lefthook install --force
+  変わる対象: /tmp/1161-hook-b0znzx31/repo/.git/hooks/pre-commit
+バックアップ: changed（/tmp/1161-hook-b0znzx31/bk/pre-commit.bak-20270101-172235-pr1161）
+フックの再生成: changed
+終了コード: 0
+==> 確認
+共有のフック: ok（コマンドの位置 234、探索の位置 423）
+終了コード: 0
+==> 切り戻し
+バックアップ: ok（/tmp/1161-hook-b0znzx31/bk/pre-commit.bak-20270101-172235-pr1161）
+フックの書き戻し: changed
+終了コード: 0
+==> 切り戻しの後の比較
+フックの内容: ok（元の内容と一致）
+==> 実行後の片付け
+/tmp/1161-hook-b0znzx31: 削除済み

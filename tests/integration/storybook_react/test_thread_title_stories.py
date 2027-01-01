@@ -6,13 +6,15 @@ import re
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from playwright.sync_api import Browser, expect
+from playwright.sync_api import Browser, Page, expect
 
 from json_values import as_dict, as_float
 
 from .story_settle_helpers import STORY_TIMEOUT_MS
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
@@ -151,6 +153,48 @@ def test_touch_target(browser: Browser, storybook_react_url: str) -> None:
     assert rects["button"] == pytest.approx(_BUTTON_HEIGHT_PX, abs=1)
     assert as_float(rects["after"]) >= _TOUCH_TARGET_PX
     assert rects["top"] == pytest.approx(-_TOUCH_EXTEND_PX, abs=1)
+
+
+@pytest.fixture
+def touch_page(browser: Browser) -> Iterator[Page]:
+    """指の端末（幅 390px）の画面を作り、テストの後で閉じる。"""
+    context = browser.new_context(has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844})
+    yield context.new_page()
+    context.close()
+
+
+@pytest.mark.parametrize("offset", [pytest.param(-7, id="above"), pytest.param(35, id="below")])
+def test_touch_target_when_tapped_outside(touch_page: Page, storybook_react_url: str, offset: int) -> None:
+    """指の端末では、開閉のボタンの上下の枠から 7px 外側をタップしても、全文を開く（正常系）。"""
+    # 準備（offset は、ボタンの上端からの縦の位置。ボタンの高さは 28px）
+    touch_page.goto(f"{storybook_react_url}/iframe.html?id=shared-threadtitle--truncated&viewMode=story", timeout=STORY_TIMEOUT_MS)
+    box = touch_page.get_by_role("button", name="タイトルの続きを表示").bounding_box()
+    assert box is not None
+    # 実行
+    touch_page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + offset)
+    # 検証
+    expect(touch_page.get_by_role("button", name="タイトルを折りたたむ")).to_have_attribute("aria-expanded", "true")
+
+
+# タイトルの中のリンクのうち、下端の 1px 内側を押すと別の要素が受けるものの文字を返却する
+_COVERED_LINKS_JS = """() => [...document.querySelectorAll("#storybook-root a")]
+  .filter((link) => {
+    const r = link.getBoundingClientRect();
+    return document.elementFromPoint((r.left + r.right) / 2, r.bottom - 1) !== link;
+  })
+  .map((link) => link.textContent)"""
+
+
+def test_touch_target_when_title_links(touch_page: Page, storybook_react_url: str) -> None:
+    """指の端末で広げた開閉のボタンの範囲は、タイトルの中のリンクに重ならない（正常系）。"""
+    # 準備
+    touch_page.goto(f"{storybook_react_url}/iframe.html?id=shared-threadtitle--title-id-links-truncated&viewMode=story", timeout=STORY_TIMEOUT_MS)
+    expect(touch_page.get_by_role("button", name="タイトルの続きを表示")).to_be_visible()
+    # 実行
+    covered = cast("object", touch_page.evaluate(_COVERED_LINKS_JS))
+    # 検証
+    expect(touch_page.locator("#storybook-root").get_by_role("link")).to_have_count(2)
+    assert covered == []
 
 
 @pytest.mark.parametrize("state", ["shared-threadtitle--title-id-links", "shared-threadtitle--title-id-links-truncated"])

@@ -21,6 +21,12 @@ catalogs:
           次のものを commit する際に、npm run build と npm run build-export を実行する。
           frontend/・vite.config.ts・vite.export.config.ts・package.json・package-lock.json。
           preview/spa/・preview/export/ に、未 commit の差分か追跡していないファイルが残れば止める
+      - name: lefthook
+        kind: 設定
+        purpose: フックが起動するコマンドを指定し、実行ファイルの探索を止める
+        description: |-
+          commit する worktree に `node_modules/.bin/lefthook` がある場合のみ実行する。
+          無い場合は、検査を実行せずに commit を成功させる
 lead: Git のフックを管理する lefthook の利用方法を定め、commit の前の検査を追加・変更する際に参照する。
 purl: pkg:npm/lefthook
 dependency_scope: 開発のみ
@@ -31,10 +37,21 @@ used_in:
 upstream: evilmartians/lefthook
 verification:
   state: 済
-  date: '2026-11-04'
+  date: '2027-01-01'
   detail: |-
     PoC 検証で、違反を含む commit が pre-commit で止まり、修正すると通ることを確認した
     出典: [mindstella#430](https://github.com/shuhei1101/mindstella/pull/430)
+
+    2027-01-01 に、一時のリポジトリで次のことを確認した。出典: [PR #1161](https://github.com/shuhei1101/mindstella/pull/1161)
+    - `lefthook` に指定したコマンドは、生成されたフックで実行ファイルの探索より前にある
+    - `node_modules/` が無い場合は commit が成功し、yarn と pnpm は起動されない
+    - `node_modules/.bin/lefthook` がある場合は検査が実行され、検査の失敗で commit が止まる
+
+    次の 3 点は、同じバージョンの確認の記録を参照した。
+    出典: [ai-monitor#4343](https://github.com/shuhei1101/ai-monitor/pull/4343) の外部ライブラリの設計書『lefthook』の動作確認
+    - コマンドの指定が無い場合の、pnpm による `node_modules/` と `pnpm-lock.yaml` の生成
+    - コマンドに `"` と `$@` を含めた場合の動作
+    - `lefthook.yml` の変更による、フックの再生成
 license: MIT（開発用のみで配る物に入らない）
 official_url: https://lefthook.dev/
 docs_url: https://lefthook.dev/configuration/
@@ -46,8 +63,21 @@ install: '```bash
 limitations:
   - item: 共有のフック
     content: |-
-      npm ci の postinstall は、リポジトリの全ての worktree が共有する .git/hooks/ に pre-commit・prepare-commit-msg を記載する。
+      npm ci の postinstall は、リポジトリの全ての worktree が共有する .git/hooks/ に pre-commit を記載する。
+      lefthook.yml が無い場所で実行すると、lefthook.yml を新規作成し、prepare-commit-msg を記載する。
       設定を持たない worktree の commit では警告のみを出して止めない
+  - item: 実行ファイルの探索
+    content: |-
+      `lefthook` の指定が無いと、フックは、`PATH`、生成した時点の lefthook のパス、`node_modules/`、yarn・pnpm などの順に実行ファイルを探す。
+      どのパスも無い場合は `pnpm lefthook -h` を実行し、pnpm が `node_modules/` と `pnpm-lock.yaml` を生成する
+  - item: 指定するコマンドの条件
+    content: |-
+      `lefthook` に指定したコマンドは、フックの `test -n "{コマンド}"` にも埋め込まれる。
+      `"` と `$@` を含めると、探索へ進むか、commit が失敗する場合があるため、含めない
+  - item: フックの再生成
+    content: |-
+      `lefthook.yml` の変更は、`lefthook install` か、lefthook を起動する commit で、共有のフックに反映される。
+      変更前の `lefthook.yml` と `node_modules/` を持つ worktree で commit か `npm ci` を実行すると、変更前の内容に戻る
 visibility: internal
 tags:
   - name: tool:lefthook

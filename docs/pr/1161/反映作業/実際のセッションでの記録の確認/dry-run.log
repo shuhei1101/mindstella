@@ -1,0 +1,5 @@
+前提確認: missing（稼働中のコードが変更を含まない。「常駐サーバーの再起動」で満たされる）
+  作成するフォルダ: /home/shuhei2441/repo/tmp/mindstella-pr1161-check
+  送信する要求: POST http://127.0.0.1:8784/workspaces、POST http://127.0.0.1:8784/workspaces/{id}/sessions
+ワークスペースの作成: changed
+セッションの作成: changed
