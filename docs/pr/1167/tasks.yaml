@@ -90,11 +90,15 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T12:20:53.034849+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
     note: ESLint の設定のテストと、新規の 3 部品のテストの追加、移動した部品のテストの移動
+    updated_by: planner
+    updated_at: '2027-01-01T12:47:35.659702+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: ESLint の設定・ストーリー・管理用の YAML・ビルドの出力・反映作業のスクリプトを含む
+    updated_by: planner
+    updated_at: '2027-01-01T12:56:38.354943+00:00'
   - process: 結合テスト作成
     status: todo
     note: 5 つの部品のストーリーのテストを追加し、画面の見た目と動作が変わらないことを既存の結合テストで確認する

@@ -65,7 +65,9 @@ docs:
   - page: frontend/files.yml
     new: false
     change: 移動・追加したファイルの行と関連を、変更後の構成に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T12:56:36.474083+00:00'
 scope_out:
   - item: app・routes から features への import と、shared への import の向きの変更
     reason: 機能のフォルダ同士の依存ではない。規約『フォルダ構成』が許可する向きである
