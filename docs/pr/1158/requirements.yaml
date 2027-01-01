@@ -59,7 +59,9 @@ docs:
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: 接続の切断での StopFailure と、その後の入力の動作確認を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T04:42:11.352210+00:00'
   - page: docs/layout/LAY-1131-1.yaml
     new: false
     change: 再開を扱うファイルを追加した場合に、フォルダ構成へ反映
@@ -80,6 +82,12 @@ docs:
     new: false
     change: 再開の待ち時間と上限を設定値にする場合に、待ちの上限の表へ追加
     status: todo
+  - page: docs/glossary/GLO-1076-1.yaml
+    new: false
+    change: 用語「再開の文」を追加
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T04:42:11.352210+00:00'
 scope_out:
   - item: 利用者の対応が必要な種類のエラー（認証の失敗・支払い情報の問題など）からの自動の再開
     reason: 再実行しても進まず、利用枠と時間を消費するため（起点 Issue の指定）
