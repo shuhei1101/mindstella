@@ -33,7 +33,8 @@ selection:
   candidates: astral-sh/setup-uv
   decision: uv の提供元の公式の Action
   consequences: |-
-    `enable-cache` は使用せず、`actions/cache` で `.venv`・Python・Node の依存・ブラウザをまとめて保存する
+    `enable-cache` で uv のキャッシュを保存し、`.venv` は保存せずに毎回作成する。
+    Python・Node の依存・ブラウザは、`actions/cache` でまとめて保存する
 install: 'workflow の step に `uses: astral-sh/setup-uv@v10.4.2` と、`with` の入力を記載する'
 catalogs:
   - name: 設定
@@ -42,6 +43,16 @@ catalogs:
       - name: enable-cache
         kind: 入力
         purpose: uv のキャッシュを Actions のキャッシュに保存・復元する（既定 `auto`。GitHub のランナーでは有効）
+        description: |-
+          保存はジョブの終了時の post step で実行し、ジョブが成功した場合のみ保存する（`post-if: success()`）。キーに一致するキャッシュを復元した場合は保存しない。
+          キーは `setup-uv-` で始まり、OS・Python のバージョン・`cache-dependency-glob` のファイルのハッシュなどから作成される
+      - name: prune-cache
+        kind: 入力
+        purpose: 保存の前に、取得済みの wheel をキャッシュから削除するか（既定 `false`）
+      - name: cache-dependency-glob
+        kind: 入力
+        purpose: キーのハッシュを求めるファイル。複数の場合は改行で区切る
+        description: '既定の対象は `**/*requirements*.txt`・`**/uv.lock` などで、workflow のファイルを含まない'
   - name: uv の環境変数とコマンド
     version: '2026-12-31'
     entries:
@@ -49,6 +60,9 @@ catalogs:
         kind: 環境変数
         purpose: 使用する Python の選び方
         description: '`only-managed` は、ランナーのイメージの Python を使用せず、uv が管理する Python をインストールする'
+      - name: UV_CACHE_DIR
+        kind: 環境変数
+        purpose: uv のキャッシュのフォルダ。`enable-cache` が有効な場合に、Action が後続の step に設定する
       - name: uv python dir
         kind: コマンド
         purpose: uv が管理する Python のフォルダを出力する
@@ -61,11 +75,28 @@ catalogs:
 verification:
   state: 済
   detail: |-
-    一時的なブランチへの push で、uv のインストールと `uv venv`・`uv pip sync` が成功した。
-    `enable-cache: false` と `UV_PYTHON_PREFERENCE: only-managed` を指定した。
+    一時的なブランチの workflow に次を指定し、ランナーで測定した。
 
+    - `enable-cache: true`・`prune-cache: false`
+    - `cache-dependency-glob`: 依存を固定したファイルと workflow のファイル
+    - `UV_PYTHON_PREFERENCE: only-managed`
+
+    採用する構成との差は、起動の条件と、フォルダの容量を出力する step を追加したこと。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 条件 | 結果 | 記録 |
+    | --- | --- | --- |
+    | uv のキャッシュが無い | `uv pip sync` が 60 件の依存を取得し、ジョブの終了時に uv のキャッシュ（約 155 MiB）を保存した | [実行](https://github.com/shuhei1101/mindstella/actions/runs/53119877164/attempts/1) |
+    | uv のキャッシュと、`actions/cache` の Python を復元した | `uv pip sync` が依存を取得せずに `.venv` を作成した（step は 3 秒）。キャッシュを保存し直さなかった | [実行](https://github.com/shuhei1101/mindstella/actions/runs/53120213640) |
+    | `actions/cache` のみを復元した | 依存を取得し、uv のキャッシュを保存した。フォルダの容量は、両方が無い場合と同じ 538 MB | [実行](https://github.com/shuhei1101/mindstella/actions/runs/53120420544) |
+    | uv のキャッシュのみを復元した | Python のみを取得し、依存は取得しなかった | [実行](https://github.com/shuhei1101/mindstella/actions/runs/53119877164/attempts/2) |
+    | 依存の取得に失敗した | post step が `skipped` になり、キャッシュを保存しなかった | [実行](https://github.com/shuhei1101/mindstella/actions/runs/53120222213) |
+    | 実行を取り消した | post step が `skipped` になり、キャッシュを保存しなかった | [実行](https://github.com/shuhei1101/mindstella/actions/runs/53120438551) |
+
+    <!-- /table -->
+
+    - uv のキャッシュを復元した場合、`uv pip sync` の出力に `Downloading` と `Prepared` の行が無い
+    - プロジェクトを build する `uv sync --frozen` は、復元した場合もプロジェクト自身を build するため、`Prepared 1 package` を出力する
     - `~/.local/share/uv/python` は作成されなかった。Python のフォルダは `uv python dir` で取得する
-    - `uv python dir` のフォルダを含めて、`actions/cache` で保存した
-
-    記録は[実行](https://github.com/shuhei1101/mindstella/actions/runs/52840499512)にある
-  date: '2026-12-31'
+  date: '2027-01-01'

@@ -68,7 +68,7 @@ constraints:
   - item: 使用する Action
     constraint: |-
       - `actions/checkout@v7`（ジョブ `test` は `fetch-depth: 0`）
-      - `astral-sh/setup-uv@v10.4.2`（`enable-cache: false`）
+      - `astral-sh/setup-uv@v10.4.2`（入力は、制約「依存のキャッシュ」）
       - `actions/setup-node@v7`（Node 24）
       - `actions/cache@v6`
       - `actions/upload-artifact@v7`
@@ -109,14 +109,18 @@ constraints:
     constraint: 4。テスト実行方法の TL-3・TL-4 の `parallelism.max` と同じ値で、標準のランナーは 4 コア・16GB のため、必要なメモリ（TL-4 で約 4.4GB）に収まる
   - item: 依存
     constraint: |-
-      step「依存をインストールする」で、次を用意する。
+      次の step で用意する。
       バージョンは、`requirements-dev.txt`・`package-lock.json` と、workflow の `env` で固定する。
 
-      - `.venv`: Python 3.12 と `requirements-dev.txt` の依存
-      - `node_modules`: `npm ci`
-      - `~/.cache/ms-playwright`: Python と Node の Playwright が、それぞれ使用する Chromium と WebKit
-      - `~/claude-code`: npm の `@anthropic-ai/claude-code`
-      - `~/project-index`: `shuhei1101/project-index` のタグのクローンと、`uv sync --frozen` の `.venv`
+      <!-- table: {"kind": "data"} -->
+
+      | step | 用意するもの | 実行する条件 |
+      | --- | --- | --- |
+      | Python の依存をインストールする | `.venv`: Python 3.12 と `requirements-dev.txt` の依存（`uv venv`・`uv pip sync`） | 毎回 |
+      | project-index をインストールする | `~/project-index`: `shuhei1101/project-index` のタグのクローン（`--depth 1`）と、`uv sync --frozen` の `.venv` | 毎回 |
+      | Node の依存とブラウザをインストールする | `node_modules`: `npm ci`<br>`~/.cache/ms-playwright`: Python と Node の Playwright が、それぞれ使用する Chromium と WebKit<br>`~/claude-code`: npm の `@anthropic-ai/claude-code` | `test-deps-` のキャッシュを復元できない場合 |
+
+      <!-- /table -->
 
       step「テストを実行する」の環境変数は、次のとおりにする。
 
@@ -133,15 +137,33 @@ constraints:
       どちらもランナーで用意できるため、除外しない
   - item: 依存のキャッシュ
     constraint: |-
-      - step「依存のキャッシュを復元する」（`id: deps-cache`）で、制約「依存」の 5 つと、uv が管理する Python のフォルダを保存・復元する
-      - uv が管理する Python のフォルダは、step「uv のフォルダを取得する」（`id: uv-dirs`）が `uv python dir` で取得する
-      - `restore-keys` は指定しない。キーは次のとおり
+      次の 2 つを、互いに独立して保存・復元する。
+
+      <!-- table: {"kind": "data"} -->
+
+      | キャッシュ | 保存・復元する step | 対象 | キー |
+      | --- | --- | --- | --- |
+      | uv のキャッシュ | uv をインストールする（`astral-sh/setup-uv`） | uv が取得した Python の依存 | `setup-uv-` で始まる。OS と `cache-dependency-glob` のファイルのハッシュなどから、Action が作成する |
+      | `test-deps-` | 依存のキャッシュを復元する（`actions/cache`。`id: deps-cache`） | `node_modules`・`~/.cache/ms-playwright`・`~/claude-code`・uv が管理する Python のフォルダ | 下のコードブロック |
+
+      <!-- /table -->
+
+      ```text
+      test-deps-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml', 'requirements-dev.txt', 'package-lock.json') }}
+      ```
+
+      - `astral-sh/setup-uv` には、`enable-cache: true`・`prune-cache: false` と、次の `cache-dependency-glob` を指定する
 
         ```text
-        test-deps-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml', 'requirements-dev.txt', 'package-lock.json') }}
+        requirements-dev.txt
+        .github/workflows/test.yml
         ```
 
-      - 復元できた場合は、step「依存をインストールする」を実行しない
+      - `test.yml` は、Python のバージョンと project-index のタグを持つため、両方のキーに含める
+      - `.venv` と `~/project-index` は保存しない。`.venv` は、uv のキャッシュから毎回作成する
+      - uv が管理する Python のフォルダは、step「uv のフォルダを取得する」（`id: uv-dirs`）が `uv python dir` で取得する
+      - `.venv` を作成する step は、Python のフォルダを復元する step「依存のキャッシュを復元する」の後に配置する
+      - `restore-keys` は指定しない
       - 2 つのジョブで同じパス・キー・コマンドにする
       - workflow の `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定する。ランナーのイメージの Python を使用すると、保存する Python のフォルダが作成されない
   - item: OS のパッケージ
@@ -193,22 +215,26 @@ overall_flow: |-
       b -- 成功 --> u[uv のフォルダを取得する]
       u -- 成功 --> n[Node をインストールする]
       n -- 成功 --> r[依存のキャッシュを復元する]
-      r -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| i[依存をインストールする]
-      r -- 復元できた --> o[OS のパッケージをインストールする]
+      r -- 成功 --> v[Python の依存をインストールする]
+      v -- 成功 --> x[project-index をインストールする]
+      x -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| i[Node の依存とブラウザをインストールする]
+      x -- 復元できた --> o[OS のパッケージをインストールする]
       i -- 成功 --> o
       o -->|"成功（if: inputs.layer == 'integration_front'）"| sb[Storybook をビルドする]
       o -->|"成功（ほかの層）"| t[テストを実行する]
       sb -- 成功 --> t
-      a & b & u & n & r & i & o & sb -->|"失敗（if: always()）"| l[ログを成果物に保存する]
+      a & b & u & n & r & v & x & i & o & sb -->|"失敗（if: always()）"| l[ログを成果物に保存する]
       t -->|"pass・fail・入力の検証の失敗・無出力の時間の超過・step の上限の超過（if: always()）"| l
-      a & b & u & n & r & i & o & sb & t -->|"後の実行による取り消し・ジョブの上限の超過（if: always()）"| l
+      a & b & u & n & r & v & x & i & o & sb & t -->|"後の実行による取り消し・ジョブの上限の超過（if: always()）"| l
     end
     subgraph cache
       ca[ブランチを取得する] -- 成功 --> cb[uv をインストールする]
       cb -- 成功 --> cu[uv のフォルダを取得する]
       cu -- 成功 --> cn[Node をインストールする]
       cn -- 成功 --> cr[依存のキャッシュを復元する]
-      cr -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| ci[依存をインストールする]
+      cr -- 成功 --> cv[Python の依存をインストールする]
+      cv -- 成功 --> cpi[project-index をインストールする]
+      cpi -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| ci[Node の依存とブラウザをインストールする]
     end
     s -->|"if: github.event_name == 'workflow_dispatch'"| a
     p -->|"if: github.event_name != 'workflow_dispatch'"| ca
@@ -216,9 +242,9 @@ overall_flow: |-
     l -->|"失敗した step がある"| ng([失敗])
     l -->|"取り消された"| cx([取り消し])
     ci -->|"成功（ジョブの終了時にキャッシュを保存する）"| cok([成功])
-    cr -- 復元できた --> cok
-    ca & cb & cu & cn & cr & ci -- 失敗 --> cng([失敗])
-    ca & cb & cu & cn & cr & ci -- 後の実行による取り消し・ジョブの上限の超過 --> ccx([取り消し])
+    cpi -- 復元できた --> cok
+    ca & cb & cu & cn & cr & cv & cpi & ci -- 失敗 --> cng([失敗])
+    ca & cb & cu & cn & cr & cv & cpi & ci -- 後の実行による取り消し・ジョブの上限の超過 --> ccx([取り消し])
   ```
 
   <!-- /map -->
@@ -239,7 +265,8 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: unit_back で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できた --> o[OS のパッケージをインストールする]
+        r --> v[Python の依存をインストールする] --> x[project-index をインストールする]
+        x -- 復元できた --> o[OS のパッケージをインストールする]
         o --> t[テストを実行する]
         t -- 全件 pass --> l[ログを成果物に保存する] --> e([成功])
       ```
@@ -247,7 +274,7 @@ flows:
       <!-- /map -->
     expected:
       - '実行の結論が `success`'
-      - 'step「依存をインストールする」「Storybook をビルドする」の結論が `skipped`'
+      - 'step「Node の依存とブラウザをインストールする」「Storybook をビルドする」の結論が `skipped`'
       - 'ジョブ `cache` の結論が `skipped`'
       - '成果物 `test-log` の `test.log` に、pytest の集計 `1 passed` がある'
     test: test_normal
@@ -267,7 +294,8 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: integration_back・paths を指定して起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できた --> o[OS のパッケージをインストールする]
+        r --> v[Python の依存をインストールする] --> x[project-index をインストールする]
+        x -- 復元できた --> o[OS のパッケージをインストールする]
         o --> t[テストを実行する]
         t -- 指定したテストが pass --> l[ログを成果物に保存する] --> e([成功])
       ```
@@ -294,7 +322,8 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: integration_front で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できた --> o[OS のパッケージをインストールする]
+        r --> v[Python の依存をインストールする] --> x[project-index をインストールする]
+        x -- 復元できた --> o[OS のパッケージをインストールする]
         o -->|"if: inputs.layer == 'integration_front'"| sb[Storybook をビルドする]
         sb -- 成功 --> t[テストを実行する]
         t -- 全件 pass --> l[ログを成果物に保存する] --> e([成功])
@@ -320,15 +349,16 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: nfr で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できない --> i[依存をインストールする] --> o[OS のパッケージをインストールする] --> t[テストを実行する]
+        r --> v[Python の依存をインストールする] --> x[project-index をインストールする]
+        x -- 復元できない --> i[Node の依存とブラウザをインストールする] --> o[OS のパッケージをインストールする] --> t[テストを実行する]
         t -- 全件 pass --> l[ログを成果物に保存する] --> e([成功。キャッシュを保存する])
       ```
 
       <!-- /map -->
     expected:
       - '実行の結論が `success`'
-      - 'step「依存をインストールする」の結論が `success`'
-      - 'Actions のキャッシュの一覧に、ブランチの ref で `test-deps-` のキーがある'
+      - 'step「Node の依存とブラウザをインストールする」の結論が `success`'
+      - 'Actions のキャッシュの一覧に、ブランチの ref で `test-deps-` と `setup-uv-` のキーが 1 件ずつある'
     test: test_normal_when_cache_missing
   - name: '正常系（キャッシュの作成）'
     summary: 'push で、テストを実行せずに依存のキャッシュを保存する'
@@ -344,16 +374,17 @@ flows:
       ```mermaid
       flowchart TD
         p([検証用のブランチへの push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cu[uv のフォルダを取得する] --> cn[Node をインストールする] --> cr[依存のキャッシュを復元する]
-        cr -- 復元できない --> ci[依存をインストールする] --> e([成功。キャッシュを保存する])
+        cr --> cv[Python の依存をインストールする] --> cx[project-index をインストールする]
+        cx -- 復元できない --> ci[Node の依存とブラウザをインストールする] --> e([成功。キャッシュを保存する])
       ```
 
       <!-- /map -->
     expected:
       - '実行の結論が `success` で、ジョブ `test` の結論が `skipped`'
-      - 'Actions のキャッシュの一覧に、検証用のブランチの ref で、変更後のキーのキャッシュがある'
+      - 'Actions のキャッシュの一覧に、検証用のブランチの ref で、変更後の `test-deps-` のキーと、`setup-uv-` のキーが 1 件ずつある'
     test: test_normal_when_cache_job
   - name: '正常系（キャッシュが残っている）'
-    summary: 'push でキャッシュを復元し、依存をインストールせずに終わる'
+    summary: 'push で 2 つのキャッシュを復元し、依存を取得せずに終わる'
     setup:
       - name: 'Mock'
         description: 'なし（本物の GitHub Actions で実行する）'
@@ -366,13 +397,16 @@ flows:
       ```mermaid
       flowchart TD
         p([実行を再実行]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cu[uv のフォルダを取得する] --> cn[Node をインストールする] --> cr[依存のキャッシュを復元する]
-        cr -- 復元できた --> e([成功])
+        cr --> cv[Python の依存をインストールする] --> cx[project-index をインストールする]
+        cx -- 復元できた --> e([成功])
       ```
 
       <!-- /map -->
     expected:
       - '実行の結論が `success` で、ジョブ `test` の結論が `skipped`'
-      - 'step「依存をインストールする」の結論が `skipped`'
+      - 'step「Node の依存とブラウザをインストールする」の結論が `skipped`'
+      - 'step「Python の依存をインストールする」「project-index をインストールする」の結論が `success` で、ジョブのログのこれらの step の行に `Downloading` が無い'
+      - 'ジョブのログの step「Python の依存をインストールする」の行に `Prepared` が無い'
     test: test_normal_when_cache_job_restored
   - name: '異常系（テストの fail・failure）'
     summary: 'テストが fail し、ログを保存して失敗で終わる'
@@ -390,7 +424,8 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: unit_back で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できた --> o[OS のパッケージをインストールする]
+        r --> v[Python の依存をインストールする] --> x[project-index をインストールする]
+        x -- 復元できた --> o[OS のパッケージをインストールする]
         o --> t[テストを実行する]
         t -- fail --> l[ログを成果物に保存する] --> e([失敗])
       ```
@@ -416,7 +451,8 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: unit_back で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できた --> o[OS のパッケージをインストールする]
+        r --> v[Python の依存をインストールする] --> x[project-index をインストールする]
+        x -- 復元できた --> o[OS のパッケージをインストールする]
         o --> t[テストを実行する]
         t -- 無出力の時間の超過 --> l[ログを成果物に保存する] --> e([失敗])
       ```
@@ -454,7 +490,8 @@ flows:
       ```mermaid
       flowchart TD
         s([制限に合わない入力で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できた --> o[OS のパッケージをインストールする]
+        r --> v[Python の依存をインストールする] --> x[project-index をインストールする]
+        x -- 復元できた --> o[OS のパッケージをインストールする]
         o -->|"if: inputs.layer == 'integration_front'（入力 3）"| sb[Storybook をビルドする]
         o -->|"ほかの層"| t[テストを実行する]
         sb -- 成功 --> t
@@ -480,14 +517,14 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: unit_back で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できない --> i[依存をインストールする]
-        i -- 失敗 --> l[ログを成果物に保存する] --> e([失敗])
+        r -- 復元できない --> v[Python の依存をインストールする]
+        v -- 失敗 --> l[ログを成果物に保存する] --> e([失敗])
       ```
 
       <!-- /map -->
     expected:
       - '実行の結論が `failure`'
-      - 'step「依存をインストールする」の結論が `failure` で、「テストを実行する」の結論が `skipped`'
+      - 'step「Python の依存をインストールする」の結論が `failure` で、「テストを実行する」の結論が `skipped`'
       - '成果物 `test-log` が無く、ブランチの ref のキャッシュが無い'
     test: test_error_when_install_fails
   - name: '異常系（Storybook のビルドの失敗・failure）'
@@ -506,7 +543,8 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: integration_front で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できた --> o[OS のパッケージをインストールする]
+        r --> v[Python の依存をインストールする] --> x[project-index をインストールする]
+        x -- 復元できた --> o[OS のパッケージをインストールする]
         o -->|"if: inputs.layer == 'integration_front'"| sb[Storybook をビルドする]
         sb -- 失敗 --> l[ログを成果物に保存する] --> e([失敗])
       ```
@@ -530,8 +568,8 @@ flows:
       ```mermaid
       flowchart TD
         p([検証用のブランチへの push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cu[uv のフォルダを取得する] --> cn[Node をインストールする] --> cr[依存のキャッシュを復元する]
-        cr -- 復元できない --> ci[依存をインストールする]
-        ci -- 失敗 --> e([失敗])
+        cr -- 復元できない --> cv[Python の依存をインストールする]
+        cv -- 失敗 --> e([失敗])
       ```
 
       <!-- /map -->
@@ -555,7 +593,8 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: unit_back で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
-        r -- 復元できた --> o[OS のパッケージをインストールする]
+        r --> v[Python の依存をインストールする] --> x[project-index をインストールする]
+        x -- 復元できた --> o[OS のパッケージをインストールする]
         o --> t[テストを実行する]
         t -->|"後の実行による取り消し（if: always()）"| l[ログを成果物に保存する] --> e([取り消し])
       ```
@@ -572,21 +611,22 @@ flows:
         description: 'なし（本物の GitHub Actions で実行する）'
       - name: 'ブランチ'
         description: '`on.push.branches` に自身を追加し、`requirements-dev.txt` に実行ごとに異なるコメントを追加したもの'
-        notes: '「依存をインストールする」の実行中に、コメントを変えて再度 push する。後の実行は確認後に取り消す'
+        notes: '「Node の依存とブラウザをインストールする」の実行中に、コメントを変えて再度 push する。後の実行は確認後に取り消す'
     flow: |-
       <!-- map -->
 
       ```mermaid
       flowchart TD
         p([検証用のブランチへの push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cu[uv のフォルダを取得する] --> cn[Node をインストールする] --> cr[依存のキャッシュを復元する]
-        cr -- 復元できない --> ci[依存をインストールする]
+        cr --> cv[Python の依存をインストールする] --> cx[project-index をインストールする]
+        cx -- 復元できない --> ci[Node の依存とブラウザをインストールする]
         ci -- 後の実行による取り消し --> e([取り消し])
       ```
 
       <!-- /map -->
     expected:
       - '先の実行の結論が `cancelled` で、ジョブ `test` の結論が `skipped`'
-      - '先の実行のキーのキャッシュが無い'
+      - '先の実行の結論を確認した時点で、ブランチの ref のキャッシュが無い'
     test: test_error_when_cache_job_cancelled
 refs:
   - to: TP-489-1

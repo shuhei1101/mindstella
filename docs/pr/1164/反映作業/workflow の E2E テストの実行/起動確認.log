@@ -1,0 +1,12 @@
+$ python3 "docs/pr/1164/反映作業/workflow の E2E テストの実行/疎通確認.py"
+GitHub の API: ok
+develop の依存のキャッシュ: missing（['setup-uv-']）
+push と起動の権限: ok
+systemd のユーザーのサービス: ok（mindstella-pr1164-workflow-e2e は inactive）
+終了コード: 0
+
+$ python3 "docs/pr/1164/反映作業/workflow の E2E テストの実行/確認.py"
+GitHub の API の読み取り: ok
+E2E テストの結果: failed（/home/shuhei2441/.local/state/mindstella/reflection/pr1164-workflow-e2e.log が無い）
+検証用のブランチとキャッシュの残り: missing（未実行: E2E テストの結果が無いため）
+終了コード: 1

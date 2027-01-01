@@ -24,6 +24,7 @@ if TYPE_CHECKING:
         RunCanceller,
         RunRerunner,
         RunWaiter,
+        StepLogReader,
         StepWaiter,
         WorkflowDispatcher,
     )
@@ -33,7 +34,9 @@ SETUP_UV = "uv をインストールする"
 UV_DIRS = "uv のフォルダを取得する"
 SETUP_NODE = "Node をインストールする"
 RESTORE = "依存のキャッシュを復元する"
-INSTALL = "依存をインストールする"
+PYTHON_DEPS = "Python の依存をインストールする"
+PROJECT_INDEX = "project-index をインストールする"
+NODE_DEPS = "Node の依存とブラウザをインストールする"
 OS_PACKAGES = "OS のパッケージをインストールする"
 STORYBOOK = "Storybook をビルドする"
 RUN_TESTS = "テストを実行する"
@@ -47,10 +50,14 @@ SETUP_STEPS = {
     SETUP_NODE: "success",
     RESTORE: "success",
 }
+# キャッシュの復元によらず毎回実行する、依存のインストールまでの step
+SYNCED_STEPS = {**SETUP_STEPS, PYTHON_DEPS: "success", PROJECT_INDEX: "success"}
+# Python の依存をインストールできなかった step と、その後に実行されない依存のインストールの step
+FAILED_DEPS_STEPS = {**SETUP_STEPS, PYTHON_DEPS: "failure", PROJECT_INDEX: "skipped", NODE_DEPS: "skipped"}
 # キャッシュを復元し、結合テスト（フロント）以外の層の全件が pass したジョブ test の step
 PASSED_STEPS = {
-    **SETUP_STEPS,
-    INSTALL: "skipped",
+    **SYNCED_STEPS,
+    NODE_DEPS: "skipped",
     OS_PACKAGES: "success",
     STORYBOOK: "skipped",
     RUN_TESTS: "success",
@@ -125,6 +132,14 @@ def _assert_steps(job: JobResult, expected: dict[str, str]) -> None:
     """workflow のファイルにある step の結論が、全て期待値と一致することを確認する。"""
     # GitHub が追加する step（Set up job・Post など）は確認しない
     assert {name: job.steps[name].conclusion for name in expected} == expected
+
+
+def _assert_caches_saved(keys: list[str], deps_key: str) -> None:
+    """保存されたキャッシュが、test-deps- と uv のキャッシュの 1 件ずつであることを確認する。"""
+    assert len(keys) == 2
+    assert deps_key in keys
+    # uv のキャッシュのキーは astral-sh/setup-uv が作成するため、始まりのみで確認する
+    assert any(key.startswith("setup-uv-") for key in keys)
 
 
 @pytest.mark.usefixtures("develop_cache")
@@ -224,8 +239,8 @@ def test_normal_when_cache_missing(
     result = run_waiter(workflow_dispatcher(branch, {"layer": "nfr"}))
     # 検証
     assert result.conclusion == "success"
-    _assert_steps(result.jobs["test"], {**PASSED_STEPS, INSTALL: "success"})
-    assert cache_lister(branch) == [cache_key_reader(branch)]
+    _assert_steps(result.jobs["test"], {**PASSED_STEPS, NODE_DEPS: "success"})
+    _assert_caches_saved(cache_lister(branch), cache_key_reader(branch))
 
 
 def test_normal_when_cache_job(
@@ -242,8 +257,8 @@ def test_normal_when_cache_job(
     # 検証
     assert result.conclusion == "success"
     assert result.jobs["test"].conclusion == "skipped"
-    _assert_steps(result.jobs["cache"], {**SETUP_STEPS, INSTALL: "success"})
-    assert cache_lister(branch) == [cache_key_reader(branch)]
+    _assert_steps(result.jobs["cache"], {**SYNCED_STEPS, NODE_DEPS: "success"})
+    _assert_caches_saved(cache_lister(branch), cache_key_reader(branch))
 
 
 def test_normal_when_cache_job_restored(
@@ -251,8 +266,9 @@ def test_normal_when_cache_job_restored(
     push_run_finder: PushRunFinder,
     run_waiter: RunWaiter,
     run_rerunner: RunRerunner,
+    step_log_reader: StepLogReader,
 ) -> None:
-    """保存したキャッシュを復元し、依存をインストールせずに終わる（正常系: キャッシュが残っている）。"""
+    """保存した 2 つのキャッシュを復元し、依存を取得せずに終わる（正常系: キャッシュが残っている）。"""
     # 準備
     branch = branch_factory(_enable_push_with_new_key)
     run_id = push_run_finder(branch)
@@ -263,7 +279,13 @@ def test_normal_when_cache_job_restored(
     # 検証
     assert result.conclusion == "success"
     assert result.jobs["test"].conclusion == "skipped"
-    _assert_steps(result.jobs["cache"], {**SETUP_STEPS, INSTALL: "skipped"})
+    _assert_steps(result.jobs["cache"], {**SYNCED_STEPS, NODE_DEPS: "skipped"})
+    # uv は、取得した場合に Downloading（容量の大きいもののみ）と Prepared を出力する
+    python_log = step_log_reader(run_id, "cache", PYTHON_DEPS)
+    assert "Downloading" not in python_log
+    assert "Prepared" not in python_log
+    # project-index 自身の build で Prepared を出力するため、Downloading のみを確認する
+    assert "Downloading" not in step_log_reader(run_id, "cache", PROJECT_INDEX)
 
 
 @pytest.mark.usefixtures("develop_cache")
@@ -394,7 +416,7 @@ def test_error_when_install_fails(
     assert result.conclusion == "failure"
     _assert_steps(
         result.jobs["test"],
-        {**PASSED_STEPS, INSTALL: "failure", OS_PACKAGES: "skipped", RUN_TESTS: "skipped"},
+        {**PASSED_STEPS, **FAILED_DEPS_STEPS, OS_PACKAGES: "skipped", RUN_TESTS: "skipped"},
     )
     assert artifact_lister(run_id) == []
     assert cache_lister(branch) == []
@@ -439,7 +461,7 @@ def test_error_when_cache_job_fails(
     # 検証
     assert result.conclusion == "failure"
     assert result.jobs["test"].conclusion == "skipped"
-    _assert_steps(result.jobs["cache"], {**SETUP_STEPS, INSTALL: "failure"})
+    _assert_steps(result.jobs["cache"], FAILED_DEPS_STEPS)
     assert cache_lister(branch) == []
 
 
@@ -481,23 +503,22 @@ def test_error_when_cache_job_cancelled(
     step_waiter: StepWaiter,
     run_waiter: RunWaiter,
     run_canceller: RunCanceller,
-    cache_key_reader: CacheKeyReader,
     cache_lister: CacheLister,
 ) -> None:
     """後の push の実行に取り消され、キャッシュを保存せずに終わる（異常系: キャッシュの作成の取り消し）。"""
     # 準備
     branch = branch_factory(_enable_push_with_new_key)
-    first_key = cache_key_reader(branch)
     first_id = push_run_finder(branch)
-    step_waiter(first_id, "cache", INSTALL)
+    step_waiter(first_id, "cache", NODE_DEPS)
     # 実行
     branch_updater(branch, _change_cache_key)
     first = run_waiter(first_id)
     # 検証
     assert first.conclusion == "cancelled"
     assert first.jobs["test"].conclusion == "skipped"
-    _assert_steps(first.jobs["cache"], {**SETUP_STEPS, INSTALL: "cancelled"})
-    assert first_key not in cache_lister(branch)
+    _assert_steps(first.jobs["cache"], {**SYNCED_STEPS, NODE_DEPS: "cancelled"})
+    # 後の実行がキャッシュを保存する前に確認する
+    assert cache_lister(branch) == []
     # 後の実行は確認に使用しないため取り消す
     second_id = push_run_finder(branch)
     run_canceller(second_id)
