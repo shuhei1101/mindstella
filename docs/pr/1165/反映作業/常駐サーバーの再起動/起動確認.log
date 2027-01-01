@@ -1,0 +1,18 @@
+$ python3 docs/pr/1165/反映作業/常駐サーバーの再起動/疎通確認.py
+ユニットの設定: ok
+常駐サーバーの状態: ok（待ち受けている）
+インストールしたプラグイン: ok（c94ce57e09bb）
+変更を含むプラグイン: ok（更新が必要。実行が次のコマンドで更新する）
+  claude plugin marketplace update mindstella
+  claude plugin update mindstella@mindstella --scope user --yes
+終了コード: 0
+
+$ python3 docs/pr/1165/反映作業/常駐サーバーの再起動/確認.py
+ユニットの環境変数: skipped（この作業は再起動していないため、比べる記録が無い）
+待ち受け: ok
+ユニットが起動するプラグイン: ok
+動いているコード: failed（/home/shuhei2441/.claude/plugins/cache/mindstella/mindstella/82433dc710f3 が変更を含みません）
+終了コード: 1
+
+$ python3 docs/pr/1165/反映作業/常駐サーバーの再起動/切り戻し-import.py
+終了コード: 0
