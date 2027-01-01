@@ -86,9 +86,9 @@ ENDLESS_SEC = 600.0
 NOTICE_PROMPT_ID = "p-2"
 
 
-def _prepare(world: SessionWorld, **values: object) -> str:
-    """ワークスペースを作り、session.json を書き込んで、ワークスペースの ID を返却する。"""
-    world.start()
+def _prepare(world: SessionWorld, env: dict[str, str] | None = None, **values: object) -> str:
+    """env を加えた環境で常駐サーバーを起動し、ワークスペースと session.json を作って、ワークスペースの ID を返却する。"""
+    world.start(env)
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(workspace_id, session=SESSION_ID, **values)
     return workspace_id
@@ -1393,6 +1393,10 @@ def test_normal_when_current_work_recorded(
     assert ended == (working if remains else None)
 
 
+# 再開の回数の上限（配布する既定値によらず、テストで決める）
+MAX_ATTEMPTS = 3
+
+
 def _failure(count: int, claude_session_id: str = "c-1") -> dict[str, object]:
     """再開の回数が count の、再開の状況を作る。"""
     return response_failure_record(SESSION_ID, claude_session_id, count)
@@ -1413,7 +1417,7 @@ SERVER_ERROR: dict[str, object] = {"event": "stop_failure", "error": "server_err
         pytest.param(None, WORKING, SERVER_ERROR, _failure(0), "previous", id="failed"),
         pytest.param(_failure(1), WORKING, SERVER_ERROR, _failure(1), "previous", id="failed-again"),
         pytest.param(_failure(1, "c-old"), WORKING, SERVER_ERROR, _failure(0), "previous", id="failed-other-conversation"),
-        pytest.param(_failure(5), WORKING, SERVER_ERROR, _failure(5), "none", id="exhausted"),
+        pytest.param(_failure(3), WORKING, SERVER_ERROR, _failure(3), "none", id="exhausted"),
         pytest.param(None, WORKING, {"event": "stop_failure", "error": "unknown"}, _failure(0), "none", id="other-error"),
         pytest.param(
             _failure(1), FAILED, {"event": "prompt_submit", "prompt_head": RESUME_MESSAGE}, _failure(2), "previous", id="resumed"
@@ -1456,7 +1460,12 @@ def test_normal_when_response_failure_recorded(
 ) -> None:
     """出来事ごとに、再開の回数の記録を作成・加算・削除し、再開を待つ間は今の作業を維持する（正常系）。"""
     # 準備
-    workspace_id = _prepare(session_world, claude_session_id="c-1", responding=record is WORKING)
+    workspace_id = _prepare(
+        session_world,
+        {"MINDSTELLA_API_ERROR_RESUME_MAX_ATTEMPTS": str(MAX_ATTEMPTS)},
+        claude_session_id="c-1",
+        responding=record is WORKING,
+    )
     session_file = session_world.session_file(workspace_id)
     replace_json(response_file(session_file), record)
     write_response_failure(session_file, before)
