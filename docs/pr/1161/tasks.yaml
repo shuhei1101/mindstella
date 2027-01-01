@@ -40,8 +40,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T06:51:26.958108+00:00'
   - process: モック作成
-    status: todo
+    status: done
     note: '#1151 の狭い幅での、件数の札と未読の点の配置・右隣のボタンとの重なり順・開閉のボタンの広げた範囲。幅 320px・390px・720px と、件数 0 件・1 桁・2 桁・99+ を含める'
+    updated_by: planner
+    updated_at: '2027-01-01T07:48:20.773474+00:00'
   - process: データ設計
     status: todo
     note: '#1154 の balancer_account の取得元（DATA-1121-30）'
