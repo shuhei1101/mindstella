@@ -37,6 +37,7 @@ def _content() -> dict[str, object]:
     data: dict[str, object] = {
         "claude_balancer": {"url": "http://127.0.0.1:9001"},
         "account": {"release_on_limit": False},
+        "api_error_resume": {"wait": {"initial_sec": 30}, "attempts": {"max": 3}},
         "PROJECT_INDEX_PORT": 9002,
         "MINDSTELLA_TRANSCRIBER": "fake",
         "MINDSTELLA_TRANSCRIBER_URL": "http://127.0.0.1:9003",
@@ -81,6 +82,8 @@ def test_load_defaults(tmp_path: Path) -> None:
         watch_intervals=dict.fromkeys(WATCH_INTERVAL_NAMES, 5.0),
         balancer_url="http://127.0.0.1:9001",
         release_on_limit=False,
+        resume_initial_wait_sec=30.0,
+        resume_max_attempts=3,
         project_index_port=9002,
         transcriber="fake",
         transcriber_url="http://127.0.0.1:9003",
@@ -117,6 +120,16 @@ def _without(key: str) -> dict[str, object]:
         ),
         pytest.param(
             lambda: {**_content(), "account": {"release_on_limit": "true"}}, "account.release_on_limit", id="bool_string"
+        ),
+        pytest.param(
+            lambda: {**_content(), "api_error_resume": {"attempts": {"max": 3}}},
+            "api_error_resume.wait.initial_sec",
+            id="resume_wait_missing",
+        ),
+        pytest.param(
+            lambda: {**_content(), "api_error_resume": {"wait": {"initial_sec": 30}, "attempts": {"max": 2.5}}},
+            "api_error_resume.attempts.max",
+            id="resume_attempts_float",
         ),
         pytest.param(lambda: {**_content(), "PROJECT_INDEX_PORT": "9002"}, "PROJECT_INDEX_PORT", id="port_string"),
         pytest.param(lambda: {**_content(), "PROJECT_INDEX_PORT": True}, "PROJECT_INDEX_PORT", id="port_bool"),

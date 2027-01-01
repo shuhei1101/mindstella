@@ -48,7 +48,7 @@ FULL_RECORD = InputRecord(
         claude_session_id="c1", sends=(COMMENT,), newlines=4, delivered=True, prompt_id="p1"
     ),
     interrupted_prompt_id="p1",
-    notified=frozenset({"reply_missing", "response_failed", "unidentified", "draft"}),
+    notified=frozenset({"reply_missing", "unidentified", "draft"}),
 )
 
 # 割り込みが無く、2 種類の送信を持つ入力の状況
@@ -157,7 +157,7 @@ def test_read_input_record_when_old_format(tmp_path: Path) -> None:
     written = {
         **WRITTEN,
         "not_taken": {"count": 3},
-        "notifications": [{"reason": "not_taken"}, {"reason": "draft"}],
+        "notifications": [{"reason": "not_taken"}, {"reason": "response_failed"}, {"reason": "draft"}],
     }
     state.update_input_watch(tmp_path, WORKSPACE, lambda _data: written)
     # 実行

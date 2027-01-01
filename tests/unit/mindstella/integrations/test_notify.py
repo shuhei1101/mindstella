@@ -697,7 +697,7 @@ def test_build_blocked_content(reason: notify.BlockedReason, text: str) -> None:
         pytest.param("billing_error", "支払い情報に問題がある", id="billing_error"),
         pytest.param("invalid_request", "API が要求を拒否した", id="invalid_request"),
         pytest.param("model_not_found", "モデルを使用できない", id="model_not_found"),
-        pytest.param("server_error", "API のサーバーでエラーが発生した", id="server_error"),
+        pytest.param("server_error", "API のサーバーのエラーが続いている", id="server_error"),
         pytest.param("max_output_tokens", "出力の上限に達した", id="max_output_tokens"),
         pytest.param("new_error", "API のエラーで応答が停止した: new_error", id="new_error"),
         pytest.param("unknown", "API のエラーで応答が停止した: unknown", id="unknown"),
@@ -711,31 +711,40 @@ def test_build_blocked_content_when_response_failed(error: str, text: str) -> No
     assert content == f"家計簿: 送信したコメントを処理できません（{text}）\n{PAGE_URL}"
 
 
-def test_build_blocked_content_when_no_sends() -> None:
-    """送信が無ければ、起動後の作業の文言にする（正常系）。"""
+@pytest.mark.parametrize(
+    ("subject", "text"),
+    [
+        pytest.param("sends", "送信したコメントを処理できません", id="sends"),
+        pytest.param("start", "起動後の作業を始められません", id="start"),
+        pytest.param("work", "作業が止まっています", id="work"),
+    ],
+)
+def test_build_blocked_content_when_subject(subject: notify.BlockedSubject, text: str) -> None:
+    """対象ごとの文言にする（正常系）。"""
     # 実行
-    content = notify.build_blocked_content("家計簿", "input_failed", PAGE_URL, has_sends=False)
+    content = notify.build_blocked_content("家計簿", "input_failed", PAGE_URL, subject=subject)
     # 検証
-    assert content == f"家計簿: 起動後の作業を始められません（端末へ入力できない）\n{PAGE_URL}"
+    assert content == f"家計簿: {text}（端末へ入力できない）\n{PAGE_URL}"
 
 
-def test_notify_blocked_when_no_sends(webhook_file: Path) -> None:
-    """送信が無い場合の文言で送信する（正常系）。"""
+def test_notify_blocked_when_subject(webhook_file: Path) -> None:
+    """対象とエラーの種類の文言で送信する（正常系）。"""
     # 準備
     sent: list[tuple[str, str]] = []
     # 実行
     thread = notify.notify_blocked(
         WORKSPACE_ID,
-        "input_failed",
+        "response_failed",
         lambda: ("家計簿", PAGE_URL),
-        has_sends=False,
+        error="server_error",
+        subject="work",
         environ={"MINDSTELLA_DISCORD_WEBHOOK_FILE": str(webhook_file)},
         send=_recording_send(sent),
     )
     _join(thread)
     # 検証
     assert sent == [
-        (WEBHOOK_URL, f"家計簿: 起動後の作業を始められません（端末へ入力できない）\n{PAGE_URL}")
+        (WEBHOOK_URL, f"家計簿: 作業が止まっています（API のサーバーのエラーが続いている）\n{PAGE_URL}")
     ]
 
 

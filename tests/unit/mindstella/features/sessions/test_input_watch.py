@@ -25,7 +25,7 @@ from mindstella.features.claude_input.response_records import (
 )
 from mindstella.features.claude_input.response_state import ResponseTracker
 from mindstella.features.migration.migration_gate import MigrationGate
-from mindstella.features.sessions import input_watch, sessions
+from mindstella.features.sessions import api_error_policy, input_watch, sessions
 from mindstella.features.sessions.input_watch import InputWatcher
 from mindstella.features.sessions.sessions import ResponseCheck
 from mindstella.integrations import notify
@@ -102,14 +102,18 @@ class _Watch:
     # 起動メッセージを確定した時刻
     confirmed: list[float] = field(default_factory=list)
     notices: list[tuple[str, str]] = field(default_factory=list)
-    # 通知の理由に添えたエラーの種類と、送信の有無
-    errors: list[str | None] = field(default_factory=list)
-    has_sends: list[bool] = field(default_factory=list)
+    # 通知の対象
+    subjects: list[str] = field(default_factory=list)
     # 許可の確認画面が開いているかと、確認画面への対応を呼ばれた順の記録
     dialog_open: bool = False
     dialog_calls: list[str] = field(default_factory=list)
     # 見回りの始めの処理を呼ばれた回数と、送出する例外
     rounds: int = 0
+    # 応答の失敗を扱うか・残った再開の文・通知済みの理由と、応答の再開を呼ばれた順の記録
+    is_failed: bool = False
+    failure_notified: frozenset[str] = frozenset()
+    failure_calls: list[tuple[str, bool]] = field(default_factory=list)
+    remaining_confirmed: list[float] = field(default_factory=list)
     round_error: Exception | None = None
     watcher: InputWatcher = field(init=False)
 
@@ -124,7 +128,11 @@ class _Watch:
     def restart(self) -> None:
         """常駐サーバーが起動し直したことにする（時刻の記録を持たない見回りにする）。"""
         self.watcher = InputWatcher(
-            self.ctx, dialogs=_Dialogs(self), before_round=self.before_round, clock=lambda: self.now
+            self.ctx,
+            dialogs=_Dialogs(self),
+            failures=_Failures(self),
+            before_round=self.before_round,
+            clock=lambda: self.now,
         )
 
     def before_round(self) -> None:
@@ -215,6 +223,49 @@ class _Dialogs:
         self._watch.dialog_calls.append("close")
 
 
+class _Failures:
+    """決めた結果を返却し、呼ばれたことを記録する、応答の失敗からの再開。"""
+
+    def __init__(self, watch: _Watch) -> None:
+        """結果を持つ見回りの準備を受け取る。"""
+        self._watch = watch
+
+    def handle(
+        self,
+        workspace_id: str,
+        folder: Path,
+        current: SessionState,
+        screen: PaneScreen | None,
+        *,
+        has_sends: bool,
+    ) -> bool:
+        """呼ばれたことを記録し、応答の失敗を扱ったかを返却する。"""
+        assert workspace_id in (WORKSPACE, OTHER_WORKSPACE)
+        assert folder.is_dir()
+        assert current.session == SESSION
+        assert screen is self._watch.check.screen
+        self._watch.failure_calls.append(("handle", has_sends))
+        return self._watch.is_failed
+
+    def confirm_remaining(
+        self, workspace_id: str, folder: Path, current: SessionState, screen: PaneScreen
+    ) -> bool:
+        """確定した時刻を記録する。"""
+        assert (workspace_id, folder, current.session) == (WORKSPACE, self._watch.folder, SESSION)
+        assert screen is self._watch.check.screen
+        self._watch.remaining_confirmed.append(self._watch.now)
+        return True
+
+    def is_notified(self, workspace_id: str, current: SessionState, reason: str) -> bool:
+        """通知済みの理由かを返却する。"""
+        assert (workspace_id, current.session) == (WORKSPACE, SESSION)
+        return reason in self._watch.failure_notified
+
+    def forget(self, session_id: str) -> None:
+        """呼ばれたことを確認する。"""
+        assert session_id == SESSION
+
+
 class _Targets(InputTargets):
     """入力せずに、決めた結果を返却する宛先の台帳。"""
 
@@ -286,13 +337,11 @@ def watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Watch:
         reason: str,
         _describe: object,
         *,
-        error: str | None = None,
-        has_sends: bool = True,
+        subject: str = "sends",
     ) -> None:
-        """通知したワークスペースと理由と、エラーの種類と送信の有無を記録する。"""
+        """通知したワークスペースと理由と、対象を記録する。"""
         prepared.notices.append((workspace_id, reason))
-        prepared.errors.append(error)
-        prepared.has_sends.append(has_sends)
+        prepared.subjects.append(subject)
 
     def _check_response(*_args: object) -> ResponseCheck:
         """決めた応答の段階と画面を返却する。"""
@@ -510,28 +559,19 @@ def test_watch_when_interrupted(watch: _Watch, sends: tuple[Send, ...], expected
 
 
 @pytest.mark.parametrize(
-    ("response", "notices", "errors", "notified", "logs"),
+    ("response", "notices", "notified", "logs"),
     [
-        pytest.param(_response(STOP, tasks=(TASK,)), [], [], frozenset[str](), [], id="task"),
-        pytest.param(_response(STOP, crons=(CRON,)), [], [], frozenset[str](), [], id="cron"),
-        pytest.param(_response(INTERRUPT), [], [], frozenset[str](), [], id="interrupt"),
+        pytest.param(_response(STOP, tasks=(TASK,)), [], frozenset[str](), [], id="task"),
+        pytest.param(_response(STOP, crons=(CRON,)), [], frozenset[str](), [], id="cron"),
+        pytest.param(_response(INTERRUPT), [], frozenset[str](), [], id="interrupt"),
         pytest.param(
             _response(STOP),
             [(WORKSPACE, "reply_missing")],
-            [None],
             frozenset({"reply_missing"}),
             ["reply_missing"],
             id="reply_missing",
         ),
-        pytest.param(
-            _response(FAILURE, tasks=(TASK,)),
-            [(WORKSPACE, "response_failed")],
-            ["server_error"],
-            frozenset({"response_failed"}),
-            ["response_failed"],
-            id="failure",
-        ),
-        pytest.param(None, [], [], frozenset({"unidentified"}), ["unidentified"], id="no_record"),
+        pytest.param(None, [], frozenset({"unidentified"}), ["unidentified"], id="no_record"),
     ],
 )
 def test_watch_when_delivered(
@@ -539,7 +579,6 @@ def test_watch_when_delivered(
     caplog: pytest.LogCaptureFixture,
     response: ResponseRecord | None,
     notices: list[tuple[str, str]],
-    errors: list[str | None],
     notified: frozenset[str],
     logs: list[object],
 ) -> None:
@@ -554,32 +593,113 @@ def test_watch_when_delivered(
     # 検証
     assert before == []
     assert watch.retried == []
-    assert (watch.notices, watch.errors) == (notices, errors)
+    assert watch.notices == notices
     record = watch.record()
     assert record is not None
     assert record.notified == notified
     assert _blocked_logs(caplog) == logs
 
 
-@pytest.mark.parametrize(
-    ("response", "reason"),
-    [
-        pytest.param(_response(STOP, tasks=(TASK,)), "dialog", id="waiting"),
-        pytest.param(_response(FAILURE), "response_failed", id="failure"),
-    ],
-)
-def test_watch_when_delivered_with_dialog(
-    watch: _Watch, response: ResponseRecord, reason: str
-) -> None:
+def test_watch_when_delivered_with_dialog(watch: _Watch) -> None:
     """入力欄の無い画面を、待っている作業より先に判定する（正常系）。"""
     # 準備
     watch.write_record(_record())
-    watch.write_response(response)
+    watch.write_response(_response(STOP, tasks=(TASK,)))
     # 実行
     watch.until(180, DIALOG)
     # 検証
-    assert watch.notices == [(WORKSPACE, reason)]
+    assert watch.notices == [(WORKSPACE, "dialog")]
     assert watch.retried == []
+
+
+@pytest.mark.parametrize(
+    ("sends", "has_sends"),
+    [pytest.param((SEND,), True, id="delivered"), pytest.param((), False, id="no_sends")],
+)
+@pytest.mark.parametrize("check", [pytest.param(EMPTY, id="empty"), pytest.param(DIALOG, id="dialog")])
+def test_watch_when_response_failed(
+    watch: _Watch, check: ResponseCheck, sends: tuple[Send, ...], *, has_sends: bool
+) -> None:
+    """失敗で終わった応答は、画面によらず再開の処理に任せる（正常系）。"""
+    # 準備
+    watch.write_record(_record())
+    watch.write_response(_response(FAILURE, tasks=(TASK,)))
+    watch.sends, watch.is_failed = sends, True
+    # 実行
+    watch.at((0.0, check), (200.0, check))
+    # 検証
+    assert watch.failure_calls == [("handle", has_sends)] * 2
+    assert (watch.retried, watch.notices) == ([], [])
+
+
+@pytest.mark.parametrize(
+    ("check", "sends"),
+    [
+        pytest.param(RESPONDING, (), id="responding"),
+        pytest.param(ENDED, (), id="ended"),
+        pytest.param(RESPONDING, (SEND,), id="responding_sends"),
+        pytest.param(EMPTY, (SEND, NEW_SEND), id="new_send"),
+    ],
+)
+def test_watch_when_response_failed_not_called(
+    watch: _Watch, check: ResponseCheck, sends: tuple[Send, ...]
+) -> None:
+    """応答の途中・終わった後・届いていない送信がある間は、再開の処理を呼ばない（正常系）。"""
+    # 準備
+    watch.write_record(_record())
+    watch.write_response(_response(FAILURE))
+    watch.sends, watch.is_failed = sends, True
+    # 実行
+    watch.at((0.0, check), (30.0, check))
+    # 検証
+    assert watch.failure_calls == []
+
+
+@pytest.mark.parametrize(
+    ("status", "check", "expected"),
+    [
+        pytest.param("interrupted", EMPTY, [("handle", False)], id="interrupted"),
+        pytest.param("interrupted", FIRST_MESSAGE, [("handle", False)], id="interrupted_remains"),
+        pytest.param("delivered", EMPTY, [("handle", False)], id="delivered"),
+        pytest.param("pending", FIRST_MESSAGE, [], id="pending_remains"),
+    ],
+)
+def test_watch_when_response_failed_with_first_message(
+    watch: _Watch, status: FirstMessageStatus, check: ResponseCheck, expected: list[tuple[str, bool]]
+) -> None:
+    """割り込みの後に別の応答が失敗していれば、止めた状況と扱わない（正常系）。"""
+    # 準備
+    watch.write_first_message(status)
+    watch.write_response(_response(FAILURE))
+    watch.sends, watch.is_failed = (), True
+    # 実行
+    watch.at((0.0, check))
+    # 検証
+    assert watch.failure_calls == expected
+
+
+def test_watch_when_resume_message_remains(watch: _Watch) -> None:
+    """残った再開の文は、書きかけの文と扱わず、確定してから通知を入力する（正常系）。"""
+    # 準備
+    remains = ResponseCheck(phase="idle", screen=_box(api_error_policy.resume_message()), alive=True)
+    watch.write_response(_response(FAILURE))
+    # 実行
+    watch.at((0.0, remains), (69.0, remains), (71.0, remains), (80.0, RESPONDING), (90.0, EMPTY), (161.0, EMPTY))
+    # 検証
+    assert watch.remaining_confirmed == [71.0]
+    assert watch.retried == [161.0]
+    assert watch.notices == []
+
+
+@pytest.mark.parametrize("check", [pytest.param(DRAFT, id="draft"), pytest.param(DIALOG, id="dialog")])
+def test_report_when_notified_without_sends(watch: _Watch, check: ResponseCheck) -> None:
+    """送信が無い間に通知した理由は、送信が届いた後も重ねて通知しない（正常系）。"""
+    # 準備
+    watch.failure_notified = frozenset({"draft", "dialog"})
+    # 実行
+    watch.until(180, check)
+    # 検証
+    assert watch.notices == []
 
 
 @pytest.mark.parametrize(
@@ -903,14 +1023,14 @@ def test_watch_when_first_message_submitted_while_reading(watch: _Watch) -> None
 
 
 @pytest.mark.parametrize(
-    ("sends", "has_sends", "is_first_message"),
+    ("sends", "subject", "is_first_message"),
     [
-        pytest.param((), False, True, id="no_sends"),
-        pytest.param((SEND,), True, False, id="sends"),
+        pytest.param((), "start", True, id="no_sends"),
+        pytest.param((SEND,), "sends", False, id="sends"),
     ],
 )
 def test_watch_when_first_message_failed(
-    watch: _Watch, sends: tuple[Send, ...], *, has_sends: bool, is_first_message: bool
+    watch: _Watch, sends: tuple[Send, ...], subject: str, *, is_first_message: bool
 ) -> None:
     """確定できない間はやり直し、1 回だけ通知する（異常系）。"""
     # 準備
@@ -922,7 +1042,7 @@ def test_watch_when_first_message_failed(
     # 検証
     assert watch.confirmed == [90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0]
     assert watch.notices == [(WORKSPACE, "input_failed")]
-    assert watch.has_sends == [has_sends]
+    assert watch.subjects == [subject]
     record = watch.first_message()
     assert record is not None
     assert record.input_failed_notified is is_first_message
@@ -1054,7 +1174,10 @@ def test_watch_once_when_before_round(watch: _Watch, tmp_path: Path) -> None:
     """ワークスペースが無くても、見回りの始めの処理を 1 回呼ぶ（正常系）。"""
     # 準備
     watcher = InputWatcher(
-        FakeContext(state_root=tmp_path / "empty"), dialogs=_Dialogs(watch), before_round=watch.before_round
+        FakeContext(state_root=tmp_path / "empty"),
+        dialogs=_Dialogs(watch),
+        failures=_Failures(watch),
+        before_round=watch.before_round,
     )
     # 実行
     watcher.watch_once()
@@ -1103,7 +1226,11 @@ def test_start_input_watch(
     stop = threading.Event()
     # 実行
     thread = input_watch.start_input_watch(
-        FakeContext(state_root=tmp_path), stop, dialogs=_Dialogs(watch), before_round=watch.before_round
+        FakeContext(state_root=tmp_path),
+        stop,
+        dialogs=_Dialogs(watch),
+        failures=_Failures(watch),
+        before_round=watch.before_round,
     )
     reached = twice.wait(timeout=10)
     stop.set()

@@ -2197,6 +2197,125 @@ def test_confirm_first_message_when_not_managed(tmp_path: Path) -> None:
     assert result == "ended"
 
 
+# 再開の文
+RESUME_MESSAGE = "[mindstella] 途切れた作業を続けてください。"
+
+
+@pytest.mark.parametrize(
+    ("screen", "confirms_only", "exit_code", "expected", "pasted", "started"),
+    [
+        pytest.param(_screen(), False, 0, "delivered", 1, "other", id="empty"),
+        pytest.param(_screen(RESUME_MESSAGE), False, 0, "delivered", 0, "other", id="remains"),
+        pytest.param(_screen(RESUME_MESSAGE), True, 0, "delivered", 0, "other", id="confirms_only"),
+        pytest.param(_screen(), False, 1, "failed", 1, None, id="failed"),
+    ],
+)
+def test_enter_resume_message(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    screen: str,
+    exit_code: int,
+    expected: InputOutcome,
+    pasted: int,
+    started: str | None,
+    *,
+    confirms_only: bool,
+) -> None:
+    """空の入力欄には貼り、残った再開の文は Enter のみで確定する（正常系）。"""
+    # 準備
+    entered: list[str] = []
+
+    def _on_call(command: list[str]) -> None:
+        """`send-keys` を受けたら、届いたことにする。"""
+        if command[3] == "send-keys":
+            entered.append("Enter")
+
+    run = _Runner(screens=[screen], outcomes={"send-keys": exit_code}, on_call=_on_call)
+    _use_runner(monkeypatch, run)
+    # 実行
+    result = managed.targets.enter_resume_message(
+        managed.folder,
+        RESUME_MESSAGE,
+        can_enter=lambda: True,
+        is_delivered=lambda: bool(entered),
+        confirms_only=confirms_only,
+    )
+    # 検証
+    assert result == expected
+    assert run.tmux_subcommands().count("load-buffer") == pasted
+    assert run.tmux_subcommands().count("send-keys") == 1
+    assert managed.record() is None
+    assert managed.targets.responses.response_started(SESSION_ID) == started
+
+
+@pytest.mark.parametrize(
+    ("screen", "confirms_only", "expected"),
+    [
+        pytest.param(_screen("あとで書く"), False, "draft", id="draft"),
+        pytest.param(_screen(f"{RESUME_MESSAGE} 確認中"), False, "draft", id="with_text"),
+        pytest.param(_screen(INPUT_TEXT_2), False, "draft", id="notice"),
+        pytest.param(_screen(FIRST_MESSAGE), False, "draft", id="first_message"),
+        pytest.param(_screen(visible=False), False, "dialog", id="dialog"),
+        pytest.param(_screen(), True, "skipped", id="confirms_only_empty"),
+    ],
+)
+def test_enter_resume_message_when_blocked(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    screen: str,
+    expected: InputOutcome,
+    *,
+    confirms_only: bool,
+) -> None:
+    """入力できる画面でなければ、貼り付けも確定もしない（正常系）。"""
+    # 準備
+    run = _Runner(screens=[screen])
+    _use_runner(monkeypatch, run)
+    # 実行
+    result = managed.targets.enter_resume_message(
+        managed.folder,
+        RESUME_MESSAGE,
+        can_enter=lambda: True,
+        is_delivered=lambda: False,
+        confirms_only=confirms_only,
+    )
+    # 検証
+    assert result == expected
+    assert "send-keys" not in run.tmux_subcommands()
+    assert "load-buffer" not in run.tmux_subcommands()
+
+
+@pytest.mark.parametrize(
+    ("change", "can_enter", "expected"),
+    [
+        pytest.param(_responding, True, "skipped", id="responding"),
+        pytest.param(_confirmed, True, "skipped", id="confirmed"),
+        pytest.param(_closing, True, "ended", id="closing"),
+        pytest.param(lambda _managed: None, False, "skipped", id="refused"),
+    ],
+)
+def test_enter_resume_message_when_changed(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    change: Callable[[_Managed], None],
+    expected: InputOutcome,
+    *,
+    can_enter: bool,
+) -> None:
+    """状況が変わっていれば入力しない（正常系）。"""
+    # 準備
+    run = _Runner(screens=[_screen()])
+    _use_runner(monkeypatch, run)
+    change(managed)
+    # 実行
+    result = managed.targets.enter_resume_message(
+        managed.folder, RESUME_MESSAGE, can_enter=lambda: can_enter, is_delivered=lambda: False
+    )
+    # 検証
+    assert result == expected
+    assert run.tmux_subcommands() == []
+
+
 def _keep(_managed: _Managed) -> None:
     """Enter の送信中に、何も起きない。"""
 
