@@ -1,0 +1,416 @@
+id: IF-1158-1
+title: API のエラーで途切れた応答の再開
+visibility: internal
+entry:
+  kind: trigger
+  value: 『動いていないセッションの見回り』が、最後の応答が失敗で終わった MindStella のセッションを見つけた場合
+lead: API の一時的なエラーで応答が途切れた MindStella のセッションに、待ち時間を空けて再開の文を入力し、再開できない場合は理由を利用者の Discord の Webhook へ通知する。
+idempotent: false
+callers:
+  - SC-1158-1#
+  - IF-1086-1#
+side_effects: |-
+  対象のペインへ、再開の文を入力する。
+  状態のフォルダの `response-failure.json` を作成し、`notifications` を書き換える。`resume.count` は、『MindStella のセッションの出来事の受け取り』が加える。
+  再開できない場合は、Discord の Webhook へ 1 件の `POST`。
+  再開の文の入力と、上限に達したことを、標準エラーに 1 行ずつ記録する。
+  ワークスペースの記録・`session.json`・`response.json`・`input-watch.json` は書き換えない
+exclusivity: |-
+  『動いていないセッションの見回り』のスレッドで実行する。
+  画面の確認から到達の確認までは、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で行う。
+  鍵を取った後に、取り込んでいない送信・`session.json`・`response.json`・`response-failure.json` を参照し直し、制約「実行する条件」から外れていれば入力しない。
+  `response-failure.json` は `session.json` ごとの書き込みの鍵を取って書き換え、tmux と到達を待つ間は、この鍵を持たない。
+  Webhook への送信は別の `daemon` のスレッドで行う
+exceptions:
+  - name: なし（正常終了）
+    condition: 入力か通知に失敗しても、例外を送出しない。入力は次の見回りでやり直し、通知は再送信しない
+constraints:
+  - item: 実行する条件
+    constraint: |-
+      『動いていないセッションの見回り』の対象で、次の全てに該当する場合に実行する。
+      - 許可の確認画面が開いておらず、応答の途中でない
+      - 『動いていないセッションの見回り』の制約「起動メッセージの判定」の表に該当しない
+      - `response.json` の `last_end.type` が `stop_failure`
+      - 取り込んでいない送信が無いか、新規の送信が無く `last_input.delivered` が真である
+
+      届いていない送信がある場合は実行しない。『動いていないセッションの見回り』が件数の通知を入力し、1 回の見回りで 2 つを入力しないためである
+  - item: 判定の順
+    constraint: |-
+      `response-failure.json` が無いか、`session` が `session.json` と違う場合は、先に、今の会話の ID と `resume.count` が 0 の記録を作る。
+      続けて、次の順に判定し、該当した行で終える。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 順 | 条件 | 動作 |
+      | --- | --- | --- |
+      | 1 | `failure.claude_session_id` が今の会話と違う | 入力も通知もしない |
+      | 2 | `last_end.stop_failure.error` が `server_error` でない | 入力しない。`response_failed` として扱う |
+      | 3 | `resume.count` が再開の上限に達している | 入力しない。`response_failed` として扱う |
+      | 4 | 制約「待ち時間」の時間に満たない | 何もしない |
+      | 5 | 入力欄が無い | 入力しない。`dialog` として扱う |
+      | 6 | 入力欄に再開の文のみが残っている | Enter のみを送信する |
+      | 7 | 入力欄に利用者の書きかけの文がある | 入力しない。`draft` として扱う |
+      | 8 | 入力欄が空 | 再開の文を入力して確定する |
+
+      <!-- /table -->
+
+      6・8 の入力か到達の確認に失敗した場合と、画面を参照できない場合は、`input_failed` として扱う
+  - item: 待ち時間
+    constraint: |-
+      `{最初の待ち時間} × 2 の {resume.count} 乗 × (1 + ジッター)`。ジッターは 0 以上 0.2 未満の乱数で、測定を始めるたびに 1 回決める。
+      応答の失敗を受信した時点から測定する。受信の記録が無い場合（常駐サーバーの再起動の後など）は、見回りが最初に見つけた時点からにする。
+      `Enter` を送信できた時点（到達を確認できなかった場合を含む）で、測定し直す。送信できなかった場合は測定し直さず、次の見回りでやり直す。
+      メモリに `time.monotonic()` の時刻で持つ。環境変数 `MINDSTELLA_API_ERROR_RESUME_INITIAL_WAIT` で、最初の待ち時間を上書きできる
+    decided_by: NFR-489-1#requirements[自動の再開までの最初の待ち時間]
+  - item: 再開の上限
+    constraint: 続けて失敗する間に、再開の文を届ける回数の上限。環境変数 `MINDSTELLA_API_ERROR_RESUME_MAX_ATTEMPTS` で上書きできる
+    decided_by: NFR-489-1#requirements[自動の再開の回数の上限]
+  - item: 再開の文
+    constraint: |-
+      プロンプトファイル `content/prompts/session-resume.yaml` から描く、改行を含まない 1 行の文。
+      `[mindstella]` で始め、前の応答が API のエラーで途切れたこと、実行済みの作業を確認して重複して実行しないこと、途切れた作業を続けることを伝える。
+      ターンプロンプトは付けない
+  - item: 入力と到達の確認
+    constraint: |-
+      画面の判定と貼り付けは、『コメントをまとめて送信する』の制約「入力の前の画面の確認」「入力のやり方」と同じ。
+      入力欄の、薄い文字でない文字から空白と改行を除いた全体が再開の文と一致すれば、残っているとする。後ろに文が続く場合は、利用者の書きかけの文として扱う。
+      到達は、`resume.count` が増えたこと（UserPromptSubmit の受信）で確認する。待つ上限は、『コメントをまとめて送信する』の制約「入力の上限」と同じ
+  - item: 通知する条件
+    constraint: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 理由 | 通知する時点 | 記録を取り除く時点 |
+      | --- | --- | --- |
+      | `response_failed`（判定の順の 2） | 応答の失敗から、非機能要件『動いていないと判定するまでの時間』が過ぎた見回り | `response-failure.json` の削除 |
+      | `response_failed`（判定の順の 3） | 見つけた見回り | 同上 |
+      | `draft`・`dialog`・`input_failed` | 最初に見つけた見回りから、『動いていないと判定するまでの時間』が過ぎても続いている見回り | その状態でないことを確認した見回り |
+
+      <!-- /table -->
+
+      `notifications` へ記録してから送信する。同じ理由（`response_failed` はエラーの種類も含む）の記録があれば、送信しない。
+      `draft`・`dialog`・`input_failed` は、`input-watch.json` に同じ理由の記録がある場合も送信しない。
+      送信に失敗しても再送信しない。時刻はメモリに持ち、常駐サーバーが再起動したら測定し直す
+  - item: 通知の本文
+    constraint: |-
+      1 行目は次のとおり。2 行目は `{画面の URL}` にする。
+
+      | 取り込んでいない送信 | 1 行目 |
+      | --- | --- |
+      | 無い | `{ワークスペースの名前}: 作業が止まっています（{理由の文言}）` |
+      | 届いたものがある | `{ワークスペースの名前}: 送信したコメントを処理できません（{理由の文言}）` |
+
+      `draft`・`dialog`・`input_failed` の文言は、『動いていないセッションの見回り』の制約「通知の本文」と同じ。`response_failed` の文言は次のとおり。
+
+      <!-- table: {"kind": "data"} -->
+
+      | `last_end.stop_failure.error` | 文言 |
+      | --- | --- |
+      | `server_error` | API のサーバーのエラーが続いている |
+      | `rate_limit` | 利用上限に達した |
+      | `authentication_failed`・`cloud_credential_error` | 認証に失敗した |
+      | `oauth_org_not_allowed`・`account_on_hold` | アカウントを使用できない |
+      | `billing_error` | 支払い情報に問題がある |
+      | `invalid_request` | API が要求を拒否した |
+      | `model_not_found` | モデルを使用できない |
+      | `max_output_tokens` | 出力の上限に達した |
+      | ほかの値 | API のエラーで応答が停止した: {`error` の値} |
+
+      <!-- /table -->
+
+      名前・URL・2000 文字を超える場合の扱い・送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。
+      Webhook の設定が無ければ送信せず、理由を標準エラーに 1 行記録する
+test_file: tests/integration/server/test_api_error_resume.py
+flows:
+  - name: 正常系
+    summary: 待ち時間の後に、再開の文を 1 回のみ入力する
+    setup:
+      - name: Mock
+        description: '偽の Claude Code: 入力欄を枠線で挟んだ画面を描き、受けた貼り付けとキーを記録する'
+      - name: Mockの補足
+        description: '偽の Claude Code: 確定されると会話の記録に書き込み、UserPromptSubmit・Stop のフックを叩く'
+      - name: Mockの補足 2
+        description: Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足
+        description: 見回りの間隔・動いていないと判定する時間・最初の待ち時間を、環境変数で短くする
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
+      - name: 状態
+        description: '`status: running` の `session.json` と、応答の失敗を記録した `response.json`'
+        notes: '`last_end.stop_failure.error` は `server_error`'
+      - name: 状態の補足
+        description: '`resume.count` が 0 の `response-failure.json`'
+      - name: ワークスペース
+        description: 取り込んでいない送信が無い / 届いた取り込み待ちのスレッドが 1 件ある
+        notes: '`parametrize` で分ける。`background_tasks` が 1 件の場合も加える'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        WT->>ST: last_end と response-failure.json を参照する
+        WT->>WT: 待ち時間に満たない間は何もしない
+        WT-->>CC: 画面を参照する（入力欄が空）
+        WT->>CC: 再開の文を貼って Enter
+        CC->>ST: prompt_submit（resume.count が 1 になる）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待ち時間が過ぎるまで、貼り付けもキーも受けていない
+      - 再開の文を 1 回のみ受け、件数の通知を受けていない
+      - Webhook の Mock が要求を受けていない
+    test: test_normal
+  - name: 正常系（待ち時間の延長）
+    summary: 再開の回数が増えるたびに、待ち時間を 2 倍にする
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '正常系と同じ。`resume.count` は 0 / 1 / 2'
+        notes: '`parametrize` で分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        WT-->>ST: resume.count を参照する
+        WT->>WT: 最初の待ち時間を、回数に応じて 2 倍にする
+        WT->>CC: 再開の文を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 見回りが見つけてから入力までの時間が、最初の待ち時間の 1 倍・2 倍・4 倍以上である
+    test: test_normal_when_wait_extended
+  - name: 正常系（記録が無い）
+    summary: 失敗で止まったセッションに記録が無ければ、回数 0 の記録を作って再開する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '正常系と同じ。`response-failure.json` は、無い / `session` が `session.json` と違う'
+        notes: '`parametrize` で分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        WT-->>ST: response-failure.json を参照する（今のセッションの記録が無い）
+        WT->>ST: 今の会話の ID と、回数 0 の記録を作る
+        WT->>CC: 待ち時間の後に、再開の文を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再開の文を受ける前に、`resume.count` が 0 の記録がある
+      - 再開の文を 1 回のみ受けている
+    test: test_normal_when_record_missing
+  - name: 正常系（再開しない）
+    summary: 会話の切り替えの後・届いていない送信がある場合・次の応答が始まった場合は、再開の文を入力しない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`failure.claude_session_id` が今の会話と違う / 届いていない取り込み待ちのスレッドがある'
+        notes: '`parametrize` で、次の行と合わせて 4 つを分ける'
+      - name: 状態の補足
+        description: '待つ間に `prompt_submit`（`finished_task_id` あり）が届く / `close_pending` が真'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        WT-->>ST: 実行する条件を確認する（該当しない）
+        WT->>WT: 再開の文を入力しない
+        WT->>CC: 届いていない送信がある場合のみ、件数の通知を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待ち時間を過ぎて見回りが 4 回以上実行されても、再開の文を受けていない
+      - 届いていない送信がある場合は、件数の通知を 1 回のみ受けている
+      - Webhook の Mock が要求を受けていない
+    test: test_normal_when_not_resumed
+  - name: 異常系（再開の上限に達した・なし）
+    summary: 入力せずに、エラーが続いていることを 1 件のみ通知する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '正常系と同じ。`resume.count` は上限の値'
+      - name: ワークスペース
+        description: 取り込んでいない送信が無い / 届いた取り込み待ちのスレッドが 1 件ある
+        notes: '`parametrize` で分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+        participant DC as Discord（Mock）
+        WT-->>ST: resume.count が上限に達している
+        WT->>ST: notifications に response_failed を記録する
+        WT->>DC: POST（1 件）
+        WT->>WT: 次の見回りでは送信しない
+      ```
+
+      <!-- /map -->
+    expected:
+      - 見回りが 4 回以上実行されても、貼り付けもキーも受けていない
+      - 要求が 1 件のみで、1 行目が制約「通知の本文」の 2 つの表のとおりである
+      - 常駐サーバーを起動し直した後も、要求が増えない
+    test: test_error_when_attempts_exhausted
+  - name: 異常系（再開の対象でない種類のエラー・なし）
+    summary: 再開の文を入力せず、エラーの種類に応じた理由を 1 件のみ通知する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '正常系と同じ。`error` は `authentication_failed` / `unknown` / 表に無い `new_error`'
+        notes: '`parametrize` で、送信の有無と組み合わせる'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+        participant DC as Discord（Mock）
+        WT-->>ST: last_end を参照する（server_error でない）
+        WT->>WT: 動いていないと判定するまでの時間に満たない間は何もしない
+        WT->>ST: notifications に response_failed を記録する
+        WT->>DC: POST（1 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 貼り付けもキーも受けていない
+      - 制約「通知の本文」の表の文言の要求が 1 件のみで、`unknown`・`new_error` は文言に値を含む
+    test: test_error_when_user_action_required
+  - name: 異常系（入力できない状態が続く・なし）
+    summary: 入力せずに理由を 1 件のみ通知し、解消した後に再開する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。テストが指示するまで、次のどちらかの画面を表示する
+        notes: '`parametrize`: 書きかけの文がある入力欄 / 入力欄の無い `/mcp` の管理画面'
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ。取り込んでいない送信は無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        WT-->>CC: 待ち時間の後に、画面を参照する（入力できない）
+        WT->>ST: notifications に draft か dialog を記録する
+        WT->>DC: POST（1 件）
+        Note over CC: 空の入力欄に戻る
+        WT->>ST: notifications から取り除く
+        WT->>CC: 再開の文を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 空の入力欄に戻るまで、貼り付けもキーも受けていない
+      - 要求が 1 件のみで、1 行目が「作業が止まっています」と理由の文言を含む
+      - 戻った後に再開の文を 1 回のみ受け、`resume.count` が 1 になる
+    test: test_error_when_input_blocked
+  - name: 異常系（端末へ入力できない・なし）
+    summary: 見回りのたびにやり直し、残った再開の文は Enter のみで確定する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。テストが指示するまで `send-keys` を失敗させる代わりの `tmux` を配置する
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ。取り込んでいない送信は無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        WT->>CC: 再開の文を貼る
+        WT-xCC: Enter が失敗する（見回りのたびにやり直す）
+        WT->>ST: notifications に input_failed を記録する
+        WT->>DC: POST（1 件）
+        Note over CC: tmux が正常に戻る
+        WT->>CC: Enter のみ
+      ```
+
+      <!-- /map -->
+    expected:
+      - 貼り付けが 1 回のみで、正常に戻った後に再開の文を 1 回のみ確定している
+      - 要求が 1 件のみで、理由の文言が「端末へ入力できない」である
+      - '失敗の間は `resume.count` が 0 のままで、確定した後に 1 になる'
+    test: test_error_when_input_failed
+refs:
+  - to: DATA-1158-1
+    type: change_together
+    when: 再開の回数か、通知の記録を変更する場合
+  - to: DATA-1121-43
+    type: references
+    when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
+  - to: IF-1086-1
+    type: change_together
+    when: 判定の順か、見回りの対象を変更する場合
+  - to: IF-531-6
+    type: references
+    when: 再開の回数の記録と削除を確認する場合
+  - to: IF-489-6
+    type: references
+    when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の入出力とフローを確認する場合
+  - to: NFR-489-1
+    type: references
+    when: 待ち時間と上限の導き方を確認する場合
+  - to: CFG-489-1
+    type: references
+    when: 『サーバー』の設定のキーを確認する場合
+tags:
+  - name: topic:エラー
+    main: true
+  - name: topic:応答
+  - name: topic:セッション
+  - name: topic:api
+  - name: topic:通知
+  - name: topic:常駐サーバー
+  - name: tool:claude-code
+  - name: tool:discord
+  - name: action:再開

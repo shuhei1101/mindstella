@@ -11,6 +11,7 @@ side_effects: |-
   応答の終わりのフックが届かなかった `session.json` の `responding` を偽にする。動かせない場合と、止まった理由が利用者の対応を要する場合は、Discord の Webhook へ 1 件の `POST`。
   止まった理由を特定できない場合は、標準エラーに 1 行記録する。
   応答の終わりのフックが届かなかった場合は、`response.json` の `current_work` も書き換える。ワークスペースの記録は書き換えない。
+  応答が失敗で終わっている場合の副作用は、『API のエラーで途切れた応答の再開』に従う。
   許可の確認画面が開いている場合の副作用は、『許可の確認画面への対応』に従う
 exclusivity: |-
   『落ちたことの見回り』とは別の、常駐サーバーの中の 1 本の `daemon` のスレッドで、ワークスペースを順に見回る。
@@ -34,7 +35,8 @@ constraints:
       状態のフォルダのワークスペースの ID の一覧のうち、`session.json` の `status` が `running`・`close_pending` が偽で、記録の移し替えを終えているもの。
       画面を参照し、許可の確認画面が開いているか、`permission-dialog.json` があれば、先に『許可の確認画面への対応』を実行する。
       許可の確認画面が開いている間は、取り込んでいない送信の有無によらず、入力も `dialog` の通知もせずに次へ進む。
-      開いておらず、取り込んでいない送信が無ければ、`input-watch.json` を削除し、制約「起動メッセージの判定」のみを適用して次へ進む。
+      開いておらず、取り込んでいない送信が無ければ、`input-watch.json` を削除し、制約「起動メッセージの判定」を適用する。
+      該当せず、応答の途中でなく、`last_end.type` が `stop_failure` なら、『API のエラーで途切れた応答の再開』を実行して次へ進む。
       ペインかプロセスが無いものは、『落ちたことの見回り』に任せる。
 
       `permission-dialog.json` があれば、次のものにも『許可の確認画面への対応』の制約「画面が閉じた場合」の処理を実行する。
@@ -57,15 +59,15 @@ constraints:
       | --- | --- | --- |
       | 1 | 応答の途中（『MindStella のセッションの停止』の制約「応答の途中の判定」） | 入力しない。入力欄の無い画面なら `dialog` として扱う |
       | 2 | 新規の送信が無く、通知の応答を利用者が割り込みで止めた（制約「割り込みで止めたかの判定」） | 入力も通知もしない |
-      | 3 | 届いた通知で、`last_end.type` が `stop_failure` | 入力しない。`response_failed` として扱う |
+      | 3 | 届いた通知で、`last_end.type` が `stop_failure` | 『API のエラーで途切れた応答の再開』を実行する |
       | 4 | 入力欄が無い | 入力しない。`dialog` として扱う |
       | 5 | 届いた通知で、`last_end.type` が `interrupt` | 入力も通知もしない |
       | 6 | 届いた通知で、`last_end.type` が `stop`、`background_tasks` か `session_crons` が 1 件以上 | 入力も通知もしない |
       | 7 | 届いた通知で、`last_end.type` が `stop`、待っている作業が無い | 入力しない。`reply_missing` として扱う |
       | 8 | 届いた通知で、`last_end` が `null` | 入力しない。`unidentified` として扱う |
-      | 9 | 入力欄に利用者の書きかけの文がある | 入力しない。`draft` として扱う |
+      | 9 | 入力欄に利用者の書きかけの文がある（再開の文のみの場合を除く） | 入力しない。`draft` として扱う |
       | 10 | 動いていない時間が、判定するまでの時間に満たない | 何もしない |
-      | 11 | 入力欄に前の通知が残っている | Enter のみを送信する |
+      | 11 | 入力欄に前の通知か、再開の文のみが残っている | Enter のみを送信する |
       | 12 | 入力欄が空 | 通知を入力して確定する |
 
       <!-- /table -->
@@ -73,7 +75,8 @@ constraints:
       新規の送信が届いていれば、2 の前に制約「新規の送信が届いたときの初期化」を適用する。11・12 で到達を確認できなかった場合は `input_failed` として扱う。
       画面の判定と入力は『コメントをまとめて送信する』の制約「入力の前の画面の確認」「前の通知が残っているかの判定」「入力のやり方」「到達の確認」と同じ。
       新規の送信が届いた場合は `delivered` が偽になるため、バックグラウンド待ちの間でも通知を入力する。
-      3 を 4 より先に判定するのは、応答が失敗すると、待っている作業が残っていても利用者の対応が要り、開いている画面よりエラーの種類の方が、対応の内容を特定できるため。
+      3 を 4 より先に判定するのは、応答が失敗した場合は、開いている画面によらず、エラーの種類で再開か通知かを決めるため。
+      11 の再開の文は、確定に失敗して残ったものである。判定は『API のエラーで途切れた応答の再開』の制約「入力と到達の確認」と同じで、確定した後の見回りで通知を入力する。
       4 を 6 より先に判定するのは、バックグラウンド待ちの間に開いた画面が、回答するまで作業を止める場合があるため。
       許可の確認画面を全ての判定より先に扱うのは、割り込みか応答の失敗の後でも、バックグラウンドのサブエージェントの確認画面が残っていれば作業が止まるため（LIB-489-4 の動作確認）
   - item: 新規の送信が届いたときの初期化
@@ -84,7 +87,7 @@ constraints:
       - 『MindStella のセッションの出来事の受け取り』が、起動メッセージの到達か割り込みを記録する時点で、新規の送信がある
 
       `last_input.sends` を今の取り込んでいない送信に、`last_input.delivered` を偽に、`last_input.prompt_id` と `last_interrupt` を `null` にする。
-      `notifications` から `reply_missing`・`response_failed`・`unidentified` を取り除く。
+      `notifications` から `reply_missing`・`unidentified` を取り除く。
       `last_input.newlines` は変えない。`input-watch.json` が無ければ、`newlines` を 0 として作る。1 回の書き込みで行い、一部のみを書き換えない。
       `sends` のみを書き換えると、割り込みで止めた後か、止まった理由を通知した後の送信を、見回りが新規の送信と判定できず、入力も通知もしない。初期化の後は `delivered` が偽のため、割り込みで戻った通知も、前の通知と判定できる
   - item: 動いていない時間
@@ -122,8 +125,9 @@ constraints:
       `dialog`・`draft` は、動いていない時間を待たずに、最初に見つけた見回りで時刻を記録する。
       `input_failed` は、貼り付けか `Enter` に失敗した場合と、到達を確認できなかった場合と、応答の途中でないのに画面を参照できない場合に、最初の失敗の時刻を記録し、到達を確認するまで続いているものとする。
       通知の判定は、入力を試みて再び失敗した後か、画面を参照できなかった後に行う。
-      `reply_missing`・`response_failed`・`unidentified` は、動いていない時間が、判定するまでの時間を過ぎた見回りで扱い、過ぎるまでは何もしない。
+      `reply_missing`・`unidentified` は、動いていない時間が、判定するまでの時間を過ぎた見回りで扱い、過ぎるまでは何もしない。
       `unidentified` は Webhook へ送信せず、標準エラーに 1 行記録する。`notifications` に同じ理由があれば、通知も記録もしない。`notifications` へ記録してから送信する。
+      `dialog`・`draft`・`input_failed` は、`response-failure.json` の `notifications` に同じ理由がある場合も、通知も記録もしない。
       `dialog`・`draft`・`input_failed` の記録は、その状態でないことを見回りで確認した時点で取り除く。
       時刻はメモリに `time.monotonic()` で持ち、常駐サーバーが再起動したら測定し直す。通知の送信に失敗しても再送信しない。
       作業の完了の直後に応答が終わると、待っている作業が空のまま、完了の通知の応答が後から始まる（LIB-489-4 の動作確認）ため、`reply_missing` も判定するまでの時間を待つ
@@ -138,35 +142,17 @@ constraints:
       <!-- table: {"kind": "data"} -->
 
 
-      | 理由 | `last_end.stop_failure.error` | 文言 |
+      | 理由 | 文言 |
 
-      | --- | --- | --- |
+      | --- | --- |
 
-      | `draft` | - | 入力欄に書きかけの文がある |
+      | `draft` | 入力欄に書きかけの文がある |
 
-      | `dialog` | - | 入力できない画面が開いている |
+      | `dialog` | 入力できない画面が開いている |
 
-      | `input_failed` | - | 端末へ入力できない |
+      | `input_failed` | 端末へ入力できない |
 
-      | `reply_missing` | - | コメントを取り込まずに応答を終えた |
-
-      | `response_failed` | `rate_limit` | 利用上限に達した |
-
-      | `response_failed` | `authentication_failed`・`cloud_credential_error` | 認証に失敗した |
-
-      | `response_failed` | `oauth_org_not_allowed`・`account_on_hold` | アカウントを使用できない |
-
-      | `response_failed` | `billing_error` | 支払い情報に問題がある |
-
-      | `response_failed` | `invalid_request` | API が要求を拒否した |
-
-      | `response_failed` | `model_not_found` | モデルを使用できない |
-
-      | `response_failed` | `server_error` | API のサーバーでエラーが発生した |
-
-      | `response_failed` | `max_output_tokens` | 出力の上限に達した |
-
-      | `response_failed` | ほかの値 | API のエラーで応答が停止した: {`error` の値} |
+      | `reply_missing` | コメントを取り込まずに応答を終えた |
 
 
       <!-- /table -->
@@ -739,40 +725,6 @@ flows:
       - 入力も Webhook への要求も無い
       - 取り込みが済むと `input-watch.json` が無くなる
     test: test_normal_when_response_starts_after_stop
-  - name: 異常系（応答が失敗した・なし）
-    summary: 待っている作業の有無によらず、エラーの種類に応じた理由を 1 件のみ通知する
-    setup:
-      - name: Mock
-        description: 正常系と同じ
-      - name: 常駐サーバー
-        description: 正常系と同じ
-      - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
-      - name: 状態の補足
-        description: '`last_input.delivered` が真で、`last_end.type` が `stop_failure`'
-        notes: '`parametrize` の場合: `error` が `authentication_failed`'
-      - name: 状態の補足 2
-        description: '`parametrize` の場合: `error` が `server_error` で、`background_tasks` が 1 件'
-      - name: 状態の補足 3
-        description: '`parametrize` の場合: `error` が、表に無い値の `new_error`'
-    flow: |-
-      <!-- map -->
-
-      ```mermaid
-      sequenceDiagram
-        participant WT as 見回りのスレッド
-        participant ST as 状態のフォルダとワークスペース
-        participant DC as Discord（Mock）
-        WT-->>ST: last_end を参照する
-        WT->>ST: notifications に response_failed を記録する
-        WT->>DC: POST（1 件）
-      ```
-
-      <!-- /map -->
-    expected:
-      - 入力を受けていない
-      - 制約「通知の本文」の表の文言の要求が 1 件のみで、`new_error` の場合は文言に `new_error` を含む
-    test: test_error_when_response_failed
   - name: 異常系（止まった理由を特定できない・なし）
     summary: 入力も Discord への通知もせず、記録とログのみを 1 回残す
     setup:
