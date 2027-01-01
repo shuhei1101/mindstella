@@ -19,7 +19,7 @@ catalogs:
         purpose: 型情報つきの検査。no-deprecated を error
       - name: eslint-plugin-boundaries
         kind: プラグイン
-        purpose: app → routes → features → shared の向きのみを許可する
+        purpose: app・routes → features → shared の向きのみを許可し、機能同士の import を禁止する
       - name: eslint-plugin-react-hooks（recommended-latest）
         kind: プラグイン
         purpose: フックの規則と React Compiler の検査
@@ -56,12 +56,14 @@ used_in:
 upstream: eslint/eslint
 verification:
   state: 済
-  date: '2026-12-23'
+  date: '2027-01-01'
   detail: |-
     npx eslint が frontend/src の違反（非推奨の prefetchQuery・複雑度 62 の関数・クラスの並び）を検出し、修正した後に終了コード 0 になることを確認した。
     2026-11-05 に、enum・interface・function 宣言・非 null の断定・default export を含むファイルが 5 件の error になることを確認した。
     2026-12-23 に、自作の規則（local/object-params）の違反を一括の抑止に記録する。
-    記録と同じ件数なら終了コード 0、記録より違反が 1 件多いと 1、1 件少ないと 2 になり、`--prune-suppressions` の後に 0 になることを確認した
+    記録と同じ件数なら終了コード 0、記録より違反が 1 件多いと 1、1 件少ないと 2 になり、`--prune-suppressions` の後に 0 になることを確認した。
+    2027-01-01 に、eslint-plugin-boundaries 7.4.1 の `capture` で機能のフォルダ名を取得し、`captured` で照合した。
+    別の機能への、型のみの import・再 export・動的 import・相対パスの import が全て違反になり、同じ機能の中の import は違反にならない
 license: |-
   ライセンスは次のとおり。どれも開発用のみで、配る物に入らない。
   - eslint-plugin-sonarjs: LGPL-3.0-only

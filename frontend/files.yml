@@ -2668,6 +2668,46 @@ files:
   - tool:react
   - topic:部品
   - topic:通知
+- path: src/shared/components/reason-button.tsx
+  name: 押せない理由を出すボタン
+  description: 押せない間もフォーカスを受けて理由をツールチップと読み上げの説明に出すボタンを受け持ち、押せない理由の伝え方を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:mantine
+  - topic:ボタン
+  - topic:ツールチップ
+  related:
+  - to: SCR-489-32
+    type: implements
+  - to: SCR-797-1
+    type: implements
+- path: src/shared/components/history-nav.tsx
+  name: 詳細の履歴を戻る・進むボタン
+  description: 詳細パネル・詳細の全画面・CLAUDE.md のペインの見出しに配置する戻る・進むボタンの組を受け持ち、履歴を移る操作や押せない理由を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:mantine
+  - topic:詳細
+  - topic:履歴
+  related:
+  - to: SCR-489-32
+    type: implements
+  - to: SCR-797-1
+    type: implements
+- path: src/shared/components/detail-tab-switch.tsx
+  name: 詳細の見出しのタブの切り替え
+  description: 詳細パネル・詳細の全画面・CLAUDE.md のペインの見出しに配置する本文・関連・コメントの切り替えを受け持ち、タブの種類や件数のバッジを変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:mantine
+  - topic:詳細
+  - topic:タブ
+  - topic:切り替え
+  related:
+  - to: SCR-489-32
+    type: implements
+  - to: SCR-797-1
+    type: implements
 - path: src/shared/components/sibling-nav.tsx
   name: 一覧の並びの前後の項目へ移るボタン
   description: 詳細の見出しに置く、元の画面の今の並びで前後の項目へ移るボタンと並びの中の位置。前後の項目へ移る操作や見た目を変更するときに参照する。
