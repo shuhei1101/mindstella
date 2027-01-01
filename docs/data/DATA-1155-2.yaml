@@ -1,0 +1,149 @@
+id: DATA-1155-2
+title: 許可の一覧の変更の記録
+lead: 許可の一覧の前回の内容と、まだ通知していない変更の記録。常駐サーバーが、直接の変更を見つけ、全ての変更を通知するために使用する
+visibility: internal
+tags:
+  - name: topic:許可
+    main: true
+  - name: topic:通知
+  - name: topic:差分
+  - name: topic:記録
+  - name: topic:データ
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `allowed-operations.json`。
+  読み込み方: 全件
+fields:
+  - key: status
+    title: 一覧の状態
+    type: enum
+    required: true
+    description: '`valid`（使用できる。ファイルが無い場合を含む）/ `invalid`（書式の誤り）'
+  - key: operations[]
+    title: 前回の内容
+    type: array
+    required: true
+    description: 最後に使用できた一覧の全ての項目。構造は『許可の一覧』の `operations[]` と同じ
+  - key: notices[]
+    title: 通知待ち
+    type: array
+    required: true
+    description: まだ送信していない通知の内容。起きた順に並ぶ
+  - key: notices[].type
+    title: 種類
+    type: enum
+    required: true
+    description: '`operation_changed`（項目の変更）/ `file_invalid`（書式の誤り）'
+  - key: notices[].occurred_at
+    title: 発生日時
+    type: datetime
+    required: true
+    description: ツールが変更した日時か、見回りが見つけた日時
+    example: '2027-01-01T09:30:00+09:00'
+  - key: notices[].operation_changed
+    title: 項目の変更
+    type: object
+    required: true
+    condition: 'notices[].type: operation_changed'
+    description: 項目 1 件の変更
+  - key: notices[].operation_changed.action
+    title: 変更の種類
+    type: enum
+    required: true
+    description: '`added`（追加）/ `updated`（変更）/ `removed`（削除）'
+  - key: notices[].operation_changed.item
+    title: 項目
+    type: object
+    required: true
+    description: 追加・変更では変更後、削除では削除前の項目。構造は `operations[]` の要素と同じ
+  - key: notices[].operation_changed.route
+    title: 変更した経路
+    type: object
+    required: true
+    description: どこから変更されたか
+  - key: notices[].operation_changed.route.type
+    title: 経路の種類
+    type: enum
+    required: true
+    description: '`tool`（MCP のツール）/ `file_edit`（ファイルの直接の変更）'
+  - key: notices[].operation_changed.route.tool
+    title: 呼び出したセッション
+    type: object
+    required: true
+    condition: 'notices[].operation_changed.route.type: tool'
+    description: ツールを呼び出した Claude Code のセッション
+  - key: notices[].operation_changed.route.tool.cwd
+    title: 作業フォルダ
+    type: string
+    required: true
+    description: ツールの引数 `session` の `cwd`
+    example: /home/user/repo/household
+  - key: notices[].operation_changed.route.tool.claude_session_id
+    title: Claude Code のセッションの ID
+    type: string
+    description: ツールの引数 `session` の `claude_session_id`。無ければ `null`
+    example: 540c7991-59bc-40bb-8cb7-951a6e7128e6
+  - key: notices[].file_invalid
+    title: 書式の誤り
+    type: object
+    required: true
+    condition: 'notices[].type: file_invalid'
+    description: 使用できなくなった一覧のファイルの誤り
+  - key: notices[].file_invalid.detail
+    title: 誤りの内容
+    type: string
+    required: true
+    description: 誤っている箇所（YAML の行か、項目の ID と値）と理由
+    example: AO-3f2a9c1e の places[0].path に / は指定できない
+states:
+  - field: status
+    transitions:
+      - from: （なし）
+        to: valid
+        trigger: 最初の確認で、一覧に項目がある
+      - from: （なし）
+        to: valid
+        trigger: ツールが、最初の項目を追加する
+      - from: （なし）
+        to: invalid
+        trigger: 最初の確認で、一覧の書式が誤っている
+      - from: valid
+        to: invalid
+        trigger: 一覧の書式の誤りを見つける
+      - from: invalid
+        to: valid
+        trigger: 一覧の書式の誤りが修正されたことを見つける
+lifecycle:
+  - key: （全体）
+    growth: 端末に 0〜1 件。一覧の項目も書式の誤りも無い間は、作成しない
+    deletion: 削除しない
+  - key: notices[]
+    growth: 変更 1 件につき 1 件
+    retention: Webhook への送信に成功するまで
+    deletion: 送信に成功した時点で削除する。Webhook の設定が無い場合は、内容をログに記録した時点で削除する
+refs:
+  - to: SC-1155-1
+    type: references
+    when: 通知する変更と、通知されない範囲を確認する場合
+  - to: DATA-1155-1
+    type: change_together
+    when: 一覧の項目のキーを変える場合に、`operations[]` と `item` の構造を合わせる
+notes:
+  差分の記録: |-
+    一覧と `operations[]` を ID で比べ、違いを `route.type` が `file_edit` の `notices[]` に追加して、`operations[]` を今の内容に置き換える。
+    項目と場所の並び順の違いは、変更としない。
+
+    見回りのほかに、ツールが一覧を書き換える直前にも実行する。直接の変更を、ツールでの変更に含めないためである。
+
+    `invalid` の間は差分を求めず、`operations[]` を維持する。`valid` に戻った時点で、維持した内容と比べる。
+    誤りの内容が変わっても、`invalid` の間は `file_invalid` を追加しない。
+  書き込みの順: |-
+    一覧と記録は、同じ鍵の中で書き換える。
+    ツールは、一覧を書き換えた後に、`notices[]` と `operations[]` を 1 回の書き込みで変える。
+
+    一覧の書き換えの後に記録を書き込めなかった場合は、次の見回りが同じ変更を `file_edit` として通知する。
+    経路は実際と異なるが、変更は通知される。
+  補足: |-
+    - 記録が無いか、読み込めない場合: 前回の項目を 0 件として扱い、今の全ての項目を `file_edit` の追加として通知する。記録の削除で、変更を隠せないようにする
+    - 送信に失敗した通知を残す理由: 利用者が指示していない変更に気付く手段が、この通知のみのため
+    - 通知の重複: 送信と削除の間に常駐サーバーが再起動した場合は、同じ通知が 2 件になる
+    - 一覧のファイルに含めない理由: 利用者が直接編集するファイルに、常駐サーバーの状態を混在させない

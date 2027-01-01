@@ -91,3 +91,7 @@ items:
     summary: MindStella のセッションで開いている許可の確認画面 1 つについての、判断の進み具合の記録
   - page: DATA-1128-1.yaml
     summary: MindStella のセッションの今回の起動で入力した起動メッセージが、届いたか・割り込みで止められたかの記録
+  - page: DATA-1155-1.yaml
+    summary: 利用者が以後も許可すると指示した操作の、端末に 1 つの一覧
+  - page: DATA-1155-2.yaml
+    summary: 許可の一覧の前回の内容と、まだ通知していない変更の記録
