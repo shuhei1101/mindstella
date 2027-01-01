@@ -40,8 +40,11 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T14:33:41.990714+00:00'
   - process: モック作成
-    status: todo
+    status: skipped
     note: 件数を表示する案を採用した場合のみ実施する
+    reason: 見出しに件数を表示しない案に決定し、画面の見た目は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T14:47:33.112160+00:00'
   - process: データ設計
     status: skipped
     reason: データの構造は変わらない
@@ -68,9 +71,14 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T14:31:57.747874+00:00'
   - process: 部品設計
-    status: todo
+    status: skipped
+    reason: 見出しに件数を表示しない案に決定した。部品設計に件数の記載は無く、実装と一致している
+    updated_by: planner
+    updated_at: '2027-01-01T14:47:33.112160+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T14:47:57.440060+00:00'
   - process: モジュール構成設計
     status: skipped
     reason: フォルダ構成と、公開する関数・部品の引数は変わらない
@@ -82,8 +90,14 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T14:31:57.747874+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: skipped
+    reason: 見出しに件数を表示しない案に決定し、画面の動作は変わらない。既存の単体テストで確認する
+    updated_by: planner
+    updated_at: '2027-01-01T14:47:33.112160+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成
-    status: todo
+    status: skipped
+    reason: 見出しに件数を表示しない案に決定し、画面の動作は変わらない。新規の結合テストは要らない
+    updated_by: planner
+    updated_at: '2027-01-01T14:47:33.112160+00:00'
