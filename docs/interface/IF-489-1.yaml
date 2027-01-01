@@ -33,7 +33,7 @@ flows:
       - サーバーの名前が `mindstella`
       - ツールの一覧の名前が、レスポンスのツールの全てと一致する
       - 初期化の応答の `instructions` と、全てのツール・引数・入れ子の項目の説明が、説明文のファイルの本文と一致する
-      - どのツールも `session` を任意の引数に持ち、`server_status`・`server_stop` 以外のどのツールも `workspace` を要る引数に持つ
+      - どのツールも `session` を任意の引数に持ち、制約「ワークスペース」で除くツール以外のどのツールも `workspace` を要る引数に持つ
       - 全てのツールが注釈を持ち、`readOnlyHint` が、ツールのインターフェース定義の `read_only` と一致する
       - '`read_only` が偽のツールの `destructiveHint` が、インターフェース定義の `destructive` と一致する'
       - 全てのツールの `title` が、ツールのインターフェース定義の `title` と一致する
@@ -467,7 +467,7 @@ response:
   - name: ツール
     type: list[str]
     description: '提供するツールの一覧'
-    constraints: '`next_id`・`update_settings`・`create_preset`・`update_preset`・`delete_preset`・`adopt`・`edit_option`・`changes_since_read`・`user_choices`・`commit`・`pending`・`check`・`export`・`preview_url`・`readme`・`threads`・`thread`・`new_thread`・`reply`・`set_thread_status`・`update_thread`・`set_favorite`・`register_external_doc`・`unregister_external_doc`・`server_status`・`server_stop`・`workspaces`・`workspace`・`create_workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`reconnect_mcp`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`'
+    constraints: '`next_id`・`update_settings`・`create_preset`・`update_preset`・`delete_preset`・`adopt`・`edit_option`・`changes_since_read`・`user_choices`・`commit`・`pending`・`check`・`export`・`preview_url`・`readme`・`threads`・`thread`・`new_thread`・`reply`・`set_thread_status`・`update_thread`・`set_favorite`・`register_external_doc`・`unregister_external_doc`・`add_allowed_operation`・`allowed_operations`・`remove_allowed_operation`・`server_status`・`server_stop`・`workspaces`・`workspace`・`create_workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`reconnect_mcp`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`'
   - name: 結果
     type: CallToolResult
     description: ツールの結果
@@ -531,6 +531,7 @@ constraints:
     constraint: |-
       `workspace`（ワークスペースのフォルダのパス）は、次のツール以外の全てのツールが受ける。
       - `server_status`・`server_stop`
+      - `add_allowed_operation`・`allowed_operations`・`remove_allowed_operation`（許可の一覧は、端末に 1 つのため）
       - MindStella の API と同じ操作のツール
 
       MindStella の API と同じ操作のツール: `workspaces`・`workspace`・`create_workspace`・`create_session`・`sessions`・`stop_session`。

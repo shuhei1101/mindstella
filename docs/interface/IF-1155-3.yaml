@@ -1,0 +1,224 @@
+id: IF-1155-3
+visibility: internal
+title: 許可の一覧からの削除
+tags:
+  - name: topic:許可
+    main: true
+  - name: topic:確認画面
+  - name: topic:常駐サーバー
+  - name: tool:mcp
+  - name: action:削除
+entry:
+  kind: mcp_tool
+  value: |-
+    `remove_allowed_operation`。MCP サーバー `mindstella` のツール。
+    Claude Code からは `mcp__plugin_mindstella_mindstella__remove_allowed_operation`。
+    結果とエラーの返却方法は『MCP サーバーの起動』
+lead: ID で指した項目を、許可の一覧から 1 件削除する。次の確認画面の判断から適用されない。
+test_file: tests/integration/server/test_remove_allowed_operation.py
+idempotent: false
+read_only: false
+destructive: true
+side_effects: 許可の一覧（`allowed-operations.yaml`）と、変更の記録（`allowed-operations.json`）を書き換える。Discord へは送信しない（『許可の一覧の変更の通知』が送信する）
+callers:
+  - SC-1155-1#
+exclusivity: |-
+  一覧と変更の記録で 1 つの排他ロック（状態のフォルダの `allowed-operations.json.lock` の `fcntl.flock`）を取ってから、読み込みと書き込みをする。
+  ロックは取れるまで待つ。ワークスペースのロックは取らない
+request:
+  - name: id
+    type: str
+    required: true
+    location: argument
+    description: 削除する項目の ID
+    constraints: 今の一覧にある ID
+    example: AO-3f2a9c1e
+  - name: session
+    type: object | None
+    required: false
+    location: argument
+    description: ツールを呼んだセッションの値。PreToolUse のフックが入れる
+    default: なし（呼び出したセッションを特定できない変更として通知する）
+    constraints: 『MCP サーバーの起動』の `session` と同じ
+response:
+  - name: item.id
+    type: str
+    description: 項目の ID
+    example: AO-3f2a9c1e
+  - name: item.operation
+    type: str
+    description: 許可する操作
+  - name: item.places[].path
+    type: str
+    description: 適用する場所の絶対パス
+  - name: item.reason
+    type: str
+    description: 許可した理由
+  - name: item.added_on
+    type: str
+    description: 追加日（`YYYY-MM-DD`）
+    example: '2027-01-01'
+  - name: path
+    type: str
+    description: 許可の一覧のファイルの絶対パス
+exceptions:
+  - name: なし（正常終了）
+    condition: |-
+      削除した。
+      削除した項目を返却する
+  - name: AllowedOperationNotFoundError
+    condition: |-
+      `id` が一覧に無い。
+      ツールのエラー。本文に ID と、`allowed_operations` で今の一覧を確認すること。一覧を書き換えない
+  - name: AllowlistInvalidError
+    condition: |-
+      一覧の書式が誤っている（データ『許可の一覧』の「書式の誤り」）。
+      ツールのエラー。本文に、ファイルの絶対パスと、誤っている箇所（YAML の行か、項目の ID と値）。一覧を書き換えない
+  - name: WriteFailedError
+    condition: |-
+      一時ファイルの書き込みか置き換えに失敗したか、制約「直接の編集との競合」で 2 回続けて中身が変わった。
+      ツールのエラー。一覧は前の中身のまま
+constraints:
+  - item: 結果とエラーの返却方法
+    constraint: 『お気に入りの登録・解除』と同じ
+  - item: ワークスペース
+    constraint: 引数 `workspace` を持たない。一覧は端末に 1 つで、MindStella のセッションでない Claude Code からも呼べる
+  - item: 書き換える項目
+    constraint: '指定した ID の項目のみを削除する。ほかの項目は、今の並びと値を保つ。0 件になった場合は `operations: []` にし、ファイルは削除しない'
+  - item: 書き込みの順
+    constraint: |-
+      ロックの中で、次の順に実行する。
+
+      1. 一覧を読み込み、書式を検査する
+      2. 直接の変更を、データ『許可の一覧の変更の記録』の「差分の記録」のとおり記録する
+      3. 一覧を一時ファイルに書き、`os.replace` で置き換える。一覧がシンボリックリンクの場合は、リンク先のファイルを置き換える
+      4. 変更の記録に、`route.type` が `tool` の要素と、変更後の内容を 1 回で書き込む
+
+      1 で誤りを見つけた場合は、誤りを記録してエラーを返却する。
+      4 に失敗した場合は、ログに記録して成功の結果を返却する。次の見回りが、同じ変更を直接の変更として通知する
+  - item: 直接の編集との競合
+    constraint: 利用者の編集はロックを取らない。置き換える直前に一覧を再度読み込み、始めに読み込んだ中身と違えば、1 から 1 回のみやり直す
+refs:
+  - to: DATA-1155-1
+    type: references
+    when: 『許可の一覧』のキーと、書式の誤りを確認する場合
+  - to: DATA-1155-2
+    type: references
+    when: 『許可の一覧の変更の記録』のキーと、書き込みの順を確認する場合
+  - to: IF-489-1
+    type: references
+    when: ツールの引数 `session` と、結果とエラーの返却方法を確認する場合
+flows:
+  - name: 正常系
+    summary: 項目を削除し、変更を記録する
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+      - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_CONFIG_HOME`・`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 許可の一覧
+        description: 項目 2 件。変更の記録の前回の内容と同じ
+        notes: '`parametrize`: 1 件を削除する / 続けて 2 件とも削除する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as remove_allowed_operation
+        participant AL as 許可の一覧
+        participant ST as 変更の記録
+        クライアント->>IF: id
+        IF->>AL: 読み込んで検査する
+        IF->>AL: 項目を削除する
+        IF->>ST: 変更と今の内容を記録する
+        IF-->>クライアント: 削除した項目・path
+      ```
+
+      <!-- /map -->
+    expected:
+      - 結果が、削除した項目の全ての値を持つ
+      - 一覧に、指定しなかった項目のみが元の値のまま残る。2 件とも削除した場合は、ファイルが残り、項目が 0 件である
+      - 変更の記録に、`removed` と削除前の項目を持つ要素が、削除した件数だけある
+    test: test_normal
+  - name: 異常系（一覧に無い ID・AllowedOperationNotFoundError）
+    summary: 無い ID を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 項目 1 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as remove_allowed_operation
+        クライアント->>IF: 一覧に無い id
+        IF-->>クライアント: ツールのエラー（AllowedOperationNotFoundError）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーで、本文に指定した ID がある
+      - 一覧のファイルの中身が呼ぶ前と同じである
+    test: test_error_when_item_not_found
+  - name: 異常系（一覧の書式の誤り・AllowlistInvalidError）
+    summary: 誤りのある一覧を書き換えない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 正しい項目 1 件と、`path` が `/` の項目 1 件
+        notes: '削除する ID は `parametrize`: 正しい項目 / 誤っている項目'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as remove_allowed_operation
+        participant AL as 許可の一覧
+        クライアント->>IF: id
+        IF->>AL: 読み込む
+        IF-->>クライアント: ツールのエラー（AllowlistInvalidError）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーで、本文にファイルの絶対パスと、誤っている箇所がある
+      - 一覧のファイルの中身が、1 バイトも変わらない
+    test: test_error_when_allowlist_invalid
+  - name: 異常系（書き込みの失敗・WriteFailedError）
+    summary: 一覧を前の中身のままにする
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 項目 1 件。ファイルのフォルダに書き込みの権限が無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as remove_allowed_operation
+        participant AL as 許可の一覧
+        クライアント->>IF: id
+        IF-xAL: 書き込めない
+        IF-->>クライアント: ツールのエラー（WriteFailedError）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーで、一覧のファイルの中身が呼ぶ前と同じである
+    test: test_error_when_write_failed

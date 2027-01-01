@@ -36,7 +36,7 @@ rate_limits:
     limit: |-
       非公開。
       応答の `X-RateLimit-Limit`・`X-RateLimit-Remaining`・`X-RateLimit-Reset-After` で分かる
-retry: 超えると `429` が返り、本文の `retry_after`（秒）に次に送信できるまでの待ち時間が入る。mindstella は再送信しない（次の応答の終了で次の通知が届く）。
+retry: 超えると `429` が返り、本文の `retry_after`（秒）に次に送信できるまでの待ち時間が入る。mindstella は再送信しない（次の応答の終了で次の通知が届く）。許可の一覧の変更の通知のみ、間隔を空けて再送信する。
 timeout: 公式の記載なし。mindstella は非機能要件『Webhook の送信を待つ上限』で打ち切る
 endpoints:
   - name: POST /webhooks/{webhook.id}/{webhook.token}
@@ -102,7 +102,7 @@ endpoints:
       - code: '429'
         condition: |-
           レートリミットを超えた。
-          本文の `retry_after` に待ち時間（秒）。再送信しない
+          本文の `retry_after` に待ち時間（秒）。許可の一覧の変更の通知を除き、再送信しない
       - code: '403'
         condition: |-
           要求を拒否した。

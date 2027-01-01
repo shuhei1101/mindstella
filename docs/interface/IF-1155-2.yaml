@@ -1,0 +1,162 @@
+id: IF-1155-2
+visibility: internal
+title: 許可の一覧の参照
+tags:
+  - name: topic:許可
+    main: true
+  - name: topic:確認画面
+  - name: topic:一覧
+  - name: tool:mcp
+  - name: action:参照
+entry:
+  kind: mcp_tool
+  value: |-
+    `allowed_operations`。MCP サーバー `mindstella` のツール。
+    Claude Code からは `mcp__plugin_mindstella_mindstella__allowed_operations`。
+    結果とエラーの返却方法は『MCP サーバーの起動』
+lead: 許可の一覧の全ての項目と、一覧のファイルの場所を返却する。
+test_file: tests/integration/server/test_allowed_operations.py
+idempotent: true
+read_only: true
+side_effects: なし。書式の誤りを見つけても、変更の記録を書き換えない（見回りが記録する）
+callers:
+  - SC-1155-1#
+exclusivity: ロックを取らない。書き換えは `os.replace` で行うため、書き込みの途中のファイルを読み込まない
+request:
+  - name: session
+    type: object | None
+    required: false
+    location: argument
+    description: ツールを呼んだセッションの値。PreToolUse のフックが入れる
+    default: なし（使用しない）
+    constraints: 『MCP サーバーの起動』の `session` と同じ
+response:
+  - name: operations
+    type: list[object]
+    description: 項目の並び。一覧のファイルの順。無ければ空
+  - name: operations[].id
+    type: str
+    description: 項目の ID
+    example: AO-3f2a9c1e
+  - name: operations[].operation
+    type: str
+    description: 許可する操作
+  - name: operations[].places[].path
+    type: str
+    description: 適用する場所の絶対パス
+  - name: operations[].reason
+    type: str
+    description: 許可した理由
+  - name: operations[].added_on
+    type: str
+    description: 追加日（`YYYY-MM-DD`）
+    example: '2027-01-01'
+  - name: path
+    type: str
+    description: 許可の一覧のファイルの絶対パス
+exceptions:
+  - name: なし（正常終了）
+    condition: |-
+      一覧を読み込めた。ファイルが無い場合も含む。
+      結果を返却する
+  - name: AllowlistInvalidError
+    condition: |-
+      一覧の書式が誤っている（データ『許可の一覧』の「書式の誤り」）。
+      ツールのエラー。本文に、ファイルの絶対パスと、誤っている箇所（YAML の行か、項目の ID と値）。一覧を書き換えない
+constraints:
+  - item: 結果とエラーの返却方法
+    constraint: 『お気に入りの登録・解除』と同じ
+  - item: ワークスペース
+    constraint: 引数 `workspace` を持たない。一覧は端末に 1 つで、MindStella のセッションでない Claude Code からも呼べる
+  - item: 読み込み
+    constraint: 呼び出しのたびにファイルを読み込む。件数を省略しない
+refs:
+  - to: DATA-1155-1
+    type: references
+    when: 『許可の一覧』のキーと、書式の誤りを確認する場合
+  - to: IF-489-1
+    type: references
+    when: ツールの引数 `session` と、結果とエラーの返却方法を確認する場合
+flows:
+  - name: 正常系
+    summary: 全ての項目とファイルの場所を返却する
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する
+      - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_CONFIG_HOME`・`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 許可の一覧
+        description: 常駐サーバーの起動の後に、直接の編集で作成した項目 2 件
+        notes: '`parametrize`: `added_on` に引用符がある / 無い'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as allowed_operations
+        participant AL as 許可の一覧
+        クライアント->>IF: 呼び出す
+        IF->>AL: 読み込む
+        IF-->>クライアント: operations 2 件・path
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 件の項目の全ての値が、ファイルの順で返り、`added_on` が `YYYY-MM-DD` の文字列である
+      - '`path` が一覧のファイルの絶対パスである'
+      - 一覧のファイルと変更の記録を書き換えない
+    test: test_normal
+  - name: 正常系（項目が無い）
+    summary: 空の並びを返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: '`parametrize`: ファイルが無い / 中身が空 / `operations:` の値が無い / `operations: []`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as allowed_operations
+        クライアント->>IF: 呼び出す
+        IF-->>クライアント: operations 0 件・path
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`operations` が空で、`path` が一覧のファイルの絶対パスである'
+      - 一覧のファイルが無い場合は、作られていない
+    test: test_normal_when_empty
+  - name: 異常系（一覧の書式の誤り・AllowlistInvalidError）
+    summary: 誤っている箇所を返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 正しい項目 1 件と、`path` が `/` の項目 1 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as allowed_operations
+        participant AL as 許可の一覧
+        クライアント->>IF: 呼び出す
+        IF->>AL: 読み込む
+        IF-->>クライアント: ツールのエラー（AllowlistInvalidError）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーで、本文にファイルの絶対パス・誤っている項目の ID・値 `/` がある
+    test: test_error_when_allowlist_invalid

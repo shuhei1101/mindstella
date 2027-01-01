@@ -29,11 +29,15 @@ docs:
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 確認画面の判断を始めるまでの時間を、動いていないと判定するまでの時間から分ける場合に、値と根拠を追加。判断を待つ上限の実測に、一覧を指定した場合の結果と、空の一覧での外れ値（41.3 秒・70.5 秒）を加えて、根拠を見直す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T00:55:19.443774+00:00'
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: 許可の一覧のファイルの場所と、確認画面の判断を始めるまでの時間の設定を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T00:55:19.443774+00:00'
   - page: docs/architecture/ARCH-489-1.yaml
     new: false
     change: サーバーの MCP のツールの用途に、許可の一覧の操作を追加

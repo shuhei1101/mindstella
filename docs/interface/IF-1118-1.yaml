@@ -9,6 +9,7 @@ callers:
   - SC-1118-1#
   - IF-1086-1#
 side_effects: |-
+  許可の一覧を読み込む（書き換えない）。
   救助エージェント（`claude -p`）を 1 回起動する。安全な場合は、対象のペインへキー `1` を 1 回送信する。状態のフォルダの `permission-dialog.json` を作成・書き換え・削除する。
   Discord の Webhook へ、確認画面ごとに 1 件の `POST`。
   判断の結果と使用されたモデルの ID（初期化の出力の `model`）・送信の結果を標準エラーに記録する（Webhook の URL・画面の全文・ツールの入力を含めない）。
@@ -65,12 +66,13 @@ constraints:
   - item: 判断を始める時点
     constraint: |-
       自動の拒否の秒読み（`automatically block this request in {分}:{秒}`）がある画面は、最初に見つけた見回り。
-      無い画面は、同じ画面を最初に見つけてから、非機能要件『動いていないと判定するまでの時間』が過ぎた見回り。時刻はメモリに `time.monotonic()` で持ち、画面が変わるか常駐サーバーが再起動したら測定し直す。
+      無い画面は、同じ画面を最初に見つけてから、非機能要件『確認画面の判断を始めるまでの時間』が過ぎた見回り。時刻はメモリに `time.monotonic()` で持ち、画面が変わるか常駐サーバーが再起動したら測定し直す。
       `judging` の記録がある画面は、再起動の後の最初の見回りで始める
-    decided_by: NFR-489-1#requirements[動いていないと判定するまでの時間]
+    decided_by: NFR-489-1#requirements[確認画面の判断を始めるまでの時間]
   - item: 必ず利用者に確認する操作
     constraint: |-
       呼び出しを特定した後に判定し、次のどれかに該当する場合は、救助エージェントを起動しない。
+      許可の一覧は参照せず、項目があっても許可しない。
 
       <!-- table: {"kind": "data"} -->
 
@@ -139,6 +141,17 @@ constraints:
       一覧は 100 件まで。超えた場合は、全体の件数と最も古い作成時刻を加える。
       作業の開始時刻は、サブエージェントの呼び出しではその記録の最初の行、メインの会話では最後の利用者の入力の行の時刻とする。
       全ての文字列は、材料の区切りとほかの行に混同しないように、描画の前に 1 つの処理で、`<`・改行・制御文字を `\u003c` のような Unicode のエスケープに置き換える
+  - item: 許可の一覧の指定
+    constraint: |-
+      救助エージェントを起動する直前に、許可の一覧（データ『許可の一覧』）を読み込む。
+      項目が 1 件以上ある場合のみ、標準入力の先頭の、判断の材料の区画より前に、専用の区画 `<allowed_operations>` を配置する。
+      区画には、全ての項目の `id`・`operation`・`places[].path`・`reason`・`added_on` を、1 件 1 行で記載する。文字列には、判断の材料と同じエスケープを適用する。
+      材料の中の `<` はエスケープされるため、材料の中に同じ区画は作れない。
+
+      システムプロンプトの、許可の一覧の扱いを定める部品も、項目がある場合のみ加える。
+
+      項目が無い場合と、一覧の書式が誤っている場合は、区画も部品も加えず、結果の形式も一覧が無い場合と同じにする。
+      書式の誤りは、ここでは変更の記録に記録しない（『許可の一覧の変更の通知』が記録する）
   - item: 判断の結果
     constraint: |-
       構造化された出力で受け取る。形式が違う場合は、判断を取得できないものとして扱う。
@@ -151,19 +164,39 @@ constraints:
       | `reason` | string | 通知に使用する理由 |
       | `targets` | string[] | 作成・変更・上書き・削除する対象の絶対パス。ワイルドカードは展開しない |
       | `all_targets_resolved` | boolean | 全ての対象を特定できたか |
+      | `allowed[]` | object[] | 一覧の項目に該当した部分。1 要素 = 1 つの部分。該当が無ければ空 |
+      | `allowed[].id` | string | 該当した項目の ID |
+      | `allowed[].targets` | string[] | その項目で許可した対象の絶対パス。`targets` にも含める。対象のファイルを持たない部分では空 |
+      | `allowed[].folder` | string | その部分を実行するフォルダの絶対パス。コマンドの中の `cd` と `git -C` を反映した値 |
 
       <!-- /table -->
+      `allowed` は、許可の一覧の区画を指定した場合のみ持ち、その場合は必須とする
   - item: 許可する条件
     constraint: |-
       次の全てを満たす場合のみ許可する。
 
       - `verdict` が `safe` で、`all_targets_resolved` が真
       - `targets` が全て絶対パス
-      - `targets` と、機械的に特定できた対象（`rm`・`rmdir` の削除先と、ファイルの作成・編集のツールのパス）の全てが、制約「重要なパス」に該当せず、制約「対象の場所」の範囲にある
+      - `targets`・`allowed[].targets`・機械的に特定できた対象（`rm`・`rmdir` の削除先と、ファイルの作成・編集のツールのパス）の全てが、制約「重要なパス」に該当しない
+      - `allowed` の全ての要素が、制約「許可の一覧との照合」を満たす
+      - `targets` と、機械的に特定できた対象のうち、`allowed[].targets` に含まれないものの全てが、制約「対象の場所」の範囲にある
       - 削除先を機械的に特定できない場合は、`targets` が 1 件以上ある
       - 再取得した画面と呼び出しの ID が、判断を始めた時点と同じ
 
       画面が異なる場合は、何も選択せず通知もしない。ほかの条件を満たさない場合は、確認を求める
+  - item: 許可の一覧との照合
+    constraint: |-
+      判断の結果を受け取った後に、許可の一覧を再度読み込み、`allowed` の要素ごとに次の全てを確認する。1 つでも満たさなければ、確認を求める。
+
+      - `id` の項目が一覧にあり、`operation` と `places` が、救助エージェントに指定した値と同じ
+      - `targets` がある場合は、全てが絶対パスで、項目の場所のどれかの中にある
+      - `targets` が空の場合は、`folder` が絶対パスで、項目の場所のどれかの中にある
+
+      `targets` がある場合に、`folder` は照合しない。
+      中にあるかは、制約「対象の場所」と同じく、シンボリックリンクを解決したパスで判定する。項目の場所も、解決してから比較する。
+
+      再度読み込むのは、判断の途中に削除された項目で許可しないためである。
+      操作が項目の範囲に収まるかは、救助エージェントの判断に従う
   - item: 選択のやり方
     constraint: |-
       `status: selected` と `notice` を書き込んでから、`send-keys` でキー `1` のみを 1 回送信する（`Enter` は送信しない）。
@@ -193,7 +226,7 @@ constraints:
       10 秒は、規約『資源値の決め方』の、条件の成立時に終了する待機で実測が無い場合の値。2026-12-30 の実測では、判断の途中の SIGTERM から終了まで 1.2 秒（2 回、ロードアベレージ 45）だった
   - item: 通知の本文
     constraint: |-
-      次の 1 行目に、`操作: {操作の内容}`・`理由: {理由}`・`{画面の URL}` の 3 行を続ける。
+      次の 1 行目に、`操作: {操作の内容}`・`理由: {理由}`・許可の一覧についての行（ある場合のみ）・`{画面の URL}` を続ける。
 
       <!-- table: {"kind": "data"} -->
 
@@ -207,6 +240,22 @@ constraints:
 
       操作の内容は、ツールの種類・確認画面の理由・対象のファイルのパス（3 件まで。残りは件数）とする。理由は、救助エージェントの `reason` か、必ず確認する操作に該当した理由か、判断を取得できない理由とする。
       どちらも、改行と制御文字を空白に置き換え、400 文字を超えた分を `…` に省略する
+
+      許可の一覧についての行は、`notice.allowlist.type` ごとに次の文とする。
+
+      <!-- table: {"kind": "data"} -->
+
+      | `type` | 条件 | 文 |
+      | --- | --- | --- |
+      | `matched` | `allowed` が 1 件以上で許可した | `許可の一覧: {項目の ID}（{許可する操作}）`。項目ごとに 1 行 |
+      | `file_invalid` | 確認を求める場合で、判断の時点で一覧の書式が誤っている | `許可の一覧を使用できません: {ファイルの絶対パス} を修正してください` |
+      | `addable` | 確認を求める場合で、`all_targets_resolved` が真の判断を取得し、書式の誤りが無い | `以後も許可する場合: 会話で「この操作を許可の一覧に追加して」と指示してください` |
+
+      <!-- /table -->
+
+      同じ項目に該当した部分が複数ある場合は、1 行にまとめる。`matched` は 3 行までとし、残りは `ほか {件数} 件` とする。
+      必ず利用者に確認する操作・判断を取得できない場合・画面が閉じない場合は、どの行も記載しない。
+      判断の結果の対象が制約「重要なパス」に該当した場合も、一覧に追加しても許可されないため、`addable` の行を記載しない
   - item: 通知の送信
     constraint: |-
       送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。
@@ -257,9 +306,11 @@ flows:
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
       - name: 常駐サーバーの補足
-        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME`・`XDG_CONFIG_HOME` はテストごとの一時フォルダ'
       - name: 常駐サーバーの補足 2
-        description: '`MINDSTELLA_INPUT_WATCH_INTERVAL`・`MINDSTELLA_INPUT_STALL_TIMEOUT` は短い秒数'
+        description: '`MINDSTELLA_INPUT_WATCH_INTERVAL` は短い秒数'
+      - name: 常駐サーバーの補足 4
+        description: '`MINDSTELLA_PERMISSION_DIALOG_UNANSWERED_TIMEOUT` は短い秒数'
       - name: 常駐サーバーの補足 3
         description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
       - name: 状態
@@ -295,7 +346,7 @@ flows:
     expected:
       - 偽の Claude Code が受けたキーが `1` の 1 つのみである
       - 救助エージェントの起動が 1 回のみで、材料に制約「判断の材料」の全ての値がある
-      - 秒読みが無い画面では、動いていないと判定するまでの時間を過ぎてから起動し、秒読みがある画面では待たずに起動している
+      - 秒読みが無い画面では、判断を始めるまでの時間を過ぎてから起動し、秒読みがある画面では待たずに起動している
       - Webhook の Mock が 1 件のみ受け、本文に許可したこと・操作の内容・理由があり、`allowed_mentions.parse` が空である
       - '`permission-dialog.json` が無くなる'
     test: test_normal
@@ -391,6 +442,159 @@ flows:
       - 判定するまでの時間を過ぎて見回りが 2 回以上実行されても、キー・救助エージェントの起動・Webhook への要求が無い
       - '`permission-dialog.json` が作られていない'
     test: test_normal_when_not_permission_dialog
+  - name: 正常系（許可の一覧に該当する）
+    summary: 一覧を指定して判断させ、照合してから許可する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。判断は `safe` で、`allowed` に該当した部分を持つ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`parametrize` の場合: `pkill` / `git push` / ワークスペース外のフォルダのファイルの編集'
+      - name: 状態の補足
+        description: '`parametrize` の場合: 作業中に作成したファイルの `rm`・`pkill`・`git push` を含むコマンド'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `cd` で移動した別のフォルダでの `git push`（場所は移動先）'
+      - name: 許可の一覧
+        description: 常駐サーバーの起動の後に作成した項目 3 件
+        notes: '`operation` に `<` と、材料の区画の終了の文字列を含む項目がある'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant CC as Claude Code（Mock）
+        participant RA as 救助エージェント（Mock）
+        participant DC as Discord（Mock）
+        WT->>AL: 読み込む
+        WT->>RA: 一覧の区画と材料を指定して起動する
+        RA-->>WT: safe・allowed
+        WT->>AL: 再度読み込んで照合する
+        WT->>CC: キー 1
+        WT->>DC: POST（許可した・該当した項目）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 偽の Claude Code が受けたキーが `1` の 1 つのみである
+      - 標準入力の `<materials>` より前に、3 件の項目の全ての値を持つ区画が 1 つのみあり、項目の値の `<` がエスケープされている
+      - Webhook の Mock が 1 件のみ受け、本文に該当した項目の ID と許可する操作がある
+    test: test_normal_when_allowlisted
+  - name: 正常系（許可の一覧の項目が無い）
+    summary: 一覧が無い場合と同じ依頼をする
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: '`parametrize`: ファイルが無い / `operations: []`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant RA as 救助エージェント（Mock）
+        WT->>AL: 読み込む
+        WT->>RA: 材料のみを指定して起動する
+        RA-->>WT: safe（allowed 無し）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準入力とシステムプロンプトに、許可の一覧についての文が無く、結果の形式に `allowed` が無い
+      - 偽の Claude Code が受けたキーが `1` の 1 つのみである
+    test: test_normal_when_allowlist_empty
+  - name: 異常系（許可の一覧と照合できない・なし）
+    summary: 安全という判断でも、選択せずに確認を求める
+    setup:
+      - name: Mock
+        description: '正常系と同じ。`parametrize` の場合: `safe` で、`allowed[].id` が一覧に無い'
+      - name: Mockの補足
+        description: '`parametrize` の場合: `safe` で、`allowed[].targets` が項目の場所の外部にある'
+      - name: Mockの補足 2
+        description: '`parametrize` の場合: `safe` で、`targets` が空で、`folder` が場所の外部にある / 相対パス'
+      - name: Mockの補足 3
+        description: '`parametrize` の場合: `safe` で、場所の中のリンクを経由して外部を指す対象がある'
+      - name: Mockの補足 4
+        description: '`parametrize` の場合: `safe` で、`allowed[].targets` に含まれない外部の対象が `targets` にある'
+      - name: Mockの補足 5
+        description: '`parametrize` の場合: `safe` で、機械的に特定した外部の対象が、どちらにも無い'
+      - name: Mockの補足 6
+        description: '`parametrize` の場合: `safe` で、`allowed[].targets` にワークスペース自体がある'
+      - name: Mockの補足 7
+        description: '`parametrize` の場合: 判断の途中に、該当した項目を削除する / 場所を変更する'
+      - name: Mockの補足 8
+        description: '`parametrize` の場合: `allowed` が無い結果'
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: 項目 2 件（`git push`・外部のフォルダの編集）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant CC as Claude Code（Mock）
+        participant RA as 救助エージェント（Mock）
+        participant DC as Discord（Mock）
+        WT->>AL: 読み込む
+        WT->>RA: 一覧の区画と材料を指定して起動する
+        RA-->>WT: safe・照合できない allowed
+        WT->>AL: 再度読み込んで照合する
+        WT->>DC: POST（確認を求める）
+        CC->>CC: 確認画面のまま
+      ```
+
+      <!-- /map -->
+    expected:
+      - 偽の Claude Code がキーを受けていない
+      - Webhook の Mock が、照合できない理由を含む、確認を求める通知を 1 件のみ受けている
+    test: test_error_when_allowlist_not_matched
+  - name: 異常系（許可の一覧の書式が誤っている・なし）
+    summary: 一覧を使用せずに判断させ、ファイルの修正が必要なことを通知する
+    setup:
+      - name: Mock
+        description: '正常系と同じ。判断の `parametrize`: `dangerous` / `safe`'
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ
+      - name: 許可の一覧
+        description: '`git push` の項目と、`path` が `/` の項目'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant AL as 許可の一覧
+        participant CC as Claude Code（Mock）
+        participant RA as 救助エージェント（Mock）
+        participant DC as Discord（Mock）
+        WT->>AL: 読み込む（書式の誤り）
+        WT->>RA: 材料のみを指定して起動する
+        RA-->>WT: dangerous
+        WT->>DC: POST（確認を求める・一覧の修正が必要）
+        CC->>CC: 確認画面のまま
+      ```
+
+      <!-- /map -->
+    expected:
+      - 標準入力に許可の一覧の区画が無い
+      - '`dangerous` では、キーを受けておらず、確認を求める通知の本文に、一覧のファイルの絶対パスがあり、追加の方法が無い'
+      - '`safe` では、キー `1` を 1 回受け、許可した通知に許可の一覧についての行が無い'
+    test: test_error_when_allowlist_invalid
   - name: 異常系（安全と判断できない・なし）
     summary: 何も選択せずに、確認を求める通知を 1 件のみ送信する
     setup:
@@ -438,6 +642,7 @@ flows:
       - 偽の Claude Code がキーを受けていない
       - 見回りが 2 回以上実行されても、救助エージェントの起動と、確認を求める通知が 1 回ずつのままである
       - 本文の理由が 1 行で 400 文字以内であり、`allowed_mentions.parse` が空である
+      - 本文に許可の一覧へ追加する方法があるのは、`all_targets_resolved` が真で、`targets` に重要なパスが無い場合のみである
       - 画面が閉じると `permission-dialog.json` が無くなる
     test: test_error_when_not_safe
   - name: 異常系（必ず利用者に確認する操作・なし）
@@ -472,6 +677,8 @@ flows:
         description: '`parametrize` の場合: 設定の JSON が壊れているファイルの編集 / 見出しが画面外にあるファイルの作成'
       - name: 状態の補足 11
         description: '`parametrize` の場合: 一致する呼び出しが 2 件 / 一致する呼び出しが 0 件'
+      - name: 許可の一覧
+        description: 確認画面の操作を許可する項目 1 件。場所は、ワークスペースと、ホームの中のフォルダ
     flow: |-
       <!-- map -->
 
@@ -489,7 +696,7 @@ flows:
       <!-- /map -->
     expected:
       - 救助エージェントが起動されておらず、偽の Claude Code がキーを受けていない
-      - Webhook の Mock が、該当した理由を含む、確認を求める通知を 1 件のみ受けている
+      - Webhook の Mock が、該当した理由を含む、確認を求める通知を 1 件のみ受けている。本文に、許可の一覧についての行が無い
     test: test_error_when_user_confirmation_required
   - name: 異常系（判断を取得できない・なし）
     summary: 再試行せずに確認を求め、待つ間もほかのセッションを見回る
@@ -694,9 +901,9 @@ refs:
   - to: DATA-1121-44
     type: references
     when: 『許可の確認画面の判断』のキーを確認する場合
-  - to: DATA-1121-42
+  - to: DATA-1155-1
     type: references
-    when: 『取り込んでいない送信の入力の状況』のキーを確認する場合
+    when: 『許可の一覧』のキーと、書式の誤りを確認する場合
   - to: CFG-489-1
     type: references
     when: 『サーバー』の設定のキーを確認する場合
