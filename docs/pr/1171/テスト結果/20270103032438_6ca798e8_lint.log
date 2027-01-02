@@ -1,0 +1,70 @@
+# lint（commit: 6ca798e8）
+
+$ ruff check plugins tests --no-cache
+All checks passed!
+終了コード: 0
+
+$ cp .basedpyright/baseline.json /tmp/lint-1171/baseline.json && basedpyright --writebaseline --baselinefile /tmp/lint-1171/baseline.json; rc=$?; diff -u .basedpyright/baseline.json /tmp/lint-1171/baseline.json || rc=1; exit $rc
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+終了コード: 0
+
+$ PYTHONPATH=plugins/mindstella/src lint-imports --no-cache
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 149 files, 630 dependencies.
+-------------------------------------
+
+パッケージの層 KEPT
+features の独立 KEPT
+連携の層 KEPT
+共通のモジュールの層 KEPT
+
+Contracts: 4 kept, 0 broken.
+終了コード: 0
+
+$ npm run typecheck
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+終了コード: 0
+
+$ npm run lint
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+終了コード: 0
+
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了コード: 0
+
+$ uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.12.0.1 actionlint
+終了コード: 0
+
+$ bash /tmp/lint-1171/uses.sh
+ok: actions/cache@v6
+ok: actions/checkout@v7
+ok: actions/setup-node@v7
+ok: actions/upload-artifact@v7
+ok: astral-sh/setup-uv@v10.4.2
+終了コード: 0
+

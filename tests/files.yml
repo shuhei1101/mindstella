@@ -3724,6 +3724,16 @@ files:
   related:
   - to: plugins/mindstella/src/mindstella/features/change_detection/build_gate.py
     type: tests
+- path: unit/mindstella/features/change_detection/test_git_changes.py
+  name: Git の操作による書き換えの判別の単体テスト
+  description: git_changes.py（Git の操作による書き換えの判別）の動作を一時の作業ツリーの git で検証し、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - tool:git
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/src/mindstella/features/change_detection/git_changes.py
+    type: tests
 - path: unit/mindstella/shared/test_yaml_cache.py
   name: 読み込んだ YAML の保持の単体テスト
   description: yaml_cache.py（読み込んだ YAML の保持）の動作を検証し、テストの期待値や準備を確認・修正する際に参照する。

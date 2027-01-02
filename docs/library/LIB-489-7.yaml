@@ -36,22 +36,60 @@ catalogs:
       - name: git clean -fdq -- .
         kind: コマンド
         purpose: フォルダの下の、コミットに無いファイルとフォルダを削除する
+      - name: git rev-parse --git-path {名前}
+        kind: コマンド
+        purpose: Git のフォルダの中のファイル（`index.lock` など）の場所を返却する
+      - name: git rev-parse --show-prefix
+        kind: コマンド
+        purpose: リポジトリの最上位から見た、今のフォルダのパスを返却する
+      - name: git log -g --format='%H%x09%gs' HEAD
+        kind: コマンド
+        purpose: HEAD の reflog を新しい順に、移動した後のコミットと操作の種類で返却する
+      - name: git --no-optional-locks --literal-pathspecs status --porcelain=v1 -z --no-renames --untracked-files=all --ignored=traditional -- {パス}
+        kind: コマンド
+        purpose: インデックスのロックを取得せずに、作業ツリーとインデックスが違うファイル・未追跡・ignore されたファイルを返却する
+      - name: git reflog exists HEAD
+        kind: コマンド
+        purpose: HEAD の reflog があるかを終了コードで返却する
 lead: mindstella が Git のコマンドを使用する方法を定め、記録の履歴やバックアップの処理を変更する際に参照する。
 supplier: Git プロジェクト
 dependency_scope: 任意
 adoption: 採用
 used_in:
   - plugins/mindstella/src/mindstella/features/migration/backup.py
+  - plugins/mindstella/src/mindstella/features/change_detection/git_changes.py
 upstream: git/git
 verification:
   state: 済
-  date: '2026-10-04'
+  date: '2027-01-03'
   detail: |-
     git 2.43.0 で、ワークスペースのパスのみを add してコミットし、戻せることを単体テストで確認した。
     戻すコマンドは `checkout {コミット} -- .` と `clean -fdq -- .`。
     一時フォルダの作業ツリーは、次の 3 通り。
     ignore あり・なし・ワークスペースの外にステージ済みのファイルあり。
     コミットが 1 つも無い作業ツリーでも、パスを指したコミットが通った
+
+    2027-01-03 に、reflog・`status`・`index.lock` の挙動を、git 2.43.0 の一時のリポジトリで測定した。
+    - reflog の操作の種類（`%gs` の `:` より前）
+      - コミットは `commit`・`commit (initial)`・`commit (amend)`、競合を解消したコミットは `commit (merge)`・`commit (cherry-pick)`
+      - `revert` の競合を `git commit` で解消したコミットは `commit`
+      - ほかは `checkout`・`merge {ブランチ}`・`reset`・`rebase (start)` など・`revert`・`cherry-pick`・`pull {引数}`
+      - コミットの件名は `:` より後に入り、種類と混ざらない
+      - `GIT_REFLOG_ACTION` を指定したコミットは、指定した値になる。`update-ref` は空になる
+      - 全ての reflog が無い場合は、終了コード 0 で何も返却しない。コミットが 1 つも無い場合は、終了コード 128
+      - HEAD の reflog のみが無い場合は、`log -g HEAD` が、代わりに今のブランチの reflog を返却する（checkout の記録は含まない）
+      - `reflog exists HEAD` は、HEAD の reflog があれば 0、無ければ 1 で終了する
+    - `status` は、checkout の直後は何も返却しない。インデックスのファイルは変わらない
+      - 書き換え・削除・未追跡・ignore・未解決の競合（`UU`）を区別でき、パスはリポジトリの最上位からになる
+      - フォルダごと ignore した場合は、`--ignored=traditional` がファイルごとのパスを、`--ignored=matching` がフォルダのパスのみを返却する
+    - `rev-parse --git-path index.lock` は、リポジトリの中のフォルダと worktree の中で、実際の場所を返却する
+    - `commit -a` は、pre-commit のフックの実行中も `index.lock` を保持する。`add` の後の `commit` は保持しない
+    - checkout が `index.lock` を保持する時間（30 回の最大）は、500 ファイルの書き換えで 30ms、2,000 ファイルで 107ms
+    - 競合で止まった間は、merge で `MERGE_HEAD`、cherry-pick で `CHERRY_PICK_HEAD`、revert で `REVERT_HEAD` がある
+      - どれも、`--continue`・`--abort` の後は無くなる
+    - rebase の間は、`rebase-merge`（`--apply` の場合は `rebase-apply`）のフォルダと `REBASE_HEAD` がある
+      - フォルダは、`--continue`・`--abort`・`--skip`・`--quit` の後に無くなる
+      - `REBASE_HEAD` は、`--continue`・`--skip`・`--quit` の後も残る場合がある
 license: GPL-2.0-only（商用利用可）
 official_url: https://git-scm.com/
 docs_url: https://git-scm.com/docs

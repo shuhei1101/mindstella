@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import subprocess
 import threading
 from typing import TYPE_CHECKING, Literal
@@ -34,6 +35,7 @@ from mindstella.shared.errors import WriteFailedError
 from mindstella.shared.history import read_point
 from mindstella.shared.state import SessionState, update_session
 from mindstella.shared.workspace_id import workspace_id_for
+from wait_helpers import set_waits
 from workspace_fixtures import RECORD_DIR, write_yaml
 
 if TYPE_CHECKING:
@@ -154,21 +156,26 @@ def _write_items(root: Path, name: str, *items: dict[str, object]) -> None:
 
 def _snapshot(files: dict[str, str]) -> Snapshot:
     """Git の作業ツリーでない中身を作る。"""
-    return Snapshot(files=files, git_head=None, git_ref=None)
-
-
-def _place(root: Path, names: tuple[str, ...]) -> None:
-    """ワークスペースの直下からのパスに空のファイルを配置する。"""
-    for name in names:
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("", encoding="utf-8")
+    return Snapshot(files=files, git_head=None)
 
 
 def _write_session(state_dir: Path, root: Path, session: SessionState | None) -> None:
     """そのワークスペースの session.json を配置する（None なら配置しない）。"""
     if session is not None:
         update_session(state_dir, workspace_id_for(root), lambda _: session)
+
+
+def _set_git(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    lock: Callable[[], Path | None] = lambda: None,
+    stopped: Callable[[], bool] = lambda: False,
+    changed: frozenset[str] = frozenset(),
+) -> None:
+    """インデックスのロック・止まった操作・Git の操作で変わったファイルを差し替える。"""
+    monkeypatch.setattr(change_detection.git_changes, "find_index_lock", ignoring_args(lock))
+    monkeypatch.setattr(change_detection.git_changes, "has_stopped_operation", ignoring_args(stopped))
+    monkeypatch.setattr(change_detection.git_changes, "files_changed_by_git", ignoring_args(lambda: changed))
 
 
 def _not_work_tree(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -473,11 +480,11 @@ def test_poll_when_git(
     make_item: MakeItem,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Git の操作は記録せず前回の中身だけ置き換える（正常系）。"""
+    """Git の操作で変わったファイルは記録せず、前回の中身のみ置き換える（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     state_dir = tmp_path / "state"
-    monkeypatch.setattr(change_detection, "classify_writer", ignoring_args(lambda: Writer.GIT))
+    _set_git(monkeypatch, changed=frozenset({".mindstella/decisions.yaml"}))
     detector = _started(root, state_dir, monkeypatch)
     history_before = _read(root, "history.yaml")
     _write_items(root, "decisions.yaml", make_item("D-1", answer="切り替えたブランチの答え"))
@@ -489,6 +496,221 @@ def test_poll_when_git(
     assert (_snapshot_dir(state_dir, root) / "decisions.yaml").read_text(encoding="utf-8") == (
         _records(root) / "decisions.yaml"
     ).read_text(encoding="utf-8")
+
+
+def test_poll_when_git_and_written(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Git の操作で変わったファイルを除き、書き込みのみを記録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    _set_git(monkeypatch, changed=frozenset({".mindstella/decisions.yaml"}))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="切り替えたブランチの答え"))
+    _write_items(root, "notes.yaml", make_item("N-1"))
+    # 実行
+    detector.poll()
+    # 検証
+    assert as_dict(as_dict(_read(root, "changes.yaml"))["pending"]) == {"added": ["N-1"], "changed": [], "by": "external"}
+
+
+def test_poll_when_index_locked(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """インデックスのロックがある間は記録せず、無くなった後に記録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", answer="前の答え"))
+    lock = tmp_path / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    locks: list[Path | None] = [lock]
+    _set_git(monkeypatch, lock=lambda: locks[0])
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="ロックの間の答え"))
+    # 実行
+    detector.poll()
+    while_locked = _read(root, "changes.yaml")
+    locks[0] = None
+    detector.poll()
+    # 検証
+    assert while_locked is None
+    history = as_dict(as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"])["history"]
+    assert [entry["before"] for entry in as_dicts(history)] == [{"answer": "前の答え"}]
+
+
+def test_poll_when_index_locked_before_reading(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ロックがある間に始めた回では、中身と HEAD を読み込まない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    lock = tmp_path / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    _set_git(monkeypatch, lock=lambda: lock)
+    reads: list[str] = []
+    monkeypatch.setattr(change_detection, "take_snapshot", ignoring_args(lambda: reads.append("read")))
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="切り替えの途中の答え"))
+    # 実行
+    detector.poll()
+    # 検証
+    assert reads == []
+
+
+def test_poll_when_changed_while_reading(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """読み込みの間に checkout が終わった回は比較せず、次の回に切り替えの前の HEAD から判定する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    _set_git(monkeypatch)
+    heads = ["a" * 40]
+    monkeypatch.setattr(change_detection.git_changes, "head_commit", ignoring_args(lambda: heads[0]))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    judged: list[tuple[object, object]] = []
+
+    def _changed_by_git(_root: Path, paths: frozenset[str], **heads_of: object) -> frozenset[str]:
+        """判定に使用した HEAD を記録し、全て Git の操作とする。"""
+        judged.append((heads_of["before_head"], heads_of["after_head"]))
+        return paths
+
+    monkeypatch.setattr(change_detection.git_changes, "files_changed_by_git", _changed_by_git)
+    read = change_detection.take_snapshot
+
+    def _checkout_while_reading(target: Path, *, previous: Snapshot | None = None) -> tuple[Snapshot, list[str]]:
+        """ファイルを読み込んだ後に checkout が終わり、HEAD のみ切り替えの後の値になる。"""
+        monkeypatch.setattr(change_detection, "take_snapshot", read)
+        heads[0] = "b" * 40
+        result = read(target, previous=previous)
+        _write_items(root, "decisions.yaml", make_item("D-1", answer="切り替えたブランチの答え"))
+        return result
+
+    monkeypatch.setattr(change_detection, "take_snapshot", _checkout_while_reading)
+    _write_items(root, "notes.yaml", make_item("N-1"))
+    # 実行
+    detector.poll()
+    first = list(judged)
+    detector.poll()
+    # 検証
+    assert first == []
+    assert judged == [("a" * 40, "b" * 40)]
+    assert _read(root, "changes.yaml") is None
+
+
+def test_poll_when_index_lock_remains(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """残ったロックは上限を過ぎたら待たず、ログを 1 回のみ残す（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    lock = tmp_path / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    _set_git(monkeypatch, lock=lambda: lock)
+    set_waits(monkeypatch, {"workspace.git": 10.0})
+    clock = [CLOCK_START]
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: clock[0]))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    caplog.set_level(logging.WARNING)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="1 回目"))
+    # 実行
+    detector.poll()
+    clock[0] = CLOCK_START + 9.9
+    detector.poll()
+    before_limit = _read(root, "changes.yaml")
+    clock[0] = CLOCK_START + 10.0
+    detector.poll()
+    after_limit = as_dict(_read(root, "changes.yaml"))["last_seq"]
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="2 回目"))
+    detector.poll()
+    # 検証
+    assert before_limit is None
+    assert after_limit == 1
+    assert as_dict(_read(root, "changes.yaml"))["last_seq"] == 2
+    assert caplog.text.count("git_lock_timeout") == 1
+    assert f"{lock} 10 秒（設定のキー: workspace.git.timeout_sec）" in caplog.text
+
+
+def test_poll_when_index_lock_replaced(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """上限を過ぎた後でも、別のロックに変わっていれば待ち直す（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    lock = tmp_path / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    os.utime(lock, ns=(1, 1))
+    _set_git(monkeypatch, lock=lambda: lock)
+    set_waits(monkeypatch, {"workspace.git": 10.0})
+    clock = [CLOCK_START]
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: clock[0]))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="1 回目"))
+    detector.poll()
+    clock[0] = CLOCK_START + 10.0
+    detector.poll()
+    os.utime(lock, ns=(2, 2))
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="2 回目"))
+    # 実行
+    detector.poll()
+    # 検証
+    assert as_dict(_read(root, "changes.yaml"))["last_seq"] == 1
+
+
+@pytest.mark.parametrize(
+    ("locked", "stopped"),
+    [pytest.param(True, False, id="index_lock"), pytest.param(False, True, id="stopped_operation")],
+)
+def test_poll_when_glossary_during_git(
+    tmp_path: Path, make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch, *, locked: bool, stopped: bool
+) -> None:
+    """Git の操作の途中は用語集を照合せず、再試行の間隔を過ぎるまで確認しない（正常系）。"""
+    # 準備
+    detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    monkeypatch.setattr(change_detection.threading, "Thread", _InlineThread)
+    clock = [CLOCK_START]
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: clock[0]))
+    busy = [True]
+    checks: list[str] = []
+
+    def _find_lock(*_args: object) -> Path | None:
+        """確認したことを記録し、途中の間のみロックの場所を返却する。"""
+        checks.append("lock")
+        return tmp_path / "index.lock" if busy[0] and locked else None
+
+    monkeypatch.setattr(change_detection.git_changes, "find_index_lock", _find_lock)
+    monkeypatch.setattr(
+        change_detection.git_changes, "has_stopped_operation", ignoring_args(lambda: busy[0] and stopped)
+    )
+    synced: list[str] = []
+    monkeypatch.setattr(detector, "sync_glossary", lambda: synced.append("sync"))
+    # 実行
+    detector.poll()
+    detector.poll()
+    during = (list(checks), list(synced))
+    busy[0] = False
+    clock[0] += change_detection.GLOSSARY_RETRY_SEC
+    detector.poll()
+    # 検証
+    assert during == (["lock"], [])
+    assert synced == ["sync"]
 
 
 def test_poll_when_unreadable(
@@ -668,6 +890,29 @@ def test_take_snapshot(make_workspace: MakeWorkspace, make_item: MakeItem) -> No
     assert snapshot.git_head is None
 
 
+def test_changed_paths() -> None:
+    """中身が違う・追加した・無くなったファイルの、ワークスペースの直下からのパスを返却する（正常系）。"""
+    # 準備
+    before = _snapshot({"decisions.yaml": "a", "tasks.yaml": "a", "docs/D-1.md": "a", "docs/D-2.md": "a"})
+    after = _snapshot({"decisions.yaml": "b", "tasks.yaml": "a", "docs/D-1.md": "b", "docs/D-3.md": "a"})
+    # 実行
+    result = change_detection.changed_paths(before, after)
+    # 検証
+    assert result == {".mindstella/decisions.yaml", "docs/D-1.md", "docs/D-2.md", "docs/D-3.md"}
+
+
+def test_accept_git_changes() -> None:
+    """Git の操作で変わったファイルのみを、追加と削除を含めて今の中身にする（正常系）。"""
+    # 準備
+    before = Snapshot(files={"decisions.yaml": "a", "tasks.yaml": "a", "docs/D-1.md": "a"}, git_head="a" * 40)
+    after = Snapshot(files={"decisions.yaml": "b", "tasks.yaml": "b", "docs/D-2.md": "b"}, git_head="b" * 40)
+    git_paths = frozenset({".mindstella/decisions.yaml", "docs/D-1.md", "docs/D-2.md"})
+    # 実行
+    result = change_detection.accept_git_changes(before, after, git_paths)
+    # 検証
+    assert result.files == {"decisions.yaml": "b", "tasks.yaml": "a", "docs/D-2.md": "b"}
+
+
 def test_diff_snapshots(make_item: MakeItem) -> None:
     """追加・変更・削除と、本文だけの変更を見分ける（正常系）。"""
     # 準備
@@ -714,49 +959,38 @@ def test_diff_snapshots_when_same(make_item: MakeItem) -> None:
 
 
 @pytest.mark.parametrize(
-    ("after_head", "git_files", "session", "alive", "expected"),
+    ("session", "alive", "expected"),
     [
-        pytest.param("b" * 40, (), None, False, Writer.GIT, id="head_changed"),
-        pytest.param("a" * 40, (".git/MERGE_HEAD",), None, False, Writer.GIT, id="merge_head"),
         pytest.param(
-            "a" * 40,
-            (),
             SessionState(session="s", status="running", started_at=NOW, responding=True),
             True,
             Writer.AI,
             id="responding_alive",
         ),
         pytest.param(
-            "a" * 40,
-            (),
             SessionState(session="s", status="running", started_at=NOW, responding=True),
             False,
             Writer.EXTERNAL,
             id="responding_dead",
         ),
-        pytest.param("a" * 40, (), None, True, Writer.EXTERNAL, id="no_session"),
+        pytest.param(None, True, Writer.EXTERNAL, id="no_session"),
     ],
 )
 def test_classify_writer(
     tmp_path: Path,
-    after_head: str,
-    git_files: tuple[str, ...],
     session: SessionState | None,
     *,
     alive: bool,
     expected: Writer,
 ) -> None:
-    """Git の操作・応答の途中・それ以外を見分ける（正常系）。"""
+    """応答の途中と、それ以外を見分ける（正常系）。"""
     # 準備
     root = tmp_path / "ws"
     root.mkdir()
     state_dir = tmp_path / "state"
-    _place(root, git_files)
     _write_session(state_dir, root, session)
-    before = Snapshot(files={}, git_head="a" * 40, git_ref="refs/heads/main")
-    after = Snapshot(files={}, git_head=after_head, git_ref="refs/heads/main")
     # 実行
-    writer = change_detection.classify_writer(before, after, root, state_dir, alive=lambda _: alive, has_background_work=wiring.has_background_work)
+    writer = change_detection.classify_writer(root, state_dir, alive=lambda _: alive, has_background_work=wiring.has_background_work)
     # 検証
     assert writer == expected
 
@@ -793,9 +1027,8 @@ def test_classify_writer_when_background_waiting(
         workspace_id_for(root),
         ResponseRecord(session="s", last_end=None, background_tasks=tasks, session_crons=crons),
     )
-    snapshot = Snapshot(files={}, git_head="a" * 40, git_ref="refs/heads/main")
     # 実行
-    writer = change_detection.classify_writer(snapshot, snapshot, root, state_dir, alive=lambda _: alive, has_background_work=wiring.has_background_work)
+    writer = change_detection.classify_writer(root, state_dir, alive=lambda _: alive, has_background_work=wiring.has_background_work)
     # 検証
     assert writer == expected
 

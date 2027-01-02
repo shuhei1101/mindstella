@@ -1,0 +1,32 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: changed
+    detail: Git のコミットの後の最初の書き込みと、Git の操作の途中の書き込みも変更履歴に残るシナリオを追加する。checkout・merge による書き換えを記録しない点は変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-489-7.yaml
+    new: false
+    change: 変更の検知で使用する Git のコマンドと、使用箇所を追加
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T17:21:27.885648+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: '`workspace.git.timeout_sec` の説明に、`index.lock` が無くなるのを待つ上限を追加'
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T17:21:27.885648+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 待ちの上限の表の `workspace.git` に、ほかの Git の操作の終了を待つことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T17:21:27.885648+00:00'
+scope_out:
+  - item: 既に記録から漏れた変更の、変更履歴への追加
+    reason: 書き換える前の中身が、前回の中身の置き換えで失われており、変更履歴を組み立てられない。要望に含まれない
+    plan: none
+  - item: 検知の前の書き込みと同じファイルに、常駐サーバーが書き込んだ場合の、先の書き込みの記録
+    reason: Git の操作によらず現在も起きる事象で、常駐サーバーの書き込みの経路の変更が必要である。要望に含まれない
+    plan: '#1172'

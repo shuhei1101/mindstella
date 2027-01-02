@@ -373,9 +373,92 @@ scenarios:
       - D-1 の `updated_by` が `external` である
       - D-1 の変更履歴が、外部の変更のまとまりに属する
     test: test_normal_when_only_reservation
+  - name: 正常シナリオ（Git のコミットの後の最初の書き込み）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を起動し、両方の MCP にクライアントで接続する）
+      - name: make_workspace
+        description: Git で管理し、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+        notes: リポジトリの最上位・リポジトリの中のフォルダ・worktree の中の 3 つで、同じ内容を確認する
+      - name: MindStella のセッション
+        description: 状態に登録し、応答の始まり（UserPromptSubmit）を記録した MindStella のセッション
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant US as 利用者
+        participant CC as Claude Code（MindStella のセッション）
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant CD as 変更の検知
+        participant MS as MindStella の MCP
+
+        US->>WS: 記録を書き換えずに、ワークスペースを含むリポジトリで Git のコミットをする
+        CC->>PI: D-1 の回答を修正する
+        PI->>WS: decisions.yaml に書き込む
+        CD->>WS: 書き換えを見つける
+        CD->>CD: 前回の確認より後の Git の操作がコミットのみのため、書き込みとする
+        CD->>WS: 修正する前の値を D-1 の変更履歴に登録する
+        CC->>MS: pending
+        MS-->>CC: D-1
+        CC->>MS: commit
+        MS-->>CC: D-1 を含むまとまり
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1 が変更履歴を 1 回分持ち、修正する前の回答が入っている
+      - D-1 の `updated_by` と、その変更履歴の書き換えた人が `ai` である
+      - '`pending` が D-1（変更したキー `answer`）を返却する'
+      - '`commit` が返却したまとまりに、D-1 の変更履歴が属する'
+    test: test_normal_when_written_after_git_commit
+  - name: 正常シナリオ（Git の操作の途中の書き込み）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を起動し、project-index の MCP にクライアントで接続する）
+      - name: make_workspace
+        description: Git で管理し、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+      - name: Git の操作
+        description: pre-commit のフックで止めた `git commit -a`
+        notes: フックの実行中も `index.lock` を保持する。`git add` の後の `git commit` は保持しないため使用しない
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant US as 利用者
+        participant CC as Claude Code（通常のセッション）
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant CD as 変更の検知
+
+        US->>WS: Git のコミットを始める
+        CC->>PI: D-1 の回答を修正する
+        PI->>WS: decisions.yaml に書き込む
+        CD->>CD: Git の操作の途中のため、比較せずに待つ
+        US->>WS: Git のコミットが終わる
+        CD->>WS: 修正する前の値を D-1 の変更履歴に登録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - コミットが終わるまで、D-1 の変更履歴が増えない
+      - コミットが終わった後、D-1 が変更履歴を 1 回分持ち、修正する前の回答が入っている
+      - D-1 の `updated_by` が `external` である
+    test: test_normal_when_written_during_git_operation
 notes:
   読んでいない回: AI が最後に読んだ時点より後の回は、保持する回数を超えても削除しない。読んだ時点の記録が無いワークスペースでは、超えた古い回を削除する。保持する回数が 0 のときは積まない
   自動で commit する契機: 書き換えが止んでから待つ時間は、インターフェース定義設計で規約『資源の値の決め方』から導く
   Git の操作の見分け方: checkout・merge による書き換えを見分ける手段は、インターフェース定義設計で決める
 id: SC-540-1
 visibility: internal
+tags:
+  - name: topic:変更履歴
+    main: true
+  - name: topic:記録
+  - name: topic:差分
+  - name: topic:書き換えのまとまり
+  - name: topic:常駐サーバー
+  - name: action:検知
+  - name: tool:git
