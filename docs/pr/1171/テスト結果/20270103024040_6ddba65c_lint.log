@@ -1,0 +1,36 @@
+# 単体テスト作成の工程の lint（commit: 6ddba65c。変更したテストファイルのみ）
+# basedpyright の違反は、実装が無いことによるもののみ（git_changes の import・Snapshot と classify_writer の引数）
+
+$ ruff check tests/unit/mindstella/features/change_detection --no-cache
+All checks passed!
+
+$ basedpyright --baselinemode=discard tests/unit/mindstella/features/change_detection
+tests/unit/mindstella/features/change_detection/test_change_detection.py
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:159:12 - error: Argument missing for parameter "git_ref" (reportCallIssue)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:176:25 - error: Type of "git_changes" is unknown (reportUnknownMemberType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:176:25 - error: Argument type is unknown
+    Argument corresponds to parameter "target" in function "setattr" (reportUnknownArgumentType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:176:42 - error: "git_changes" is not a known attribute of module "mindstella.features.change_detection.change_detection" (reportAttributeAccessIssue)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:177:25 - error: Type of "git_changes" is unknown (reportUnknownMemberType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:177:25 - error: Argument type is unknown
+    Argument corresponds to parameter "target" in function "setattr" (reportUnknownArgumentType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:177:42 - error: "git_changes" is not a known attribute of module "mindstella.features.change_detection.change_detection" (reportAttributeAccessIssue)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:178:25 - error: Type of "git_changes" is unknown (reportUnknownMemberType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:178:25 - error: Argument type is unknown
+    Argument corresponds to parameter "target" in function "setattr" (reportUnknownArgumentType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:178:42 - error: "git_changes" is not a known attribute of module "mindstella.features.change_detection.change_detection" (reportAttributeAccessIssue)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:633:25 - error: Type of "git_changes" is unknown (reportUnknownMemberType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:633:25 - error: Argument type is unknown
+    Argument corresponds to parameter "target" in function "setattr" (reportUnknownArgumentType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:633:42 - error: "git_changes" is not a known attribute of module "mindstella.features.change_detection.change_detection" (reportAttributeAccessIssue)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:635:9 - error: Type of "git_changes" is unknown (reportUnknownMemberType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:635:9 - error: Argument type is unknown
+    Argument corresponds to parameter "target" in function "setattr" (reportUnknownArgumentType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:635:26 - error: "git_changes" is not a known attribute of module "mindstella.features.change_detection.change_detection" (reportAttributeAccessIssue)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:842:14 - error: Argument missing for parameter "git_ref" (reportCallIssue)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:843:13 - error: Argument missing for parameter "git_ref" (reportCallIssue)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:928:5 - error: Type of "writer" is unknown (reportUnknownVariableType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:928:14 - error: Arguments missing for parameters "root", "state_dir" (reportCallIssue)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:966:5 - error: Type of "writer" is unknown (reportUnknownVariableType)
+  tests/unit/mindstella/features/change_detection/test_change_detection.py:966:14 - error: Arguments missing for parameters "root", "state_dir" (reportCallIssue)
+22 errors, 0 warnings, 0 notes

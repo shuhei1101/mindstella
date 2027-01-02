@@ -1,0 +1,320 @@
+# Red の確認（テストコードの commit: 6ddba65c。Python 3.14 の仮想環境）
+# 実行場所: 手元の個別実行（変更したテストファイルのみ）。全件実行は、実装の後にランナーで実行する
+# 失敗の原因: NotImplementedError、未追加の git_changes の import、未変更の引数（Snapshot の git_ref・classify_writer の before と after）のみ
+# pass したテスト: 変更していない既存の振る舞いを確認するもの
+# 一時フォルダ: /tmp/pytest-of-{利用者} が root の所有のため、PYTEST_DEBUG_TEMPROOT で専用のフォルダを指定した
+
+$ pytest tests/unit/mindstella/features/change_detection -v --timeout 30 --tb=line
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/venv-1171/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit
+configfile: pytest.ini
+plugins: timeout-2.4.0, xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+collecting ... collected 120 items
+
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_building_when_comparing[compare_first] PASSED [  0%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_building_when_comparing[build_first] PASSED [  1%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_building_when_raises PASSED [  2%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_released PASSED [  3%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_released_when_other_build_starts PASSED [  4%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_comparing_when_build_starts PASSED [  5%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_comparing_when_not_waiting[not_connected] PASSED [  5%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_comparing_when_not_waiting[wait_build_false] PASSED [  6%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_comparing_when_not_waiting[closed] PASSED [  7%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_comparing_when_wait_expires PASSED [  8%]
+tests/unit/mindstella/features/change_detection/test_build_gate.py::test_comparing_when_build_running PASSED [  9%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_start_when_no_snapshot PASSED [ 10%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_start_when_changed_while_stopped PASSED [ 10%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_start_when_open_decisions[created] PASSED [ 11%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_start_when_open_decisions[write_failed] PASSED [ 12%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_external PASSED [ 13%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_session PASSED [ 14%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_detect PASSED [ 15%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_detect_when_building PASSED [ 15%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_detect_wait_build[poll] PASSED [ 16%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_detect_wait_build[detect_now] PASSED [ 17%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_detect_now[running] PASSED [ 18%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_detect_now[stopped] PASSED [ 19%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_detect_now_when_unreadable PASSED [ 20%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_git FAILED [ 20%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_git_and_written FAILED [ 21%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_index_locked FAILED [ 22%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_index_lock_remains FAILED [ 23%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_index_lock_replaced FAILED [ 24%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_glossary_during_git[index_lock] FAILED [ 25%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_glossary_during_git[stopped_operation] FAILED [ 25%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_unreadable PASSED [ 26%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_duplicate PASSED [ 27%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_duplicate_ids_when_not_detected PASSED [ 28%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_accept_own_write PASSED [ 29%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_rebase_snapshot PASSED [ 30%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_rebase_snapshot_when_detecting PASSED [ 30%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_take_snapshot FAILED [ 31%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_changed_paths FAILED [ 32%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_accept_git_changes FAILED [ 33%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_diff_snapshots FAILED [ 34%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_diff_snapshots_when_same FAILED [ 35%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer[responding_alive] FAILED [ 35%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer[responding_dead] FAILED [ 36%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer[no_session] FAILED [ 37%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer_when_background_waiting[task] FAILED [ 38%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer_when_background_waiting[cron] FAILED [ 39%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer_when_background_waiting[task_dead] FAILED [ 40%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_session_alive[alive] PASSED [ 40%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_session_alive[no_pane] PASSED [ 41%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_session_alive[restarted] PASSED [ 42%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_session_alive[blank_output] PASSED [ 43%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff PASSED [ 44%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_when_writer_differs PASSED [ 45%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_keeps_unread_after_read_point PASSED [ 45%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_when_body_waiting[added] PASSED [ 46%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_when_body_waiting[added-html] PASSED [ 47%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_when_body_waiting[body] PASSED [ 48%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_when_body_waiting[title] PASSED [ 49%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_when_body_waiting[html-to-markdown] PASSED [ 50%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_when_body_waiting[no-history] PASSED [ 50%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_when_body_waiting[external] PASSED [ 51%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_record_diff_when_waiting_removed PASSED [ 52%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_find_duplicate_ids FAILED [ 53%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_paste_duplicates PASSED [ 54%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_paste_duplicates_when_no_duplicates PASSED [ 55%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_paste_duplicates_when_enter_failed PASSED [ 55%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_when_written PASSED [ 56%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_when_nothing PASSED [ 57%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_when_conflict PASSED [ 58%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_when_unreachable PASSED [ 59%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_when_rejected PASSED [ 60%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_glossary_keeps_failing PASSED [ 60%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_resets_failed[no_tables] PASSED [ 61%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_resets_failed[no_changes] PASSED [ 62%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_resets_failed[written] PASSED [ 63%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_resets_failed[conflict] PASSED [ 64%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_touches_glossary[markdown_body] FAILED [ 65%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_touches_glossary[terms] FAILED [ 65%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_touches_glossary[html_body] FAILED [ 66%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_touches_glossary[decisions] FAILED [ 67%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_when_no_tables PASSED [ 68%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_glossary_slow PASSED [ 69%]
+tests/unit/mindstella/features/change_detection/test_change_detection.py::test_sync_glossary_when_changed_during PASSED [ 70%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_head_commit FAILED [ 70%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_head_commit_when_no_commit FAILED [ 71%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_head_commit_when_timeout FAILED [ 72%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_head_commit_when_other_repository_in_env FAILED [ 73%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_locked[top] FAILED [ 74%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_locked[nested] FAILED [ 75%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_locked[worktree] FAILED [ 75%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_not_locked FAILED [ 76%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_not_work_tree FAILED [ 77%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[merge] FAILED [ 78%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[cherry_pick] FAILED [ 79%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[revert] FAILED [ 80%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[rebase] FAILED [ 80%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[rebase_apply] FAILED [ 81%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_nothing FAILED [ 82%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_rebase_finished FAILED [ 83%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[write_after_commit] FAILED [ 84%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[commit_after_write] FAILED [ 85%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[amend_after_write] FAILED [ 85%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[same_head] FAILED [ 86%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[same_head_new_branch] FAILED [ 87%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout] FAILED [ 88%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout_and_write] FAILED [ 89%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout_and_remove] FAILED [ 90%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout_and_add_untracked] FAILED [ 90%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout_and_write_ignored] FAILED [ 91%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[commit_then_checkout] FAILED [ 92%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[stopped_merge] FAILED [ 93%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[resolved_merge] FAILED [ 94%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[no_reflog] FAILED [ 95%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_first_commit FAILED [ 95%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_before_head_unknown FAILED [ 96%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_command_fails[reflog] FAILED [ 97%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_command_fails[status] FAILED [ 98%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_not_judged[no_head] FAILED [ 99%]
+tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_not_judged[no_paths] FAILED [100%]
+
+=================================== FAILURES ===================================
+E   AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:176: AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+E   AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:176: AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+E   AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:176: AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+E   AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:176: AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+E   AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:176: AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+E   AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:633: AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+E   AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:633: AttributeError: module 'mindstella.features.change_detection.change_detection' has no attribute 'git_changes'. Did you mean: 'load_changes'?
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:159: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:159: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:842: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:159: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:159: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:928: TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+E   TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:928: TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+E   TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:928: TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+E   TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:966: TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+E   TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:966: TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+E   TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:966: TypeError: classify_writer() missing 2 required positional arguments: 'root' and 'state_dir'
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:159: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:159: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:159: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:159: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/tests/unit/mindstella/features/change_detection/test_change_detection.py:159: TypeError: Snapshot.__init__() missing 1 required keyword-only argument: 'git_ref'
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:23: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:23: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:23: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:23: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:30: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:30: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:30: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:30: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:30: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:37: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:37: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:37: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:37: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:37: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:37: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:37: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+E   NotImplementedError
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-server-record-first-write-after-commit/plugins/mindstella/src/mindstella/features/change_detection/git_changes.py:49: NotImplementedError
+=========================== short test summary info ============================
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_git
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_git_and_written
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_index_locked
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_index_lock_remains
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_index_lock_replaced
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_glossary_during_git[index_lock]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_poll_when_glossary_during_git[stopped_operation]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_take_snapshot
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_changed_paths
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_accept_git_changes
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_diff_snapshots
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_diff_snapshots_when_same
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer[responding_alive]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer[responding_dead]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer[no_session]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer_when_background_waiting[task]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer_when_background_waiting[cron]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_classify_writer_when_background_waiting[task_dead]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_find_duplicate_ids
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_touches_glossary[markdown_body]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_touches_glossary[terms]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_touches_glossary[html_body]
+FAILED tests/unit/mindstella/features/change_detection/test_change_detection.py::test_touches_glossary[decisions]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_head_commit
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_head_commit_when_no_commit
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_head_commit_when_timeout
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_head_commit_when_other_repository_in_env
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_locked[top]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_locked[nested]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_locked[worktree]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_not_locked
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_find_index_lock_when_not_work_tree
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[merge]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[cherry_pick]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[revert]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[rebase]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_stopped[rebase_apply]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_nothing
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_has_stopped_operation_when_rebase_finished
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[write_after_commit]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[commit_after_write]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[amend_after_write]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[same_head]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[same_head_new_branch]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout_and_write]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout_and_remove]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout_and_add_untracked]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[checkout_and_write_ignored]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[commit_then_checkout]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[stopped_merge]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[resolved_merge]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git[no_reflog]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_first_commit
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_before_head_unknown
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_command_fails[reflog]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_command_fails[status]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_not_judged[no_head]
+FAILED tests/unit/mindstella/features/change_detection/test_git_changes.py::test_files_changed_by_git_when_not_judged[no_paths]
+======================== 59 failed, 61 passed in 3.45s =========================
+終了コード: 1
