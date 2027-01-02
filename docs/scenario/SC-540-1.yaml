@@ -522,6 +522,44 @@ scenarios:
       - D-1 の変更履歴に修正する前の回答が入っていて、書き換えた人が利用者である
       - まとまりが 2 つ増え、D-2 の修正が外部の変更のまとまりに、D-1 の修正が利用者のまとまりに属する
     test: test_normal_when_written_before_preview_save
+  - name: 正常シナリオ（Git の操作の途中の、MCP の書き込みの直前の書き込み）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を起動し、両方の MCP にクライアントで接続する）
+      - name: make_workspace
+        description: Git で管理し、案 A・B を持つ検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録し、応答の始まり（UserPromptSubmit）を記録した MindStella のセッション
+      - name: Git の操作
+        description: pre-commit のフックで止めた `git commit -a`
+        notes: フックの実行中も `index.lock` を保持する
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant US as 利用者
+        participant CC as Claude Code（MindStella のセッション）
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant MS as MindStella の MCP
+
+        US->>WS: Git のコミットを始める
+        CC->>PI: D-1 の回答を修正する
+        PI->>WS: decisions.yaml に書き込む
+        CC->>MS: D-1 の案 A を採用する
+        MS->>MS: 未記録の変更があり、Git の操作の途中のため、終わるのを待つ
+        US->>WS: Git のコミットが終わる
+        MS->>WS: 修正する前の回答を D-1 の変更履歴に登録する
+        MS->>WS: 案 A を採用し、採用する前の案と状態を D-1 の変更履歴に登録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - コミットが終わるまで、案の採用の結果が返却されない
+      - D-1 の回答が修正した値で、案 A が採用されている
+      - D-1 が変更履歴を 2 回分持ち、先の回に修正する前の回答、後の回に採用する前の案と状態が入っている
+    test: test_normal_when_written_before_mcp_write_during_git_operation
   - name: 異常シナリオ（保存待ちの編集と同じ項目への、直前の書き込み）
     setup:
       - name: Mock

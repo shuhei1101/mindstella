@@ -255,6 +255,40 @@ flows:
       - D-1・T-1 と `changes.yaml` が保存する前のままで、D-1 の `title` が MCP で書き換えた値
       - '`edits.yaml` に E-1・E-2 が残る'
     test: test_error_when_item_changed
+  - name: 異常系（検知の前に同じ項目が書き換わった・409）
+    summary: 変更の検知の前に書き換わった項目への編集も、溜めた後の書き換えとして拒否する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+        notes: 検知の間隔を、環境変数 `MINDSTELLA_CHANGE_POLL_INTERVAL_SEC` で 5 秒に延ばす
+      - name: make_workspace
+        description: 本文を持つ検討事項 D-1 と、保存待ちの編集 E-1（D-1 の `answer`）を持つワークスペース
+        notes: D-1 の `updated` は、先の書き込みの 1 秒以上前にする
+      - name: 先の書き込み
+        description: '`parametrize` の場合: D-1 の `title` / D-1 の本文'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/edits/save
+        participant WS as ワークスペース
+
+        クライアント->>WS: D-1 の title か本文を書き換える
+        クライアント->>IF: 検知の前に POST
+        IF->>WS: 先の書き込みを history.yaml の D-1 に記録する
+        IF->>IF: E-1 の base と違う
+        IF-->>クライアント: 409、blocked は E-1（changed）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ステータスが 409 で、`blocked` が `[{id: E-1, reason: changed, ...}]` の 1 件'
+      - D-1 の `title` か本文が先の書き込みの値で、`answer` が保存する前の値
+      - D-1 が変更履歴を 1 回分持ち、`by` が `external`
+      - '`edits.yaml` に E-1 が残る'
+    test: test_error_when_item_changed_before_detection
   - name: 異常系（指されている項目の削除・409）
     summary: ほかの項目が指している項目の削除があれば、どの編集も当てない
     setup:
@@ -573,6 +607,11 @@ constraints:
     constraint: 『コメントをまとめて送信する』と同じ
   - item: 同時の書き込み
     constraint: 書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・確かめ・書く。別のプロセスの MCP のツールと重なっても、どちらの書き換えも失わず、ID も重ならない
+  - item: 直前の書き込み
+    constraint: |-
+      「書き込めない編集」を確認する前に、まだ記録していない先の書き込みを記録する（『変更の検知』の「常駐サーバーの書き込みの直前の書き込み」）。
+      先の書き込みの記録で `updated` が変わるため、同じ項目への編集は `changed` で拒否する。
+      拒否した場合も、先の書き込みの記録は残す
   - item: 待ち受け
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]

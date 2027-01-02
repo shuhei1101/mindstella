@@ -37,7 +37,7 @@ constraints:
       配信を始める前に『記録の形式の移行』が手順を当てたときも、比べずに今の中身で再作成する（移し替えの書き換えを変更として記録しない）
   - item: 書き込み元の判別方法
     constraint: |-
-      次の順に見分ける。(1) 常駐サーバーが自分で書いた（MindStella の MCP のツール・画面の保存・設定の更新）: 書いた処理が前回の中身を置き換えるため、違いが出ず記録しない。
+      次の順に見分ける。(1) 常駐サーバーが自分で書いた（MindStella の MCP のツール・画面の保存・設定の更新）: 書いた処理が前回の中身を置き換えるため、違いが出ず記録しない。その前に書き込まれていた、まだ記録していない違いは、(2)〜(4) で見分けて先に記録する（「常駐サーバーの書き込みの直前の書き込み」）。
       (2) Git の操作で変わったファイル: 前回の中身を置き換えるだけで記録しない（「Git の操作の見分け方」）。
       (3) そのワークスペースの MindStella のセッションが応答の途中か、`response.json` の `background_tasks` が 1 件以上で、ペインとプロセスがある: 編集した人を `ai` にする。
       まだまとめていない変更に入れる。
@@ -96,10 +96,39 @@ constraints:
       異常終了した Git が残した `index.lock` や、フックの実行が長いコミットで、記録が止まらないようにするため。
 
       - `commit` などのツールが間隔を待たずに呼ぶ検知でも、`index.lock` が無くなるのを待たない。その間の書き込みは、次のまとまりに入る
-      - 待つ間の書き込みと同じファイルに、常駐サーバーが自分で書き込むと、前回の中身がファイルごと置き換わるため、先の書き込みは記録されない。検知の間隔の 250ms の間の書き込みと同じ制約で、待つ間は最大で上限まで延びる
+      - 常駐サーバーが自分で書き込む場合は、次の回に延期せず、無くなるのを待つ（「常駐サーバーの書き込みの直前の書き込み」）
 
       上限の導出元は、checkout が `index.lock` を保持する時間の実測で、2,000 ファイルを書き換える checkout の 30 回の最大が 107ms。
       規約『資源値の決め方』の「実測した最大値の 10 倍と 10 秒の、長い方」で 10 秒になり、`git` 1 回の終了を待つ上限と同じ値のため、設定のキーを共有する
+  - item: 常駐サーバーの書き込みの直前の書き込み
+    constraint: |-
+      常駐サーバーが見るファイルに書き込む場合は、まだ記録していない違いを、自分の書き込みより先に記録する。
+      検知の間隔の間の書き込みと、`index.lock` がある間の書き込みを、変更履歴に残すため。
+
+      対象は、次の書き込み。
+      - 『採用する案の切り替え』
+      - 『案の書き換え』
+      - 『書き換えのまとまり』の「資料の自動の完成」
+      - 『保存待ちの編集をまとめて保存』
+      - 『コメントをまとめて送信する』（案の選択を含まない送信も対象）
+
+      書き換えの鍵とワークスペースのロックを取得した後、次の順に実行する。
+
+      | 順 | 処理 |
+      | --- | --- |
+      | 1 | 種類ごとの YAML を読み込む |
+      | 2 | 見るファイルを前回の中身と比較し、違いを検知と同じ方法で記録して、前回の中身を置き換える |
+      | 3 | `history.yaml`・`changes.yaml` を読み込み、自分の書き込みの内容を作る |
+      | 4 | 置き換える直前に、書き込むファイルが変わっていないことを確認する。種類ごとの YAML は順 1、本文は順 2 の中身と比較する |
+      | 5 | 書き込み、書き込んだファイルの前回の中身を、書き込んだ中身で置き換える |
+
+      - 書き込み元と Git の操作は、検知と同じ方法で見分ける。`external` で記録した場合は、「外部の変更を自動で commit する契機」の時間の計測も始める
+      - 順 2 で違いがあり、`index.lock` がある場合は、鍵とロックを保持したまま、無くなるのを待ってから順 1 に戻る。待つ上限と、上限を過ぎた場合の扱いは「Git の操作の途中」と同じ。違いが無い場合は待たない
+      - 順 2 の読み込みの間に書き換わった場合と、順 4 で変わっていた場合は、順 1 から 1 回だけやり直す。再び同じ結果になった場合は、書き込みを中止する（ConcurrentWriteError）
+      - 順 2 で `history.yaml` か `changes.yaml` に書き込めない場合は、前回の中身を置き換えず、自分の書き込みも中止する（WriteFailedError）
+      - 順 3 以降で自分の書き込みを中止しても、順 2 の記録は残す
+      - 『記録の取得』の応答の組み立てとの排他は取得しない。鍵を保持したまま排他を待つと、検知の取得の順と逆になり、互いに待ち続けるため。組み立てと同時に実行した場合は、両方が遅くなるのみで、記録の内容は変わらない
+      - 順 4 の確認から置き換えまでの間の書き込みは、検出できない
   - item: ペインとプロセスの確認方法
     constraint: |-
       次の条件を全て満たすとき、ペインとプロセスがあるとする。
@@ -615,6 +644,114 @@ flows:
       - 2 回目の修正の変更履歴が、上限より短い時間で追加される
       - 常駐サーバーのログに、`git_lock_timeout` と `workspace.git.timeout_sec` を含む行が 1 行ある
     test: test_normal_when_git_index_lock_remains
+  - name: 正常系（常駐サーバーの書き込みの直前の書き込み）
+    summary: 検知の前の書き込みと同じファイルに常駐サーバーが書き込んでも、先の書き込みを先の回として記録する
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、MCP のクライアントと配信の HTTP を使用する）
+        notes: 検知の間隔を、環境変数 `MINDSTELLA_CHANGE_POLL_INTERVAL_SEC` で 5 秒に延ばす
+      - name: make_workspace
+        description: 作成を済ませ、案 A・B を持つ検討事項 D-1 と、検討事項 D-2 を持つワークスペース
+      - name: 常駐サーバーの書き込み
+        description: '`parametrize` の場合: `adopt`（D-1）/ `edit_option`（D-1）/ 編集の保存（D-1）/ 案の選択の送信（D-1）'
+        notes: 編集の保存では、D-1 の回答を修正する保存待ちの編集を用意する
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant SV as 常駐サーバーの書き込み
+        participant IF as 変更の検知
+
+        クライアント->>WS: D-2 の理由を修正する
+        クライアント->>SV: 検知の前に、D-1 への書き込みを呼ぶ
+        SV-->>WS: decisions.yaml を読み込む
+        SV->>IF: 未記録の違いを記録させる
+        IF->>WS: history.yaml の D-2 に変更履歴・updated_by external を書き込み、pending に入れる
+        SV->>WS: D-2 を外部の変更のまとまりにし、D-1 の変更と変更履歴を書き込む
+        IF-->>WS: 次の回に decisions.yaml を読み込む
+        IF->>IF: 前回の中身と違いが無い
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-2 が変更履歴を 1 回分持ち、`before` に修正する前の理由、`by` が `external`
+      - D-1 が変更履歴を 1 回分持ち、`seq` が D-2 の変更履歴より大きい
+      - D-2 の変更が、説明「ほかのセッションの書き込み」・`by: external` のまとまりに属する
+      - 検知の次の回の後も、D-1・D-2 の変更履歴が増えない
+    test: test_normal_when_written_before_own_write
+  - name: 正常系（同じ項目への直前の書き込み）
+    summary: 常駐サーバーが書き込む項目と同じ項目への先の書き込みを、別の回として記録する
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+        notes: 検知の間隔を、環境変数 `MINDSTELLA_CHANGE_POLL_INTERVAL_SEC` で 5 秒に延ばす
+      - name: make_workspace
+        description: 作成を済ませ、案 A・B と本文を持つ、未決定の検討事項 D-1 を持つワークスペース
+      - name: 先の書き込み
+        description: '`parametrize` の場合: D-1 の回答 / D-1 の本文'
+      - name: MindStella のセッション
+        description: 状態に、応答の途中の MindStella のセッションを持つ
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant SV as adopt（MCP のツール）
+        participant IF as 変更の検知
+
+        クライアント->>WS: D-1 の回答か本文を修正する
+        クライアント->>SV: 検知の前に、D-1 の案 A を採用する
+        SV->>IF: 未記録の違いを記録させる
+        IF->>WS: history.yaml の D-1 に、修正する前の値の変更履歴を書き込む
+        SV->>WS: 案 A を採用し、D-1 に変更履歴を書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'D-1 が変更履歴を 2 回分持ち、先の回が修正する前の値（回答は `before.answer`、本文は `body_diff`）、後の回が `before.options`・`before.status`'
+      - どちらの回も `by` が `ai`
+      - '`pending.changed` が `[D-1]`、`pending.by` が `ai`'
+    test: test_normal_when_same_item_written_before_own_write
+  - name: 正常系（index.lock がある間の常駐サーバーの書き込み）
+    summary: '`index.lock` が無くなるのを待ち、先の書き込みを記録してから書き込む'
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、ワークスペースのフォルダで git を実行する）
+      - name: make_workspace
+        description: Git で管理し、案 A・B を持つ検討事項 D-1 と、検討事項 D-2 を持つワークスペース
+      - name: index.lock
+        description: テストが Git のフォルダに作成し、ツールを呼んだ 1 秒後に削除する
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant SV as adopt（MCP のツール）
+        participant IF as 変更の検知
+
+        クライアント->>WS: index.lock がある間に、D-2 の理由を修正する
+        クライアント->>SV: D-1 の案 A を採用する
+        SV->>IF: 未記録の違いを記録させる
+        IF->>IF: index.lock が無くなるのを待つ
+        クライアント->>WS: index.lock を削除する
+        SV-->>WS: decisions.yaml を読み込み直す
+        IF->>WS: history.yaml の D-2 に変更履歴を書き込む
+        SV->>WS: D-1 の変更と変更履歴を書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`index.lock` を削除するまで、`adopt` が応答を返却しない'
+      - D-2 が変更履歴を 1 回分持ち、`before` に修正する前の理由がある
+      - D-1 の案 A が採用され、D-1 の変更履歴の `seq` が D-2 の変更履歴より大きい
+    test: test_normal_when_own_write_while_git_index_locked
   - name: 正常系（Git で管理していない記録）
     summary: 上位のリポジトリで checkout した後の、Git で管理していないワークスペースへの書き込みを記録する
     setup:
