@@ -1,0 +1,43 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: changed
+    detail: 書き込みの直後に、常駐サーバーが同じ記録に書き込んでも、先の書き込みが変更履歴に残るシナリオを追加する。常駐サーバー自身の書き込みを二重に記録しない点は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-21.yaml
+    impact: run_only
+    detail: 採用の切り替えの前に、先の書き込みを記録する処理が加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-23.yaml
+    impact: run_only
+    detail: 案の編集の前に、先の書き込みを記録する処理が加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-27.yaml
+    impact: run_only
+    detail: 画面での削除の保存の前に、先の書き込みを記録する処理が加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 画面での編集の保存の前に、先の書き込みを記録する処理が加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 画面での追加の保存の前に、先の書き込みを記録する処理が加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: コメントと案の選択の送信の前に、先の書き込みを記録する処理が加わる
+    depends_on: []
+scope_out:
+  - item: 既に記録から漏れた変更の、変更履歴への追加
+    reason: 書き換える前の中身が、前回の中身の置き換えで失われており、変更履歴を組み立てられない。要望に含まれない
+    plan: none
+  - item: 検知の間隔の中で、同じ項目に project-index の書き込みが複数回あった場合の、回ごとの記録
+    reason: 変更の検知は前回の中身との違いを 1 回分として記録する仕様で、途中の中身を参照できない。常駐サーバーの書き込みによらず、要望に含まれない
+    plan: none
