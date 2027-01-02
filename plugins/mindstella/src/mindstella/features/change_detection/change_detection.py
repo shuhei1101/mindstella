@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
+from mindstella.features.change_detection import git_changes
 from mindstella.features.change_detection.build_gate import BuildGate
 from mindstella.integrations.project_index.glossary_tables import (
     TermRecord,
@@ -136,8 +137,6 @@ _WATCHED_FILES = tuple(spec.file for spec in KINDS.values())
 class Writer(StrEnum):
     """見つけた書き換えの書き込んだ元。"""
 
-    # Git の操作: 前回の中身を置き換えるだけで記録しない
-    GIT = "git"
     # MindStella のセッションの応答の途中の変更として記録する
     AI = "ai"
     # 外部の変更として記録し、自動でまとめる
@@ -146,14 +145,12 @@ class Writer(StrEnum):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Snapshot:
-    """確認するファイルの前回の中身と、そのときの Git の位置。"""
+    """確認するファイルの前回の中身と、そのときの HEAD のコミット。"""
 
     # 記録のフォルダからのパス（`decisions.yaml`・`docs/D-1.mark.md` など）→ 中身
     files: dict[str, str]
-    # `git rev-parse HEAD`（Git の作業ツリーでなければ None）
+    # Git の作業ツリーでないか、コミットが無ければ None
     git_head: str | None
-    # `git symbolic-ref -q HEAD`（無ければ None）
-    git_ref: str | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -200,12 +197,16 @@ class ChangeDetector:
         self._has_background_work = has_background_work
         self._on_changed = on_changed
         self._gate = gate or BuildGate()
-        self._snapshot = Snapshot(files={}, git_head=None, git_ref=None)
+        self._snapshot = Snapshot(files={}, git_head=None)
         self._signature = ""
         # 前回通知した重なった ID（まだ求めていなければ None）
         self._duplicates: tuple[str, ...] | None = None
         self._external_since: float | None = None
         self._unreadable: set[str] = set()
+        # 待っているインデックスのロック（更新日時のナノ秒と、見つけた時刻。無ければ None）
+        self._index_lock: tuple[int, float] | None = None
+        # 待つ上限を過ぎたことをログに残したか（ロックが無くなるか、別のロックになるまで）
+        self._index_lock_logged = False
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._delay = float(os.environ.get(_EXTERNAL_COMMIT_DELAY_ENV, EXTERNAL_COMMIT_DELAY_SEC))
@@ -257,13 +258,16 @@ class ChangeDetector:
             with workspace_lock(self._root, self._write_lock):
                 self._commit_external()
                 self._external_since = None
-        # 用語集を照合していない書き換えがあり、待ちが過ぎていて、Git の操作の途中で照合のスレッドも動いていない: 照合のスレッドを始める
+        # 用語集を照合していない書き換えがあり、待ちが過ぎていて、照合のスレッドも動いていない
         if (
             self._glossary_pending
             and (self._glossary_retry_at is None or time.monotonic() >= self._glossary_retry_at)
-            and not _git_busy(self._root)
             and (self._glossary_thread is None or not self._glossary_thread.is_alive())
         ):
+            # Git の操作の途中: 確認のたびに git を起動しないよう、再試行の間隔を空ける
+            if git_changes.find_index_lock(self._root) or git_changes.has_stopped_operation(self._root):
+                self._glossary_retry_at = time.monotonic() + self._glossary_retry_sec
+                return
             self._glossary_thread = threading.Thread(target=self._run_glossary, name="glossary-sync", daemon=True)
             self._glossary_thread.start()
 
@@ -393,22 +397,35 @@ class ChangeDetector:
         """今の中身を読み込み、書き込んだ元を見分けて違いを記録する（鍵は呼ぶ側が取る）。writer を引き渡すと見分けない。"""
         self._signature = _signature_of(self._root)
         current, unreadable = take_snapshot(self._root, previous=self._snapshot)
+        # Git の操作の途中の中身かもしれない: 前回の中身を置き換えず、次の回で読み込み直す
+        if writer is None and self._waits_index_lock():
+            self._signature = ""
+            return
         self._log_unreadable(unreadable)
-        diff = diff_snapshots(self._snapshot, current)
         # 用語集の照合に使用するファイルが変わった: 書いた元によらず照合する
         if touches_glossary(self._snapshot, current):
             # 番号を先に進める（照合のスレッドが番号を比べた直後に真へ戻すため、取りこぼさない）
             self._glossary_generation += 1
             self._glossary_pending = True
+        # 止まっていた間の変更は、Git の操作によるものも外部の変更にする
+        git_paths = (
+            git_changes.files_changed_by_git(
+                self._root,
+                changed_paths(self._snapshot, current),
+                before_head=self._snapshot.git_head,
+                after_head=current.git_head,
+            )
+            if writer is None
+            else frozenset[str]()
+        )
+        diff = diff_snapshots(accept_git_changes(self._snapshot, current, git_paths), current)
         found = writer or classify_writer(
-            self._snapshot,
-            current,
             self._root,
             self._state_dir,
             has_background_work=self._has_background_work,
         )
-        # 違いが無いか Git の操作: 前回の中身を置き換えるだけ
-        if diff.is_empty() or found == Writer.GIT:
+        # Git の操作によるもののほかに違いが無い: 前回の中身を置き換えるだけ
+        if diff.is_empty():
             self._replace_snapshot(current)
         else:
             try:
@@ -425,7 +442,26 @@ class ChangeDetector:
 
     def _waits_index_lock(self) -> bool:
         """インデックスのロックが待つ上限を過ぎずに残っているかを返却する（過ぎたら 1 回だけログに残す）。"""
-        raise NotImplementedError
+        lock = git_changes.find_index_lock(self._root)
+        try:
+            modified = None if lock is None else lock.stat().st_mtime_ns
+        except FileNotFoundError:
+            # 確認の間に無くなった
+            modified = None
+        if modified is None:
+            self._index_lock = None
+            return False
+        # 初めて見つけたか、別のロックになった: 待ち始める
+        if self._index_lock is None or self._index_lock[0] != modified:
+            self._index_lock = (modified, time.monotonic())
+            self._index_lock_logged = False
+        if time.monotonic() - self._index_lock[1] < wait_limits.sec("workspace.git"):
+            return True
+        if not self._index_lock_logged:
+            limit = wait_limits.describe("workspace.git")
+            logger.warning("%s %s git_lock_timeout: %s %s", _LOG_PREFIX, self._workspace_id(), lock, limit)
+            self._index_lock_logged = True
+        return False
 
     def _commit_external(self) -> None:
         """まだまとめていない外部の変更を、外部の変更のまとまりにして書き込む（鍵は呼ぶ側が取る）。"""
@@ -487,12 +523,6 @@ def _has_bound_terms(text: str | None) -> bool:
     return is_list(items) and any(is_dict(item) and item.get("source_doc") for item in items)
 
 
-def _git_busy(root: Path) -> bool:
-    """マージや index の書き換えなど Git の操作の途中かを返却する。"""
-    git_dir = root / ".git"
-    return (git_dir / "MERGE_HEAD").exists() or (git_dir / "index.lock").exists()
-
-
 def accept_written(root: Path, written: dict[str, str | None]) -> None:
     """そのワークスペースの変更の検知が動いていれば、常駐サーバーが書き込んだファイルを前回の中身に入れる。"""
     with _DETECTORS_GUARD:
@@ -552,7 +582,7 @@ def take_snapshot(
     previous: Snapshot | None = None,
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> tuple[Snapshot, list[str]]:
-    """確認するファイルの今の中身と Git の位置を読み込み、読み込めなかったファイルは前回の中身で埋める。"""
+    """確認するファイルの今の中身と HEAD のコミットを読み込み、読み込めなかったファイルは前回の中身で埋める。"""
     records = records_root(root)
     files: dict[str, str] = {}
     unreadable: list[str] = []
@@ -577,8 +607,7 @@ def take_snapshot(
     return (
         Snapshot(
             files=files,
-            git_head=_git_output(root, ["rev-parse", "HEAD"], run),
-            git_ref=_git_output(root, ["symbolic-ref", "-q", "HEAD"], run),
+            git_head=git_changes.head_commit(root, run=run),
         ),
         unreadable,
     )
@@ -611,33 +640,30 @@ def diff_snapshots(before: Snapshot, after: Snapshot) -> ItemDiff:
 
 def changed_paths(before: Snapshot, after: Snapshot) -> frozenset[str]:
     """前回と今で中身が違うファイル（追加・削除を含む）の、ワークスペースの直下からのパスを返却する。"""
-    raise NotImplementedError
+    names = {name for name in (*before.files, *after.files) if before.files.get(name) != after.files.get(name)}
+    return frozenset(_path_of(name) for name in names)
 
 
 def accept_git_changes(before: Snapshot, after: Snapshot, git_paths: frozenset[str]) -> Snapshot:
     """Git の操作で変わったファイルのみを今の中身に置き換えた、比べる元の前回の中身を返却する。"""
-    raise NotImplementedError
+    kept = {name: text for name, text in before.files.items() if _path_of(name) not in git_paths}
+    accepted = {name: text for name, text in after.files.items() if _path_of(name) in git_paths}
+    return dataclasses.replace(before, files={**kept, **accepted})
+
+
+def _path_of(name: str) -> str:
+    """前回の中身の名前（種類の YAML は記録のフォルダから、本文は直下から）を、ワークスペースの直下からのパスにする。"""
+    return name if name.startswith(f"{BODY_DIR}/") else workspace_path(name)
 
 
 def classify_writer(
-    before: Snapshot,
-    after: Snapshot,
     root: Path,
     state_dir: Path,
     *,
     has_background_work: HasBackgroundWork,
     alive: Callable[[dict[str, object]], bool] | None = None,
 ) -> Writer:
-    """Git の位置の変化と MindStella のセッションの状態から、書き換えの書き込んだ元を決める。"""
-    git_dir = root / ".git"
-    # HEAD かシンボリック参照が動いた、またはマージ・インデックスの書き換えの途中
-    if (
-        before.git_head != after.git_head
-        or before.git_ref != after.git_ref
-        or (git_dir / "MERGE_HEAD").exists()
-        or (git_dir / "index.lock").exists()
-    ):
-        return Writer.GIT
+    """MindStella のセッションの状態から、書き換えの書き込んだ元を決める。"""
     workspace_id = workspace_id_of(root)
     session = read_session(state_dir, workspace_id)
     if session is None:
@@ -781,7 +807,7 @@ def paste_duplicates(root: Path, duplicates: tuple[str, ...], enter_notice: Ente
 
 
 def _load_snapshot(folder: Path) -> Snapshot | None:
-    """状態のフォルダの前回の中身を読み込む（無ければ None。Git の位置は持たない）。"""
+    """状態のフォルダの前回の中身を読み込む（無ければ None。HEAD のコミットは持たない）。"""
     if not folder.is_dir():
         return None
     files = {
@@ -789,7 +815,7 @@ def _load_snapshot(folder: Path) -> Snapshot | None:
         for path in sorted(folder.rglob("*"))
         if path.is_file()
     }
-    return Snapshot(files=files, git_head=None, git_ref=None)
+    return Snapshot(files=files, git_head=None)
 
 
 def _save_snapshot(folder: Path, snapshot: Snapshot) -> None:
@@ -848,25 +874,6 @@ def _body_text(snapshot: Snapshot, item: Item) -> str | None:
     name = item.get("body")
     # 前回の中身は本文を直下からのパスの名前で持つ
     return snapshot.files.get(workspace_path(name)) if isinstance(name, str) else None
-
-
-def _git_output(
-    root: Path, args: list[str], run: Callable[..., subprocess.CompletedProcess[str]]
-) -> str | None:
-    """ワークスペースで git を呼び、成功すれば標準出力の 1 行を返却する（失敗・Git の作業ツリーでなければ None）。"""
-    try:
-        result = run(
-            ["git", "-C", str(root), *args],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=wait_limits.sec("workspace.git"),
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    if result.returncode != 0:
-        return None
-    return result.stdout.strip() or None
 
 
 def _read_settings(root: Path) -> Settings:
