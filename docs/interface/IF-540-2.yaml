@@ -1181,3 +1181,4 @@ tags:
   - name: topic:用語集
   - name: topic:書き換えのまとまり
   - name: action:検知
+  - name: tool:git
