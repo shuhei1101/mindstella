@@ -48,6 +48,9 @@ catalogs:
       - name: git --no-optional-locks status --porcelain=v1 -z --no-renames --untracked-files=all --ignored=traditional -- {パス}
         kind: コマンド
         purpose: インデックスのロックを取得せずに、作業ツリーとインデックスが違うファイル・未追跡・ignore されたファイルを返却する
+      - name: git reflog exists HEAD
+        kind: コマンド
+        purpose: HEAD の reflog があるかを終了コードで返却する
 lead: mindstella が Git のコマンドを使用する方法を定め、記録の履歴やバックアップの処理を変更する際に参照する。
 supplier: Git プロジェクト
 dependency_scope: 任意
@@ -73,7 +76,9 @@ verification:
       - ほかは `checkout`・`merge {ブランチ}`・`reset`・`rebase (start)` など・`revert`・`cherry-pick`・`pull {引数}`
       - コミットの件名は `:` より後に入り、種類と混ざらない
       - `GIT_REFLOG_ACTION` を指定したコミットは、指定した値になる。`update-ref` は空になる
-      - reflog のファイルが無い場合は、終了コード 0 で何も返却しない。コミットが 1 つも無い場合は、終了コード 128
+      - 全ての reflog が無い場合は、終了コード 0 で何も返却しない。コミットが 1 つも無い場合は、終了コード 128
+      - HEAD の reflog のみが無い場合は、`log -g HEAD` が、代わりに今のブランチの reflog を返却する（checkout の記録は含まない）
+      - `reflog exists HEAD` は、HEAD の reflog があれば 0、無ければ 1 で終了する
     - `status` は、checkout の直後は何も返却しない。インデックスのファイルは変わらない
       - 書き換え・削除・未追跡・ignore・未解決の競合（`UU`）を区別でき、パスはリポジトリの最上位からになる
       - フォルダごと ignore した場合は、`--ignored=traditional` がファイルごとのパスを、`--ignored=matching` がフォルダのパスのみを返却する
