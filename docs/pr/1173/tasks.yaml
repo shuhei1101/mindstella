@@ -80,10 +80,10 @@ tasks:
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
-    status: skipped
-    reason: 更新ドキュメントが無い。設計で、設定の説明などの変更が必要になった場合は todo に戻す
+    status: done
     updated_by: planner
-    updated_at: '2027-01-02T18:42:36.584117+00:00'
+    updated_at: '2027-01-02T19:11:36.316584+00:00'
+    note: 使い方『プレビューを見る』。画面設計で反映済み
   - process: 単体テスト作成
     status: todo
   - process: 実装
