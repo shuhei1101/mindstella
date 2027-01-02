@@ -73,10 +73,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-02T18:42:36.584117+00:00'
   - process: 画面設計
-    status: skipped
-    reason: 変更が画面に及ばない
+    status: todo
     updated_by: planner
-    updated_at: '2027-01-02T18:42:36.584117+00:00'
+    updated_at: '2027-01-02T19:04:38.746117+00:00'
+    note: 競合で中止した 409（`stale`・`blocked` が無い）の表示。SCR-489-9 と SCR-489-11
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
