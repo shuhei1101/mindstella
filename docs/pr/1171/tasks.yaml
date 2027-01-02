@@ -49,7 +49,9 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-02T17:08:13.213671+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T17:21:14.639193+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面は変わらない
@@ -78,8 +80,10 @@ tasks:
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
-    status: todo
-    note: 外部ライブラリの設計書『git』
+    status: done
+    note: 外部ライブラリの設計書『git』・設定の設計書『サーバー』・『コマンドのリファレンス』。インターフェース定義設計で反映済み
+    updated_by: planner
+    updated_at: '2027-01-02T17:21:14.639193+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
