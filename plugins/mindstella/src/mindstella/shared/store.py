@@ -158,6 +158,9 @@ type NowFn = Callable[[], str]
 # 常駐サーバーが記録へ書き込んだ後に呼ぶ（ワークスペースと、書き込んだファイルの名前 → 中身。削除したファイルは None）
 type OnWritten = Callable[[Path, dict[str, str | None]], None]
 
+# 常駐サーバーが記録へ書き込む前に呼ぶ（まだ記録していない先の書き込みを記録し、比べた時点の本文を加えたワークスペースを返却する）
+type RecordPrior = Callable[[Workspace], Workspace]
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Problem:
@@ -201,6 +204,8 @@ class Workspace:
     load_problems: list[Problem]
     # ファイル名 → 読み込んだバイト列の要約。読み込んで raw に入れたファイルだけを持つ
     digests: dict[str, str] = field(default_factory=dict)
+    # 直下からのパス（`docs/{ファイル名}`）→ 先の書き込みを記録した時点の本文。記録していなければ None（置き換える直前に比べない）
+    bodies: Mapping[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1072,6 +1077,11 @@ def _require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
         current = _digest(path.read_bytes()) if path.is_file() else MISSING_DIGEST
         if current != expected:
             raise ConcurrentWriteError(file_name)
+
+
+def _require_same_bodies(workspace: Workspace, names: Collection[str]) -> None:
+    """本文（直下からのパス）の今の中身が、先の書き込みを記録した時点と同じかを確認し、違えば ConcurrentWriteError を送出する。"""
+    raise NotImplementedError
 
 
 def build_source_config(workspace_id: str, summary: str) -> dict[str, object]:

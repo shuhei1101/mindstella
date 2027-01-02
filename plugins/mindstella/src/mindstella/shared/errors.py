@@ -135,6 +135,15 @@ class ConcurrentWriteError(MindmapError):
         self.file_name = file_name
 
 
+class GitLockedError(MindmapError):
+    """先の書き込みを記録する前に、ほかの Git の操作のインデックスのロックを見つけた。書き換えの鍵を解除して待つ合図にする。"""
+
+    def __init__(self, lock: str) -> None:
+        """ロックの場所を持ち、メッセージを `Git の操作の途中です: {ロックの場所}` にする。"""
+        super().__init__(f"Git の操作の途中です: {lock}")
+        self.lock = lock
+
+
 class NotMindStellaSessionError(MindmapError):
     """MindStella のセッションに限るツールを、そのワークスペースの MindStella のセッションでない呼び出しが呼んだ。"""
 
