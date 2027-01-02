@@ -78,7 +78,9 @@ tasks:
     updated_at: '2027-01-02T19:10:12.111108+00:00'
     note: 競合で中止した 409（`stale`・`blocked` が無い）の表示。SCR-489-9 と SCR-489-11
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T19:16:01.006227+00:00'
   - process: ドキュメント修正
     status: done
     updated_by: planner
