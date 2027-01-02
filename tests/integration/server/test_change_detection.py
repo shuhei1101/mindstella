@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -66,6 +67,10 @@ POLL_SEC = 0.05
 # 記録されないことを確認するために待つ秒数（変更の検知が確認する間隔 250ms を数回過ぎる長さ）
 QUIET_SEC = 1.5
 
+# 残った index.lock を待つ上限秒数（`workspace.git.timeout_sec` の既定値）と、上限を過ぎて記録されるのを待つ秒数
+GIT_TIMEOUT_SEC = 10
+AFTER_GIT_TIMEOUT_SEC = GIT_TIMEOUT_SEC + WAIT_SEC
+
 # 保存待ちの編集をまとめて保存する API のパス
 SAVE_PATH = "/api/edits/save"
 
@@ -113,9 +118,9 @@ def _read(root: Path, name: str) -> object:
     return cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))) if path.is_file() else None
 
 
-def _wait(condition: Callable[[], bool]) -> None:
+def _wait(condition: Callable[[], bool], *, limit_sec: float = WAIT_SEC) -> None:
     """condition が真になるまで待つ。上限を過ぎたらテストを止める。"""
-    deadline = time.monotonic() + WAIT_SEC
+    deadline = time.monotonic() + limit_sec
     while not condition():
         assert time.monotonic() < deadline, "変更の検知が記録しません"
         time.sleep(POLL_SEC)
@@ -592,6 +597,257 @@ def test_normal_when_files_folder_written(
     assert _records_snapshot(plain) == before_plain
     assert _git_in(in_git, "rev-parse", "HEAD") == head
     assert (in_git / ".git" / "index").read_bytes() == index
+
+
+def _init_repository(folder: Path, added: str = ".") -> None:
+    """フォルダを Git のリポジトリにし、added（省くと全てのファイル）を main ブランチへコミットする。"""
+    _git_in(folder, "init", "-b", "main")
+    _git_in(folder, "config", "user.name", "テスト")
+    _git_in(folder, "config", "user.email", "test@example.com")
+    _git_in(folder, "add", added)
+    _git_in(folder, "commit", "-m", "最初のコミット")
+
+
+def _write_tasks(root: Path, *items: dict[str, object]) -> None:
+    """`tasks.yaml` を items で置き換える。"""
+    text = yaml.safe_dump({"items": list(items)}, allow_unicode=True, sort_keys=False)
+    _replace(root / RECORD_DIR / "tasks.yaml", text)
+
+
+def _diverged_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> Path:
+    """D-1 の回答が競合する main と other のブランチと、T-1 を持つワークスペースを、main にして返却する。"""
+    root = make_workspace(make_item("D-1", answer="元の答え"), make_item("T-1", title="元のタイトル"))
+    _init_repository(root)
+    _git_in(root, "checkout", "-b", "other")
+    _write_decisions(root, make_item("D-1", answer="other の答え"))
+    _git_in(root, "commit", "-am", "other の変更")
+    _git_in(root, "checkout", "main")
+    _write_decisions(root, make_item("D-1", answer="main の答え"))
+    _git_in(root, "commit", "-am", "main の変更")
+    return root
+
+
+def _at_repository_top(make_workspace: MakeWorkspace, item: dict[str, object]) -> Path:
+    """リポジトリの最上位のワークスペースを作る。"""
+    root = make_workspace(item)
+    _init_repository(root)
+    return root
+
+
+def _in_repository_folder(make_workspace: MakeWorkspace, item: dict[str, object]) -> Path:
+    """リポジトリの中のフォルダのワークスペースを作る。"""
+    root = make_workspace(item, name="repository/workspace")
+    _init_repository(root.parent)
+    return root
+
+
+def _in_worktree(make_workspace: MakeWorkspace, item: dict[str, object]) -> Path:
+    """worktree の中のワークスペースを作る。"""
+    repository = _in_repository_folder(make_workspace, item).parent
+    worktree = repository.with_name("worktree")
+    _git_in(repository, "worktree", "add", "-b", "work", str(worktree))
+    return worktree / "workspace"
+
+
+def _write_as_external(server: McpServer, root: Path, item: dict[str, object]) -> None:
+    """MindStella のセッションが無い状態で D-1 を書き換え、記録されるまで待つ。"""
+    _serve(server, root)
+    _write_decisions(root, item)
+    _wait(lambda: bool(_history_of(root, "D-1").get("history")))
+
+
+def _write_while_responding(server: McpServer, root: Path, item: dict[str, object]) -> None:
+    """MindStella のセッションの応答の途中として D-1 を書き換え、記録されるまで待つ。"""
+    server.write_as_ai(root, lambda _records: _write_decisions(root, item))
+
+
+@pytest.mark.parametrize(
+    "place",
+    [
+        pytest.param(_at_repository_top, id="top"),
+        pytest.param(_in_repository_folder, id="folder"),
+        pytest.param(_in_worktree, id="worktree"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("write", "written_by", "pending_changed"),
+    [
+        pytest.param(_write_as_external, "external", [], id="external"),
+        pytest.param(_write_while_responding, "ai", ["D-1"], id="responding"),
+    ],
+)
+def test_normal_when_written_after_git_commit(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    start_server: StartServer,
+    place: Callable[[MakeWorkspace, dict[str, object]], Path],
+    write: Callable[[McpServer, Path, dict[str, object]], None],
+    written_by: str,
+    pending_changed: list[str],
+) -> None:
+    """記録を書き換えずにコミットした後の、最初の書き込みを記録する（正常系）。"""
+    # 準備
+    root = place(make_workspace, make_item("D-1", answer="元の答え"))
+    server = _start(start_server)
+    _serve(server, root)
+    # 実行
+    _git_in(root, "commit", "--allow-empty", "-m", "記録を書き換えないコミット")
+    write(server, root, make_item("D-1", answer="直した答え"))
+    time.sleep(EXTERNAL_DELAY_SEC + QUIET_SEC)
+    # 検証
+    history = as_dicts(_history_of(root, "D-1")["history"])
+    assert [(entry["before"], entry["by"]) for entry in history] == [({"answer": "元の答え"}, written_by)]
+    assert as_dict(as_dict(_read(root, "changes.yaml"))["pending"])["changed"] == pending_changed
+
+
+def test_normal_when_committed_before_detection(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
+) -> None:
+    """書き込みの直後に、その書き込みをコミットしても記録する（正常系）。"""
+    # 準備
+    root = _at_repository_top(make_workspace, make_item("D-1", answer="元の答え"))
+    _serve(_start(start_server), root)
+    # 実行
+    _write_decisions(root, make_item("D-1", answer="直した答え"))
+    _git_in(root, "commit", "-am", "書き込みのコミット")
+    _wait(lambda: bool(_history_of(root, "D-1").get("history")))
+    # 検証
+    assert _befores(root, "D-1") == [{"answer": "元の答え"}]
+
+
+def test_normal_when_written_with_git_checkout(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
+) -> None:
+    """checkout で変わったファイルは記録せず、別のファイルへの書き込みのみを記録する（正常系）。"""
+    # 準備
+    root = _diverged_workspace(make_workspace, make_item)
+    _serve(_start(start_server), root)
+    # 実行
+    _git_in(root, "checkout", "other")
+    _write_tasks(root, make_item("T-1", title="直したタイトル"))
+    _wait(lambda: bool(_history_of(root, "T-1").get("history")))
+    time.sleep(QUIET_SEC)
+    # 検証
+    assert _befores(root, "T-1") == [{"title": "元のタイトル"}]
+    assert _befores(root, "D-1") == []
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        pytest.param(("merge", "other"), id="merge"),
+        pytest.param(("cherry-pick", "other"), id="cherry-pick"),
+        pytest.param(("revert", "--no-edit", "other"), id="revert"),
+        pytest.param(("rebase", "other"), id="rebase"),
+    ],
+)
+def test_normal_when_git_conflict_in_progress(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer, operation: tuple[str, ...]
+) -> None:
+    """競合の解消の途中でも、競合していないファイルへの書き込みを記録する（正常系）。"""
+    # 準備
+    root = _diverged_workspace(make_workspace, make_item)
+    _serve(_start(start_server), root)
+    # 実行
+    stopped = subprocess.run(["git", "-C", str(root), *operation], check=False, capture_output=True)
+    conflicted = _git_in(root, "diff", "--name-only", "--diff-filter=U")
+    _write_tasks(root, make_item("T-1", title="直したタイトル"))
+    _wait(lambda: bool(_history_of(root, "T-1").get("history")))
+    time.sleep(QUIET_SEC)
+    # 検証
+    assert (stopped.returncode, conflicted) == (1, f"{RECORD_DIR}/decisions.yaml\n")
+    assert _befores(root, "T-1") == [{"title": "元のタイトル"}]
+    assert _befores(root, "D-1") == []
+
+
+def test_normal_when_git_index_locked(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
+) -> None:
+    """`index.lock` がある間は比較せず、無くなった後に記録する（正常系）。"""
+    # 準備
+    root = _in_repository_folder(make_workspace, make_item("D-1", answer="元の答え"))
+    _serve(_start(start_server), root)
+    before = (_read(root, "history.yaml"), _read(root, "changes.yaml"))
+    lock = root.parent / ".git" / "index.lock"
+    lock.touch()
+    # 実行
+    _write_decisions(root, make_item("D-1", answer="直した答え"))
+    time.sleep(QUIET_SEC)
+    while_locked = (_read(root, "history.yaml"), _read(root, "changes.yaml"))
+    lock.unlink()
+    _wait(lambda: bool(_history_of(root, "D-1").get("history")))
+    # 検証
+    assert while_locked == before
+    assert _befores(root, "D-1") == [{"answer": "元の答え"}]
+
+
+def test_normal_when_git_index_lock_remains(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
+) -> None:
+    """`index.lock` が上限を過ぎても残る場合は、待たずに記録する（正常系）。"""
+    # 準備
+    root = _at_repository_top(make_workspace, make_item("D-1", answer="元の答え"))
+    server = _start(start_server)
+    _serve(server, root)
+    (root / ".git" / "index.lock").touch()
+    # 実行
+    started = time.monotonic()
+    _write_decisions(root, make_item("D-1", answer="1 回目の答え"))
+    _wait(lambda: len(_befores(root, "D-1")) == 1, limit_sec=AFTER_GIT_TIMEOUT_SEC)
+    first_sec = time.monotonic() - started
+    started = time.monotonic()
+    _write_decisions(root, make_item("D-1", answer="2 回目の答え"))
+    _wait(lambda: len(_befores(root, "D-1")) == 2)
+    second_sec = time.monotonic() - started
+    # 検証
+    assert first_sec >= GIT_TIMEOUT_SEC
+    assert second_sec < GIT_TIMEOUT_SEC
+    assert _befores(root, "D-1") == [{"answer": "1 回目の答え"}, {"answer": "元の答え"}]
+    timeouts = [line for line in server.stderr_text().splitlines() if "git_lock_timeout" in line]
+    assert len(timeouts) == 1
+    assert "workspace.git.timeout_sec" in timeouts[0]
+
+
+@pytest.mark.parametrize(
+    "ignored", [pytest.param("", id="untracked"), pytest.param("/workspace/\n", id="ignored-folder")]
+)
+def test_normal_when_records_not_tracked(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer, ignored: str
+) -> None:
+    """上位のリポジトリで checkout した後の、Git で管理していない記録への書き込みを記録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", answer="元の答え"), name="repository/workspace")
+    repository = root.parent
+    (repository / ".gitignore").write_text(ignored, encoding="utf-8")
+    _init_repository(repository, ".gitignore")
+    _git_in(repository, "branch", "other")
+    _serve(_start(start_server), root)
+    # 実行
+    _git_in(repository, "checkout", "other")
+    _write_decisions(root, make_item("D-1", answer="直した答え"))
+    _wait(lambda: bool(_history_of(root, "D-1").get("history")))
+    # 検証
+    assert _befores(root, "D-1") == [{"answer": "元の答え"}]
+
+
+def test_normal_when_reflog_missing(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
+) -> None:
+    """reflog が無い場合は、インデックスと違うファイルのみを記録する（正常系）。"""
+    # 準備
+    root = _diverged_workspace(make_workspace, make_item)
+    _git_in(root, "config", "core.logAllRefUpdates", "false")
+    shutil.rmtree(root / ".git" / "logs")
+    _serve(_start(start_server), root)
+    # 実行
+    _git_in(root, "checkout", "other")
+    _write_tasks(root, make_item("T-1", title="直したタイトル"))
+    _wait(lambda: bool(_history_of(root, "T-1").get("history")))
+    time.sleep(QUIET_SEC)
+    # 検証
+    assert not (root / ".git" / "logs").exists()
+    assert _befores(root, "T-1") == [{"title": "元のタイトル"}]
+    assert _befores(root, "D-1") == []
 
 
 # 用語集の照合をやり直すまでの秒数を縮める環境変数と、テストで引き渡す秒数
