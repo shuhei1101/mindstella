@@ -45,7 +45,7 @@ catalogs:
       - name: git log -g --format='%H%x09%gs' HEAD
         kind: コマンド
         purpose: HEAD の reflog を新しい順に、移動した後のコミットと操作の種類で返却する
-      - name: git --no-optional-locks status --porcelain=v1 -z --no-renames --untracked-files=all --ignored=traditional -- {パス}
+      - name: git --no-optional-locks --literal-pathspecs status --porcelain=v1 -z --no-renames --untracked-files=all --ignored=traditional -- {パス}
         kind: コマンド
         purpose: インデックスのロックを取得せずに、作業ツリーとインデックスが違うファイル・未追跡・ignore されたファイルを返却する
       - name: git reflog exists HEAD
