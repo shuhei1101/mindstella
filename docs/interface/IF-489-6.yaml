@@ -1041,7 +1041,10 @@ status_codes:
   - code: '409'
     condition: |-
       向けた項目が無くなったコメントか、箇所が今の項目に合わないコメントか、クローズか無いスレッドへの返信がある、または案の選択の検討事項が `未決定`・`要見直し` でないか選んだ案が無くなった。
-      何も書かない。本文に `stale[]`（`{id, reason}`）を追加し、送信できない書き込みを全て返す
+      何も書かない。本文に `stale[]`（`{id, reason}`）を追加し、送信できない書き込みを全て返す。
+
+      ほかの書き込みと 2 回続けて重なった場合も 409 とする。`stale` を持たず、`detail` に理由を記載する。送信したコメントはレビュー中に残る。
+      先の書き込みの記録は残る（『変更の検知』の「常駐サーバーの書き込みの直前の書き込み」）
   - code: '415'
     condition: |-
       `Content-Type` が `application/json` でない。
@@ -1053,8 +1056,9 @@ status_codes:
   - code: '500'
     condition: |-
       `threads.yaml` か `comments.yaml` を書けない（権限が無い など）。
+      先の書き込みを `history.yaml` か `changes.yaml` に記録できない場合も 500 とし、何も書き込まない。
       `detail` に書けなかったパスと理由。`comments.yaml` だけを書けなかったときは `threads.yaml` を前の中身に書き戻し、どちらも前のままにする
-error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。409 だけ `stale` を追加する
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。409 のうち、送信できない書き込みがある場合のみ `stale` を追加する
 constraints:
   - item: 操作の概要
     constraint: |-
@@ -1202,10 +1206,17 @@ constraints:
       このまとまりの説明と `by` は、『保存待ちの編集をまとめて保存』の制約「書き換えのまとまり」と同じ。
       案の選択の変更は、別の 1 つのまとまりにする。説明は「画面からの案の選択」、`by` は `user`。
       `user_choice` の `key` が送信するものと同じ検討事項は書き換えず、変更履歴も追加しない
+  - item: 直前の書き込み
+    constraint: |-
+      全ての ID・向けた項目・箇所を確認した後、書き戻しに使用する前の中身を読み込む前に、まだ記録していない先の書き込みを記録する（『変更の検知』の「常駐サーバーの書き込みの直前の書き込み」）。
+      案の選択を含まない送信でも記録する。
+      送信に失敗して書き戻した後も、先の書き込みの記録を残すため。
+      ほかの書き込みと重なった場合は、再読み込みして、全ての確認から 1 回だけやり直す
   - item: 置き換える順
     constraint: |-
       `decisions.yaml`・`history.yaml`・`changes.yaml` → `threads.yaml` → `comments.yaml` の順に置き換える。
       途中の置き換えに失敗したら、この送信で置き換えたファイルを前の中身に戻してから 500 を返却し、送信した書き込みをレビュー中に残す。
+      戻すのは、この送信で置き換えたファイルのみとする。案の選択を書き込んでいない場合は、`decisions.yaml`・`history.yaml` を戻さない。
       `comments.yaml` を置き換える前にプロセスが落ちたときは、制約「二重に送信しない」と、`user_choice` が同じなら書き換えない決まりで、送信し直しても重ならない
   - item: 今回の差分の始まり
     constraint: |-

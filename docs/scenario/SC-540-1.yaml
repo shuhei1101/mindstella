@@ -447,6 +447,197 @@ scenarios:
       - コミットが終わった後、D-1 が変更履歴を 1 回分持ち、修正する前の回答が入っている
       - D-1 の `updated_by` が `external` である
     test: test_normal_when_written_during_git_operation
+  - name: 正常シナリオ（MCP の書き込みの直前の書き込み）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を起動し、両方の MCP にクライアントで接続する）
+      - name: make_workspace
+        description: 作成を済ませ、案 A・B を持つ検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録し、応答の始まり（UserPromptSubmit）を記録した MindStella のセッション
+      - name: 変更の検知
+        description: 先の書き込みから常駐サーバーの書き込みまでの間、動作させず、その後に再開する
+        notes: テストの間のみ、検知の間隔を延ばす
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（MindStella のセッション）
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant MS as MindStella の MCP
+
+        CC->>PI: D-1 の回答を修正する
+        PI->>WS: decisions.yaml に書き込む
+        CC->>MS: 変更の検知が見つける前に、D-1 の案 A を採用する
+        MS->>WS: 未記録の変更を見つけ、修正する前の回答を D-1 の変更履歴に登録する
+        MS->>WS: 案 A を採用し、採用する前の案と状態を D-1 の変更履歴に登録する
+        CC->>MS: pending
+        MS-->>CC: D-1
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1 の回答が修正した値で、案 A が採用されている
+      - D-1 が変更履歴を 2 回分持ち、先の回に修正する前の回答、後の回に採用する前の案と状態が入っている
+      - どちらの回も、書き換えた人が `ai` である
+      - '`pending` が D-1（変更したキー `answer`・`options`・`status`）を返却する'
+      - 再開した変更の検知が動作した後も、D-1 の変更履歴が増えない
+    test: test_normal_when_written_before_mcp_write
+  - name: 正常シナリオ（画面の保存の直前の書き込み）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を起動し、MCP のクライアントと配信の HTTP を使用する）
+      - name: make_workspace
+        description: 作成を済ませ、検討事項 D-1・D-2 を持ち、`commit` を済ませたワークスペース
+        notes: MindStella のセッションは状態に無い
+      - name: 保存待ちの編集
+        description: D-1 の回答を修正する保存待ちの編集
+      - name: 変更の検知
+        description: 先の書き込みから常駐サーバーの書き込みまでの間、動作させず、その後に再開する
+        notes: テストの間のみ、検知の間隔を延ばす
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（通常のセッション）
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant BR as ブラウザ
+        participant SV as 配信
+
+        CC->>PI: D-2 の理由を修正する
+        PI->>WS: decisions.yaml に書き込む
+        BR->>SV: 変更の検知が見つける前に、保存待ちの編集をまとめて保存する
+        SV->>WS: 未記録の変更を見つけ、修正する前の理由を D-2 の変更履歴に登録し、外部の変更のまとまりにする
+        SV->>WS: D-1 の回答を書き込み、変更履歴と利用者のまとまりを記録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-2 の理由と D-1 の回答の両方が、修正した値になっている
+      - D-2 の変更履歴に修正する前の理由が入っていて、書き換えた人が `external` である
+      - D-1 の変更履歴に修正する前の回答が入っていて、書き換えた人が利用者である
+      - まとまりが 2 つ増え、D-2 の修正が外部の変更のまとまりに、D-1 の修正が利用者のまとまりに属する
+    test: test_normal_when_written_before_preview_save
+  - name: 正常シナリオ（Git の操作の途中の、MCP の書き込みの直前の書き込み）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を起動し、両方の MCP にクライアントで接続する）
+      - name: make_workspace
+        description: Git で管理し、案 A・B を持つ検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録し、応答の始まり（UserPromptSubmit）を記録した MindStella のセッション
+      - name: Git の操作
+        description: pre-commit のフックで止めた `git commit -a`
+        notes: フックの実行中も `index.lock` を保持する
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant US as 利用者
+        participant CC as Claude Code（MindStella のセッション）
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant MS as MindStella の MCP
+
+        US->>WS: Git のコミットを始める
+        CC->>PI: D-1 の回答を修正する
+        PI->>WS: decisions.yaml に書き込む
+        CC->>MS: D-1 の案 A を採用する
+        MS->>MS: 未記録の変更があり、Git の操作の途中のため、終わるのを待つ
+        US->>WS: Git のコミットが終わる
+        MS->>WS: 修正する前の回答を D-1 の変更履歴に登録する
+        MS->>WS: 案 A を採用し、採用する前の案と状態を D-1 の変更履歴に登録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - コミットが終わるまで、案の採用の結果が返却されない
+      - D-1 の回答が修正した値で、案 A が採用されている
+      - D-1 が変更履歴を 2 回分持ち、先の回に修正する前の回答、後の回に採用する前の案と状態が入っている
+    test: test_normal_when_written_before_mcp_write_during_git_operation
+  - name: 異常シナリオ（保存待ちの編集と同じ項目への、直前の書き込み）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を起動し、MCP のクライアントと配信の HTTP を使用する）
+      - name: make_workspace
+        description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+        notes: MindStella のセッションは状態に無い。D-1 の `updated` は、先の書き込みの 1 秒以上前にする
+      - name: 保存待ちの編集
+        description: D-1 の回答を修正する保存待ちの編集
+      - name: 変更の検知
+        description: 先の書き込みから常駐サーバーの書き込みまでの間、動作させず、その後に再開する
+        notes: テストの間のみ、検知の間隔を延ばす
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（通常のセッション）
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant BR as ブラウザ
+        participant SV as 配信
+
+        CC->>PI: D-1 の理由を修正する
+        PI->>WS: decisions.yaml に書き込む
+        BR->>SV: 変更の検知が見つける前に、保存待ちの編集をまとめて保存する
+        SV->>WS: 未記録の変更を見つけ、修正する前の理由を D-1 の変更履歴に登録する
+        SV->>SV: 保存待ちの編集の後に D-1 が書き換わったため、保存しない
+        SV-->>BR: 保存できない編集と理由を返却する
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1 の理由が修正した値で、回答が修正する前の値である
+      - D-1 が変更履歴を 1 回分持ち、修正する前の理由が入っていて、書き換えた人が `external` である
+      - 書き換えが止んでから決めた時間の後、D-1 の変更履歴が外部の変更のまとまりに属する
+      - 保存待ちの編集が残る
+    test: test_error_when_edited_item_written_before_preview_save
+  - name: 異常シナリオ（直前の書き込みの後に、コメントの送信が失敗する）
+    setup:
+      - name: Mock
+        description: スレッドのファイルの書き込みを失敗させる（ほかは常駐サーバーと project-index を起動する）
+      - name: make_workspace
+        description: 作成を済ませ、案 A・B を持つ検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+        notes: MindStella のセッションは状態に無い
+      - name: レビュー中のコメント
+        description: D-1 の案 A の選択と、D-1 へのコメント
+      - name: 変更の検知
+        description: 先の書き込みから常駐サーバーの書き込みまでの間、動作させず、その後に再開する
+        notes: テストの間のみ、検知の間隔を延ばす
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（通常のセッション）
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant BR as ブラウザ
+        participant SV as 配信
+
+        CC->>PI: D-1 の理由を修正する
+        PI->>WS: decisions.yaml に書き込む
+        BR->>SV: 変更の検知が見つける前に、案の選択とコメントをまとめて送信する
+        SV->>WS: 未記録の変更を見つけ、修正する前の理由を D-1 の変更履歴に登録する
+        SV->>WS: 案の選択を書き込む
+        SV->>SV: スレッドの書き込みに失敗する
+        SV->>WS: 案の選択を、書き込む前の中身に戻す
+        SV-->>BR: 送信の失敗を返却する
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1 の理由が修正した値で、利用者の選択を持たない
+      - D-1 が変更履歴を 1 回分持ち、修正する前の理由が入っていて、書き換えた人が `external` である
+      - 書き換えが止んでから決めた時間の後、D-1 の変更履歴が外部の変更のまとまりに属する
+      - 案の選択とコメントが、レビュー中のまま残る
+    test: test_error_when_send_failed_after_write
 notes:
   読んでいない回: AI が最後に読んだ時点より後の回は、保持する回数を超えても削除しない。読んだ時点の記録が無いワークスペースでは、超えた古い回を削除する。保持する回数が 0 のときは積まない
   自動で commit する契機: 書き換えが止んでから待つ時間は、インターフェース定義設計で規約『資源の値の決め方』から導く

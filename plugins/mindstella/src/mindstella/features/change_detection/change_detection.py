@@ -88,10 +88,12 @@ from mindstella.shared.workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
+    from contextlib import AbstractContextManager
     from pathlib import Path
 
     from mindstella.features.change_detection.types import EnterNotice, HasBackgroundWork
     from mindstella.shared.record_types import Item, Settings
+    from mindstella.shared.store import Workspace
 
 logger = logging.getLogger("change_detection")
 
@@ -364,6 +366,17 @@ class ChangeDetector:
         self._snapshot = dataclasses.replace(self._snapshot, files=files)
         _save_snapshot(self._snapshot_dir(), self._snapshot)
 
+    def record_prior_writes(self) -> Mapping[str, str]:
+        """まだ記録していない書き込みを記録し、比べた時点の本文（直下からのパス → 中身）を返却する（鍵は呼ぶ側が取る）。
+
+        インデックスのロックがあれば GitLockedError、読み込みの間に書き換わったら ConcurrentWriteError、記録できなければ WriteFailedError を送出する。
+        """
+        raise NotImplementedError
+
+    def ignoring_index_lock(self) -> AbstractContextManager[None]:
+        """抜けるまで、先の書き込みの記録で、インデックスのロックを無いものとして扱う（鍵を取った中で使用する）。"""
+        raise NotImplementedError
+
     def rebase(self, snapshot: Snapshot) -> None:
         """前回の中身と書き換えのマーカーを引き渡した中身で置き換え、比べずに状態のフォルダにも書き込む。"""
         self._snapshot = snapshot
@@ -533,6 +546,18 @@ def accept_written(root: Path, written: dict[str, str | None]) -> None:
         detector = _DETECTORS.get(root.resolve())
     if detector is not None:
         detector.accept_own_write(written)
+
+
+def record_prior(workspace: Workspace) -> Workspace:
+    """変更の検知が動いていれば、まだ記録していない先の書き込みを記録し、比べた時点の本文を加えたワークスペースを返却する。"""
+    raise NotImplementedError
+
+
+def run_write[T](
+    root: Path, lock: Callable[[], AbstractContextManager[None]], write: Callable[[], T]
+) -> T:
+    """鍵を取って書き込みの処理を呼ぶ。Git の操作の途中なら、鍵を解除して終わるのを上限まで待ち、初めから呼び直す。"""
+    raise NotImplementedError
 
 
 def detector_of(root: Path) -> ChangeDetector | None:

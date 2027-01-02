@@ -26,6 +26,14 @@ class CommitRecords(Protocol):
         ...
 
 
+class RunWrite(Protocol):
+    """書き換えの鍵を取り、ワークスペースの記録への書き込みの処理を呼ぶ関数。"""
+
+    def __call__(self, root: Path, write: Callable[[], None]) -> None:
+        """Git の操作の途中なら、鍵を解除して終わるのを待ち、`write` を初めから呼び直す。"""
+        ...
+
+
 class PaneLocks(Protocol):
     """MCP の再接続・セッションの管理・見回りが使用する、ペインごとの鍵と、入力のやり直し（InputTargets が満たす）。"""
 
