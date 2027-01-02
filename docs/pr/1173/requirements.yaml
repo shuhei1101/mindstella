@@ -34,6 +34,16 @@ use_cases:
     impact: run_only
     detail: コメントと案の選択の送信の前に、先の書き込みを記録する処理が加わる
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: run_only
+    detail: 案の採用と、手番を返却する際の資料の自動の完成の前に、先の書き込みを記録する処理が加わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: run_only
+    detail: 検討事項を取り下げた直後の、資料の自動の完成の前に、先の書き込みを記録する処理が加わる
+    depends_on: []
 scope_out:
   - item: 既に記録から漏れた変更の、変更履歴への追加
     reason: 書き換える前の中身が、前回の中身の置き換えで失われており、変更履歴を組み立てられない。要望に含まれない
