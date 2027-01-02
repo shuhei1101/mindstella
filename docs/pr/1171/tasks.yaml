@@ -78,7 +78,9 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-02T17:08:13.213671+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-02T17:32:44.084062+00:00'
   - process: ドキュメント修正
     status: done
     note: 外部ライブラリの設計書『git』・設定の設計書『サーバー』・『コマンドのリファレンス』。インターフェース定義設計で反映済み
