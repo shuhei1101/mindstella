@@ -820,13 +820,17 @@ def test_normal_when_records_not_tracked(
     repository = root.parent
     (repository / ".gitignore").write_text(ignored, encoding="utf-8")
     _init_repository(repository, ".gitignore")
-    _git_in(repository, "branch", "other")
+    _git_in(repository, "checkout", "-b", "other")
+    _git_in(repository, "commit", "--allow-empty", "-m", "other の変更")
+    _git_in(repository, "checkout", "main")
     _serve(_start(start_server), root)
+    head = _git_in(repository, "rev-parse", "HEAD")
     # 実行
     _git_in(repository, "checkout", "other")
     _write_decisions(root, make_item("D-1", answer="直した答え"))
     _wait(lambda: bool(_history_of(root, "D-1").get("history")))
     # 検証
+    assert _git_in(repository, "rev-parse", "HEAD") != head
     assert _befores(root, "D-1") == [{"answer": "元の答え"}]
 
 
