@@ -543,6 +543,71 @@ def test_poll_when_index_locked(
     assert [entry["before"] for entry in as_dicts(history)] == [{"answer": "前の答え"}]
 
 
+def test_poll_when_index_locked_before_reading(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ロックがある間に始めた回では、中身と HEAD を読み込まない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    lock = tmp_path / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    _set_git(monkeypatch, lock=lambda: lock)
+    reads: list[str] = []
+    monkeypatch.setattr(change_detection, "take_snapshot", ignoring_args(lambda: reads.append("read")))
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="切り替えの途中の答え"))
+    # 実行
+    detector.poll()
+    # 検証
+    assert reads == []
+
+
+def test_poll_when_changed_while_reading(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """読み込みの間に checkout が終わった回は比較せず、次の回に切り替えの前の HEAD から判定する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    _set_git(monkeypatch)
+    heads = ["a" * 40]
+    monkeypatch.setattr(change_detection.git_changes, "head_commit", ignoring_args(lambda: heads[0]))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    judged: list[tuple[object, object]] = []
+
+    def _changed_by_git(_root: Path, paths: frozenset[str], **heads_of: object) -> frozenset[str]:
+        """判定に使用した HEAD を記録し、全て Git の操作とする。"""
+        judged.append((heads_of["before_head"], heads_of["after_head"]))
+        return paths
+
+    monkeypatch.setattr(change_detection.git_changes, "files_changed_by_git", _changed_by_git)
+    read = change_detection.take_snapshot
+
+    def _checkout_while_reading(target: Path, *, previous: Snapshot | None = None) -> tuple[Snapshot, list[str]]:
+        """ファイルを読み込んだ後に checkout が終わり、HEAD のみ切り替えの後の値になる。"""
+        monkeypatch.setattr(change_detection, "take_snapshot", read)
+        heads[0] = "b" * 40
+        result = read(target, previous=previous)
+        _write_items(root, "decisions.yaml", make_item("D-1", answer="切り替えたブランチの答え"))
+        return result
+
+    monkeypatch.setattr(change_detection, "take_snapshot", _checkout_while_reading)
+    _write_items(root, "notes.yaml", make_item("N-1"))
+    # 実行
+    detector.poll()
+    first = list(judged)
+    detector.poll()
+    # 検証
+    assert first == []
+    assert judged == [("a" * 40, "b" * 40)]
+    assert _read(root, "changes.yaml") is None
+
+
 def test_poll_when_index_lock_remains(
     tmp_path: Path,
     make_workspace: MakeWorkspace,
