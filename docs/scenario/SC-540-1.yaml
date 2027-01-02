@@ -398,7 +398,7 @@ scenarios:
         CC->>PI: D-1 の回答を修正する
         PI->>WS: decisions.yaml に書き込む
         CD->>WS: 書き換えを見つける
-        CD->>CD: コミットの後の書き込みのため、Git の操作による書き換えとしない
+        CD->>CD: 前回の確認より後の Git の操作がコミットのみのため、書き込みとする
         CD->>WS: 修正する前の値を D-1 の変更履歴に登録する
         CC->>MS: pending
         MS-->>CC: D-1
@@ -413,6 +413,38 @@ scenarios:
       - '`pending` が D-1（変更したキー `answer`）を返却する'
       - '`commit` が返却したまとまりに、D-1 の変更履歴が属する'
     test: test_normal_when_written_after_git_commit
+  - name: 正常シナリオ（Git の操作の途中の書き込み）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を起動し、project-index の MCP にクライアントで接続する）
+      - name: make_workspace
+        description: Git で管理し、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+      - name: Git の操作
+        description: コミットの処理が、フックの実行で続いている状態
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant US as 利用者
+        participant CC as Claude Code（通常のセッション）
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant CD as 変更の検知
+
+        US->>WS: Git のコミットを始める
+        CC->>PI: D-1 の回答を修正する
+        PI->>WS: decisions.yaml に書き込む
+        CD->>CD: Git の操作の途中のため、比較せずに待つ
+        US->>WS: Git のコミットが終わる
+        CD->>WS: 修正する前の値を D-1 の変更履歴に登録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1 が変更履歴を 1 回分持ち、修正する前の回答が入っている
+      - D-1 の `updated_by` が `external` である
+    test: test_normal_when_written_during_git_operation
 notes:
   読んでいない回: AI が最後に読んだ時点より後の回は、保持する回数を超えても削除しない。読んだ時点の記録が無いワークスペースでは、超えた古い回を削除する。保持する回数が 0 のときは積まない
   自動で commit する契機: 書き換えが止んでから待つ時間は、インターフェース定義設計で規約『資源の値の決め方』から導く

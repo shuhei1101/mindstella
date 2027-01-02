@@ -803,7 +803,7 @@ settings:
     file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
-    description: ワークスペースの変更の検知で、`git` 1 回の終了を待つ上限の秒数
+    description: ワークスペースの変更の検知で、`git` 1 回の終了と、ほかの Git の操作の `index.lock` が無くなるのを待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
