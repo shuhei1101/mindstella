@@ -54,7 +54,10 @@ constraints:
       | 3 | 競合などで止まった操作が無く、前回の HEAD より後の reflog の操作が、全て `commit`・`commit (initial)`・`commit (amend)` | 全て書き込みとする |
       | 4 | それ以外 | 変わったファイルごとに、インデックスとの比較で判定する |
 
-      競合などで止まった操作は、`MERGE_HEAD`・`CHERRY_PICK_HEAD`・`REVERT_HEAD`・`REBASE_HEAD` のどれかがあることで判定する。
+      競合などで止まった操作は、次のどれかがあることで判定する。`REBASE_HEAD` は rebase の完了後も残るため、使用しない。
+
+      - ファイル: `MERGE_HEAD`・`CHERRY_PICK_HEAD`・`REVERT_HEAD`
+      - フォルダ: `rebase-merge`・`rebase-apply`
 
       順 4 では、変わったファイルを次のとおり判定する。
 
