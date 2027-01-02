@@ -396,9 +396,13 @@ class ChangeDetector:
     def _check(self, *, writer: Writer | None) -> None:
         """今の中身を読み込み、書き込んだ元を見分けて違いを記録する（鍵は呼ぶ側が取る）。writer を引き渡すと見分けない。"""
         self._signature = _signature_of(self._root)
-        current, unreadable = take_snapshot(self._root, previous=self._snapshot)
-        # Git の操作の途中の中身かもしれない: 前回の中身を置き換えず、次の回で読み込み直す
+        # Git の操作の途中: 読み込まずに、次の回で再び確認する
         if writer is None and self._waits_index_lock():
+            self._signature = ""
+            return
+        current, unreadable = take_snapshot(self._root, previous=self._snapshot)
+        # 読み込みの間に書き換わった: 中身と HEAD の時点が違うかもしれないため、次の回で読み込み直す
+        if writer is None and _signature_of(self._root) != self._signature:
             self._signature = ""
             return
         self._log_unreadable(unreadable)
