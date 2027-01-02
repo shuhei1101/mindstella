@@ -2636,3 +2636,121 @@ def test_decision_schema_adopted_status() -> None:
     statuses = [store.as_dict(store.as_dict(store.as_dict(condition)["properties"])["status"])["const"] for condition in conditions]
     # 検証
     assert statuses == [kinds.status_with("decisions", "adopted")]
+
+
+# 本文のパスの、`body` の値
+BODY_NAME = "docs/A-1.mark.md"
+
+
+def _rewrite_body(root: Path) -> None:
+    """本文をほかが書き換えた状態にする。"""
+    (root / BODY_NAME).write_text("ほかで書いた本文\n", encoding="utf-8")
+
+
+def _remove_body(root: Path) -> None:
+    """本文をほかが削除した状態にする。"""
+    (root / BODY_NAME).unlink()
+
+
+def _break_body(root: Path) -> None:
+    """本文をほかが UTF-8 として読み込めない中身にした状態にする。"""
+    (root / BODY_NAME).write_bytes(b"\x89PNG\r\n")
+
+
+def _keep_body(root: Path) -> None:
+    """本文を変えない。"""
+
+
+@pytest.mark.parametrize(
+    ("bodies", "rewrite"),
+    [
+        pytest.param({BODY_NAME: "本文\n"}, _keep_body, id="same"),
+        pytest.param({}, _remove_body, id="missing"),
+        pytest.param(None, _rewrite_body, id="not_recorded"),
+    ],
+)
+def test_require_same_bodies(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    bodies: dict[str, str] | None,
+    rewrite: Callable[[Path], None],
+) -> None:
+    """本文が記録した時点と同じか、記録していなければ通す（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    workspace = dataclasses.replace(store.load_workspace(root), bodies=bodies)
+    rewrite(root)
+    # 実行・検証
+    store._require_same_bodies(workspace, [BODY_NAME])
+
+
+@pytest.mark.parametrize(
+    ("bodies", "rewrite"),
+    [
+        pytest.param({BODY_NAME: "本文\n"}, _rewrite_body, id="changed"),
+        pytest.param({BODY_NAME: "本文\n"}, _remove_body, id="removed"),
+        pytest.param({BODY_NAME: "本文\n"}, _break_body, id="unreadable"),
+        pytest.param({}, _keep_body, id="added"),
+    ],
+)
+def test_require_same_bodies_when_changed(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    bodies: dict[str, str],
+    rewrite: Callable[[Path], None],
+) -> None:
+    """本文が記録した時点と違えば競合とする（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    workspace = dataclasses.replace(store.load_workspace(root), bodies=bodies)
+    rewrite(root)
+    # 実行・検証
+    with pytest.raises(ConcurrentWriteError, match=r"A-1\.mark\.md"):
+        store._require_same_bodies(workspace, [BODY_NAME])
+
+
+def test_save_change_when_body_changed_by_other(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """置き換える直前に書き込む本文が記録した時点と違えば、何も書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    workspace = dataclasses.replace(store.load_workspace(root), bodies={BODY_NAME: "本文\n"})
+    _rewrite_body(root)
+    docs_before = (root / RECORD_DIR / "docs.yaml").read_bytes()
+    files_before = sorted(path.name for path in (root / "docs").iterdir())
+    change = store.Change(
+        kind="docs",
+        items=[store.as_item(make_item("A-1", title="新しい題"))],
+        body=store.BodyWrite(name=str(make_item("A-1")["body"]), text="新しい本文\n"),
+    )
+    # 実行・検証
+    with pytest.raises(ConcurrentWriteError, match=r"A-1\.mark\.md"):
+        store.save_change(workspace, change)
+    assert (root / BODY_NAME).read_text(encoding="utf-8") == "ほかで書いた本文\n"
+    assert (root / RECORD_DIR / "docs.yaml").read_bytes() == docs_before
+    assert sorted(path.name for path in (root / "docs").iterdir()) == files_before
+
+
+@pytest.mark.parametrize("removes", [pytest.param(False, id="write"), pytest.param(True, id="remove")])
+def test_save_batch_when_body_changed_by_other(
+    make_workspace: MakeWorkspace, make_item: MakeItem, *, removes: bool
+) -> None:
+    """置き換える直前に、書き込むか削除する本文が記録した時点と違えば、何も書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    workspace = dataclasses.replace(store.load_workspace(root), bodies={BODY_NAME: "本文\n"})
+    _rewrite_body(root)
+    docs_before = (root / RECORD_DIR / "docs.yaml").read_bytes()
+    name = str(make_item("A-1")["body"])
+    change = (
+        store.BatchChange(items={"docs": []}, removed_bodies=[name])
+        if removes
+        else store.BatchChange(
+            items={"docs": [store.as_item(make_item("A-1", title="新しい題"))]},
+            bodies=[store.BodyWrite(name=name, text="新しい本文\n")],
+        )
+    )
+    # 実行・検証
+    with pytest.raises(ConcurrentWriteError, match=r"A-1\.mark\.md"):
+        store.save_batch(workspace, change)
+    assert (root / BODY_NAME).read_text(encoding="utf-8") == "ほかで書いた本文\n"
+    assert (root / RECORD_DIR / "docs.yaml").read_bytes() == docs_before

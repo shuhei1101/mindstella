@@ -31,7 +31,7 @@ from mindstella.features.sessions.claude_input.response_records import (
 from mindstella.integrations.project_index.project_index import ProjectIndexError
 from mindstella.server import wiring
 from mindstella.shared import store
-from mindstella.shared.errors import WriteFailedError
+from mindstella.shared.errors import ConcurrentWriteError, GitLockedError, WriteFailedError
 from mindstella.shared.history import read_point
 from mindstella.shared.state import SessionState, update_session
 from mindstella.shared.workspace_id import workspace_id_for
@@ -1605,3 +1605,409 @@ def test_sync_glossary_when_changed_during(
     detector.sync_glossary()
     # 検証
     assert detector._glossary_pending is True
+
+
+def _history_of(root: Path, item_id: str) -> dict[str, object]:
+    """項目の履歴の行を返却する。"""
+    return as_dict(as_dict(as_dict(_read(root, "history.yaml"))["items"])[item_id])
+
+
+def _fix_clock(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """時計を、返却した並びの先頭の値に差し替える。"""
+    clock = [CLOCK_START]
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: clock[0]))
+    return clock
+
+
+@pytest.mark.parametrize(
+    ("writer", "expected"),
+    [pytest.param(Writer.EXTERNAL, "external", id="external"), pytest.param(Writer.AI, "ai", id="ai")],
+)
+def test_record_prior_writes(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    writer: Writer,
+    expected: str,
+) -> None:
+    """未記録の YAML と本文の書き換えを、判定した書き込み元で記録し、比べた時点の本文を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", answer="前の答え"), make_item("A-1"), bodies={"A-1.mark.md": "前の本文\n"})
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    monkeypatch.setattr(change_detection, "classify_writer", ignoring_args(lambda: writer))
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="先の答え"))
+    (root / "docs" / "A-1.mark.md").write_text("先の本文\n", encoding="utf-8")
+    # 実行
+    bodies = detector.record_prior_writes()
+    # 検証
+    assert dict(bodies) == {"docs/A-1.mark.md": "先の本文\n"}
+    decision = _history_of(root, "D-1")
+    assert decision["updated_by"] == expected
+    assert as_dicts(decision["history"])[0]["before"] == {"answer": "前の答え"}
+    assert _history_of(root, "A-1")["updated_by"] == expected
+
+
+def test_record_prior_writes_when_detected_after(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """記録した書き込みは後の検知で重複して記録せず、書き換えの通知は行う（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    notified: list[str] = []
+    detector = _started(root, tmp_path / "state", monkeypatch, on_changed=lambda: notified.append("changed"))
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="先の答え"))
+    detector.record_prior_writes()
+    # 実行
+    detector.poll()
+    # 検証
+    assert len(as_list(_history_of(root, "D-1")["history"])) == 1
+    assert notified == ["changed"]
+
+
+def test_record_prior_writes_when_not_changed(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """書き換えのマーカーが同じなら、ファイルを読み込まずに前回の本文を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    reads: list[str] = []
+    monkeypatch.setattr(change_detection, "take_snapshot", ignoring_args(lambda: reads.append("read")))
+    before = _read(root, "history.yaml")
+    # 実行
+    bodies = detector.record_prior_writes()
+    # 検証
+    assert dict(bodies) == {"docs/A-1.mark.md": "本文\n"}
+    assert reads == []
+    assert _read(root, "history.yaml") == before
+
+
+def test_record_prior_writes_when_git_changed(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Git の操作で変わったファイルは記録しない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    _set_git(monkeypatch, changed=frozenset({f"{RECORD_DIR}/decisions.yaml"}))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="切り替えた後の答え"))
+    # 実行
+    detector.record_prior_writes()
+    # 検証
+    assert _read(root, "changes.yaml") is None
+
+
+def test_record_prior_writes_when_external_aborted(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """外部の変更を記録した後に何も書き込まなくても、時間が過ぎたら外部の変更のまとまりにする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    clock = _fix_clock(monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="先の答え"))
+    detector.record_prior_writes()
+    # 実行
+    clock[0] = CLOCK_AFTER_DELAY
+    detector.poll()
+    # 検証
+    sets = as_dicts(as_dict(_read(root, "changes.yaml"))["sets"])
+    assert [(row["by"], row["changed"]) for row in sets] == [("external", ["D-1"])]
+
+
+def test_record_prior_writes_when_glossary(
+    tmp_path: Path, make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """本文の用語集の表が変わっていれば、用語集の照合も予約する（正常系）。"""
+    # 準備
+    detector, root = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    detector._glossary_pending = False
+    (root / "docs" / "A-1.mark.md").write_text(GLOSSARY_BODY.replace("眠くする", "眠らせる"), encoding="utf-8")
+    # 実行
+    detector.record_prior_writes()
+    # 検証
+    assert detector._glossary_pending is True
+
+
+def test_record_prior_writes_when_index_locked(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """未記録の書き込みがある間にロックがあれば、記録せずに待つ合図を送出する（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    lock = tmp_path / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    _set_git(monkeypatch, lock=lambda: lock)
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="先の答え"))
+    # 実行・検証
+    with pytest.raises(GitLockedError, match=r"index\.lock"):
+        detector.record_prior_writes()
+    assert _read(root, "changes.yaml") is None
+
+
+def test_record_prior_writes_when_index_locked_without_changes(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ロックがあっても、中身が前回と同じなら待たせない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    lock = tmp_path / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    _set_git(monkeypatch, lock=lambda: lock)
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    os.utime(root / "docs" / "A-1.mark.md", (1, 1))
+    # 実行
+    bodies = detector.record_prior_writes()
+    # 検証
+    assert dict(bodies) == {"docs/A-1.mark.md": "本文\n"}
+
+
+def test_record_prior_writes_when_index_lock_remains(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """待つ上限を過ぎた同じロックは無いものとし、次の書き込みを待たせない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    lock = tmp_path / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    _set_git(monkeypatch, lock=lambda: lock)
+    set_waits(monkeypatch, {"workspace.git": 10.0})
+    clock = _fix_clock(monkeypatch)
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="先の答え"))
+    with pytest.raises(GitLockedError):
+        detector.record_prior_writes()
+    clock[0] = CLOCK_START + 10.0
+    # 実行
+    detector.record_prior_writes()
+    # 検証
+    assert _history_of(root, "D-1")["updated_by"] == "external"
+
+
+def test_ignoring_index_lock(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """中ではロックがあっても記録し、抜けた後は再び待つ合図を送出する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    lock = tmp_path / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    _set_git(monkeypatch, lock=lambda: lock)
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="先の答え"))
+    # 実行
+    with detector.ignoring_index_lock():
+        detector.record_prior_writes()
+    # 検証
+    assert _history_of(root, "D-1")["updated_by"] == "external"
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="次の答え"))
+    with pytest.raises(GitLockedError):
+        detector.record_prior_writes()
+
+
+def test_record_prior_writes_when_changed_while_reading(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """読み込みの間に書き換わったら、記録せずに競合とする（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="先の答え"))
+    real = change_detection.take_snapshot
+
+    def _take(target: Path, *, previous: Snapshot | None = None) -> tuple[Snapshot, list[str]]:
+        """読み込んだ直後に、ほかが書き込んだ状態にする。"""
+        taken = real(target, previous=previous)
+        _write_items(root, "decisions.yaml", make_item("D-1", answer="読み込みの間に書いた長い答え"))
+        return taken
+
+    monkeypatch.setattr(change_detection, "take_snapshot", _take)
+    # 実行・検証
+    with pytest.raises(ConcurrentWriteError):
+        detector.record_prior_writes()
+    assert _read(root, "changes.yaml") is None
+
+
+def test_record_prior_writes_when_write_fails(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """履歴に書き込めなければ例外を送出し、次の呼び出しで記録する（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    monkeypatch.setattr(change_detection, "record_diff", _failing_once(change_detection.record_diff))
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="先の答え"))
+    # 実行・検証
+    with pytest.raises(WriteFailedError, match=r"history\.yaml"):
+        detector.record_prior_writes()
+    detector.record_prior_writes()
+    assert _history_of(root, "D-1")["updated_by"] == "external"
+
+
+def test_record_prior(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """検知が動いていれば先の書き込みを記録し、比べた時点の本文を加える（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    _started(root, tmp_path / "state", monkeypatch)
+    (root / "docs" / "A-1.mark.md").write_text("先の本文\n", encoding="utf-8")
+    # 実行
+    result = change_detection.record_prior(store.load_workspace(root))
+    # 検証
+    assert result.bodies == {"docs/A-1.mark.md": "先の本文\n"}
+    assert _history_of(root, "A-1")["updated_by"] == "external"
+
+
+def test_record_prior_when_not_detecting(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """検知が動いていなければ、ワークスペースをそのまま返却する（正常系）。"""
+    # 準備
+    workspace = store.load_workspace(make_workspace(make_item("D-1")))
+    # 実行
+    result = change_detection.record_prior(workspace)
+    # 検証
+    assert result is workspace
+
+
+def test_record_prior_when_unreadable(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """UTF-8 として読み込めない本文があれば、ログに残して記録を省略する（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    _started(root, tmp_path / "state", monkeypatch)
+    (root / "docs" / "A-1.mark.md").write_bytes(b"\x89PNG\r\n")
+    workspace = store.load_workspace(root)
+    # 実行
+    with caplog.at_level(logging.ERROR):
+        result = change_detection.record_prior(workspace)
+    # 検証
+    assert result is workspace
+    assert ["record_prior_failed" in record.getMessage() for record in caplog.records] == [True]
+
+
+def _locked_times(times: int, calls: list[bool], lock: threading.Lock) -> Callable[[], str]:
+    """始めの times 回は待つ合図を送出し、その後は結果を返却する処理を作る。呼ばれたときに鍵を持つかを calls に記録する。"""
+
+    def _write() -> str:
+        """鍵の有無を記録し、回数で分ける。"""
+        calls.append(lock.locked())
+        # 決めた回数まで: Git の操作の途中とする
+        if len(calls) <= times:
+            msg = "/x/index.lock"
+            raise GitLockedError(msg)
+        return "written"
+
+    return _write
+
+
+def test_run_write(tmp_path: Path) -> None:
+    """鍵を取った中で 1 回呼び、結果を返却する（正常系）。"""
+    # 準備
+    lock = threading.Lock()
+    calls: list[bool] = []
+    # 実行
+    result = change_detection.run_write(tmp_path, lambda: lock, _locked_times(0, calls, lock))
+    # 検証
+    assert (result, calls, lock.locked()) == ("written", [True], False)
+
+
+def test_run_write_when_locked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """ロックがある間は鍵を解除して待ち、無くなったら鍵を取り直して初めから呼ぶ（正常系）。"""
+    # 準備
+    lock = threading.Lock()
+    calls: list[bool] = []
+    waits: list[bool] = []
+    _fix_clock(monkeypatch)
+    _set_git(monkeypatch, lock=lambda: tmp_path / "index.lock" if len(waits) < 2 else None)
+    monkeypatch.setattr(change_detection.time, "sleep", ignoring_args(lambda: waits.append(lock.locked())))
+    # 実行
+    result = change_detection.run_write(tmp_path, lambda: lock, _locked_times(1, calls, lock))
+    # 検証
+    assert (result, calls) == ("written", [True, True])
+    assert waits == [False, False]
+
+
+def test_run_write_when_lock_remains(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ロックが上限まで残れば、無いものとして記録し、書き込みを続ける（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    lock_file = tmp_path / "index.lock"
+    lock_file.write_text("", encoding="utf-8")
+    _set_git(monkeypatch, lock=lambda: lock_file)
+    set_waits(monkeypatch, {"workspace.git": 10.0})
+    clock = _fix_clock(monkeypatch)
+
+    def _sleep(seconds: float) -> None:
+        """時計を進め、待つたびに別のロックになった状態にする。"""
+        clock[0] += seconds
+        os.utime(lock_file, (clock[0], clock[0]))
+
+    monkeypatch.setattr(change_detection.time, "sleep", _sleep)
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="先の答え"))
+    write_lock = threading.Lock()
+    # 実行
+    change_detection.run_write(root, lambda: write_lock, detector.record_prior_writes)
+    # 検証
+    assert _history_of(root, "D-1")["updated_by"] == "external"
+    assert clock[0] == CLOCK_START + 10.0
+
+
+def test_run_write_when_error(tmp_path: Path) -> None:
+    """ほかの例外は、やり直さずにそのまま送出し、鍵を解除する（異常系）。"""
+    # 準備
+    lock = threading.Lock()
+    calls: list[str] = []
+
+    def _write() -> None:
+        """書き込めないとする。"""
+        calls.append("write")
+        msg = "書き込めませんでした"
+        raise WriteFailedError(msg)
+
+    # 実行・検証
+    with pytest.raises(WriteFailedError, match="書き込めませんでした"):
+        change_detection.run_write(tmp_path, lambda: lock, _write)
+    assert (calls, lock.locked()) == (["write"], False)
+
+
+@pytest.mark.parametrize(
+    ("env", "expected"),
+    [
+        pytest.param({}, 0.25, id="default"),
+        pytest.param({"MINDSTELLA_CHANGE_POLL_INTERVAL_SEC": "30"}, 30.0, id="env"),
+    ],
+)
+def test_run_when_poll_interval(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    env: dict[str, str],
+    expected: float,
+) -> None:
+    """確認する間隔を環境変数で変更できる（正常系）。"""
+    # 準備
+    monkeypatch.setattr(change_detection.os, "environ", env)
+    detector = _started(make_workspace(make_item("D-1")), tmp_path / "state", monkeypatch)
+    waits: list[float] = []
+
+    def _wait(timeout: float | None = None) -> bool:
+        """待つ秒数を記録し、止める合図が立ったとする。"""
+        waits.append(timeout or 0.0)
+        return True
+
+    monkeypatch.setattr(detector._stop, "wait", _wait)
+    # 実行
+    detector._run()
+    # 検証
+    assert waits == [expected]

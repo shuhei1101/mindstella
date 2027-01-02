@@ -2278,3 +2278,27 @@ def test_make_http_server(monkeypatch: pytest.MonkeyPatch) -> None:
     # 検証
     assert AppStatus.enable_automatic_graceful_drain is False
     assert http_server.config.timeout_graceful_shutdown == server.SHUTDOWN_GRACE_SEC
+
+
+def test_call_tool_when_git_locked(tmp_path: Path) -> None:
+    """Git の操作の途中の合図を受けたら、鍵を取り直して初めから呼び直す（正常系）。"""
+    # 準備
+    (tmp_path / ".mindstella").mkdir()
+    (tmp_path / ".mindstella" / "config.yaml").write_text("", encoding="utf-8")
+    write_lock = threading.Lock()
+    calls: list[bool] = []
+
+    def _handler() -> dict[str, object]:
+        """1 回目のみ、待つ合図を送出する。"""
+        calls.append(write_lock.locked())
+        # 1 回目: Git の操作の途中とする
+        if len(calls) == 1:
+            msg = "/x/index.lock"
+            raise errors.GitLockedError(msg)
+        return {"id": "D-1"}
+
+    # 実行
+    result = server.call_tool(_handler, write_lock=write_lock, lock_root=tmp_path)
+    # 検証
+    assert cast("object", result.structured_content) == {"id": "D-1"}
+    assert (calls, write_lock.locked()) == ([True, True], False)

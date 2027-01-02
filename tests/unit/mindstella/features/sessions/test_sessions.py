@@ -57,7 +57,7 @@ from mindstella.integrations.claude_code.claude_screen import PaneScreen
 from mindstella.integrations.project_index import project_index
 from mindstella.integrations.project_index.project_index import ProjectIndexError
 from mindstella.server import commands
-from mindstella.shared import state, threads, wait_limits
+from mindstella.shared import state, store, threads, wait_limits
 from mindstella.shared.errors import ApiError, SchemaMismatchError, WriteFailedError
 from mindstella.shared.history import read_point
 from mindstella.shared.home_settings import HomeSettings
@@ -249,6 +249,11 @@ class SessionsContext:
     migration_gate: MigrationGate = field(default_factory=MigrationGate)
     input_targets: InputTargets = field(default_factory=InputTargets)
     commit_records: CommitRecords = commands.commit_records
+
+    def run_write(self, root: Path, write: Callable[[], None]) -> None:
+        """書き換えの鍵を取って、書き込みの処理を 1 回呼ぶ。"""
+        with store.workspace_lock(root, self.write_lock):
+            write()
 
 
 class FakeClock:
@@ -5757,3 +5762,36 @@ def test_record_event_when_resumed(
     response = _response(ctx)
     assert response is not None
     assert (response.current_work == INTERRUPTED_WORK) is keeps_work
+
+
+def test_commit_pending_when_run_write(
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """まとめる処理を、鍵を取って呼ぶ関数に引き渡す（正常系）。"""
+    # 準備
+    root = _workspace_with_unpublished_reply(
+        make_workspace, make_item, make_post, make_thread, write_threads, "[D-1]"
+    )
+    _point_row(ctx, root, monkeypatch)
+    committed: list[str] = []
+    runs: list[tuple[Path, list[str]]] = []
+    ctx.commit_records = ignoring_args(lambda: committed.append("commit"))
+
+    def _run_write(target: Path, write: Callable[[], None]) -> None:
+        """呼ぶ前のまとめた回数を記録し、処理を 2 回呼ぶ。"""
+        runs.append((target, list(committed)))
+        write()
+        write()
+
+    monkeypatch.setattr(ctx, "run_write", _run_write)
+    # 実行
+    sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
+    # 検証
+    assert runs == [(root, [])]
+    assert committed == ["commit", "commit"]

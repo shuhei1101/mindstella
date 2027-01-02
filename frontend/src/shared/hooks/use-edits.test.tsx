@@ -103,4 +103,16 @@ describe("useSaveEdits", () => {
     expect(reply.blocked).toEqual(blocked);
     expect(useEditSessionStore.getState().blocked).toEqual(blocked);
   });
+
+  // ほかの書き込みとの競合で中止された後は、前回の書き込めない編集を残さない（異常系）
+  test("use_save_edits_when_concurrent_write", async () => {
+    // 準備
+    useEditSessionStore.setState({ saved: null, blocked: [{ id: "E-1", reason: "changed", detail: "", refs: [] }] });
+    server.use(http.post("/api/edits/save", () => HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "記録がほかから書き換えられました: decisions.yaml" }, { status: 409, headers: { "Content-Type": "application/problem+json" } })));
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSaveEdits });
+    // 実行・検証
+    await act(async () => { await expect(result.current.mutateAsync(1)).rejects.toThrow("記録がほかから書き換えられました: decisions.yaml"); });
+    expect(useEditSessionStore.getState().blocked).toEqual([]);
+    expect(useEditSessionStore.getState().saved).toBeNull();
+  });
 });

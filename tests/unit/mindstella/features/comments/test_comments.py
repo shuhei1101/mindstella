@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import contextlib
 import re
-import threading
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -13,10 +12,8 @@ import yaml
 import payload_helpers
 from claude_md_helpers import Finder
 from json_values import as_dict, as_dicts, as_list, as_str_or_none
-from mindstella.features.change_detection import change_detection
-from mindstella.features.change_detection.change_detection import accept_written
+from mindstella.features.change_detection.change_detection import accept_written, record_prior
 from mindstella.features.comments import comments, locations
-from mindstella.server import wiring
 from mindstella.shared import errors, store
 from mindstella.shared.errors import (
     CommentConflictError,
@@ -28,7 +25,7 @@ from mindstella.shared.errors import (
     WriteFailedError,
 )
 from record_helpers import ai_update
-from workspace_fixtures import RECORD_DIR
+from workspace_fixtures import RECORD_DIR, write_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -42,6 +39,7 @@ if TYPE_CHECKING:
         MakePost,
         MakeThread,
         MakeWorkspace,
+        StartDetector,
         WriteComments,
         WriteDrafts,
         WriteThreads,
@@ -144,35 +142,6 @@ def _file_bytes(root: Path, names: tuple[str, ...]) -> dict[str, bytes | None]:
         name: (path.read_bytes() if (path := root / RECORD_DIR / name).is_file() else None)
         for name in names
     }
-
-
-class _IdleThread:
-    """start を呼んでも何もしないスレッドの代わり（poll はテストから呼ぶ）。"""
-
-    def __init__(self, *args: object, **kwargs: object) -> None:
-        """引き渡した引数は使用しない。"""
-
-    def start(self) -> None:
-        """何もしない。"""
-
-    def join(self, timeout: float | None = None) -> None:
-        """何もしない。"""
-
-
-def _start_detector(
-    root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch
-) -> change_detection.ChangeDetector:
-    """スレッドを起動せずに、そのワークスペースの変更の検知を始める。"""
-    monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
-    detector = change_detection.ChangeDetector(
-        root,
-        state_dir,
-        threading.Lock(),
-        enter_notice=lambda _root, _text: None,
-        has_background_work=wiring.has_background_work,
-    )
-    detector.start()
-    return detector
 
 
 def _reply_draft(thread: str, body: str = "下書き") -> dict[str, object]:
@@ -788,7 +757,7 @@ def test_send_comments(
     decisions_before = (root / RECORD_DIR / "decisions.yaml").read_bytes()
     docs_before = (root / RECORD_DIR / "docs.yaml").read_bytes()
     # 実行
-    sent, sent_comments = comments.send_comments(root, {"ids": ["C-2", "C-1"]}, now=_fixed_now, on_written=accept_written)
+    sent, sent_comments = comments.send_comments(root, {"ids": ["C-2", "C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     # 検証
     assert sent == FIXED_NOW
     assert [(item.comment, item.thread, item.post) for item in sent_comments] == [
@@ -823,7 +792,7 @@ def test_send_comments_when_reply(
     write_comments(root, _reply_comment("C-1", "TH-1"))
     write_drafts(root, _reply_draft("TH-1"))
     # 実行
-    _sent, sent_comments = comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written)
+    _sent, sent_comments = comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     # 検証
     assert [(item.comment, item.thread, item.post) for item in sent_comments] == [
         ("C-1", "TH-1", "TH-1-3")
@@ -857,7 +826,7 @@ def test_send_comments_when_rejected(
     before = (root / RECORD_DIR / "comments.yaml").read_bytes()
     # 実行・検証
     with pytest.raises(expected_error, match=expected_message):
-        comments.send_comments(root, data, now=_fixed_now, on_written=accept_written)
+        comments.send_comments(root, data, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     assert not (root / RECORD_DIR / "threads.yaml").exists()
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
@@ -888,7 +857,7 @@ def test_send_comments_when_stale(
     threads_before = (root / RECORD_DIR / "threads.yaml").read_bytes()
     # 実行・検証
     with pytest.raises(CommentConflictError) as exc_info:
-        comments.send_comments(root, {"ids": ["C-1", "C-2", "C-3", "C-4", "C-5"]}, now=_fixed_now, on_written=accept_written)
+        comments.send_comments(root, {"ids": ["C-1", "C-2", "C-3", "C-4", "C-5"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     stale = exc_info.value.stale
     assert [comment_id for comment_id, _reason in stale] == ["C-2", "C-3", "C-4", "C-5"]
     assert all(reason for _comment_id, reason in stale)
@@ -917,7 +886,7 @@ def test_send_comments_when_already_sent(
     write_comments(root, _reply_comment("C-1", "TH-1"))
     threads_before = (root / RECORD_DIR / "threads.yaml").read_bytes()
     # 実行
-    _sent, sent_comments = comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written)
+    _sent, sent_comments = comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     # 検証
     assert [(item.comment, item.thread, item.post) for item in sent_comments] == [
         ("C-1", "TH-1", "TH-1-2")
@@ -946,7 +915,7 @@ def test_send_comments_when_comments_write_fails(
     monkeypatch.setattr(comments.os, "replace", failing_replace("comments.yaml"))
     # 実行・検証
     with pytest.raises(WriteFailedError):
-        comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written)
+        comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == threads_before
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == comments_before
 
@@ -1173,7 +1142,7 @@ def test_send_comments_when_choices(
     )
     sets_before = len(as_list(_read_changes(root).get("sets", [])))
     # 実行
-    _sent, items = comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now, on_written=accept_written)
+    _sent, items = comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     # 検証
     assert [(item.comment, item.decision, item.thread, item.post) for item in items] == [
         ("C-1", "D-1", None, None),
@@ -1208,7 +1177,7 @@ def test_send_comments_when_choices_and_posts(
     write_comments(root, _choice_comment("C-1", "D-1", "B"), make_comment("C-2", target="D-2"))
     sets_before = len(as_list(_read_changes(root).get("sets", [])))
     # 実行
-    _sent, items = comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now, on_written=accept_written)
+    _sent, items = comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     # 検証
     assert [(item.comment, item.decision, item.thread, item.post) for item in items] == [
         ("C-1", "D-1", None, None),
@@ -1230,7 +1199,7 @@ def test_send_comments_when_choice_same(
     write_comments(root, _choice_comment("C-1", "D-1", "B"))
     before = _file_bytes(root, ("changes.yaml", "history.yaml"))
     # 実行
-    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written)
+    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     # 検証
     assert _read_decision(root, "D-1")["user_choice"] == previous
     assert _file_bytes(root, ("changes.yaml", "history.yaml")) == before
@@ -1260,7 +1229,7 @@ def test_send_comments_when_choice_stale(
     before = _file_bytes(root, ("decisions.yaml", "comments.yaml"))
     # 実行・検証
     with pytest.raises(CommentConflictError) as exc_info:
-        comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written)
+        comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     assert [comment_id for comment_id, _reason in exc_info.value.stale] == ["C-1"]
     assert _file_bytes(root, ("decisions.yaml", "comments.yaml")) == before
 
@@ -1273,9 +1242,9 @@ def test_send_comments_when_choice_stale(
     ],
 )
 def test_send_comments_when_write_fails_after_choices(
-    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     failing_replace: FailingReplace,
+    start_detector: StartDetector,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_comment: MakeComment,
@@ -1286,23 +1255,20 @@ def test_send_comments_when_write_fails_after_choices(
     # 準備
     root = make_workspace(make_item("D-1", options=TWO_OPTIONS), make_item("D-2"))
     write_comments(root, _choice_comment("C-1", "D-1", "B"), make_comment("C-2", target="D-2"))
-    detector = _start_detector(root, tmp_path / "state", monkeypatch)
+    detector = start_detector(root)
     before = _file_bytes(root, CHOICE_FILES)
     history_before = _history_rows(root)
     sets_before = _read_changes(root).get("sets", [])
     monkeypatch.setattr(comments.os, "replace", failing_replace(failing_name))
     # 実行・検証
-    try:
-        with pytest.raises(WriteFailedError):
-            comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now, on_written=accept_written)
-        assert _file_bytes(root, CHOICE_FILES) == before
-        # 書き戻した中身が前回の中身なら、検知を動かしても外部の変更として記録しない
-        monkeypatch.undo()
-        detector.poll()
-        assert _history_rows(root) == history_before
-        assert _read_changes(root).get("sets", []) == sets_before
-    finally:
-        detector.stop()
+    with pytest.raises(WriteFailedError):
+        comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
+    assert _file_bytes(root, CHOICE_FILES) == before
+    # 書き戻した中身が前回の中身なら、検知を動かしても外部の変更として記録しない
+    monkeypatch.undo()
+    detector.poll()
+    assert _history_rows(root) == history_before
+    assert _read_changes(root).get("sets", []) == sets_before
 
 
 @pytest.mark.parametrize(
@@ -1505,7 +1471,7 @@ def test_send_comments_when_unpublished_ai_close(
     )
     write_comments(root, _reply_comment("C-1", "TH-1"))
     # 実行
-    _sent, sent_comments = comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written)
+    _sent, sent_comments = comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     # 検証
     assert [(item.comment, item.thread, item.post) for item in sent_comments] == [
         ("C-1", "TH-1", "TH-1-2")
@@ -1533,7 +1499,7 @@ def test_send_comments_when_unpublished_thread(
     threads_before = (root / RECORD_DIR / "threads.yaml").read_bytes()
     # 実行・検証
     with pytest.raises(CommentConflictError) as exc_info:
-        comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written)
+        comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
     assert exc_info.value.stale == [("C-1", "スレッド TH-2 がありません")]
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == comments_before
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == threads_before
@@ -1662,7 +1628,7 @@ def test_send_comments_when_claude_md(
     target, find = _claude_md_finder(root, name)
     write_comments(root, make_comment("C-1", target=target, loc=RULE_LOC))
     # 実行
-    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, find_claude_md=find, on_written=accept_written)
+    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, find_claude_md=find, on_written=accept_written, record_prior=record_prior)
     # 検証
     assert [(thread["target"], thread["loc"]) for thread in _read_threads(root)] == [(target, RULE_LOC)]
 
@@ -1705,7 +1671,7 @@ def _clear_not_applied(root: Path) -> None:
 
 def _send_not_applied(root: Path) -> None:
     """溜めたコメントを、一覧に無い状態で送信する。"""
-    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, find_claude_md=Finder({}), on_written=accept_written)
+    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, find_claude_md=Finder({}), on_written=accept_written, record_prior=record_prior)
 
 
 @pytest.mark.parametrize(
@@ -1764,7 +1730,7 @@ def test_find_claude_md_called_once(
     overrides: dict[str, object] = {"target": "local-rule", "loc": RULE_LOC} if to_rule else {"target": "D-1"}
     write_comments(root, make_comment("C-1", **overrides), make_comment("C-2", **overrides))
     # 実行
-    comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now, find_claude_md=find, on_written=accept_written)
+    comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now, find_claude_md=find, on_written=accept_written, record_prior=record_prior)
     # 検証
     assert find.calls == expected
 
@@ -1800,3 +1766,134 @@ def test_add_comment_to_external(make_workspace: MakeWorkspace, make_item: MakeI
     assert bodies == ["A-1"]
     assert len(as_list(_read_comments(root)["items"])) == 1
     assert (root / RECORD_DIR / "docs.yaml").read_bytes() == docs_before
+
+
+def _conflicting_batch(times: int) -> Callable[..., dict[str, str | None]]:
+    """始めの times 回は競合とし、その後は本物の書き込みを呼ぶ関数を返却する。"""
+    real = comments.save_batch
+    calls: list[str] = []
+
+    def _save(workspace: store.Workspace, change: store.BatchChange) -> dict[str, str | None]:
+        """呼ばれた回数で、競合とするか本物へ引き渡すかを分ける。"""
+        calls.append("save")
+        # 決めた回数まで: ほかが間に書き込んだとする
+        if len(calls) <= times:
+            msg = "decisions.yaml"
+            raise errors.ConcurrentWriteError(msg)
+        return real(workspace, change)
+
+    return _save
+
+
+def test_send_comments_when_written_before(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    write_comments: WriteComments,
+    start_detector: StartDetector,
+) -> None:
+    """検知の前の書き込みを、案の選択と別の回として先に記録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", options=TWO_OPTIONS, answer="前の答え"))
+    write_comments(root, _choice_comment("C-1", "D-1", "B"))
+    start_detector(root)
+    write_yaml(
+        root / RECORD_DIR / "decisions.yaml",
+        {"items": [make_item("D-1", options=TWO_OPTIONS, answer="先の答え")]},
+    )
+    # 実行
+    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
+    # 検証
+    newest, oldest = as_dicts(as_dict(_history_rows(root)["D-1"])["history"])
+    assert (oldest["by"], oldest["before"]) == ("external", {"answer": "前の答え"})
+    assert newest["by"] == "user"
+    assert as_dicts(_read_changes(root)["sets"])[0]["summary"] == "画面からの案の選択"
+
+
+def test_send_comments_when_write_fails_after_written_before(
+    monkeypatch: pytest.MonkeyPatch,
+    failing_replace: FailingReplace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    write_comments: WriteComments,
+    start_detector: StartDetector,
+) -> None:
+    """送信に失敗して書き戻しても、先の書き込みの記録は残す（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", options=TWO_OPTIONS))
+    write_comments(root, _choice_comment("C-1", "D-1", "B"))
+    start_detector(root)
+    write_yaml(
+        root / RECORD_DIR / "decisions.yaml",
+        {"items": [make_item("D-1", options=TWO_OPTIONS, answer="先の答え")]},
+    )
+    monkeypatch.setattr(comments.os, "replace", failing_replace("comments.yaml"))
+    # 実行・検証
+    with pytest.raises(WriteFailedError):
+        comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
+    assert "user_choice" not in _read_decision(root, "D-1")
+    assert as_dict(_history_rows(root)["D-1"])["updated_by"] == "external"
+
+
+def test_send_comments_when_write_fails_without_choices(
+    monkeypatch: pytest.MonkeyPatch,
+    failing_replace: FailingReplace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+) -> None:
+    """案の選択を書き込んでいなければ、まとまりのみを書き戻す（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    ai_update(root, "D-1", {"title": "書き換えた題"})
+    write_comments(root, make_comment("C-1"))
+    before = _file_bytes(root, CHOICE_FILES)
+    written: list[list[str]] = []
+    monkeypatch.setattr(comments.os, "replace", failing_replace("comments.yaml"))
+    # 実行・検証
+    with pytest.raises(WriteFailedError):
+        comments.send_comments(
+            root,
+            {"ids": ["C-1"]},
+            now=_fixed_now,
+            on_written=lambda _root, files: written.append(sorted(files)),
+            record_prior=record_prior,
+        )
+    assert written[-1] == ["changes.yaml"]
+    assert _file_bytes(root, CHOICE_FILES) == before
+
+
+def test_send_comments_when_concurrent_write(
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    write_comments: WriteComments,
+) -> None:
+    """ほかの書き込みと 1 回重なったら、読み込み直して送信する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", options=TWO_OPTIONS))
+    write_comments(root, _choice_comment("C-1", "D-1", "B"))
+    monkeypatch.setattr(comments, "save_batch", _conflicting_batch(1))
+    # 実行
+    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
+    # 検証
+    assert _read_decision(root, "D-1")["user_choice"] == {"key": "B", "at": FIXED_NOW}
+    assert _read_comments(root)["items"] == []
+
+
+def test_send_comments_when_concurrent_write_twice(
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    write_comments: WriteComments,
+) -> None:
+    """2 回続けて重なったら、何も送信せずに例外を送出する（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", options=TWO_OPTIONS))
+    write_comments(root, _choice_comment("C-1", "D-1", "B"))
+    before = _file_bytes(root, ("decisions.yaml", "comments.yaml"))
+    monkeypatch.setattr(comments, "save_batch", _conflicting_batch(2))
+    # 実行・検証
+    with pytest.raises(errors.ConcurrentWriteError, match=r"decisions\.yaml"):
+        comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, on_written=accept_written, record_prior=record_prior)
+    assert _file_bytes(root, ("decisions.yaml", "comments.yaml")) == before

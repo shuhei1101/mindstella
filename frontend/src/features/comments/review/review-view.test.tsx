@@ -64,6 +64,28 @@ describe("ReviewView", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("本文の 3 行目がありません");
     expect(screen.getByRole("button", { name: "箇所を解除" })).toBeInTheDocument();
   });
+
+  // 箇所が合わない失敗の後に、ほかの書き込みとの競合で中止された場合は、今回の理由のみを表示する（異常系）
+  test("review_view_when_concurrent_write_after_stale", async () => {
+    // 準備
+    const base = { type: "about:blank", title: "Conflict", status: 409 };
+    const replies = [
+      { ...base, detail: "箇所が合いません", stale: [{ id: "C-1", reason: "本文の 3 行目がありません" }] },
+      { ...base, detail: "記録がほかから書き換えられました: decisions.yaml" },
+    ];
+    server.use(
+      http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })),
+      http.post("/api/comments/send", () => HttpResponse.json(replies.shift(), { status: 409, headers: { "Content-Type": "application/problem+json" } })),
+    );
+    renderRoute("/?panel=comments&review=1");
+    await userEvent.click(await screen.findByRole("button", { name: /まとめて送信/ }));
+    await screen.findByText("本文の 3 行目がありません");
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: /まとめて送信/ }));
+    // 検証
+    expect(await screen.findByText("送信できませんでした。記録がほかから書き換えられました: decisions.yaml")).toBeInTheDocument();
+    expect(screen.queryByText("本文の 3 行目がありません")).not.toBeInTheDocument();
+  });
 });
 
 describe("ReviewView の案の選択", () => {

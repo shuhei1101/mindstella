@@ -17,7 +17,14 @@ import port_helpers
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from fixture_types import FailingReplace, FailingUnlink, FailingWriteText, PatchPluginVersion
+    from fixture_types import (
+        FailingReplace,
+        FailingUnlink,
+        FailingWriteText,
+        PatchPluginVersion,
+        StartDetector,
+    )
+    from mindstella.features.change_detection.change_detection import ChangeDetector
 
 # このファイルを基準にしたリポジトリの直下（tests/unit/mindstella の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
@@ -218,3 +225,43 @@ def listening_port() -> Iterator[int]:
         occupier.bind(("127.0.0.1", 0))
         occupier.listen()
         yield int(cast("tuple[str, int]", occupier.getsockname())[1])
+
+
+class _IdleThread:
+    """start を呼んでも何もしないスレッドの代わり（変更の検知の確認はテストから呼ぶ）。"""
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        """引き渡した引数は使用しない。"""
+
+    def start(self) -> None:
+        """何もしない。"""
+
+    def join(self, timeout: float | None = None) -> None:
+        """何もしない。"""
+
+
+@pytest.fixture
+def start_detector(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[StartDetector]:
+    """スレッドを起動せずに、引き渡したワークスペースの変更の検知を始める関数を返却し、テストの後に止める。"""
+    from mindstella.features.change_detection import change_detection
+    from mindstella.server import wiring
+
+    started: list[ChangeDetector] = []
+
+    def _start(root: Path) -> ChangeDetector:
+        """変更の検知を始め、後で止めるために記録する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        detector = change_detection.ChangeDetector(
+            root,
+            tmp_path / "state",
+            threading.Lock(),
+            enter_notice=lambda _root, _text: None,
+            has_background_work=wiring.has_background_work,
+        )
+        detector.start()
+        started.append(detector)
+        return detector
+
+    yield _start
+    for detector in reversed(started):
+        detector.stop()

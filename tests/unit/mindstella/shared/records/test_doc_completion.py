@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from fixture_types import FailingReplace, MakeItem, MakeWorkspace
+    from mindstella.shared.store import RecordPrior, Workspace
 
 # 書き換えの日時
 FIXED_NOW = "2026-10-02T08:00:00+00:00"
@@ -93,10 +94,17 @@ def _skipped(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     return [record for record in caplog.records if record.getMessage().startswith(SKIPPED_EVENT)]
 
 
-def _complete(root: Path, state_root: Path) -> DocCompletion | None:
+def _nothing_prior(workspace: Workspace) -> Workspace:
+    """先の書き込みが無いものとして、ワークスペースをそのまま返却する。"""
+    return workspace
+
+
+def _complete(
+    root: Path, state_root: Path, record_prior: RecordPrior = _nothing_prior
+) -> DocCompletion | None:
     """固定の日時で判定する。"""
     return doc_completion.complete_settled_docs(
-        root, _fixed_now, on_written=_ignore_written, state_root=state_root
+        root, _fixed_now, on_written=_ignore_written, record_prior=record_prior, state_root=state_root
     )
 
 
@@ -424,3 +432,38 @@ def test_add_open_decisions_when_broken(
     # 検証
     assert _record_path(root, state_root).read_text(encoding="utf-8") == "{"
     assert len(_skipped(caplog)) == 1
+
+
+@pytest.mark.parametrize(
+    ("record", "expected_calls", "expected_rows"),
+    [
+        pytest.param('{"decisions": ["D-1"]}', 1, ["A-1", "D-9"], id="target"),
+        pytest.param('{"decisions": []}', 0, [], id="no_target"),
+    ],
+)
+def test_complete_settled_docs_when_record_prior(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    state_root: Path,
+    record: str,
+    expected_calls: int,
+    expected_rows: list[str],
+) -> None:
+    """完成にする資料がある場合のみ、履歴を読み込む前に先の書き込みを記録する（正常系）。"""
+    # 準備
+    root = _settled_workspace(make_workspace, make_item)
+    _write_record(root, state_root, record)
+    _record_file(root, "history.yaml").write_text("items: {}\n", encoding="utf-8")
+    calls: list[Workspace] = []
+
+    def _record_prior(workspace: Workspace) -> Workspace:
+        """呼ばれたことを記録し、D-9 の履歴を書き込む。"""
+        calls.append(workspace)
+        _record_file(root, "history.yaml").write_text("items: {D-9: {updated_by: external}}\n", encoding="utf-8")
+        return workspace
+
+    # 実行
+    _complete(root, state_root, _record_prior)
+    # 検証
+    assert len(calls) == expected_calls
+    assert sorted(as_dict(_read_yaml(root, "history.yaml")["items"])) == expected_rows

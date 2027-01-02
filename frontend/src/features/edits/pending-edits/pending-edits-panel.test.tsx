@@ -49,6 +49,26 @@ describe("PendingEditsPanel", () => {
     expect(await screen.findByText("溜めた後に書き換わりました")).toBeInTheDocument();
   });
 
+  // 書き込めない編集の後に、ほかの書き込みとの競合で中止された場合は、今回の理由のみを表示する（異常系）
+  test("pending_edits_panel_when_concurrent_write_after_blocked", async () => {
+    // 準備
+    stubEdits([EDIT]);
+    const base = { type: "about:blank", title: "Conflict", status: 409 };
+    const replies = [
+      { ...base, detail: "書き込めません", blocked: [{ id: "E-1", reason: "changed", detail: "溜めた後に書き換わりました", refs: [] }] },
+      { ...base, detail: "記録がほかから書き換えられました: decisions.yaml" },
+    ];
+    server.use(http.post("/api/edits/save", () => HttpResponse.json(replies.shift(), { status: 409, headers: { "Content-Type": "application/problem+json" } })));
+    renderRoute("/?tab=decisions&panel=pending");
+    await userEvent.click(await screen.findByRole("button", { name: "まとめて保存する" }));
+    await screen.findByText("溜めた後に書き換わりました");
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "まとめて保存する" }));
+    // 検証
+    expect(await screen.findByText("保存できませんでした。記録がほかから書き換えられました: decisions.yaml")).toBeInTheDocument();
+    expect(screen.queryByText("溜めた後に書き換わりました")).not.toBeInTheDocument();
+  });
+
   // CLAUDE.md の編集の行（正常系）
   test.each([
     { name: "local", target: "local-rule", heading: "ワークスペース「CLAUDE.local.md」を開く", texts: ["ワークスペース", "CLAUDE.local.md"], opens: true },

@@ -4754,3 +4754,54 @@ def test_patch_thread_status_when_keep_rejected(
     # 検証
     assert outcome == expected
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == before
+
+
+def test_write_response_when_git_locked(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """Git の操作の途中の合図を受けたら、処理を初めから呼び直す（正常系）。"""
+    # 準備
+    calls: list[dict[str, object]] = []
+
+    def _handle(_root: Path, data: dict[str, object]) -> dict[str, object] | None:
+        """1 回目のみ、待つ合図を送出する。"""
+        calls.append(data)
+        # 1 回目: Git の操作の途中とする
+        if len(calls) == 1:
+            msg = "/x/index.lock"
+            raise errors.GitLockedError(msg)
+        return {"ok": True}
+
+    # 実行
+    response = serve.write_response(
+        _context(make_workspace(make_item("D-1"))),
+        content_type="application/json",
+        origin=None,
+        body=_post_body(a=1),
+        handle=_handle,
+        status=201,
+    )
+    # 検証
+    assert (response.status, response.body) == (201, b'{"ok": true}')
+    assert calls == [{"a": 1}, {"a": 1}]
+
+
+def test_edits_save_response_when_git_locked(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Git の操作の途中の合図を受けたら、保存を初めから呼び直す（正常系）。"""
+    # 準備
+    calls: list[str] = []
+
+    def _save(*_args: object, **_kwargs: object) -> dict[str, object]:
+        """1 回目のみ、待つ合図を送出する。"""
+        calls.append("save")
+        # 1 回目: Git の操作の途中とする
+        if len(calls) == 1:
+            msg = "/x/index.lock"
+            raise errors.GitLockedError(msg)
+        return {"set": "V-1"}
+
+    monkeypatch.setattr(serve, "save_edits", _save)
+    # 実行
+    response = serve.edits_save_response(_context(make_workspace(make_item("D-1"))), origin=None)
+    # 検証
+    assert (response.status, response.body, calls) == (200, b'{"set": "V-1"}', ["save", "save"])

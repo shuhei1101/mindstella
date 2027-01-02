@@ -49,6 +49,7 @@ if TYPE_CHECKING:
         MakeThread,
         MakeWorkspace,
         SnapshotTree,
+        StartDetector,
         WriteThreads,
     )
     from mindstella.features.external_docs import ExternalRef
@@ -2195,3 +2196,59 @@ def test_check_feedback_when_invalid(status: str, tasks: list[str] | None) -> No
     with pytest.raises(ArgumentError) as exc_info:
         commands._check_feedback(FeedbackItem.model_validate({"status": status, "tasks": tasks}))
     assert exc_info.value.argument == "feedback"
+
+
+def _adopt_b(root: Path) -> None:
+    """D-1 の採用を B に切り替える。"""
+    commands.run_adopt(root, [AdoptItem(id="D-1", key="B")], now=_fixed_now)
+
+
+def _add_option_c(root: Path) -> None:
+    """D-1 に案 C を追加する。"""
+    commands.run_edit_option(root, "D-1", "add", "C", {"content": "案 C"}, now=_fixed_now)
+
+
+@pytest.mark.parametrize(
+    "write", [pytest.param(_adopt_b, id="adopt"), pytest.param(_add_option_c, id="edit_option")]
+)
+def test_run_write_tools_when_written_before(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    start_detector: StartDetector,
+    write: Callable[[Path], None],
+) -> None:
+    """検知の前の書き込みを、自分の書き込みと別の回として先に記録する（正常系）。"""
+    # 準備
+    options = [OPTION_A, OPTION_B]
+    root = make_workspace(make_item("D-1", options=options, answer="前の答え"), make_item("D-2"))
+    start_detector(root)
+    write_yaml(
+        root / RECORD_DIR / "decisions.yaml",
+        {"items": [make_item("D-1", options=options, answer="先の答え"), make_item("D-2", title="先の題")]},
+    )
+    # 実行
+    write(root)
+    # 検証
+    rows = _read_history(root)
+    newest, oldest = as_dicts(as_dict(rows["D-1"])["history"])
+    assert (oldest["by"], oldest["before"]) == ("external", {"answer": "前の答え"})
+    assert newest["by"] == "ai"
+    assert as_dict(rows["D-2"])["updated_by"] == "external"
+    assert _read_items(root, "decisions.yaml")[0]["answer"] == "先の答え"
+
+
+def test_commit_records_when_written_before(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_detector: StartDetector
+) -> None:
+    """資料を自動で完成にする前に、検知の前の書き込みを記録する（正常系）。"""
+    # 準備
+    root = make_workspace(*_settled_items(make_item), bodies={"A-1.mark.md": "前の本文\n"})
+    _write_open_decisions(root, "D-1")
+    start_detector(root)
+    (root / "docs" / "A-1.mark.md").write_text("先の本文\n", encoding="utf-8")
+    # 実行
+    commands.commit_records(root, "応答の終了", complete_docs=True)
+    # 検証
+    newest, oldest = as_dicts(as_dict(_read_history(root)["A-1"])["history"])
+    assert (oldest["by"], newest["by"]) == ("external", "ai")
+    assert newest["before"] == {"status": "確認中"}
