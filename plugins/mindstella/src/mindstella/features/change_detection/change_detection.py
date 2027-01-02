@@ -423,6 +423,10 @@ class ChangeDetector:
                 self._external_since = time.monotonic()
         self._notice_duplicates(current)
 
+    def _waits_index_lock(self) -> bool:
+        """インデックスのロックが待つ上限を過ぎずに残っているかを返却する（過ぎたら 1 回だけログに残す）。"""
+        raise NotImplementedError
+
     def _commit_external(self) -> None:
         """まだまとめていない外部の変更を、外部の変更のまとまりにして書き込む（鍵は呼ぶ側が取る）。"""
         changes = load_changes(self._root)
@@ -603,6 +607,16 @@ def diff_snapshots(before: Snapshot, after: Snapshot) -> ItemDiff:
             (kind, item) for item_id, item in before_items.items() if item_id not in after_items
         )
     return ItemDiff(added=added, changed=changed, removed=removed)
+
+
+def changed_paths(before: Snapshot, after: Snapshot) -> frozenset[str]:
+    """前回と今で中身が違うファイル（追加・削除を含む）の、ワークスペースの直下からのパスを返却する。"""
+    raise NotImplementedError
+
+
+def accept_git_changes(before: Snapshot, after: Snapshot, git_paths: frozenset[str]) -> Snapshot:
+    """Git の操作で変わったファイルのみを今の中身に置き換えた、比べる元の前回の中身を返却する。"""
+    raise NotImplementedError
 
 
 def classify_writer(

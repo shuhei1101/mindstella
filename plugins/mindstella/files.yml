@@ -1763,6 +1763,18 @@ files:
   related:
   - to: IF-489-52
     type: implements
+- path: src/mindstella/features/change_detection/git_changes.py
+  name: Git の操作による書き換えの判別
+  description: ワークスペースの記録の書き換えのうち、Git の操作によるものの判別と、Git の操作の途中かの確認を受け持ち、判別の条件や使用する Git のコマンドを変更する際に参照する。
+  tags:
+  - tool:git
+  - topic:変更
+  - topic:履歴
+  related:
+  - to: IF-540-2
+    type: implements
+  - to: LIB-489-7
+    type: references
 - path: src/mindstella/features/change_detection/types.py
   name: 変更の検知が求める関数の型
   description: 変更の検知が、セッションの管理へ求める関数の型を定義し、重なった ID の通知やバックグラウンドタスクの判定の受け取り方を変更する際に参照する。
