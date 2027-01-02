@@ -50,24 +50,46 @@ constraints:
       | 順 | 状態 | 判定 |
       | --- | --- | --- |
       | 1 | `index.lock` がある | その回は比較しない（「Git の操作の途中」） |
-      | 2 | `MERGE_HEAD` が無く、HEAD が前回と同じ | 全て書き込みとする |
-      | 3 | `MERGE_HEAD` が無く、前回の HEAD より後の reflog の操作が、全て `commit`・`commit (initial)`・`commit (amend)` | 全て書き込みとする |
+      | 2 | 競合などで止まった操作が無く、HEAD が前回と同じ | 全て書き込みとする |
+      | 3 | 競合などで止まった操作が無く、前回の HEAD より後の reflog の操作が、全て `commit`・`commit (initial)`・`commit (amend)` | 全て書き込みとする |
       | 4 | それ以外 | 変わったファイルごとに、インデックスとの比較で判定する |
 
-      4 には、checkout・merge・rebase・reset・競合を解消したコミットと、reflog を参照できない場合、reflog に前回の HEAD が無い場合が該当する。
-      インデックスと同じ中身のファイルと、競合が未解決のファイルは Git の操作とし、ほかのファイル（Git で管理していないファイルを含む）は書き込みとする。
+      競合などで止まった操作は、`MERGE_HEAD`・`CHERRY_PICK_HEAD`・`REVERT_HEAD`・`REBASE_HEAD` のどれかがあることで判定する。
 
-      - `index.lock`・`MERGE_HEAD` の場所は、`git rev-parse --git-path` で取得する。ワークスペースが上位のリポジトリの中にある場合と、worktree の中にある場合も、実際の場所を参照できる
-      - Git のコマンドに失敗した場合と、Git の作業ツリーでない場合は、全て書き込みとする
+      順 4 では、変わったファイルを次のとおり判定する。
+
+      | ファイル | 判定 |
+      | --- | --- |
+      | インデックスと同じ中身 | Git の操作 |
+      | 作業ツリーとインデックスのどちらにも無い（checkout で削除された場合など） | Git の操作 |
+      | 競合が未解決 | Git の操作 |
+      | インデックスと違う中身・作業ツリーのみで削除された | 書き込み |
+      | Git で管理していない（未追跡・ignore。フォルダごとの ignore を含む） | 書き込み |
+
+      値を取得できない場合は、次のとおり判定する。
+
+      | 取得する値 | 取得できない場合 |
+      | --- | --- |
+      | 今の HEAD（Git の作業ツリーでない場合と、コミットが 1 つも無い場合を含む） | 全て書き込みとする |
+      | 前回の HEAD | reflog の全ての操作を、順 3 の対象にする |
+      | reflog（記録が無い場合と、前回の HEAD が見つからない場合を含む） | 順 4 で判定する |
+      | インデックスとの比較の結果 | 全て書き込みとする |
+      | `index.lock`・`MERGE_HEAD` などの場所 | どれも無いものとする |
+
+      - `index.lock`・`MERGE_HEAD` などの場所は、`git rev-parse --git-path` で取得する。
+        ワークスペースが上位のリポジトリの中にある場合と、worktree の中にある場合も、実際の場所を参照できる
       - `git checkout -- {ファイル}` のように HEAD を動かさない書き戻しは、外部の変更として記録する
       - 競合の解消として書き換えた記録は、Git の操作とする。競合していないファイルへの書き込みは、解消の途中でも記録する
+      - 順 4 で、Git の操作で変わったファイルに同じ回で書き込みもあった場合は、両方の違いを 1 回分の書き込みとして記録する
+      - checkout が `index.lock` を解放してから HEAD を更新するまでの間に検知が重なると、checkout の書き換えを書き込みとして記録する
   - item: Git の操作の途中
     constraint: |-
       `index.lock` がある間は、記録も、前回の中身の置き換えもせず、次の回に再び確認する。checkout の途中の中身を、書き込みとして記録しないため。
-      見つけてから `workspace.git.timeout_sec` を過ぎても残っている場合は、`index.lock` が無いものとして判定する。一度過ぎた後は、`index.lock` が無くなるまで待たない。
+      見つけてから `workspace.git.timeout_sec` を過ぎても残っている場合は、ログに残し、`index.lock` が無いものとして判定する。一度過ぎた後は、`index.lock` が無くなるまで待たない。
       異常終了した Git が残した `index.lock` や、フックの実行が長いコミットで、記録が止まらないようにするため。
 
-      `commit` などのツールが間隔を待たずに呼ぶ検知でも、`index.lock` が無くなるのを待たない。その間の書き込みは、次のまとまりに入る。
+      - `commit` などのツールが間隔を待たずに呼ぶ検知でも、`index.lock` が無くなるのを待たない。その間の書き込みは、次のまとまりに入る
+      - 待つ間の書き込みと同じファイルに、常駐サーバーが自分で書き込むと、前回の中身がファイルごと置き換わるため、先の書き込みは記録されない。検知の間隔の 250ms の間の書き込みと同じ制約で、待つ間は最大で上限まで延びる
 
       上限の導出元は、checkout が `index.lock` を保持する時間の実測で、2,000 ファイルを書き換える checkout の 30 回の最大が 107ms。
       規約『資源値の決め方』の「実測した最大値の 10 倍と 10 秒の、長い方」で 10 秒になり、`git` 1 回の終了を待つ上限と同じ値のため、設定のキーを共有する
@@ -139,7 +161,10 @@ constraints:
       - 読めないファイルを飛ばしたとき（理由 `unreadable`）
       - `history.yaml` か `changes.yaml` を書けなかったとき（`write_failed`）
       - ペインへの貼り付けに失敗したとき（`paste_failed`）
+      - `index.lock` が待つ上限を過ぎても残っているとき（`git_lock_timeout`）
 
+      `git_lock_timeout` の行は、ファイルを `index.lock` の場所にし、上限の秒数と設定のキー `workspace.git.timeout_sec` を続ける。
+      残った `index.lock` が無くなるまで 1 回だけ残す。
       同じワークスペースの同じファイルの `unreadable` は、読めるようになるまで 1 回だけ残す
   - item: 読み込めないファイル
     constraint: YAML として読めないか、`items` が配列でない種類の YAML は、その回は比べずに飛ばし、前回の中身を置き換えない（書き込みの途中を読んだときは次の回で読める）
@@ -494,13 +519,14 @@ flows:
       - T-1 が変更履歴を 1 回分持つ
       - D-1 の変更履歴が増えない
     test: test_normal_when_written_with_git_checkout
-  - name: 正常系（マージの途中の書き込み）
+  - name: 正常系（競合で止まった操作の途中の書き込み）
     summary: 競合の解消の途中でも、競合していないファイルへの書き込みを記録する
     setup:
       - name: Mock
         description: なし（常駐サーバーを起動し、ワークスペースのフォルダで git を実行する）
       - name: make_workspace
         description: Git で管理し、D-1 の回答が競合する 2 つのブランチと、タスク T-1 を持つワークスペース
+        notes: merge・cherry-pick・revert・rebase の 4 つの操作で確認する
     flow: |
       <!-- map -->
 
@@ -510,9 +536,9 @@ flows:
         participant WS as ワークスペース
         participant IF as 変更の検知
 
-        クライアント->>WS: もう一方のブランチを merge し、競合で止まる
+        クライアント->>WS: 競合する Git の操作をし、競合で止まる
         クライアント->>WS: T-1 のタイトルを修正する
-        IF->>IF: MERGE_HEAD があるため、変わったファイルをインデックスと比較する
+        IF->>IF: 止まった操作があるため、変わったファイルをインデックスと比較する
         IF->>WS: history.yaml の T-1 に変更履歴を書き込む
       ```
 
@@ -520,7 +546,7 @@ flows:
     expected:
       - T-1 が変更履歴を 1 回分持つ
       - D-1 の変更履歴が増えない
-    test: test_normal_when_merge_in_progress
+    test: test_normal_when_git_conflict_in_progress
   - name: 正常系（Git の操作の途中の書き込み）
     summary: '`index.lock` がある間は比較せず、無くなった後に記録する'
     setup:
@@ -550,6 +576,93 @@ flows:
       - '`index.lock` がある間、`history.yaml` と `changes.yaml` が変わらない'
       - '`index.lock` を削除した後、D-1 が変更履歴を 1 回分持ち、`before` に変更する前の回答がある'
     test: test_normal_when_git_index_locked
+  - name: 正常系（残った index.lock）
+    summary: '`index.lock` が上限を過ぎても残る場合は、待たずに記録する'
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、ワークスペースのフォルダで git を実行する）
+        notes: '`workspace.git.timeout_sec` は既定値のまま、上限を過ぎるまで待つ'
+      - name: make_workspace
+        description: Git で管理し、検討事項 D-1 を持つワークスペース
+      - name: index.lock
+        description: テストが Git のフォルダに作成し、削除しない
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: index.lock がある状態で、D-1 の回答を修正する
+        IF->>IF: 上限まで、比較せずに待つ
+        IF->>WS: 上限を過ぎた後、history.yaml の D-1 に変更履歴を書き込む
+        クライアント->>WS: D-1 の回答を再び修正する
+        IF->>WS: 待たずに、history.yaml の D-1 に変更履歴を書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 上限を過ぎた後、D-1 が変更履歴を 1 回分持つ
+      - 2 回目の修正の変更履歴が、上限より短い時間で追加される
+      - 常駐サーバーのログに、`git_lock_timeout` と `workspace.git.timeout_sec` を含む行が 1 行ある
+    test: test_normal_when_git_index_lock_remains
+  - name: 正常系（Git で管理していない記録）
+    summary: 上位のリポジトリで checkout した後の、Git で管理していないワークスペースへの書き込みを記録する
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、ワークスペースのフォルダで git を実行する）
+      - name: make_workspace
+        description: 2 つのブランチを持つリポジトリの中のフォルダにあり、検討事項 D-1 を持つワークスペース
+        notes: 未追跡の場合と、フォルダごと ignore した場合の 2 つで確認する
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: 上位のリポジトリで、もう一方のブランチを checkout する
+        クライアント->>WS: D-1 の回答を修正する
+        IF->>IF: 前回の HEAD より後の操作が checkout のため、インデックスと比較する
+        IF->>IF: decisions.yaml は Git で管理していないため、書き込みとする
+        IF->>WS: history.yaml の D-1 に変更履歴を書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1 が変更履歴を 1 回分持ち、`before` に変更する前の回答がある
+    test: test_normal_when_records_not_tracked
+  - name: 正常系（reflog が無い）
+    summary: reflog が無い場合は、インデックスと違うファイルのみを記録する
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、ワークスペースのフォルダで git を実行する）
+      - name: make_workspace
+        description: Git で管理し、D-1 の回答が違う 2 つのブランチと、タスク T-1 を持つワークスペース
+        notes: reflog のファイルを削除し、`core.logAllRefUpdates` を `false` にする
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: もう一方のブランチを checkout し、続けて T-1 のタイトルを修正する
+        IF->>IF: reflog が無いため、変わったファイルをインデックスと比較する
+        IF->>WS: history.yaml の T-1 に変更履歴を書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - T-1 が変更履歴を 1 回分持つ
+      - D-1 の変更履歴が増えない
+    test: test_normal_when_reflog_missing
   - name: 正常系（重なった ID）
     summary: 同じ ID の項目が 2 件になったら、画面とペインへ 1 回知らせる
     setup:

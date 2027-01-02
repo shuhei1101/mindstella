@@ -420,7 +420,8 @@ scenarios:
       - name: make_workspace
         description: Git で管理し、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
       - name: Git の操作
-        description: コミットの処理が、フックの実行で続いている状態
+        description: pre-commit のフックで止めた `git commit -a`
+        notes: フックの実行中も `index.lock` を保持する。`git add` の後の `git commit` は保持しないため使用しない
     flow: |
       <!-- map -->
 
@@ -442,7 +443,8 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - D-1 が変更履歴を 1 回分持ち、修正する前の回答が入っている
+      - コミットが終わるまで、D-1 の変更履歴が増えない
+      - コミットが終わった後、D-1 が変更履歴を 1 回分持ち、修正する前の回答が入っている
       - D-1 の `updated_by` が `external` である
     test: test_normal_when_written_during_git_operation
 notes:
