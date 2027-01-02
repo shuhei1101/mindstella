@@ -1,0 +1,15 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: changed
+    detail: Git のコミットの後の最初の書き込みも変更履歴に残るシナリオを追加する。checkout・merge による書き換えを記録しない点は変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-489-7.yaml
+    new: false
+    change: 変更の検知で使用する Git のコマンドと、使用箇所を追加
+    status: todo
+scope_out:
+  - item: 既に記録から漏れた変更の、変更履歴への追加
+    reason: 書き換える前の中身が、前回の中身の置き換えで失われており、変更履歴を組み立てられない。要望に含まれない
+    plan: none
